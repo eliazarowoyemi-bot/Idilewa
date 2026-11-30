@@ -1,3 +1,4 @@
+import { appFetch as fetch } from './apiUrl.js';
 import { formatNaira } from './billingCatalog.js';
 import './authDialogLoader.js';
 import { getCurrentUser, getSessionAccessToken, restoreAuthSession } from './supabaseClient.js';

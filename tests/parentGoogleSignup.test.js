@@ -23,7 +23,7 @@ test('parent Google callback verifies provider and confirms the parent role befo
   assert.match(callbackSource, /completeParentGoogleSignup\(\{ accessToken: callback\.session\.access_token \}\)/);
   assert.match(callbackSource, /user\?\.role !== 'parent'/);
   assert.match(callbackSource, /returnToHomepage \? '\/' : '\/parents\.html#\/parent-dashboard'/);
-  assert.match(authClientSource, /returnToHomepage === true\) redirectUrl\.searchParams\.set\('returnTo', 'index'\)/);
+  assert.match(authClientSource, /getAuthCallbackUrl\(redirectRoute, returnToHomepage === true\)/);
 });
 
 test('parent Google role promotion accepts only verified Google sessions and adult profiles', () => {
