@@ -58,6 +58,28 @@ export const supabase = isSupabaseConfigured
   })
   : null;
 
+export function validateGoogleAuthorizationUrl(value, authServiceUrl = supabaseUrl) {
+  let authorizationUrl;
+  let serviceUrl;
+  try {
+    authorizationUrl = new URL(value);
+    serviceUrl = new URL(authServiceUrl);
+  } catch {
+    throw new Error('Google sign-in returned an invalid authorization link. Please try again.');
+  }
+
+  const isLocalService = ['localhost', '127.0.0.1', '[::1]'].includes(serviceUrl.hostname);
+  const isSecure = authorizationUrl.protocol === 'https:'
+    || (isLocalService && authorizationUrl.protocol === 'http:');
+  if (!isSecure
+    || authorizationUrl.origin !== serviceUrl.origin
+    || authorizationUrl.pathname !== '/auth/v1/authorize'
+    || authorizationUrl.searchParams.get('provider') !== 'google') {
+    throw new Error('Google sign-in returned an unexpected authorization link. Please try again.');
+  }
+  return authorizationUrl.toString();
+}
+
 let googleProviderEnabled = null;
 let googleProviderProbe = null;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -440,10 +462,12 @@ export async function signInWithGoogle({
     options: {
       redirectTo: redirectUrl.toString(),
       queryParams: { prompt: 'select_account' },
+      skipBrowserRedirect: true,
     },
   });
   if (error) throw new Error('Google sign-in could not be started. Check that Google is enabled for Idilewa and try again.', { cause: error });
   if (!data?.url) throw new Error('Google sign-in did not return a secure redirect. Please try again.');
+  window.location.assign(validateGoogleAuthorizationUrl(data.url));
 }
 
 export async function completeParentGoogleSignup({ accessToken }) {

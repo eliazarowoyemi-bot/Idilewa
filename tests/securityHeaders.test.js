@@ -16,6 +16,8 @@ function headerValue(source, key) {
 test('transport and framing headers allow only same-origin framing', () => {
   assert.equal(headerValue('/(.*)', 'Strict-Transport-Security'), 'max-age=63072000; includeSubDomains; preload');
   assert.equal(headerValue('/(.*)', 'X-Content-Type-Options'), 'nosniff');
+  assert.equal(headerValue('/(.*)', 'X-Permitted-Cross-Domain-Policies'), 'none');
+  assert.equal(headerValue('/(.*)', 'Origin-Agent-Cluster'), '?1');
   assert.equal(headerValue('/(.*)', 'Content-Security-Policy'), "frame-ancestors 'self'");
   assert.equal(headerValue('/(.*)', 'X-Frame-Options'), 'SAMEORIGIN');
   assert.equal(headerValue('/(.*)', 'Referrer-Policy'), 'strict-origin-when-cross-origin');
