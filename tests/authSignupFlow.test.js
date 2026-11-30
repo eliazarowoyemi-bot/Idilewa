@@ -98,8 +98,13 @@ test('homepage hero and language cards use their supplied images in language ord
 test('parent sign-in is password-based on the family auth screen', () => {
   assert.doesNotMatch(appSource, /request-signin-otp|resend-signup-otp|signup-otp|request-child-signin-code/);
   assert.match(authDialogSource, /await signIn\(\{ email, password, expectedRole \}\)/);
-  assert.match(supabaseClientSource, /expectedRole === 'adult' && \['parent', 'educator'\]\.includes\(userRecord\.role\)/);
-  assert.match(supabaseClientSource, /if \(expectedRole && userRecord\.role !== expectedRole\s*&& !\(expectedRole === 'adult' && \['parent', 'educator'\]\.includes\(userRecord\.role\)\)\)/);
+  assert.match(supabaseClientSource, /\(expectedRole === 'adult' && \['parent', 'educator'\]\.includes\(userRecord\.role\)\)/);
+  // Adult learner accounts sign in through the family form instead of being locked out.
+  assert.match(supabaseClientSource, /\(expectedRole === 'parent' && userRecord\.role === 'adult'\)/);
+  assert.match(supabaseClientSource, /if \(expectedRole && !roleMatches\)/);
+  assert.match(supabaseClientSource, /startsWith\('This email belongs to '\)/);
+  assert.match(authDialogSource, /accountRole === 'adult'/);
+  assert.match(authDialogSource, /: '\/profile\.html'\);/);
   assert.match(supabaseClientSource, /Email codes are only available for password recovery/);
   assert.match(supabaseClientSource, /export async function requestPasswordReset\(email\)/);
 });

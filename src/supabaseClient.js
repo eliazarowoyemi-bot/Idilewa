@@ -664,16 +664,23 @@ export async function signIn({ email, password, expectedRole }) {
   let userRecord;
   try {
     userRecord = await loadAccountProfile(client, data.user);
-    if (expectedRole && userRecord.role !== expectedRole
-      && !(expectedRole === 'adult' && ['parent', 'educator'].includes(userRecord.role))) {
-      throw new Error(`This email belongs to a ${userRecord.role} account. Select the matching account type.`);
+    // Adult learner accounts share the family sign-in form, and an 'adult'
+    // expectation accepts the family and educator roles. Without this, an
+    // adult account had no sign-in path at all because the dialog offers no
+    // adult option.
+    const roleMatches = userRecord.role === expectedRole
+      || (expectedRole === 'parent' && userRecord.role === 'adult')
+      || (expectedRole === 'adult' && ['parent', 'educator'].includes(userRecord.role));
+    if (expectedRole && !roleMatches) {
+      const article = ['adult', 'educator'].includes(userRecord.role) ? 'an' : 'a';
+      throw new Error(`This email belongs to ${article} ${userRecord.role} account. Select the matching account type.`);
     }
   } catch (profileError) {
     const { error: signOutError } = await client.auth.signOut();
     if (signOutError) {
       throw new Error('Your account check failed and the sign-in session could not be cleared.', { cause: signOutError });
     }
-    throw profileError instanceof Error && profileError.message.startsWith('This email belongs to a ')
+    throw profileError instanceof Error && profileError.message.startsWith('This email belongs to ')
       ? profileError
       : new Error('Signed in, but your account profile could not be loaded. Confirm the Supabase migrations are applied.', { cause: profileError });
   }

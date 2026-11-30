@@ -279,21 +279,25 @@ function resultPanel() {
       <button class="id-auth-secondary" type="button" data-auth-action="return-to-signin">Return to sign in</button>
     </section>`;
   }
-  const dashboard = result.role === 'tutor'
+  const accountRole = result.accountRole || result.role;
+  const isTutorAccount = accountRole === 'tutor' || accountRole === 'educator';
+  const dashboard = isTutorAccount
     ? 'tutor-dashboard'
-    : result.role === 'child'
+    : accountRole === 'child'
       ? 'child-dashboard'
-      : 'parent-dashboard';
-  const destination = result.role === 'tutor'
+      : accountRole === 'adult'
+        ? 'learner-dashboard'
+        : 'parent-dashboard';
+  const destination = isTutorAccount
     ? 'tutor'
-    : result.role === 'child'
+    : accountRole === 'child' || accountRole === 'adult'
       ? 'learning'
       : 'family';
   return `<section class="id-auth-result">
     <span class="id-auth-result-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/></svg></span>
     <h3>${escapeHtml(result.title)}</h3>
     <p>${escapeHtml(result.message)}</p>
-    <button class="id-auth-submit" type="button" data-auth-action="continue" data-dashboard="${dashboard}">Continue to ${destination === 'tutor' ? 'tutor portal' : destination === 'learning' ? 'learning' : 'family dashboard'}</button>
+    <button class="id-auth-submit" type="button" data-auth-action="continue" data-dashboard="${dashboard}">Continue to ${destination === 'tutor' ? 'tutor portal' : accountRole === 'adult' ? 'my progress' : destination === 'learning' ? 'learning' : 'family dashboard'}</button>
     <button class="id-auth-secondary" type="button" data-auth-close>Stay on this page</button>
   </section>`;
 }
@@ -494,6 +498,7 @@ function setAccountReady(role, user, message) {
   state.screen = 'success';
   state.result = {
     role,
+    accountRole: user?.role || role,
     title: `Welcome${user?.name ? `, ${user.name}` : ''}`,
     message,
   };
@@ -693,7 +698,9 @@ function continueToDashboard(route) {
     ? '/educator-portal.html#/tutor-dashboard'
     : route === 'child-dashboard'
       ? '/?view=academy'
-      : '/parents.html#/parent-dashboard');
+      : route === 'parent-dashboard'
+        ? '/parents.html#/parent-dashboard'
+        : '/profile.html');
 }
 
 async function handleForgotPassword(button) {
@@ -1015,7 +1022,7 @@ async function handleDialogSubmit(event) {
     }
     setAccountReady(role, user, activityEmailError
       ? `Signed in successfully. ${activityEmailError}`
-      : role === 'tutor' ? 'Welcome to your tutor portal.' : 'Welcome to your family portal.');
+      : role === 'tutor' ? 'Welcome to your tutor portal.' : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.');
   } catch (error) {
     setFeedback(error instanceof Error
       ? error.message
