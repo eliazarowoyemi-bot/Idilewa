@@ -1,4 +1,5 @@
 import './authDialog.css';
+import { appFetch as fetch } from './apiUrl.js';
 import { AUTH_STATE_CHANGED_EVENT } from './authState.js';
 import { getAuthIntent } from './authIntent.js';
 import {

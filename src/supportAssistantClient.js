@@ -1,3 +1,5 @@
+import { appFetch as fetch } from './apiUrl.js';
+
 const MAX_MESSAGE_LENGTH = 1_000;
 const MAX_HISTORY_MESSAGES = 8;
 const MAX_REQUEST_BYTES = 14 * 1024;

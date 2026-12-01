@@ -51,6 +51,9 @@ function sakugaVfxPlugin() {
 }
 
 export default defineConfig({
+  server: {
+    allowedHosts: ['sb-2jtfjiq92d9r.vercel.run'],
+  },
   plugins: [react(), tailwindcss(), createStandaloneAppPlugin(__dirname), sakugaVfxPlugin()],
   envPrefix: [
     'VITE_PLOTWEAVER_API_BASE_URL',

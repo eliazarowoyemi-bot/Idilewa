@@ -1,3 +1,4 @@
+import { appFetch as fetch } from './apiUrl.js';
 import { signOut, supabase, isSupabaseConfigured } from './supabaseClient.js';
 
 const main = document.getElementById('familyTaskMain');

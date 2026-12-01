@@ -52,7 +52,9 @@ test('signup handles both immediate sessions and confirmation-required accounts'
   assert.match(authDialogSource, /if \(!session\) \{\s*setConfirmation/);
   assert.doesNotMatch(appSource, /await signOutAccount\(\{ notify: false \}\)/);
   assert.match(supabaseClientSource, /confirmationRequired: !data\.session/);
-  assert.match(supabaseClientSource, /emailRedirectTo: new URL\('\/auth-callback\.html\?next=index'/);
+  assert.match(supabaseClientSource, /emailRedirectTo: getAuthCallbackUrl\('index'\)/);
+  assert.match(supabaseClientSource, /new URL\('com\.idilewa\.app:\/\/auth-callback'\)/);
+  assert.match(supabaseClientSource, /Browser\.open\(\{ url: authorizationUrl \}\)/);
   assert.match(await readFile(new URL('../auth-callback.html', import.meta.url), 'utf8'), /src="\.\/src\/authCallback\.js"/);
   assert.match(await readFile(new URL('../supabase/config.toml', import.meta.url), 'utf8'), /\[auth\.email\]\s*enable_confirmations = true/);
   assert.match(supabaseClientSource, /export async function resendSignupConfirmation\(email\)/);

@@ -1,3 +1,4 @@
+import { appFetch as fetch } from './apiUrl.js';
 import { getOptionalSessionAccessToken } from './supabaseClient.js';
 
 const SUPPORTED_LANGUAGES = new Set(['yo', 'ig', 'ha', 'sw', 'pcm']);

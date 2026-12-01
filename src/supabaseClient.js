@@ -1,4 +1,7 @@
+import { Capacitor } from '@capacitor/core';
 import { createClient } from '@supabase/supabase-js';
+import './nativeAuthRedirect.js';
+import { appFetch as fetch } from './apiUrl.js';
 import { normalizeEducatorProfile } from './educatorProfile.js';
 import { AUTH_USER_STORAGE_KEY, notifyAuthStateChanged } from './authState.js';
 
@@ -47,6 +50,15 @@ const supabaseUrl = normalizeSupabaseUrl(readEnvValue('VITE_SUPABASE_URL', 'SUPA
 const supabaseAnonKey = readEnvValue('VITE_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY')
   || PUBLIC_SUPABASE_FALLBACK.anonKey;
 
+function getAuthCallbackUrl(next, returnToHomepage = false) {
+  const redirectUrl = Capacitor.isNativePlatform()
+    ? new URL('com.idilewa.app://auth-callback')
+    : new URL('/auth-callback.html', window.location.origin);
+  redirectUrl.searchParams.set('next', next);
+  if (returnToHomepage) redirectUrl.searchParams.set('returnTo', 'index');
+  return redirectUrl.toString();
+}
+
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
@@ -57,6 +69,28 @@ export const supabase = isSupabaseConfigured
     },
   })
   : null;
+
+export function validateGoogleAuthorizationUrl(value, authServiceUrl = supabaseUrl) {
+  let authorizationUrl;
+  let serviceUrl;
+  try {
+    authorizationUrl = new URL(value);
+    serviceUrl = new URL(authServiceUrl);
+  } catch {
+    throw new Error('Google sign-in returned an invalid authorization link. Please try again.');
+  }
+
+  const isLocalService = ['localhost', '127.0.0.1', '[::1]'].includes(serviceUrl.hostname);
+  const isSecure = authorizationUrl.protocol === 'https:'
+    || (isLocalService && authorizationUrl.protocol === 'http:');
+  if (!isSecure
+    || authorizationUrl.origin !== serviceUrl.origin
+    || authorizationUrl.pathname !== '/auth/v1/authorize'
+    || authorizationUrl.searchParams.get('provider') !== 'google') {
+    throw new Error('Google sign-in returned an unexpected authorization link. Please try again.');
+  }
+  return authorizationUrl.toString();
+}
 
 let googleProviderEnabled = null;
 let googleProviderProbe = null;
@@ -342,7 +376,7 @@ export async function signUp({
           safeguarding_accepted_at: new Date().toISOString(),
         } : {}),
       },
-      emailRedirectTo: new URL(`/auth-callback.html?next=${encodeURIComponent(redirectRoute)}`, window.location.origin).toString(),
+      emailRedirectTo: getAuthCallbackUrl(redirectRoute),
     },
   });
   if (error) throw new Error(normalizeAuthError(error, 'signup'), { cause: error });
@@ -433,17 +467,24 @@ export async function signInWithGoogle({
   if (!['tutor-login', 'parent-signup'].includes(redirectRoute)) {
     throw new Error('Choose a supported destination for Google sign-in.');
   }
-  const redirectUrl = new URL(`/auth-callback.html?next=${encodeURIComponent(redirectRoute)}`, window.location.origin);
-  if (returnToHomepage === true) redirectUrl.searchParams.set('returnTo', 'index');
+  const redirectUrl = getAuthCallbackUrl(redirectRoute, returnToHomepage === true);
   const { data, error } = await client.auth.signInWithOAuth({
     provider: 'google',
     options: {
       redirectTo: redirectUrl.toString(),
       queryParams: { prompt: 'select_account' },
+      skipBrowserRedirect: true,
     },
   });
   if (error) throw new Error('Google sign-in could not be started. Check that Google is enabled for Idilewa and try again.', { cause: error });
   if (!data?.url) throw new Error('Google sign-in did not return a secure redirect. Please try again.');
+  const authorizationUrl = validateGoogleAuthorizationUrl(data.url);
+  if (Capacitor.isNativePlatform()) {
+    const { Browser } = await import('@capacitor/browser');
+    await Browser.open({ url: authorizationUrl });
+    return;
+  }
+  window.location.assign(authorizationUrl);
 }
 
 export async function completeParentGoogleSignup({ accessToken }) {
@@ -554,7 +595,7 @@ export async function resendSignupConfirmation(email) {
     type: 'signup',
     email: normalizedEmail,
     options: {
-      emailRedirectTo: new URL('/auth-callback.html?next=index', window.location.origin).toString(),
+      emailRedirectTo: getAuthCallbackUrl('index'),
     },
   });
   if (error) throw new Error(normalizeAuthError(error, 'resend'), { cause: error });

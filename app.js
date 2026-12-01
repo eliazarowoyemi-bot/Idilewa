@@ -4892,20 +4892,56 @@ import './src/heritageLibrary.css';
 
   function renderParentDashboard() {
     const children = familyChildren();
-    const name = getCurrentUser()?.name?.trim().split(/\s+/)[0] || 'Parent';
-    const childSection = children.length
-      ? `<div class="family-child-grid">${children.slice(0, 4).map(renderParentChildCard).join('')}</div>`
-      : parentDashboardLoading || parentDashboardError
-        ? ''
-        : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>Your family space is ready</h2><p>Create a child profile to get started. Their learning activity appears here after guardian approval.</p><div class="family-empty-actions"><a class="family-button family-button-primary" href="/kids-signup.html">Create child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="#/consent" data-route="consent">How approval works</a></div></div>`;
+    const firstName = getCurrentUser()?.name?.trim().split(/\s+/)[0] || 'Parent';
+    const lessons = children.reduce((total, child) => total + (Number(child.completedLessons) || 0), 0);
+    const coding = children.reduce((total, child) => total + (Number(child.codingSessions) || 0), 0);
+    const voice = children.reduce((total, child) => total + (Number(child.voicePractices) || 0), 0);
+    const pendingCount = children.filter((child) => child.profileStatus === 'pending_consent').length
+      + (parentDashboardData?.connectionRequests || []).filter((request) => request.status === 'pending').length;
     const loading = parentDashboardLoading
       ? '<div class="family-data-state" role="status" aria-live="polite">Loading your family dashboard…</div>'
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    return renderParentWorkspace('parent-dashboard', `${renderParentHeading('', `Welcome back, ${name}.`, 'See your children’s learning progress and family connection requests.', `<a class="family-button family-button-primary" href="/kids-signup.html">Add child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="/family-tasks.html">Family Tasks</a><a class="family-heading-link" href="#/parent-progress" data-route="parent-progress">View learning progress ${icon('arrow', 14)}</a>`)}
-      <section class="family-dashboard-section" aria-labelledby="family-dashboard-children-heading"><div class="family-section-heading"><h2 id="family-dashboard-children-heading">My Children</h2><a class="family-text-link" href="#/parent-children" data-route="parent-children">View all ${icon('arrow', 13)}</a></div>${loading}${childSection}</section>
-      <section class="family-dashboard-lower"><aside class="family-insight-card"><span class="family-insight-icon">${icon('lock', 20)}</span><div><h2>Child progress stays private.</h2><p>Only learning activity shared through guardian-approved family connections appears here.</p><a class="family-text-link" href="#/consent" data-route="consent">How family approval works ${icon('arrow', 13)}</a></div></aside><section class="family-activity-panel" aria-labelledby="family-dashboard-requests-heading"><div class="family-section-heading"><h2 id="family-dashboard-requests-heading">Connection requests</h2><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}</section></section>`);
+    const maxLessons = Math.max(1, ...children.map((child) => Number(child.completedLessons) || 0));
+    const activityRows = children.length
+      ? children.map((child) => {
+        const count = Number(child.completedLessons) || 0;
+        const activityCount = (Number(child.codingSessions) || 0) + (Number(child.voicePractices) || 0);
+        return `<div class="p12-activity-row"><div class="p12-activity-label"><span>${esc(child.name || 'Learner')}</span><strong>${count} lessons</strong></div><div class="p12-bar-track" role="img" aria-label="${esc(child.name || 'Learner')}: ${count} completed lessons"><span style="width:${Math.round(count / maxLessons * 100)}%"></span></div><small>${activityCount} coding and voice practices</small></div>`;
+      }).join('')
+      : '<p class="family-empty-inline">Learning activity will appear here after a child account is connected.</p>';
+    const recentActivity = children.flatMap((child) => (Array.isArray(child.recentActivity) ? child.recentActivity : [])
+      .map((activity) => ({ ...activity, childName: child.name || 'Learner' })))
+      .sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0))
+      .slice(0, 5);
+    const recentRows = recentActivity.length
+      ? `<ol class="p12-recent-list">${recentActivity.map((activity) => `<li><span class="p12-recent-mark">${icon('check', 14)}</span><span><strong>${esc(activity.lessonType || 'Learning activity')}</strong><small>${esc(activity.childName)} · ${formatDashboardDate(activity.completedAt)}</small></span></li>`).join('')}</ol>`
+      : '<p class="family-empty-inline">Recent learning updates will appear here when activity is saved.</p>';
+    const childSection = children.length
+      ? `<div class="family-child-grid">${children.slice(0, 4).map(renderParentChildCard).join('')}</div>`
+      : parentDashboardLoading || parentDashboardError
+        ? ''
+        : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>Your family space is ready</h2><p>Create a child profile to get started. Their learning activity appears here after guardian approval.</p><div class="family-empty-actions"><a class="family-button family-button-primary" href="/kids-signup.html">Create child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="#/consent" data-route="consent">How approval works</a></div></div>`;
+    return renderParentWorkspace('parent-dashboard', `<div class="p12-dashboard">
+      <header class="p12-heading"><div><span class="p12-eyebrow">Your family learning space</span><h1>Welcome back, ${esc(firstName)}.</h1><p>A clear view of your children’s learning, progress and family updates.</p></div><div class="p12-actions"><a class="family-button family-button-primary" href="/kids-signup.html">${icon('people', 15)} Add child</a><a class="family-button family-button-outline" href="/family-tasks.html">Family Tasks ${icon('check', 15)}</a></div></header>
+      ${loading}
+      <section class="p12-metrics" aria-label="Family learning summary">
+        <article class="p12-metric p12-metric-green"><span>${icon('people', 18)} Child profiles</span><strong>${children.length}</strong><small>Connected and parent-managed</small></article>
+        <article class="p12-metric p12-metric-blue"><span>${icon('book', 18)} Lessons completed</span><strong>${lessons}</strong><small>Saved learning records</small></article>
+        <article class="p12-metric p12-metric-lilac"><span>${icon('code', 18)} Coding & voice</span><strong>${coding + voice}</strong><small>${coding} coding · ${voice} voice practices</small></article>
+        <article class="p12-metric p12-metric-amber"><span>${icon('clock', 18)} Needs your attention</span><strong>${pendingCount}</strong><small>Pending consent or connection requests</small></article>
+      </section>
+      <section class="p12-main-grid" aria-label="Family overview">
+        <section class="p12-panel" aria-labelledby="family-dashboard-children-heading"><div class="p12-panel-heading"><div><span class="p12-eyebrow">Growing together</span><h2 id="family-dashboard-children-heading">My Children <span>(${children.length})</span></h2></div><a class="family-text-link" href="#/parent-children" data-route="parent-children">View all ${icon('arrow', 13)}</a></div>${childSection}</section>
+        <section class="p12-panel" aria-labelledby="p12-activity-heading"><div class="p12-panel-heading"><div><span class="p12-eyebrow">Progress at a glance</span><h2 id="p12-activity-heading">Learning activity</h2></div><a class="family-text-link" href="#/parent-progress" data-route="parent-progress">See progress ${icon('arrow', 13)}</a></div><div class="p12-activity-chart">${activityRows}</div></section>
+      </section>
+      <section class="p12-main-grid p12-lower-grid" aria-label="Family updates and shortcuts">
+        <section class="p12-panel" aria-labelledby="p12-updates-heading"><div class="p12-panel-heading"><div><span class="p12-eyebrow">Latest from your learners</span><h2 id="p12-updates-heading">Recent activity</h2></div><a class="family-text-link" href="#/parent-progress" data-route="parent-progress">Full report ${icon('arrow', 13)}</a></div>${recentRows}</section>
+        <section class="p12-panel p12-focus-panel" aria-labelledby="family-dashboard-requests-heading"><div class="p12-panel-heading"><div><span class="p12-eyebrow">Family action centre</span><h2 id="family-dashboard-requests-heading">Connection requests</h2></div><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}<div class="p12-quick-links"><a href="/family-tasks.html">Review family tasks ${icon('arrow', 13)}</a><a href="#/parent-settings" data-route="parent-settings">Manage family preferences ${icon('arrow', 13)}</a><a href="#/consent" data-route="consent">Family approval & privacy ${icon('arrow', 13)}</a></div></section>
+      </section>
+      <aside class="p12-privacy-note"><span>${icon('lock', 18)}</span><div><strong>Your child’s progress stays private.</strong><p>Only activity shared through guardian-approved family connections appears in this dashboard.</p></div><a href="#/consent" data-route="consent">How approval works ${icon('arrow', 13)}</a></aside>
+    </div>`);
   }
 
   function renderParentRequestSummary() {

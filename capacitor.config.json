@@ -1,0 +1,10 @@
+{
+  "appId": "com.idilewa.app",
+  "appName": "Ìdíléwa",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
