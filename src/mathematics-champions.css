@@ -1,0 +1,122 @@
+html,
+body,
+#math-champions-root {
+  min-height: 100%;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.math-champions-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #f6faf7;
+  color: #17372a;
+}
+
+.math-champions-header {
+  min-height: 76px;
+  padding: 12px clamp(16px, 4vw, 48px);
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 34px);
+  border-bottom: 1px solid #dce9df;
+  background: #fff;
+}
+
+.math-champions-brand {
+  color: #087c38;
+  font-size: 22px;
+  font-weight: 850;
+  letter-spacing: -.055em;
+  text-decoration: none;
+}
+
+.math-champions-heading {
+  display: grid;
+  gap: 2px;
+}
+
+.math-champions-heading span {
+  color: #587063;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.math-champions-heading strong {
+  color: #17372a;
+  font-size: 14px;
+}
+
+.math-champions-back {
+  min-height: 42px;
+  margin-left: auto;
+  padding: 10px 13px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #d7e8dc;
+  border-radius: 10px;
+  color: #165a3a;
+  background: #f7fbf8;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.math-champions-back:hover,
+.math-champions-back:focus-visible {
+  background: #eaf5ed;
+}
+
+.math-champions-back:focus-visible {
+  outline: 3px solid #48a9da;
+  outline-offset: 3px;
+}
+
+.math-champions-status {
+  min-height: 30px;
+  margin: 0;
+  padding: 6px clamp(16px, 4vw, 48px);
+  color: #496353;
+  background: #f0f7f1;
+  font-size: 12px;
+}
+
+.math-champions-frame {
+  width: 100%;
+  min-height: 680px;
+  flex: 1;
+  border: 0;
+  background: #f6faf7;
+}
+
+@media (max-width: 560px) {
+  .math-champions-header {
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: 9px 12px;
+  }
+
+  .math-champions-heading {
+    flex: 1;
+  }
+
+  .math-champions-brand {
+    font-size: 19px;
+  }
+
+  .math-champions-back {
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .math-champions-frame {
+    min-height: 78dvh;
+  }
+}

@@ -116,6 +116,18 @@ test('legacy Heritage paths redirect to the live Heritage Library route', async 
   assert.equal(oldQueryPath?.destination, '/heritage-library');
 });
 
+test('Mathematics Champions uses its dedicated React entry without the legacy route redirect', async () => {
+  const source = await readFile(resolve(rootDirectory, 'mathematics-champions.html'), 'utf8');
+  const transformed = transformEntry('mathematics-champions.html', source);
+
+  assert.equal(transformed, source);
+  assert.match(transformed, /id="math-champions-root"/);
+  assert.match(transformed, /src="\/src\/mathematicsChampionsApp\.jsx"/);
+  const reference = await readFile(resolve(rootDirectory, 'public/math-champions-reference.html'), 'utf8');
+  assert.match(reference, /Mathematics Champions V36\.5/);
+  assert.match(reference, /data:image\/webp;base64,/);
+});
+
 test('legacy learning and heritage URLs open their matching standalone views', async () => {
   const oral = transformEntry('oral.html', await readFile(resolve(rootDirectory, 'oral.html'), 'utf8'));
   const languages = transformEntry('languages.html');
@@ -201,6 +213,17 @@ test('native entry pages retain their app and return home or voice links to cano
       assert.match(transformed, /id: 'about-nav-family'/);
       assert.match(transformed, /About page has a navigation link that is not assigned to a menu group/);
     }
+  }
+});
+
+test('course and lesson routes retain the shared learning app shell', async () => {
+  for (const route of ['course', 'lesson']) {
+    const source = await readFile(resolve(rootDirectory, `${route}.html`), 'utf8');
+    const transformed = transformEntry(`${route}.html`, source);
+
+    assert.match(transformed, /data-default-route=/, route);
+    assert.match(transformed, /src="\.\/app\.js"/, route);
+    assert.doesNotMatch(transformed, /location\.replace\(/, route);
   }
 });
 
@@ -301,6 +324,8 @@ test('every built HTML entry except the homepage points to the standalone app', 
   const pages = files.filter((file) => file.endsWith('.html') && file !== 'index.html');
   const nativePages = new Set([
     'ai-conversation.html',
+    'course.html',
+    'lesson.html',
     'auth-callback.html',
     'about.html',
     'development-center.html',
@@ -310,6 +335,7 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'educator-portal.html',
     'faq.html',
     'family-tasks.html',
+    'mathematics-champions.html',
     'heritage-library.html',
     'login.html',
     'parents.html',

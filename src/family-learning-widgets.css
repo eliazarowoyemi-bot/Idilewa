@@ -1,0 +1,89 @@
+.family-math-promo {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 22px;
+  border: 1px solid #d6e8da;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #f0faf2, #ffffff 76%);
+}
+
+.family-math-promo-mark {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  color: #0a713d;
+  background: #dff3e4;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.family-math-promo-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.family-math-promo-copy p {
+  margin: 0 0 3px;
+  color: #547260;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.family-math-promo-copy h2 {
+  margin: 0 0 3px;
+  color: #123b29;
+  font-size: 17px;
+}
+
+.family-math-promo-copy > span {
+  color: #4b6554;
+  font-size: 13px;
+}
+
+.family-math-promo > a {
+  min-height: 42px;
+  padding: 10px 14px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #fff;
+  background: #126542;
+  font-size: 13px;
+  font-weight: 730;
+  text-decoration: none;
+}
+
+.family-math-promo > a:hover,
+.family-math-promo > a:focus-visible {
+  background: #0b4d34;
+}
+
+.family-math-promo > a:focus-visible {
+  outline: 3px solid #48a9da;
+  outline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+  .family-math-promo {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .family-math-promo-copy {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .family-math-promo > a {
+    width: 100%;
+  }
+}

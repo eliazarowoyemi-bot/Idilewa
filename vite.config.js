@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { createStandaloneAppPlugin } from './src/standaloneAppRoutes.js';
 
 const routes = [
-  'auth-callback', 'index', 'parents', 'about', 'faq', 'family-tasks', 'connect_students', 'connect_teachers', 'consent', 'course',
+  'auth-callback', 'index', 'parents', 'about', 'faq', 'family-tasks', 'mathematics-champions', 'connect_students', 'connect_teachers', 'consent', 'course',
   'ai-conversation',
   'keepers',
   'kids', 'languages', 'lesson', 'login', 'oral', 'heritage-library', 'oral_genre', 'oriki', 'owe',
@@ -51,6 +51,9 @@ function sakugaVfxPlugin() {
 }
 
 export default defineConfig({
+  server: {
+    allowedHosts: ['sb-4frhr0ivw92y.vercel.run'],
+  },
   plugins: [react(), tailwindcss(), createStandaloneAppPlugin(__dirname), sakugaVfxPlugin()],
   envPrefix: [
     'VITE_PLOTWEAVER_API_BASE_URL',

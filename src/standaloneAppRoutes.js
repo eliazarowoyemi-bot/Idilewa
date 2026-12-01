@@ -2,9 +2,7 @@ import { basename, resolve } from 'path';
 
 const routeViews = {
   'ai-conversation': 'aiChat',
-  course: 'learning',
   languages: 'academy',
-  lesson: 'learning',
   'heritage-library': 'heritageLab',
   oral: 'heritageLab',
   oral_genre: 'heritageLab',
@@ -33,6 +31,8 @@ const validViews = new Set([
 
 const nativeAppPages = new Set([
   'ai-conversation',
+  'course',
+  'lesson',
   'auth-callback',
   'onboarding',
   'about',
@@ -680,7 +680,7 @@ export function createStandaloneAppPlugin(rootDirectory) {
           return injectSupportAssistant(transformMilestoneAchievementHtml(html));
         }
         if (route === 'pricing') return injectSupportAssistant(html);
-        if (route === 'kids-signup' || route === 'payment') return html;
+        if (route === 'kids-signup' || route === 'payment' || route === 'mathematics-champions') return html;
         if (!nativeAppPages.has(route)) return renderRouteRedirect(route);
         const routeHtml = route === 'about'
           ? transformAboutHtml(html)

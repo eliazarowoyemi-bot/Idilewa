@@ -32,6 +32,11 @@
     }
   ],
   "rewrites": [
+    { "source": "/onboarding/:path*", "destination": "/index.html" },
+    { "source": "/dashboard/:path*", "destination": "/index.html" },
+    { "source": "/learn", "destination": "/index.html" },
+    { "source": "/explore", "destination": "/index.html" },
+    { "source": "/profile", "destination": "/index.html" },
     {
       "source": "/onboarding/:path*",
       "destination": "/onboarding.html"

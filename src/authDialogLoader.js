@@ -29,7 +29,7 @@ function loadAuthDialog(intent) {
 function handleAuthTrigger(event) {
   if (!(event.target instanceof Element)) return;
   const trigger = event.target.closest('a, button');
-  if (!trigger || document.querySelector('dialog.id-auth-dialog')?.contains(trigger)) return;
+  if (!trigger || trigger.dataset.authIgnore === 'true' || document.querySelector('dialog.id-auth-dialog')?.contains(trigger)) return;
 
   const inlineRoute = trigger.getAttribute('onclick')?.match(/go\(['"]([^'"]+)['"]\)/)?.[1] || '';
   const intent = getAuthIntent({
