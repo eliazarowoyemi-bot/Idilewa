@@ -697,7 +697,7 @@ function continueToDashboard(route) {
   window.location.assign(route === 'tutor-dashboard'
     ? '/educator-portal.html#/tutor-dashboard'
     : route === 'child-dashboard'
-      ? '/?view=academy'
+      ? '/profile.html'
       : route === 'parent-dashboard'
         ? '/parents.html#/parent-dashboard'
         : '/profile.html');
@@ -755,7 +755,6 @@ async function startGoogleAuth(action, button) {
     if (parentSignup) {
       await signInWithGoogle({
         redirectRoute: 'parent-signup',
-        returnToHomepage: state.returnToHomepage,
       });
     } else if (action === 'signup') {
       const invalidField = [...form.querySelectorAll('[data-google-required]')]
@@ -775,10 +774,9 @@ async function startGoogleAuth(action, button) {
           timeZone: String(data.get('timeZone') || ''),
           teachingSubject: String(data.get('teachingSubject') || ''),
           teachingExperience: String(data.get('teachingExperience') || ''),
-          qualifications: String(data.get('qualifications') || ''),
-        },
-        returnToHomepage: state.returnToHomepage,
-      });
+        qualifications: String(data.get('qualifications') || ''),
+      },
+    });
     } else {
       await signInWithGoogle({
         redirectRoute: 'tutor-login',
@@ -872,7 +870,7 @@ async function handleDialogSubmit(event) {
           name: String(formData.get('name') || '').trim(),
           role: 'child',
           guardianAccessRequestId: approvalResult.approvalId,
-          redirectRoute: 'index',
+          redirectRoute: 'profile',
         });
         if (!session) {
           setConfirmation('Your child account was created. Confirm the account email before signing in.', email);
@@ -881,6 +879,7 @@ async function handleDialogSubmit(event) {
         setAccountReady('child', user, welcomeEmailError
           ? `Your child account is ready. ${welcomeEmailError}`
           : 'Your child account is ready.');
+        continueToDashboard('child-dashboard');
         return;
       }
 
@@ -941,7 +940,7 @@ async function handleDialogSubmit(event) {
         name: String(formData.get('name') || '').trim(),
         phone: String(formData.get('phone') || '').trim(),
         role: 'parent',
-        redirectRoute: state.returnToHomepage ? 'index' : 'parent-dashboard',
+        redirectRoute: 'parent-dashboard',
       });
       if (!session) {
         setConfirmation(
@@ -964,6 +963,7 @@ async function handleDialogSubmit(event) {
       let message = 'Your parent account is ready.';
       if (welcomeEmailError) message += ` ${welcomeEmailError}`;
       setAccountReady('parent', user, message);
+      continueToDashboard('parent-dashboard');
       return;
     }
 
@@ -982,7 +982,7 @@ async function handleDialogSubmit(event) {
           teachingExperience: String(formData.get('teachingExperience') || '').trim(),
           qualifications: String(formData.get('qualifications') || '').trim(),
         },
-        redirectRoute: state.returnToHomepage ? 'index' : 'tutor-login',
+        redirectRoute: 'tutor-dashboard',
       });
       if (!session) {
         setConfirmation('Account created. Confirm your email to finish setting up your tutor account, then sign in.', email);
@@ -991,6 +991,7 @@ async function handleDialogSubmit(event) {
       setAccountReady('tutor', user, welcomeEmailError
         ? `Your tutor account is ready. ${welcomeEmailError}`
         : 'Your tutor account is ready.');
+      continueToDashboard('tutor-dashboard');
       return;
     }
 

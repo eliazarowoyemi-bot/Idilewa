@@ -25,11 +25,12 @@ test('Family portal exposes landing, account, dashboard, learning and settings r
 });
 
 test('Parent account registration and email confirmation return to the protected family dashboard', () => {
-  assert.match(authDialogSource, /redirectRoute: state\.returnToHomepage \? 'index' : 'parent-dashboard'/);
+  assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /expectedRole = role === 'tutor' \? 'educator' : 'parent'/);
   assert.match(clientSource, /role === 'parent' && phone/);
-  assert.match(clientSource, /'parent-dashboard'\]\.includes\(redirectRoute\)/);
-  assert.match(callbackSource, /'parent-dashboard', 'parent-signup'\]\.includes\(next/);
+  assert.match(clientSource, /\['index', 'profile', 'tutor-login', 'tutor-dashboard', 'parent-dashboard'\]\.includes\(redirectRoute\)/);
+  assert.match(callbackSource, /'tutor-dashboard', 'parent-dashboard', 'parent-signup'\]\.includes\(next/);
+  assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);
 });
 
 test('Parent dashboard initializes user-scoped data and keeps its workspace navigation valid', () => {

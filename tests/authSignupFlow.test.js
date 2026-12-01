@@ -30,7 +30,7 @@ test('parent, tutor, and child flows share the popup while child profiles remain
   assert.doesNotMatch(childSignupSource, /<form[^>]*action="\/api\/guardian\/children"/);
   assert.match(childSignupSource, /src="\/src\/authDialogLoader\.js"/);
   assert.match(authDialogSource, /if \(role === 'parent' && mode === 'signup'\)/);
-  assert.match(authDialogSource, /redirectRoute: state\.returnToHomepage \? 'index' : 'parent-dashboard'/);
+  assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(appSource, /case 'consent-signup': navigate\('parent-signup'\); break;/);
   assert.doesNotMatch(appSource, /data-form="parent-auth"/);
   assert.doesNotMatch(appSource, /renderTutorAuth|data-form="tutor-(?:login|signup)"/);
@@ -57,6 +57,20 @@ test('signup handles both immediate sessions and confirmation-required accounts'
   assert.match(await readFile(new URL('../supabase/config.toml', import.meta.url), 'utf8'), /\[auth\.email\]\s*enable_confirmations = true/);
   assert.match(supabaseClientSource, /export async function resendSignupConfirmation\(email\)/);
   assert.doesNotMatch(appSource, /data-action="resend-signup-confirmation"/);
+});
+
+test('successful sign-ups send each role to its intended destination', async () => {
+  const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
+  assert.match(authDialogSource, /redirectRoute: 'tutor-dashboard'/);
+  assert.match(authDialogSource, /continueToDashboard\('tutor-dashboard'\)/);
+  assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
+  assert.match(authDialogSource, /continueToDashboard\('parent-dashboard'\)/);
+  assert.match(authDialogSource, /redirectRoute: 'profile'/);
+  assert.match(authDialogSource, /continueToDashboard\('child-dashboard'\)/);
+  assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
+  assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
+  assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);
+  assert.match(callbackSource, /destination === 'profile'[\s\S]*?\/profile\.html/);
 });
 
 test('auth callback exchanges confirmation sessions and safely routes recovery', async () => {

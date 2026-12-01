@@ -91,7 +91,7 @@ async function initializeAuthCallback() {
     const callbackParams = new URLSearchParams(window.location.search);
     const next = callbackParams.get('next');
     const returnToHomepage = callbackParams.get('returnTo') === 'index';
-    const destination = ['index', 'login', 'profile', 'tutor-login', 'parent-dashboard', 'parent-signup'].includes(next || '') ? next : 'index';
+    const destination = ['index', 'login', 'profile', 'tutor-login', 'tutor-dashboard', 'parent-dashboard', 'parent-signup'].includes(next || '') ? next : 'index';
     if (destination === 'parent-signup') {
       try {
         const providers = callback.session.user.app_metadata?.providers;
@@ -113,6 +113,22 @@ async function initializeAuthCallback() {
         }
         showParentSignup(error instanceof Error ? error.message : 'Google parent signup could not be completed. Please try again.');
       }
+      return;
+    }
+    if (destination === 'tutor-dashboard') {
+      if (callback.user.role !== 'educator') {
+        showTutorLogin('Your email is confirmed, but this account is not registered as a tutor.');
+        return;
+      }
+      window.location.replace('/educator-portal.html#/tutor-dashboard');
+      return;
+    }
+    if (destination === 'parent-dashboard') {
+      window.location.replace('/parents.html#/parent-dashboard');
+      return;
+    }
+    if (destination === 'profile') {
+      window.location.replace('/profile.html');
       return;
     }
     if (destination === 'tutor-login') {
@@ -174,9 +190,7 @@ async function initializeAuthCallback() {
       if (callback.user.role === 'educator') {
         window.location.replace(returnToHomepage
           ? '/'
-          : isGoogleAccount
-            ? '/educator-portal.html#/tutor-dashboard'
-            : '/educator-portal.html#/tutor-login');
+          : '/educator-portal.html#/tutor-dashboard');
         return;
       }
 

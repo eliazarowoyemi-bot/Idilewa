@@ -318,7 +318,7 @@ export async function signUp({
   const normalizedEducatorProfile = role === 'educator'
     ? normalizeEducatorProfile(educatorProfile)
     : null;
-  if (!['index', 'tutor-login', 'parent-dashboard'].includes(redirectRoute)) {
+  if (!['index', 'profile', 'tutor-login', 'tutor-dashboard', 'parent-dashboard'].includes(redirectRoute)) {
     throw new Error('Choose a supported destination for the account confirmation link.');
   }
   const normalizedEmail = email.toLowerCase().trim();
