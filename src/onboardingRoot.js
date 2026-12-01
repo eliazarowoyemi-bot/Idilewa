@@ -38,6 +38,7 @@ const LEGACY_ROUTES = {
 const LANGUAGES = ['yoruba', 'igbo', 'hausa', 'swahili'];
 const ICON_PATHS = {
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  'arrow-left': '<path d="M19 12H5m6 6-6-6 6-6"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 5.5v16M8 7h8M8 11h7"/>',
   bell: '<path d="M18 9a6 6 0 1 0-12 0c0 4-2 5-2 5h16s-2-1-2-5m-7.5 11a2 2 0 0 0 3 0"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
@@ -52,6 +53,15 @@ const ICON_PATHS = {
   sparkles: '<path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/>',
   star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  camera: '<path d="M14 5h-4l-2 2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  chart: '<path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/>',
+  crown: '<path d="m3 7 5 4 4-7 4 7 5-4-2 12H5z"/><path d="M5 22h14"/>',
+  flame: '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-7-5-11-1 3-2 4-4 5-1-3-3-5-3-5s1 5-2 9a7 7 0 0 0 7 9Z"/><path d="M12 22a3 3 0 0 0 3-3c0-2-1-3-2-4-.5 1.5-1.5 2-2 2.5-1-1-1-2-1-2s-1 1.5-1 3.5a3 3 0 0 0 3 3Z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.7 1.5c-.8 1-2.2 1.5-2.2 3M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  trophy: '<path d="M8 21h8m-4-4v4m-5-18h10v5a5 5 0 0 1-10 0zM7 5H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7a4 4 0 0 1 0 8m5 9v-2a4 4 0 0 0-3-3.87"/>',
 };
 const icon = (name, size = 20) => `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.sparkles}</svg>`;
 const state = { role: '', values: { child: {}, parent: {}, tutor: {} }, progress: [], progressUserId: '', splashTimer: 0 };
@@ -166,6 +176,14 @@ function feedbackFor(form, message) {
 
 document.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return;
+  const avatarTrigger = event.target.closest('[data-action="toggle-avatar-picker"]');
+  if (avatarTrigger) {
+    const options = document.getElementById(avatarTrigger.getAttribute('aria-controls'));
+    const expanded = avatarTrigger.getAttribute('aria-expanded') !== 'true';
+    if (options) options.hidden = !expanded;
+    avatarTrigger.setAttribute('aria-expanded', String(expanded));
+    return;
+  }
   const roleButton = event.target.closest('[data-action="onboarding-select-role"]');
   if (roleButton) {
     const role = roleButton.dataset.role;
@@ -183,9 +201,9 @@ document.addEventListener('click', (event) => {
   const params = {};
   ['lang', 'level', 'module', 'lesson'].forEach((key) => { if (routeLink.dataset[key]) params[key] = routeLink.dataset[key]; });
   goTo(route, params);
-});
+}, true);
 
-document.addEventListener('input', (event) => {
+root.addEventListener('input', (event) => {
   const field = event.target;
   const form = field.closest('[data-onboarding-form]');
   if (!form || !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.type === 'password') return;
@@ -193,17 +211,21 @@ document.addEventListener('input', (event) => {
   if (name) state.values[form.dataset.onboardingForm][name] = field.value;
 });
 
-document.addEventListener('change', (event) => {
+root.addEventListener('change', (event) => {
   const field = event.target;
   if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) {
     const form = field.closest('[data-onboarding-form]');
     const name = field.dataset.onboardingField;
     if (form && name && field.type !== 'password') state.values[form.dataset.onboardingForm][name] = field.type === 'checkbox' ? field.checked : field.value;
   }
+  if (field instanceof HTMLInputElement && field.name === 'avatar' && field.checked) {
+    const preview = field.closest('.journey-form')?.querySelector('.journey-avatar-preview > img');
+    if (preview) preview.src = field.dataset.avatarImage || '/assets/child-avatar-kente.png';
+  }
   if (field.matches('[data-onboarding-language]')) goTo('learn', { lang: field.value });
 });
 
-document.addEventListener('submit', async (event) => {
+root.addEventListener('submit', async (event) => {
   const form = event.target.closest('[data-onboarding-form]');
   if (!form) return;
   event.preventDefault();
