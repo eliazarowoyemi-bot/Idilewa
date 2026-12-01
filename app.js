@@ -6503,6 +6503,10 @@ import './src/heritageLibrary.css';
       return;
     }
     const { page, params } = location;
+    if (page === 'parent-dashboard') {
+      window.location.replace('/parent-dashboard.html');
+      return;
+    }
     const currentUser = getCurrentUser();
     const tutorUserId = page.startsWith('tutor') && isTutorAccount() ? currentUser.id : '';
     const parentUserId = currentUser?.role === 'parent' ? currentUser.id : '';

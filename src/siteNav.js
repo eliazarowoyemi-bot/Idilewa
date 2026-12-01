@@ -23,6 +23,7 @@ const NAVIGATION_DESTINATIONS = [
     ['/heritage-library', 'Heritage Library'],
     ['/ai-conversation.html', 'AI Conversation'],
     ['/milestone-achievement.html', 'Milestone Achievement'],
+    ['/mathematics-champions.html', 'Mathematics Champions'],
   ]],
   ['Family', [
     ['/parents.html', 'For Families'],
@@ -341,7 +342,7 @@ function getAccountDestination(user) {
   if (user?.role === 'parent') {
     return {
       role: 'Parent',
-      dashboard: { href: '/parents.html#/parent-dashboard', label: 'Parent dashboard' },
+      dashboard: { href: '/parent-dashboard.html', label: 'Parent dashboard' },
     };
   }
   if (user?.role === 'educator' || user?.role === 'tutor') {

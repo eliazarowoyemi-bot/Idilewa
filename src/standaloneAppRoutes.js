@@ -58,6 +58,13 @@ const nativeAppPages = new Set([
   'voices',
 ]);
 
+export const standaloneDemoPages = new Set([
+  'family-tasks',
+  'mathematics-champions',
+  'onboarding',
+  'parent-dashboard',
+]);
+
 const footerYearAssignment = 'document.getElementById("footerYear").textContent=new Date().getFullYear();';
 const siteFooterBootstrap = '<script type="module" src="/src/siteFooter.js"></script>';
 const legacyLearningBootstrap = `<script>
@@ -675,6 +682,7 @@ export function createStandaloneAppPlugin(rootDirectory) {
           return injectSupportAssistant(transformAppHtml(html));
         }
         const route = basename(context.filename).replace(/\.html$/i, '');
+        if (standaloneDemoPages.has(route)) return html;
         if (route === 'development-center') return injectSupportAssistant(html);
         if (route === 'milestone-achievement') {
           return injectSupportAssistant(transformMilestoneAchievementHtml(html));

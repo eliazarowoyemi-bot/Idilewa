@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
-import { resolve } from 'path';
+import { basename, resolve } from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { createStandaloneAppPlugin } from './src/standaloneAppRoutes.js';
+import { createStandaloneAppPlugin, standaloneDemoPages } from './src/standaloneAppRoutes.js';
 
 const routes = [
   'auth-callback', 'index', 'parents', 'about', 'faq', 'family-tasks', 'connect_students', 'connect_teachers', 'consent', 'course',
@@ -11,7 +11,7 @@ const routes = [
   'kids', 'languages', 'lesson', 'login', 'oral', 'heritage-library', 'oral_genre', 'oriki', 'owe',
   'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'pricing', 'kids-signup', 'payment', 'profile',
   'trainer', 'tutor', 'educator-portal', 'voices', 'voice_lessons', 'creative-studio',
-  'development-center', 'milestone-achievement', 'onboarding',
+  'development-center', 'milestone-achievement', 'onboarding', 'mathematics-champions', 'parent-dashboard',
 ];
 
 const input = Object.fromEntries(routes.map((route) => [route, resolve(__dirname, `${route}.html`)]));
@@ -36,7 +36,9 @@ function sakugaVfxPlugin() {
     name: 'idilewa-sakuga-vfx',
     transformIndexHtml: {
       order: 'post',
-      handler() {
+      handler(_html, context) {
+        const route = context?.filename ? basename(context.filename).replace(/\.html$/i, '') : '';
+        if (standaloneDemoPages.has(route)) return [];
         return [
           { tag: 'link', attrs: { rel: 'stylesheet', href: '/sakuga-vfx/brand-theme.css' }, injectTo: 'head' },
           ...scripts.map((script) => ({

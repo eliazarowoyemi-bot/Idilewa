@@ -85,7 +85,7 @@ The application is bundled with Vite as an ES module web application:
 
 ### Family portal
 
-The parent experience is available at `parents.html` (`#/families`) and includes dedicated parent sign-up and sign-in, a guardian-approved family dashboard, learner progress, connection updates, and account settings. Parent account confirmation returns to the protected `parent-dashboard` route. Learner data is loaded from the authenticated `/api/dashboard/parent` endpoint; direct teacher messaging is not enabled.
+Parent sign-up and sign-in remain available at `parents.html`. The supplied parent dashboard at `parent-dashboard.html` and family tasks at `family-tasks.html` are local-only demos that store sample state in the browser; they do not read or update authenticated family records. The `#/parent-dashboard` route opens the dashboard demo. The onboarding entry is the supplied eight-screen visual gallery and does not submit account forms.
 
 ## 5. Page & Route Inventory
 
@@ -97,12 +97,16 @@ The HTML entries declared in the active `vite.config.js` are supported:
 | | `#/languages` (`languages.html`) | Primary paths (Yorùbá, Igbo, Hausa, Swahili) + growing paths + interactive soundboard. |
 | | `#/course` (`course.html`) | Language course tracks (3 levels, 4 modules per level, 5 lessons per module). |
 | | `#/lesson` (`lesson.html`) | Focused lesson practice, prompts, answer validation, and progress rewards. |
+| | `/onboarding.html` | Eight-screen visual walkthrough; `/onboarding/*` routes display this gallery. |
 | | `/kids.html` | Legacy redirect to the shared Code Playground game catalogue. |
 | **Code & STEM** | `creative-studio.html` | Offline Creative Studio for drawing, toon creation, 3D scenes, animation, and stories. The existing Code Playground and games remain at `/?view=codeLab`. |
+| | `/mathematics-champions.html` | Standalone mathematics learning experience with language and difficulty controls, a fraction lab, and locally saved progress. |
 | | `#/tutor` (`tutor.html`) | Local-only learner-facing tutoring prototype with sample profiles, messages, lessons, rates, and payment displays; no real bookings or charges are made. |
 | | `/educator-portal.html` | Existing educator portal with invitation sign-in, guardian-approved learner connections, lessons, messages, profile, availability, and settings. |
 | | `#/profile` (`profile.html`) | Learner progress dashboard with supported signed-in lesson and game completion sync; guest progress stays in browser storage. |
 | | `#/parent-login` (`parents.html`) | Family authentication for parents and guardians; `#/parent-signup` creates a parent account. `#/login` and `login.html` now redirect here. |
+| | `/parent-dashboard.html` (`#/parent-dashboard`) | Parent dashboard demo with sample data stored in browser-local storage; it is not connected to family accounts. |
+| | `/family-tasks.html` | Family tasks, reminders, and rewards demo with state stored in browser-local storage. |
 | | `#/pricing` (`pricing.html`) | Preview family/explorer plans; explicitly non-billing demonstration. |
 | **Voice & Speech** | `#/trainer` (`trainer.html`) | Voice African Language Trainer: 6 languages, 60 audio lessons, Do-Re-Mi soundboard, 3D visualizer. |
 | | `#/voice_lessons` (`voice_lessons.html`) | Voice Trainer studio with age-adaptive lessons, speaking practice, and Plotweaver speech tools. |

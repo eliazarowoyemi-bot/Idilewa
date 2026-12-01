@@ -117,5 +117,6 @@ test('family task API authenticates every request and scopes task writes by veri
   assert.match(clientSource, /navigation\.hidden = !isAuthenticated/);
   assert.match(clientSource, /signOutButton\.hidden = !isAuthenticated/);
   assert.doesNotMatch(clientSource, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/);
-  assert.match(pageSource, /src="\/src\/familyTasks\.js"/);
+  assert.match(pageSource, /localStorage\.setItem/);
+  assert.doesNotMatch(pageSource, /src="\/src\/familyTasks\.js"/);
 });

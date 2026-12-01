@@ -143,11 +143,9 @@ test('native entry pages retain their app and return home or voice links to cano
     'consent.html',
     'educator-portal.html',
     'faq.html',
-    'family-tasks.html',
     'heritage-library.html',
     'login.html',
     'parents.html',
-    'onboarding.html',
     'oral_genre.html',
     'oriki.html',
     'owe.html',
@@ -201,6 +199,18 @@ test('native entry pages retain their app and return home or voice links to cano
       assert.match(transformed, /id: 'about-nav-family'/);
       assert.match(transformed, /About page has a navigation link that is not assigned to a menu group/);
     }
+  }
+});
+
+test('standalone demo pages preserve their supplied HTML without app transforms', async () => {
+  for (const filename of [
+    'family-tasks.html',
+    'mathematics-champions.html',
+    'onboarding.html',
+    'parent-dashboard.html',
+  ]) {
+    const source = await readFile(resolve(rootDirectory, filename), 'utf8');
+    assert.equal(transformEntry(filename, source), source, filename);
   }
 });
 
@@ -305,6 +315,8 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'about.html',
     'development-center.html',
     'milestone-achievement.html',
+    'mathematics-champions.html',
+    'parent-dashboard.html',
     'consent.html',
     'creative-studio.html',
     'educator-portal.html',
