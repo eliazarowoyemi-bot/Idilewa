@@ -882,8 +882,8 @@ import './src/heritageLibrary.css';
     const featureCards = [
       { title: 'Voice Lessons', desc: 'Start with Yorùbá sounds, then practice pitch and pronunciation across African languages.', icon: 'mic', route: 'voice_lessons', tone: 'mint', tag: 'Interactive Audio Lessons', image: 'listening-reader.jpg' },
       { title: 'Read & listen', desc: 'Hear words, voices and ideas.', icon: 'headphones', route: 'voices', tone: 'mint', tag: 'Audio & text', image: 'listening-reader.jpg' },
-      { title: 'Connect with Students', desc: 'A respectful space for educators to meet learners.', icon: 'people', route: 'connect_students', tone: 'peach', tag: 'For educators', image: 'african-kids-friends.jpg' },
-      { title: 'Connect with Teachers', desc: 'Browse educator profiles, learning hours and experience.', icon: 'school', route: 'connect_teachers', tone: 'lilac', tag: 'For learners', image: 'yoruba-educator-man.jpg' }
+  { title: 'Connect with Students', desc: 'Educator connections will open after safeguarding checks are complete.', icon: 'people', route: 'connect_students', tone: 'peach', tag: 'For educators', image: 'african-kids-friends.jpg' },
+  { title: 'Connect with Teachers', desc: 'Educator profiles will appear after identity and schedule checks are complete.', icon: 'school', route: 'connect_teachers', tone: 'lilac', tag: 'For learners', image: 'yoruba-educator-man.jpg' }
     ];
     const books = [
       { title: 'A Morning Greeting', label: 'Yorùbá · Beginner', bg: 'cover-green', shape: 'È', route: 'course' },
@@ -1286,7 +1286,7 @@ import './src/heritageLibrary.css';
     const label = String(step || '').toLowerCase();
     const rules = [
       [/guardian|parent|consent|permission|sign/, 'Review the family permission and safety detail before a child proceeds.'],
-      [/verify|validat|consent code|access code/, 'Check that the approved code matches this exact next step.'],
+      [/verif|validat|consent code|access code/, 'Check that the approved code matches this exact next step.'],
       [/tutor|teacher|connect|assignment/, 'Review the people, learning focus and safe connection details.'],
       [/proverb|meaning|translation/, 'Read the original words, then notice the meaning and context.'],
       [/story|read|genre|piece/, 'Explore the story or tradition and notice the people and ideas it carries.'],
@@ -1295,7 +1295,7 @@ import './src/heritageLibrary.css';
       [/level|pace/, 'Choose a level that fits what you know and how you want to grow.'],
       [/module|theme/, 'Follow a small group of connected ideas before moving on.'],
       [/lesson|practice|try|play|challenge|skill/, 'Try the activity, notice what happens and make one small improvement.'],
-      [/code|path|create|build|remix/, 'Use a guided example to make, change or test a small idea.'],
+      [/code|path|create|build|remix/, 'Use the tools to build a small idea and refine it as you go.'],
       [/plan|price|family|school/, 'Compare the options and check what fits your learning needs.'],
       [/progress|celebrate|grow|belong/, 'Notice your progress and decide what you would like to explore next.'],
       [/context|source|attribution|credit/, 'Learn where the information comes from and how to share it with care.'],
@@ -1306,7 +1306,7 @@ import './src/heritageLibrary.css';
     if (match) return match[1];
     return [
       'Start with the page’s purpose and what you hope to learn.',
-      'Notice the key idea, language or context in the example.',
+      'Notice the key idea, language or context in what you are learning.',
       'Try a short activity and adjust as you learn.',
       'Check your understanding, reflect or continue to the next page.'
     ][Math.min(index, 3)];
@@ -5182,26 +5182,7 @@ import './src/heritageLibrary.css';
   }
 
 
-  const TEACHER_PROFILES = [
-    {
-      id: 'tola-demo', name: 'Tola A.', image: 'yoruba-educator-woman.jpg', language: 'Yorùbá',
-      focus: 'Everyday conversation & family phrases', tags: ['speaking'],
-      hours: 'Monday & Wednesday · 4:00–7:00 pm WAT', hoursSummary: '6 hours each week', learners: 36,
-      bio: 'An educator profile focused on warm, practical language practice for beginners. Profile details and availability are confirmed with the educator during onboarding.'
-    },
-    {
-      id: 'kunle-demo', name: 'Kunle O.', image: 'yoruba-educator-man.jpg', language: 'Yorùbá',
-      focus: 'Stories, pronunciation & beginner coding', tags: ['story', 'coding'],
-      hours: 'Tuesday & Thursday · 5:00–7:00 pm WAT', hoursSummary: '4 hours each week', learners: 24,
-      bio: 'An educator profile combining story-led language learning with first steps in coding. Profile details and availability are confirmed with the educator during onboarding.'
-    }
-  ];
-
-  const LEARNER_REQUESTS = [
-    { id: 'learner-a', label: 'Learner A.', language: 'Yorùbá', level: 'New learner', goal: 'Practice greetings and everyday family phrases.', preferred: 'Weekdays after school · 4:00–5:00 pm WAT', interest: 'Speaking with confidence' },
-    { id: 'learner-b', label: 'Learner B.', language: 'Yorùbá', level: 'Growing learner', goal: 'Listen to a short story and learn new words from it.', preferred: 'Saturday morning · 10:00–11:00 am WAT', interest: 'Stories & listening' },
-    { id: 'learner-c', label: 'Learner C.', language: 'Yorùbá', level: 'New learner', goal: 'Try a small coding activity with familiar language words.', preferred: 'Tuesday · 5:00–6:00 pm WAT', interest: 'Language + coding' }
-  ];
+  const TEACHER_PROFILES = [];
 
   function makeConsentCode(prefix) {
     let value = 0;
@@ -5225,27 +5206,25 @@ import './src/heritageLibrary.css';
   function renderConnectTeachers() {
     const visible = TEACHER_PROFILES.filter((teacher) => state.teacherFilter === 'all' || teacher.tags.includes(state.teacherFilter));
     const childVerified = false;
-    const banner = `<div class="consent-gate-card is-pending">${icon('shield', 20)}<div><strong>Every introduction starts with a guardian.</strong><p>Profiles shown are examples. A guardian must approve the exact educator by email before an introduction is requested.</p></div>${routeLink('consent', 'Review family safeguards ' + icon('arrow', 14), 'button button-primary')}</div>`;
+      const banner = `<div class="consent-gate-card is-pending">${icon('shield', 20)}<div><strong>Every introduction starts with a guardian.</strong><p>Educator connections are not available yet. A guardian must approve the selected educator by email before an introduction is requested.</p></div>${routeLink('consent', 'Review family safeguards ' + icon('arrow', 14), 'button button-primary')}</div>`;
     return `<div class="container route-page connection-page connect-teachers-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Connect with Teachers</strong></div>
-      <section class="connection-hero"><div class="connection-hero-copy"><span class="section-kicker">For learners & families</span><h1>Find a teacher<br /><em>who helps you grow.</em></h1><p>Explore educator profiles, teaching times and learning experience. A guardian-approved code must match the specific tutor before an introduction can be requested.</p><div class="connection-hero-points"><span>${icon('shield', 16)} Parent-approved introductions</span><span>${icon('clock', 16)} Times shown in WAT</span></div></div><div class="connection-hero-image"><img src="./assets/yoruba-educator-man.jpg" alt="Yorùbá educator in traditional agbada holding a language book" /><span>Portraits and schedules are examples for this preview.</span></div></section>
+      <section class="connection-hero"><div class="connection-hero-copy"><span class="section-kicker">For learners & families</span><h1>Find a teacher<br /><em>who helps you grow.</em></h1><p>Educator connections are not available yet. A guardian-approved code must match the selected tutor before an introduction can be requested.</p><div class="connection-hero-points"><span>${icon('shield', 16)} Parent-approved introductions</span><span>${icon('clock', 16)} Times shown in WAT</span></div></div><div class="connection-hero-image"><img src="./assets/yoruba-educator-man.jpg" alt="Yorùbá educator in traditional agbada holding a language book" /><span>Educator profiles will appear after identity and schedule checks are complete.</span></div></section>
       ${renderStepper(['Choose a tutor', 'Parent signs consent', 'Child verifies code', 'Connect safely'], 0)}
       ${banner}
-      <div class="connection-notice">${icon('info', 17)} <div><strong>Every introduction starts with a guardian.</strong><span>Profiles, schedules and learner counts shown here are examples. A guardian approves the exact educator by email before an introduction is requested.</span></div></div>
+      <div class="connection-notice">${icon('info', 17)} <div><strong>Every introduction starts with a guardian.</strong><span>Educator profiles are unavailable until identity and schedule checks are complete. A guardian must approve the selected educator by email before an introduction is requested.</span></div></div>
       <section class="teacher-directory-section"><div class="section-heading"><div><span class="section-kicker">Educator profiles</span><h2>Meet a language guide.</h2><p>Compare teaching focus, weekly availability and experience.</p></div><label class="teacher-filter-label" for="teacherFilter">Filter by focus<select id="teacherFilter" data-action="filter-teachers"><option value="all" ${state.teacherFilter === 'all' ? 'selected' : ''}>All teaching styles</option><option value="speaking" ${state.teacherFilter === 'speaking' ? 'selected' : ''}>Conversation</option><option value="story" ${state.teacherFilter === 'story' ? 'selected' : ''}>Stories</option><option value="coding" ${state.teacherFilter === 'coding' ? 'selected' : ''}>Coding + language</option></select></label></div>
-        <div class="teacher-profile-grid">${visible.length ? visible.map((teacher) => { const allowed = childVerified && tutorGrantIsActive(teacher.id); const requested = state.teacherRequests.includes(teacher.id); return `<article class="teacher-profile-card"><div class="teacher-profile-photo teacher-profile-initials-photo" role="img" aria-label="Educator profile for ${esc(teacher.name)}"><span class="teacher-profile-monogram" aria-hidden="true">${esc(teacher.name.split(' ').map((part) => part[0]).join('').replace(/[^a-z0-9]/gi, ''))}</span><span class="demo-profile-badge">Educator profile</span></div><div class="teacher-profile-body"><div class="teacher-name-row"><div><span class="teacher-language-tag">${esc(teacher.language)} · ${teacher.focus.includes('coding') ? 'Language + code' : 'Language learning'}</span><h3>${esc(teacher.name)}</h3></div><span class="teacher-registered-mark">${icon('check', 13)} Preview</span></div><p class="teacher-focus">${esc(teacher.focus)}</p><div class="teacher-metrics"><div><span>${icon('clock', 15)} Teaching hours</span><strong>${esc(teacher.hoursSummary)}</strong></div><div><span>${icon('people', 15)} Learners supported</span><strong>${teacher.learners}</strong></div></div><div class="teacher-card-hours"><span>${icon('calendar', 15)} Weekly availability</span><strong>${esc(teacher.hours)}</strong></div><button class="button button-soft teacher-profile-button" type="button" disabled>Unavailable</button><button class="text-link teacher-details-link" type="button" data-action="teacher-profile" data-id="${teacher.id}">View profile</button></div></article>`; }).join('') : '<div class="teacher-empty">No profiles match that focus yet. Try another filter.</div>'}</div>
-      </section>      <div class="connection-child-note">${icon('heart', 17)} No teacher connection or request can be made from this preview.</div></div>`;
+        <div class="teacher-profile-grid">${visible.length ? visible.map((teacher) => { const allowed = childVerified && tutorGrantIsActive(teacher.id); const requested = state.teacherRequests.includes(teacher.id); return `<article class="teacher-profile-card"><div class="teacher-profile-photo teacher-profile-initials-photo" role="img" aria-label="Educator profile for ${esc(teacher.name)}"><span class="teacher-profile-monogram" aria-hidden="true">${esc(teacher.name.split(' ').map((part) => part[0]).join('').replace(/[^a-z0-9]/gi, ''))}</span><span class="demo-profile-badge">Educator profile</span></div><div class="teacher-profile-body"><div class="teacher-name-row"><div><span class="teacher-language-tag">${esc(teacher.language)} · ${teacher.focus.includes('coding') ? 'Language + code' : 'Language learning'}</span><h3>${esc(teacher.name)}</h3></div></div><p class="teacher-focus">${esc(teacher.focus)}</p><div class="teacher-metrics"><div><span>${icon('clock', 15)} Teaching hours</span><strong>${esc(teacher.hoursSummary)}</strong></div><div><span>${icon('people', 15)} Learners supported</span><strong>${teacher.learners}</strong></div></div><div class="teacher-card-hours"><span>${icon('calendar', 15)} Weekly availability</span><strong>${esc(teacher.hours)}</strong></div><button class="button button-soft teacher-profile-button" type="button" disabled>Unavailable</button><button class="text-link teacher-details-link" type="button" data-action="teacher-profile" data-id="${teacher.id}">View profile</button></div></article>`; }).join('') : '<div class="teacher-empty">No educator profiles are currently available.</div>'}</div>
+      </section>      <div class="connection-child-note">${icon('heart', 17)} Teacher connections and requests are currently unavailable.</div></div>`;
   }
 
   function renderConnectStudents() {
     const verified = false;
-    const samplePreview = `<details class="locked-sample-preview"><summary>Preview learner cards (read-only)</summary><div class="learner-request-grid">${LEARNER_REQUESTS.map((learner) => `<article class="learner-request-card sample-locked"><div class="learner-card-head"><span class="learner-avatar">${icon('user', 21)}</span><span class="guardian-managed-tag">${icon('lock', 13)} Read-only</span></div><span class="teacher-language-tag">${esc(learner.language)} · ${esc(learner.level)}</span><h3>${esc(learner.label)}</h3><div class="learner-goal"><small>Example learning goal</small><p>${esc(learner.goal)}</p></div><div class="learner-request-meta"><span>${icon('sparkles', 14)} ${esc(learner.interest)}</span><span>${icon('calendar', 14)} Schedule</span></div><button class="button button-soft" type="button" disabled>Parent code required before assignment</button></article>`).join('')}</div></details>`;
-    const assignment = `<article class="tutor-consent-verify-card"><span class="section-kicker">Connections unavailable</span><h2>No learner assignments are shared here.</h2><p>The directory and learner cards are fictional. Real educator identity checks, a server-side pairing service and tutor-scoped guardian approval must be deployed before any code can authorize a connection.</p></article>`;
+    const assignment = `<article class="tutor-consent-verify-card"><span class="section-kicker">Connections unavailable</span><h2>No learner assignments are shared here.</h2><p>Learner connections remain unavailable until educator identities, secure pairing and tutor-specific guardian approvals are verified.</p></article>`;
     return `<div class="container route-page connection-page connect-students-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Connect with Students</strong></div>
       <section class="connection-teacher-hero"><div><span class="section-kicker">For educators · safeguarding first</span><h1>Teach only after<br /><em>guardian approval.</em></h1><p>Every child–tutor pairing needs a signed parent consent form and a code that matches the assigned tutor before a learner can be accepted.</p><div class="hero-actions">${routeLink('connect_teachers', `Open family tutor directory ${icon('arrow', 15)}`, 'button button-outline')}${routeLink('consent', 'How consent works', 'text-link')}</div></div><div class="connection-kids-image"><img src="./assets/yoruba-kids-culture.jpg" alt="Children in traditional Yorùbá attire sharing a language book" /><span>Safety and family permission come first.</span></div></section>
       ${renderStepper(['Review request', 'Parent signs form', 'Validate tutor code', 'Accept assignment'], verified ? 3 : 0)}
       <div class="connection-notice">${icon('shield', 17)} <div><strong>Teacher connections are disabled.</strong><span>No parent code is accepted here and no learner data, message, booking or lesson is exposed.</span></div></div>
       <section class="tutor-approval-workspace">${assignment}</section>
-      ${!verified ? samplePreview : ''}
       <div class="connection-child-note">${icon('lock', 17)} Learner cards are read-only.</div></div>`;
   }
 
