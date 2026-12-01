@@ -116,6 +116,18 @@ test('legacy Heritage paths redirect to the live Heritage Library route', async 
   assert.equal(oldQueryPath?.destination, '/heritage-library');
 });
 
+test('Mathematics Champions uses its dedicated React entry without the legacy route redirect', async () => {
+  const source = await readFile(resolve(rootDirectory, 'mathematics-champions.html'), 'utf8');
+  const transformed = transformEntry('mathematics-champions.html', source);
+
+  assert.equal(transformed, source);
+  assert.match(transformed, /id="math-champions-root"/);
+  assert.match(transformed, /src="\/src\/mathematicsChampionsApp\.jsx"/);
+  const reference = await readFile(resolve(rootDirectory, 'public/math-champions-reference.html'), 'utf8');
+  assert.match(reference, /Mathematics Champions V36\.5/);
+  assert.match(reference, /data:image\/webp;base64,/);
+});
+
 test('legacy learning and heritage URLs open their matching standalone views', async () => {
   const oral = transformEntry('oral.html', await readFile(resolve(rootDirectory, 'oral.html'), 'utf8'));
   const languages = transformEntry('languages.html');
@@ -309,6 +321,7 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'educator-portal.html',
     'faq.html',
     'family-tasks.html',
+    'mathematics-champions.html',
     'heritage-library.html',
     'login.html',
     'parents.html',
