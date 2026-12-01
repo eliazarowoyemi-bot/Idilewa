@@ -33,6 +33,22 @@
   ],
   "rewrites": [
     {
+      "source": "/onboarding/splash",
+      "destination": "/onboarding.html"
+    },
+    {
+      "source": "/onboarding/welcome",
+      "destination": "/onboarding.html"
+    },
+    {
+      "source": "/onboarding/role",
+      "destination": "/onboarding.html"
+    },
+    {
+      "source": "/onboarding/profile",
+      "destination": "/onboarding.html"
+    },
+    {
       "source": "/onboarding/:path*",
       "destination": "/onboarding.html"
     },
