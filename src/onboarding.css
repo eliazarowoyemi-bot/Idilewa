@@ -246,12 +246,12 @@ body.idilewa-root-onboarding #idilewa-onboarding-root { display: flex; width: 10
 @keyframes journey-art-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes journey-spin { to { transform: rotate(360deg); } }
 @keyframes journey-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@media (min-width: 760px) {
+@media (min-width: 600px) {
   body.idilewa-root-onboarding #idilewa-onboarding-root { align-items: center; padding: 16px; }
   .journey-screen { width: min(100%, 430px); height: min(844px, calc(100dvh - 32px)); min-height: 0; border: 6px solid #12291b; border-radius: 36px; box-shadow: 0 22px 65px #00180d88; }
   .journey-splash { height: min(844px, calc(100dvh - 32px)); }
 }
-@media (min-width: 760px) and (max-height: 600px) {
+@media (max-height: 600px) {
   .journey-statusbar { min-height: 28px; flex-basis: 28px; }
   .journey-welcome { padding-bottom: 8px; }
   .journey-welcome-copy { margin-top: 10px; }

@@ -151,7 +151,7 @@ function render() {
   if (page === 'onboarding-splash') {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     state.splashTimer = window.setTimeout(() => {
-      if (pageFromLocation() === 'onboarding-splash') goTo('onboarding-welcome');
+      if ((pageFromLocation() || 'onboarding-splash') === 'onboarding-splash') goTo('onboarding-welcome');
     }, reducedMotion ? 100 : 2600);
   }
   if (['child-dashboard', 'learn', 'profile'].includes(page) && user?.id && state.progressUserId !== user.id) {
