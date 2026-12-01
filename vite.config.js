@@ -11,7 +11,7 @@ const routes = [
   'kids', 'languages', 'lesson', 'login', 'oral', 'heritage-library', 'oral_genre', 'oriki', 'owe',
   'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'pricing', 'kids-signup', 'payment', 'profile',
   'trainer', 'tutor', 'educator-portal', 'voices', 'voice_lessons', 'creative-studio',
-  'development-center', 'milestone-achievement',
+  'development-center', 'milestone-achievement', 'onboarding',
 ];
 
 const input = Object.fromEntries(routes.map((route) => [route, resolve(__dirname, `${route}.html`)]));

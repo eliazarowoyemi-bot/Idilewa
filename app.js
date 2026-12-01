@@ -88,6 +88,15 @@ import './src/heritageLibrary.css';
 (async () => {
   'use strict';
 
+  const isHomepageEntry = window.location.pathname === '/'
+    && !window.location.search.includes('view=');
+  const isReturningAccount = Boolean(getCurrentUser());
+  const onboardingComplete = localStorage.getItem('idilewa_onboarding_complete') === 'true';
+  if (isHomepageEntry && !isReturningAccount && !onboardingComplete) {
+    window.location.replace('/onboarding/splash');
+    return;
+  }
+
   const canonicalHost = 'www.idilewa.com';
   const redirectHosts = new Set([
     'idlewa.com',

@@ -34,6 +34,7 @@ const validViews = new Set([
 const nativeAppPages = new Set([
   'ai-conversation',
   'auth-callback',
+  'onboarding',
   'about',
   'consent',
   'creative-studio',

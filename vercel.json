@@ -33,6 +33,26 @@
   ],
   "rewrites": [
     {
+      "source": "/onboarding/:path*",
+      "destination": "/onboarding.html"
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "/onboarding.html"
+    },
+    {
+      "source": "/learn",
+      "destination": "/onboarding.html"
+    },
+    {
+      "source": "/explore",
+      "destination": "/onboarding.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/onboarding.html"
+    },
+    {
       "source": "/code",
       "destination": "/development-center"
     },
