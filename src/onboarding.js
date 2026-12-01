@@ -45,8 +45,12 @@ function roleName(role) {
   return role === 'educator' || role === 'tutor' ? 'Tutor' : role === 'parent' ? 'Parent' : 'Child';
 }
 
+function statusBar() {
+  return `<div class="status-bar" aria-hidden="true"><span>9:41</span><span></span><span class="status-icons"><i class="signal"></i><i class="wifi"></i><i class="battery"></i></span></div>`;
+}
+
 function topbar(title = '', back = '') {
-  return `<div class="topbar">${back
+  return `${statusBar()}<div class="topbar">${back
     ? `<button type="button" class="icon-button" data-back="${escapeHtml(back)}" aria-label="Go back">←</button>`
     : '<span></span>'}<span class="brand-mark"><img src="${asset('idilewa-mark.png')}" alt="">${escapeHtml(title)}</span>${title ? '<span></span>' : '<button type="button" class="skip" data-route="/onboarding/role">Skip</button>'}</div>`;
 }
@@ -58,7 +62,7 @@ function splashScreen() {
       <img class="splash-logo" src="${asset('idilewa-mark.png')}" alt="Ìdíléwa mark">
       <h1>Ìdílẹ́wà</h1>
       <p>Preserving and Promoting African Voice</p>
-      <img class="splash-art" src="${asset('african-kids-friends.jpg')}" alt="African children learning together">
+      <img class="splash-art" src="${asset('landing-journey-learners.webp')}" alt="African children learning together">
     </div>
   </section>`;
   window.setTimeout(() => navigate('/onboarding/welcome'), 2600);
@@ -67,7 +71,7 @@ function splashScreen() {
 function welcomeScreen() {
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage">
     ${topbar('', '')}
-    <div class="welcome-art"><img src="${asset('african-kids-friends.jpg')}" alt="African children smiling and learning together"></div>
+    <div class="welcome-art"><img src="${asset('landing-journey-learners.webp')}" alt="African children smiling and learning together"></div>
     <div class="welcome-copy">
       <h1>Welcome to Ìdílẹ́wà!</h1>
       <p>Learn Yorùbá, Igbo, Hausa and Swahili through culture, stories, games and code.</p>
@@ -80,7 +84,7 @@ function welcomeScreen() {
 function roleScreen() {
   const role = selectedRole();
   const cards = [
-    ['child', 'As a Child', 'Sign up on your own and start learning.', 'child-language-yoruba.jpg'],
+    ['child', 'As a Child', 'Sign up on your own and start learning.', 'landing-journey-learners.webp'],
     ['parent', 'As a Parent', "Follow your child's progress and manage their plan.", 'idilewa-family-view.png'],
     ['tutor', 'As a Tutor', 'Teach lessons and share cultural knowledge.', 'tutor-signup-happy-toon.webp'],
   ];
@@ -112,7 +116,7 @@ function childProfileScreen() {
     <div class="screen-pad">
       <div class="profile-layout">
         <aside class="profile-hero">
-          <img id="avatar-preview" src="${asset('child-language-yoruba.jpg')}" alt="Selected child avatar">
+          <img id="avatar-preview" src="${asset('landing-journey-learners.webp')}" alt="Selected child avatar">
           <div><h2>Create Your Profile</h2><p>Let’s set up your learning profile.</p></div>
         </aside>
         <form id="child-profile-form" novalidate>
@@ -247,6 +251,7 @@ function appShell(path, active, content) {
   const role = user.role || selectedRole();
   const name = escapeHtml(user.name || roleName(role));
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage wide">
+    ${statusBar()}
     <header class="app-header"><div class="brand-mark"><img src="${asset('idilewa-mark.png')}" alt="">Ìdíléwa</div><div class="profile-mini"><span><strong>${name}</strong><br><small>${roleName(role)} account</small></span><img src="${asset(role === 'tutor' ? 'tutor-signup-happy-toon.webp' : 'child-language-yoruba.jpg')}" alt=""></div></header>
     ${content}
     ${bottomNav(active)}
