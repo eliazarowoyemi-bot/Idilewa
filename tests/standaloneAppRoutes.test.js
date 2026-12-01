@@ -215,6 +215,17 @@ test('native entry pages retain their app and return home or voice links to cano
   }
 });
 
+test('course and lesson routes retain the shared learning app shell', async () => {
+  for (const route of ['course', 'lesson']) {
+    const source = await readFile(resolve(rootDirectory, `${route}.html`), 'utf8');
+    const transformed = transformEntry(`${route}.html`, source);
+
+    assert.match(transformed, /data-default-route=/, route);
+    assert.match(transformed, /src="\.\/app\.js"/, route);
+    assert.doesNotMatch(transformed, /location\.replace\(/, route);
+  }
+});
+
 test('oral tradition routes open the app renderers instead of redirecting to the homepage preview', async () => {
   for (const route of ['oral', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection']) {
     const source = await readFile(resolve(rootDirectory, `${route}.html`), 'utf8');
@@ -312,6 +323,8 @@ test('every built HTML entry except the homepage points to the standalone app', 
   const pages = files.filter((file) => file.endsWith('.html') && file !== 'index.html');
   const nativePages = new Set([
     'ai-conversation.html',
+    'course.html',
+    'lesson.html',
     'auth-callback.html',
     'about.html',
     'development-center.html',

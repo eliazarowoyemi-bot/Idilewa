@@ -1,4 +1,7 @@
 import './styles/site-footer.css';
+import './src/onboarding.css';
+import './src/authDialogLoader.js';
+import { renderOnboardingPage } from './src/onboardingJourney.js';
 import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterMarkup.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
 import landingHomeHeroUrl from './assets/landing-home-hero.webp';
@@ -68,6 +71,7 @@ import {
   sendAuthActivityEmail,
   saveProgress,
   getUserProgress,
+  signUp as createAccount,
   saveCodeSubmission
 } from './src/supabaseClient.js';
 import {
@@ -119,13 +123,31 @@ import './src/heritageLibrary.css';
     'keepers',
     'kids', 'languages', 'lesson', 'login', 'oral', 'heritage-library', 'oral_genre', 'oriki', 'owe',
     'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'pricing', 'profile',
-    'voices'
+    'onboarding-splash', 'onboarding-welcome', 'onboarding-role', 'onboarding-profile',
+    'child-dashboard', 'voices'
   ];
   const REMOVED_ROUTES = new Set([
-    'adult', 'parent_dashboard', 'educator_dashboard', 'world', 'explore', 'undefined',
+    'adult', 'parent_dashboard', 'educator_dashboard', 'world', 'explore', 'learn', 'undefined',
     'coding', 'coding-studio', 'method', 'base', 'human', 'guides', 'game', 'library',
-    'individuals', 'schools', 'ifa', 'ifa_odu', 'curriculum', 'learn', 'payment'
+    'individuals', 'schools', 'ifa', 'ifa_odu', 'curriculum', 'payment'
   ]);
+  const DIRECT_ROUTE_PATHS = {
+    'onboarding-splash': '/onboarding/splash',
+    'onboarding-welcome': '/onboarding/welcome',
+    'onboarding-role': '/onboarding/role',
+    'onboarding-profile': '/onboarding/profile',
+    'child-dashboard': '/dashboard/child',
+    'parent-dashboard': '/dashboard/parent',
+    'tutor-dashboard': '/dashboard/tutor',
+    learn: '/learn',
+    explore: '/explore',
+    profile: '/profile'
+  };
+  const DIRECT_PATH_ROUTES = Object.fromEntries(Object.entries(DIRECT_ROUTE_PATHS).map(([route, path]) => [path, route]));
+  let onboardingRole = '';
+  const onboardingValues = { child: {}, parent: {}, tutor: {} };
+  let onboardingProgress = { userId: '', records: [], pending: false };
+  let splashTimer = 0;
   const OWE_ROUTE_SECTIONS = {
     owe_detail: 'meaning',
     owe_story: 'story',
@@ -577,6 +599,13 @@ import './src/heritageLibrary.css';
   function parseLocation() {
     const hash = window.location.hash.replace(/^#\/?/, '');
     if (!hash) {
+      const directPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      const directPage = DIRECT_PATH_ROUTES[directPath];
+      const params = Object.fromEntries(new URLSearchParams(window.location.search));
+      if (directPage) {
+        if (['child', 'parent', 'tutor'].includes(params.role)) onboardingRole = params.role;
+        return { page: directPage, params, removedRoute: false };
+      }
       const defaultPage = document.body?.dataset?.defaultRoute || 'index';
       if (OWE_ROUTE_SECTIONS[defaultPage]) {
         const section = OWE_ROUTE_SECTIONS[defaultPage];
@@ -584,7 +613,7 @@ import './src/heritageLibrary.css';
         return { page: 'owe', params: { section }, removedRoute: false };
       }
       const entryPage = defaultPage === 'login' ? 'parent-login' : defaultPage;
-      return { page: ROUTES.includes(entryPage) ? entryPage : 'index', params: {}, removedRoute: false };
+      return { page: ROUTES.includes(entryPage) ? entryPage : 'index', params, removedRoute: false };
     }
     const [path, query = ''] = hash.split('?');
     let page = path.split('/')[0] || 'index';
@@ -622,6 +651,18 @@ import './src/heritageLibrary.css';
       route = 'owe';
       params = { ...params, section: params.section || section };
     }
+    if (DIRECT_ROUTE_PATHS[route]) {
+      const next = new URL(DIRECT_ROUTE_PATHS[route], window.location.origin);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') next.searchParams.set(key, String(value));
+      });
+      if (replace) history.replaceState(null, '', `${next.pathname}${next.search}`);
+      else history.pushState(null, '', `${next.pathname}${next.search}`);
+      render();
+      closeMobileMenu();
+      if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const page = ROUTES.includes(route) ? route : 'index';
     const query = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
     const next = `#/${page}${query ? `?${query}` : ''}`;
@@ -634,7 +675,8 @@ import './src/heritageLibrary.css';
 
   function roleHomeRoute(role) {
     if (role === 'parent') return 'parent-dashboard';
-    if (role === 'educator') return 'tutor-dashboard';
+    if (role === 'educator' || role === 'tutor') return 'tutor-dashboard';
+    if (role === 'child') return 'child-dashboard';
     return 'index';
   }
 
@@ -652,7 +694,15 @@ import './src/heritageLibrary.css';
 
   function renderHeader(page) {
     const academyShell = page === 'index' || page === 'voice_lessons' || page.startsWith('voice-');
+    const immersiveJourney = page.startsWith('onboarding-') || ['child-dashboard', 'learn', 'explore'].includes(page);
+    document.body.classList.toggle('onboarding-experience', immersiveJourney);
     document.body.classList.toggle('academy-reference-shell', academyShell);
+    if (immersiveJourney) {
+      document.getElementById('site-header').innerHTML = '';
+      const mobileNav = document.getElementById('mobile-nav');
+      if (mobileNav) mobileNav.innerHTML = '';
+      return;
+    }
     if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families') {
       document.getElementById('site-header').innerHTML = '';
       return;
@@ -5949,6 +5999,20 @@ import './src/heritageLibrary.css';
       case 'voice-speech-to-text':
       case 'voice-translation': return renderVoiceFeaturePage(page, params);
       case 'index': return renderHome();
+      case 'onboarding-splash':
+      case 'onboarding-welcome':
+      case 'onboarding-role':
+      case 'onboarding-profile':
+      case 'child-dashboard':
+      case 'learn':
+      case 'explore': return renderOnboardingPage(page, {
+        user: getCurrentUser(),
+        role: onboardingRole,
+        values: onboardingValues[onboardingRole] || {},
+        language: state.currentLang,
+        progressRecords: onboardingProgress.records,
+        icon,
+      });
       case 'families':
       case 'parent-login':
       case 'parent-signup':
@@ -6483,7 +6547,28 @@ import './src/heritageLibrary.css';
     });
   }
 
+  async function loadOnboardingProgress() {
+    const user = getCurrentUser();
+    if (!user?.id || onboardingProgress.pending || onboardingProgress.userId === user.id) return;
+    onboardingProgress = { ...onboardingProgress, userId: user.id, pending: true };
+    try {
+      const records = await getUserProgress(user.id);
+      if (getCurrentUser()?.id !== user.id) {
+        onboardingProgress = { ...onboardingProgress, pending: false };
+        return;
+      }
+      onboardingProgress = { userId: user.id, records: Array.isArray(records) ? records : [], pending: false };
+      if (['child-dashboard', 'learn'].includes(parseLocation().page)) render();
+    } catch {
+      onboardingProgress = { userId: user.id, records: [], pending: false };
+    }
+  }
+
   function render() {
+    if (splashTimer) {
+      window.clearTimeout(splashTimer);
+      splashTimer = 0;
+    }
     if (activeCodeRobotScene) {
       activeCodeRobotScene.destroy();
       activeCodeRobotScene = null;
@@ -6494,7 +6579,13 @@ import './src/heritageLibrary.css';
       return;
     }
     const { page, params } = location;
+    if (page === 'onboarding-profile' && ['child', 'parent', 'tutor'].includes(params.role)) onboardingRole = params.role;
     const currentUser = getCurrentUser();
+    const restartingSplash = page === 'onboarding-splash' && new URLSearchParams(window.location.search).get('restart') === 'true';
+    if (page.startsWith('onboarding-') && currentUser && !restartingSplash) {
+      navigate(roleHomeRoute(currentUser.role), {}, true);
+      return;
+    }
     const tutorUserId = page.startsWith('tutor') && isTutorAccount() ? currentUser.id : '';
     const parentUserId = currentUser?.role === 'parent' ? currentUser.id : '';
     synchronizeTutorAccountCaches(tutorUserId);
@@ -6511,14 +6602,24 @@ import './src/heritageLibrary.css';
     const gradeTitle = page === 'voice-audio' ? getVoiceGradePath(params.grade)?.name : '';
     const title = page === 'index'
       ? 'Our Language. Our Future.'
-      : gradeTitle
-        ? `${gradeTitle} voice lessons`
-        : (PAGE_META[page]?.eyebrow || LABELS[page] || 'Explore Idilewa');
+      : page.startsWith('onboarding-')
+        ? ({ 'onboarding-splash': 'Welcome', 'onboarding-welcome': 'Get started', 'onboarding-role': 'Choose your role', 'onboarding-profile': 'Profile setup' }[page] || 'Your journey')
+        : page === 'child-dashboard' ? 'Learning home'
+          : page === 'learn' ? 'Learn'
+            : page === 'explore' ? 'Explore culture'
+              : gradeTitle
+                ? `${gradeTitle} voice lessons`
+                : (PAGE_META[page]?.eyebrow || LABELS[page] || 'Explore Idilewa');
     document.title = `${title} · Idilewa`;
-    const pageMarkup = assignUniqueRouteImages(page, renderPage(page, params))
+    const rawPageMarkup = renderPage(page, params)
       .replace(/(?:African )?Voice (?:African Language )?Trainer/gi, 'Voice Lessons')
       .replace(/Voice Studio/gi, 'Voice Lessons');
-    if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families') {
+    const immersiveJourney = page.startsWith('onboarding-') || ['child-dashboard', 'learn', 'explore'].includes(page);
+    const pageMarkup = immersiveJourney ? rawPageMarkup : assignUniqueRouteImages(page, rawPageMarkup);
+    if (immersiveJourney) {
+      document.body.dataset.page = page;
+      document.getElementById('main').innerHTML = pageMarkup;
+    } else if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families') {
       document.body.dataset.page = page;
       document.getElementById('main').innerHTML = pageMarkup;
     } else if (page === 'index') {
@@ -6528,6 +6629,13 @@ import './src/heritageLibrary.css';
       document.body.dataset.page = page;
       document.getElementById('main').innerHTML = `${pageMarkup}${renderPageInformationLayers(page)}${renderFooter()}`;
     }
+    if (page === 'onboarding-splash') {
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      splashTimer = window.setTimeout(() => {
+        if (parseLocation().page === 'onboarding-splash') navigate('onboarding-welcome');
+      }, reducedMotion ? 100 : 2600);
+    }
+    if (['child-dashboard', 'learn'].includes(page)) void loadOnboardingProgress();
     const mainElement = document.getElementById('main');
     mainElement.classList.remove('route-enter');
     void mainElement.offsetWidth;
@@ -7630,7 +7738,117 @@ import './src/heritageLibrary.css';
     }
   }
 
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('[data-onboarding-form]');
+    if (!form) return;
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const formData = new FormData(form);
+    const feedback = form.querySelector('[data-onboarding-feedback]');
+    const submitButton = form.querySelector('[type="submit"]');
+    const showFeedback = (message) => {
+      if (!feedback) return;
+      feedback.textContent = message;
+      feedback.hidden = !message;
+    };
+    for (const [key, value] of formData.entries()) {
+      if (key !== 'password' && typeof value === 'string') onboardingValues[form.dataset.onboardingForm][key] = value;
+    }
+    showFeedback('');
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.dataset.originalLabel = submitButton.textContent;
+      submitButton.textContent = 'Please wait…';
+    }
+    try {
+      const kind = form.dataset.onboardingForm;
+      if (kind === 'parent') {
+        const result = await createAccount({
+          name: String(formData.get('name') || ''),
+          email: String(formData.get('email') || ''),
+          phone: String(formData.get('phone') || ''),
+          password: String(formData.get('password') || ''),
+          role: 'parent',
+          redirectRoute: 'parent-dashboard',
+        });
+        if (result.confirmationRequired) {
+          showFeedback('Your account is reserved. Check your email for the confirmation link before signing in.');
+          return;
+        }
+        navigate('parent-dashboard');
+        return;
+      }
+      if (kind === 'tutor') {
+        const result = await createAccount({
+          name: String(formData.get('name') || ''),
+          email: String(formData.get('email') || ''),
+          password: String(formData.get('password') || ''),
+          role: 'educator',
+          redirectRoute: 'tutor-dashboard',
+          educatorProfile: {
+            country: String(formData.get('country') || ''),
+            timeZone: String(formData.get('timeZone') || ''),
+            teachingSubject: String(formData.get('teachingSubject') || ''),
+            teachingExperience: String(formData.get('teachingExperience') || ''),
+            qualifications: String(formData.get('qualifications') || ''),
+          },
+        });
+        if (result.confirmationRequired) {
+          showFeedback('Check your email to confirm your tutor account. Tutor access remains subject to Idilewa’s review.');
+          return;
+        }
+        navigate('tutor-dashboard');
+        return;
+      }
+      const parent = getCurrentUser();
+      if (parent?.role !== 'parent') {
+        throw new Error('A parent or guardian account is required to create a child profile. Sign in or create a parent account first.');
+      }
+      const accessToken = await getOptionalSessionAccessToken();
+      if (!accessToken) throw new Error('Your parent session has expired. Sign in again before creating a child profile.');
+      const languageValue = String(formData.get('language') || 'yoruba');
+      const response = await fetch('/api/guardian/children', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          childName: String(formData.get('childName') || ''),
+          ageGroup: String(formData.get('ageGroup') || ''),
+          avatar: String(formData.get('avatar') || 'a1'),
+          languages: [languageValue === 'swahili' ? 'kiswahili' : languageValue],
+          interests: [],
+          parentName: String(formData.get('parentName') || parent.name || ''),
+          parentEmail: String(formData.get('parentEmail') || parent.email || ''),
+          relationship: String(formData.get('relationship') || 'parent'),
+          consent: formData.get('consent') === 'on',
+          marketingOptIn: false,
+        }),
+      });
+      let result;
+      try { result = await response.json(); } catch { throw new Error('The child-profile service returned an invalid response.'); }
+      if (!response.ok) throw new Error(result?.error || 'The child profile could not be created.');
+      showFeedback(result?.message || 'The profile is awaiting parent or guardian consent confirmation.');
+    } catch (error) {
+      showFeedback(error instanceof Error ? error.message : 'The account could not be created. Please try again.');
+    } finally {
+      if (submitButton?.isConnected) {
+        submitButton.disabled = false;
+        submitButton.textContent = submitButton.dataset.originalLabel || 'Continue';
+        delete submitButton.dataset.originalLabel;
+      }
+    }
+  });
+
   document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const roleChoice = event.target.closest('[data-action="onboarding-select-role"]');
+    if (roleChoice) {
+      const selectedRole = roleChoice.dataset.role;
+      if (['child', 'parent', 'tutor'].includes(selectedRole)) {
+        onboardingRole = selectedRole;
+        navigate('onboarding-profile', { role: selectedRole });
+      }
+      return;
+    }
     if (event.target instanceof Element && !event.target.closest('.aichat-popover, [data-action="aichat-settings"], [data-action="aichat-change-guide"]')) closeAiChatPopovers();
     const routeEl = event.target.closest('[data-route]');
     if (routeEl) {
@@ -7668,6 +7886,15 @@ import './src/heritageLibrary.css';
 
   document.addEventListener('change', (event) => {
     const el = event.target;
+    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) {
+      const fieldName = el.dataset.onboardingField;
+      if (fieldName && el.type !== 'password') onboardingValues[onboardingRole][fieldName] = el.type === 'checkbox' ? el.checked : el.value;
+    }
+    if (el.matches('[data-onboarding-language]')) {
+      state.currentLang = el.value;
+      navigate('learn', { lang: el.value });
+      return;
+    }
     if (el.matches('[data-tutor-image]')) {
       const file = el.files?.[0];
       const kind = el.dataset.tutorImage;
@@ -7784,6 +8011,10 @@ import './src/heritageLibrary.css';
 
   document.addEventListener('input', (event) => {
     const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      const fieldName = target.dataset.onboardingField;
+      if (fieldName && target.type !== 'password') onboardingValues[onboardingRole][fieldName] = target.value;
+    }
     if (handleHeritageFieldInput(target)) return;
     if (target.matches('[data-heritage-filter="query"]')) {
       updateHeritageCatalogue();
@@ -8182,6 +8413,7 @@ import './src/heritageLibrary.css';
   });
 
   window.addEventListener('hashchange', render);
+  window.addEventListener('popstate', render);
   window.addEventListener('scroll', syncHeaderScroll, { passive: true });
   window.addEventListener('resize', () => {
     syncHeaderScroll();

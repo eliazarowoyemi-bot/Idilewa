@@ -2,9 +2,7 @@ import { basename, resolve } from 'path';
 
 const routeViews = {
   'ai-conversation': 'aiChat',
-  course: 'learning',
   languages: 'academy',
-  lesson: 'learning',
   'heritage-library': 'heritageLab',
   oral: 'heritageLab',
   oral_genre: 'heritageLab',
@@ -33,6 +31,8 @@ const validViews = new Set([
 
 const nativeAppPages = new Set([
   'ai-conversation',
+  'course',
+  'lesson',
   'auth-callback',
   'about',
   'consent',
