@@ -384,7 +384,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "category": "Riddles",
       "title": "Àlọ́ Àpamọ́: Àwọn Ẹranko",
       "english": "Animal riddles; texts pending",
-      "story": "Animals appear in riddles because their movements, sounds and habits are memorable. Consider this new classroom riddle: 'I carry my home wherever I go, but I do not pack a bag.' One possible answer is a snail. Can you explain why? In oral traditions, the storyteller may use rhythm, call-and-response and clues that depend on local knowledge. This sample is original; an authentic Yorùbá riddle and its wording still need source verification.",
+      "story": "Animals appear in riddles because their movements, sounds and habits are memorable. Consider this new classroom riddle: 'I carry my home wherever I go, but I do not pack a bag.' One possible answer is a snail. Can you explain why? In oral traditions, the storyteller may use rhythm, call-and-response and clues that depend on local knowledge. The classroom riddle is original; an authentic Yorùbá riddle and its wording still need source verification.",
       "moral": "Good reasoning includes explaining how clues support an answer.",
       "question": "What is the main idea of this lesson, and what detail supports your answer?",
       "reflection": "How could you apply this lesson in your family, school or community?",
