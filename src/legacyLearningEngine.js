@@ -1,64 +1,6 @@
 const VOWELS = /[aeiouẹọịụ]/i;
 const TONE_VOWELS = /([aeiouẹọịụ])(\u0323)?([\u0300\u0301])?/giu;
 
-const PHONETICS = {
-  Yorùbá: {
-    vowels: [
-      ['a e ẹ i o ọ u', 'Seven oral vowels. ẹ and ọ are distinct vowels, not decorated versions of e and o.'],
-      ['an in ọn un', 'Introductory nasal-vowel spellings; vowel quality and dialect can vary.'],
-    ],
-    consonants: [
-      ['gb', 'A voiced labial-velar stop: make the back-of-tongue and lip closures together.'],
-      ['p (often taught as kp)', 'A voiceless labial-velar stop in standard Yorùbá pronunciation.'],
-      ['ṣ', 'A postalveolar sound like English “sh”; keep it distinct from s.'],
-    ],
-    tones: [
-      ['igbá · igba · ìgbà', 'Compare tone marks carefully; exact lexical meanings depend on the complete word and context.'],
-      ['Dò · Re · Mí', 'Low, mid, and high pitch references. Unmarked vowels are generally mid in basic Yorùbá tone notation.'],
-    ],
-  },
-  Igbo: {
-    vowels: [
-      ['a i o u', 'Often grouped as the advanced-tongue-root vowel set.'],
-      ['e ị ọ ụ', 'Vowels commonly presented in the retracted-tongue-root set; details vary by dialect.'],
-    ],
-    consonants: [
-      ['gb · kp', 'Labial-velar consonants: close at the back of the tongue and lips together.'],
-      ['gw · kw', 'Labialized velars; round the lips as the consonant is released.'],
-      ['ṅ · nw · ny · gh', 'Nasal or dialect-sensitive spellings; listen to a trusted speaker for the local sound.'],
-    ],
-    tones: [
-      ['ákwá · ákwà · àkwá · àkwà', 'A spelling contrast for noticing high and low tone marks; confirm word meanings with a fluent speaker.'],
-      ['High · Low · Downstep', 'Igbo tone patterns are contextual; do not infer every tone from an unmarked spelling.'],
-    ],
-  },
-  Hausa: {
-    vowels: [
-      ['a · e · i · o · u', 'Five vowel qualities. Vowel length can distinguish words; long vowels are often doubled in teaching examples.'],
-      ['a / aa · i / ii · u / uu', 'Hold a long vowel for more time without adding an extra syllable.'],
-    ],
-    consonants: [
-      ['ɓ · ɗ', 'Implosives: form the consonant closure and draw the larynx down as the sound begins.'],
-      ['ƙ · ts · c · ƴ', 'Consonants with language-specific articulation; use a native-speaker recording as the model.'],
-    ],
-    tones: [
-      ['High · Low · Falling', 'Hausa is tonal, but tone is not consistently written in everyday orthography. This lab does not score pitch from spelling alone.'],
-    ],
-  },
-  Swahili: {
-    vowels: [
-      ['a · e · i · o · u', 'Five steady vowel qualities; avoid adding an English-style glide.'],
-    ],
-    consonants: [
-      ["ng' · ny", 'ng’ is a velar nasal; ny is a palatal nasal.'],
-      ['dh · th · gh · ch · sh', 'Digraph pronunciation varies by sound; compare each with a reliable Kiswahili audio example.'],
-    ],
-    tones: [
-      ['ha-BA-ri · a-SAN-te', 'Kiswahili has no lexical tone system like Yorùbá; stress usually falls on the penultimate syllable.'],
-    ],
-  },
-};
-
 const CODE_WORDS = {
   yo: {
     name: 'Yorùbá',
@@ -259,21 +201,16 @@ function addLearningStyles() {
   const style = element('style');
   style.id = 'legacy-learning-styles';
   style.textContent = `
-    .learning-tools-row,.learning-module-toolbar,.legacy-chat-audience,.legacy-phonetics-controls,.legacy-voice-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+    .learning-tools-row,.learning-module-toolbar,.legacy-chat-audience,.legacy-voice-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
     .learning-tools-row{margin-top:16px}
-    .legacy-chat-audience,.legacy-phonetics-controls{padding:12px;border:1px solid #dce8df;border-radius:14px;background:#f8fcf9}
-    .legacy-chat-audience label,.legacy-phonetics-controls label{display:grid;gap:5px;font-weight:700}
-    .legacy-chat-audience select,.legacy-phonetics-controls select{min-height:44px;padding:8px 12px;border:1px solid #9aada0;border-radius:10px;background:#fff;color:#183324;font:inherit}
+    .legacy-chat-audience{padding:12px;border:1px solid #dce8df;border-radius:14px;background:#f8fcf9}
+    .legacy-chat-audience label{display:grid;gap:5px;font-weight:700}
+    .legacy-chat-audience select{min-height:44px;padding:8px 12px;border:1px solid #9aada0;border-radius:10px;background:#fff;color:#183324;font:inherit}
     .legacy-learning-panel{margin-top:18px;padding:20px;border:1px solid #dce8df;border-radius:20px;background:#fff}
     .legacy-learning-panel canvas{display:block;width:100%;height:150px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8}
-    .legacy-learning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:16px}
-    .legacy-learning-card{min-height:72px;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#fff;text-align:left;color:#183324;font:inherit;cursor:pointer}
-    .legacy-learning-card:hover,.legacy-learning-card:focus-visible{border-color:#168344;outline:2px solid #168344;outline-offset:2px}
     .legacy-learning-detail,.legacy-learning-feedback{margin-top:12px;padding:12px;border-radius:12px;background:#f2f8f3;color:#193626;line-height:1.55}
     .legacy-chat-audience{margin-bottom:14px}
     .legacy-chat-audience label{flex:1 1 155px}
-    .legacy-phonetics-controls{justify-content:space-between}
-    .legacy-phonetics-tabs button[aria-pressed="true"]{background:#1b4332;color:#fff}
     .legacy-story-note{padding:12px;border-left:3px solid #2d8a4e;background:#f7fbf8}
     @media(max-width:600px){.legacy-learning-panel{padding:14px}.legacy-learning-panel .toolbar button{min-height:44px}}
   `;
@@ -553,23 +490,6 @@ export function initializeLegacyLearningExperience(bindings) {
   const entries = () => bindings.data?.[langName()] || bindings.data?.Yorùbá || [];
   const currentPhrase = () => entries()[state().stage]?.[0] || entries()[0]?.[0] || '';
 
-  function addNavButtons() {
-    const row = document.querySelector('#learning > .row');
-    if (!row || row.querySelector('[data-open-phonetics]')) return;
-    const button = element('button', 'Sounds & Vowels');
-    button.type = 'button';
-    button.className = 'secondary';
-    button.dataset.openPhonetics = 'true';
-    button.addEventListener('click', () => window.go('phoneticsLab'));
-    row.append(button);
-    const academy = document.querySelector('#academy .labTop');
-    if (academy && !academy.querySelector('[data-open-phonetics]')) {
-      const link = button.cloneNode(true);
-      link.addEventListener('click', () => window.go('phoneticsLab'));
-      academy.append(link);
-    }
-  }
-
   function mountChat() {
     const panel = document.querySelector('#aiChat .labPanel');
     const log = document.getElementById('chatLog');
@@ -671,9 +591,8 @@ export function initializeLegacyLearningExperience(bindings) {
     let learningNote = 'This is an introductory phrasebook example; usage can vary by family and region.';
     let followUp = `Can you say “${phrase[0]}” aloud?`;
     if (topic === 'sounds') {
-      const info = PHONETICS[langName()] || PHONETICS.Swahili;
-      learningNote = `Sound practice: ${info.consonants[0][1]} Check the Sounds & Vowels lab for the selected language.`;
-      followUp = 'Which sound would you like to practise first?';
+      learningNote = getPronunciationGuide(phrase[0], langName());
+      followUp = 'Would you like to listen and repeat the phrase slowly?';
     } else if (topic === 'tones') {
       learningNote = getPronunciationGuide(phrase[0], langName());
       followUp = 'Would you like to listen and repeat the phrase slowly?';
@@ -780,80 +699,6 @@ export function initializeLegacyLearningExperience(bindings) {
     language?.addEventListener('change', window.runIdilewaCode);
   }
 
-  function mountPhonetics() {
-    if (document.getElementById('phoneticsLab')) return document.getElementById('phoneticsLab');
-    const main = document.querySelector('main');
-    if (!main) return null;
-    const section = element('section', '', 'hidden');
-    section.id = 'phoneticsLab';
-    const header = element('div', '', 'labTop');
-    const title = element('h1', 'Vowel, Consonant & Tone Lab');
-    const back = element('button', '← Back to Academy', 'secondary');
-    back.type = 'button';
-    back.addEventListener('click', () => window.go('academy'));
-    header.append(title, back);
-    const panel = element('div', '', 'panel');
-    const controls = element('div', '', 'legacy-phonetics-controls');
-    const label = element('label', 'Language');
-    const select = element('select');
-    select.id = 'phonLang';
-    for (const lang of Object.keys(PHONETICS)) {
-      const option = element('option', lang);
-      option.value = lang === 'Swahili' ? 'Swahili' : lang;
-      option.selected = option.value === langName();
-      select.append(option);
-    }
-    label.append(select);
-    const tabs = element('div', '', 'legacy-phonetics-tabs');
-    let activeTab = 'vowels';
-    const grid = element('div', '', 'legacy-learning-grid');
-    const detail = element('div', 'Choose a sound card for articulation guidance.', 'legacy-learning-detail');
-    detail.id = 'phonDetail';
-    detail.setAttribute('aria-live', 'polite');
-    const intro = element('p', '', 'muted');
-    intro.id = 'phonIntro';
-    for (const tab of ['vowels', 'consonants', 'tones']) {
-      const button = element('button', tab === 'tones' ? 'Tone contrasts' : `${tab[0].toUpperCase()}${tab.slice(1)}`, 'secondary');
-      button.type = 'button';
-      button.setAttribute('aria-pressed', String(tab === activeTab));
-      button.addEventListener('click', () => { activeTab = tab; render(); });
-      tabs.append(button);
-    }
-    controls.append(label, tabs);
-    panel.append(controls, intro, grid, detail);
-    section.append(header, panel);
-    main.append(section);
-
-    function render() {
-      const selectedLanguage = select.value;
-      const information = PHONETICS[selectedLanguage] || PHONETICS.Swahili;
-      intro.textContent = selectedLanguage === 'Yorùbá'
-        ? 'Yorùbá has seven oral vowels, nasal vowels, and three lexical tones.'
-        : selectedLanguage === 'Igbo'
-          ? 'Igbo vowel harmony and tone patterns vary across dialects.'
-          : selectedLanguage === 'Hausa'
-            ? 'Hausa distinguishes short and long vowels; tone is not consistently shown in everyday spelling.'
-            : 'Kiswahili has five vowels and predictable penultimate stress, not lexical tone.';
-      grid.replaceChildren();
-      document.querySelectorAll('.legacy-phonetics-tabs button').forEach((button) => {
-        button.setAttribute('aria-pressed', String(button.textContent.toLowerCase().startsWith(activeTab === 'tones' ? 'tone' : activeTab)));
-      });
-      (information[activeTab] || []).forEach(([symbol, guidance]) => {
-        const card = element('button', '', 'legacy-learning-card');
-        card.type = 'button';
-        card.append(element('strong', symbol), element('p', guidance, 'muted'));
-        card.addEventListener('click', () => {
-          detail.textContent = `${symbol}: ${guidance}`;
-          if (activeTab === 'tones') voiceMirror?.playPhrase(symbol, selectedLanguage);
-        });
-        grid.append(card);
-      });
-    }
-    select.addEventListener('change', render);
-    render();
-    return section;
-  }
-
   function mountHeritage() {
     const panel = document.querySelector('#heritageLab .labPanel');
     if (!panel || panel.dataset.enhanced === 'true') return;
@@ -921,23 +766,15 @@ export function initializeLegacyLearningExperience(bindings) {
   const learning = document.getElementById('learning');
   const lesson = learning?.querySelector('.lesson');
   if (lesson && !document.getElementById('voiceMirrorPanel')) lesson.after(voiceMirror.element);
-  addNavButtons();
   mountChat();
   mountTranslator();
   mountCodeReasoning();
-  mountPhonetics();
   mountHeritage();
   voiceMirror.render();
 
   const originalGo = window.go;
   if (typeof originalGo === 'function') {
     window.go = function (id, ...args) {
-      if (id === 'phoneticsLab') {
-        document.querySelectorAll('main>section').forEach((section) => section.classList.add('hidden'));
-        document.getElementById('phoneticsLab')?.classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
       const result = originalGo.call(this, id, ...args);
       if (id === 'learning') voiceMirror.render();
       if (id === 'studio') window.translateText?.();

@@ -496,7 +496,6 @@ const homepagePrimaryNavigation = `<nav aria-label="Main navigation" class="id-n
       <a href="/voice_lessons.html">Voice Lessons</a>
       <a href="/?view=academy">Language Academy</a>
       <a href="/?view=studio">Translate &amp; Listen</a>
-      <a href="/?view=phoneticsLab">Sounds &amp; Vowels</a>
       <a href="/tutor.html">Live Tutors</a>
     </div>
   </div>

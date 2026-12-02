@@ -56,6 +56,20 @@ test('homepage serves the supplied academy app and guards its optional embedded 
   assertSupportAssistant(transformed);
 });
 
+test('Sounds & Vowels is not shipped or linked', async () => {
+  const transformed = transformEntry('index.html', appSource);
+  const navigationSource = await readFile(resolve(rootDirectory, 'src/siteNav.js'), 'utf8');
+  const routeSource = await readFile(resolve(rootDirectory, 'src/standaloneAppRoutes.js'), 'utf8');
+  const languageLabSource = await readFile(resolve(rootDirectory, 'src/languageLab.js'), 'utf8');
+  const legacyEngineSource = await readFile(resolve(rootDirectory, 'src/legacyLearningEngine.js'), 'utf8');
+
+  assert.doesNotMatch(transformed, /phoneticsLab|Sounds &amp; Vowels|Vowel, Consonant &amp; Tone Lab/);
+  assert.doesNotMatch(navigationSource, /phoneticsLab|Sounds & Vowels/);
+  assert.doesNotMatch(routeSource, /phoneticsLab|Sounds &amp; Vowels/);
+  assert.doesNotMatch(languageLabSource, /phoneticsLab|renderPhonetics|IdilewaPhonetics/);
+  assert.doesNotMatch(legacyEngineSource, /phoneticsLab|Sounds & Vowels|mountPhonetics/);
+});
+
 test('homepage header keeps Home, Voice Lessons, and Code visible with grouped links', () => {
   const transformed = transformEntry('index.html', appSource);
   const header = transformed.match(/<header\b[\s\S]*?<\/header>/)?.[0] || '';
@@ -99,7 +113,7 @@ test('homepage drawer keeps unique destinations without repeating the primary na
     assert.ok(navigationSource.includes(destination), `drawer should include ${destination}`);
   }
   assert.match(destinations, /Your learning/);
-  assert.doesNotMatch(destinations, /'Home'|'Language Academy'|'Sounds & Vowels'|'Development Center'|'All games'|'Creative Studio'|'FAQ'|'About Ìdíléwa'|'Pricing'/);
+  assert.doesNotMatch(destinations, /'Home'|'Language Academy'|'Development Center'|'All games'|'Creative Studio'|'FAQ'|'About Ìdíléwa'|'Pricing'/);
   assert.match(appMenu, /label: 'Heritage Library'.*href: '\/heritage-library'/);
   assert.doesNotMatch(appMenu, /label: '(?:Home|Voice Lessons|Code|All games|Creative Studio|FAQ|Pricing|About)'/);
   assert.match(navigationSource, /window\.location\.assign\('\/faq\.html'\)/);

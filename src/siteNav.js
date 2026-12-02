@@ -35,7 +35,6 @@ const NAVIGATION_DESTINATIONS = [
 const NAVIGATION_HREFS = {
   academy: '/?view=academy',
   studio: '/?view=studio',
-  phoneticsLab: '/?view=phoneticsLab',
   tutors: '/tutor.html',
   aiChat: '/ai-conversation.html',
   codeLab: '/development-center.html',
@@ -111,7 +110,7 @@ function setupHomepageArtwork() {
 function updateCurrentNavigation() {
   const view = new URLSearchParams(window.location.search).get('view') || 'home';
   const pathname = window.location.pathname.replace(/\.html$/i, '');
-  const voiceViews = new Set(['academy', 'learning', 'phoneticsLab', 'studio']);
+  const voiceViews = new Set(['academy', 'learning', 'studio']);
   const codeViews = new Set(['codeLab']);
   const activeCategory = view === 'home' && pathname === '/'
     ? 'home'

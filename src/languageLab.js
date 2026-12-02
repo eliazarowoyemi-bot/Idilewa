@@ -1,6 +1,6 @@
 // Ìdíléwa Language Lab — deterministic (no-API) tutor, phonetics, voice mirror,
 // translation, heritage and code-reasoning engine for the homepage sections
-// (#aiChat, #learning, #phoneticsLab, #studio, #heritageLab, #codeLab).
+// (#aiChat, #learning, #studio, #heritageLab, #codeLab).
 //
 // Everything here runs from curated data and the browser's own Web Speech and
 // Web Audio APIs. No network request is made, so nothing can be fabricated as a
@@ -1152,7 +1152,7 @@ export function buildTutorReply(input, { language = 'Yorùbá', level = 'Element
           : resolved === 'Yorùbá'
             ? 'Listen for the dot below the letter: it marks a different vowel, not decoration.'
             : 'Use the language-specific examples to hear how each vowel differs.'}`,
-        followUp: 'Open Sounds & Vowels, play the first three cards, then say each example aloud.',
+        followUp: 'Listen to each example, then say it aloud.',
       }),
       speech: { text: vowels[0].example, language: resolved },
     };
@@ -1323,7 +1323,6 @@ let userBaseline = 0;
 let animationHandle = 0;
 let currentPhrase = '';
 let currentLanguage = 'Yorùbá';
-let phonTab = 'vowels';
 let heritageIndex = 0;
 let heritageLanguage = 'Yorùbá';
 let tutorStarted = false;
@@ -1915,81 +1914,6 @@ function mirrorRegister() {
   }
 }
 
-function phoneticsTabItems(info) {
-  if (phonTab === 'consonants') return info.consonants;
-  if (phonTab === 'tones') return info.tones;
-  return info.vowels;
-}
-
-function renderPhonetics() {
-  const grid = document.getElementById('phonGrid');
-  if (!grid) return;
-  const select = document.getElementById('phonLang');
-  const language = normalizeLanguageName(select?.value || currentLanguage);
-  const info = getPhonetics(language);
-
-  const intro = document.getElementById('phonIntro');
-  if (intro) intro.textContent = `${info.intro} ${info.note}`;
-
-  document.querySelectorAll('[data-phon-tab]').forEach((button) => {
-    const active = button.dataset.phonTab === phonTab;
-    button.setAttribute('aria-pressed', String(active));
-    button.classList.toggle('is-active', active);
-  });
-
-  grid.replaceChildren();
-  phoneticsTabItems(info).forEach((item) => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'id-phon-card';
-
-    const symbol = document.createElement('strong');
-    symbol.className = 'id-phon-card__sym';
-    symbol.textContent = item.sym || item.contrast || '';
-
-    const meta = document.createElement('span');
-    meta.className = 'id-phon-card__meta';
-    meta.textContent = phonTab === 'tones'
-      ? `${item.tones} — ${item.meanings}`
-      : `${item.ipa} · ${item.example} (${item.english})`;
-
-    card.append(symbol, meta);
-    card.addEventListener('click', () => {
-      const detail = document.getElementById('phonDetail');
-      const example = phonTab === 'tones'
-        ? item.contrast.split(' · ')[0]
-        : item.example.split(' · ')[0];
-      if (detail) {
-        detail.textContent = phonTab === 'tones'
-          ? `${item.contrast} — ${item.meanings} [${item.tones}]. ${item.cue}`
-          : `${item.sym} ${item.ipa} — ${item.example} (${item.english}) [${item.tone}]. ${item.cue}`;
-      }
-      currentPhrase = example;
-      currentLanguage = language;
-      if (playToneContour(example, language)) {
-        setStatus(`Tone contour played for “${example}”.`, ['phonStatus', 'labAudioStatus']);
-      } else {
-        setStatus('No reliable lexical-tone contour is available for this example.', ['phonStatus', 'labAudioStatus']);
-      }
-    });
-    grid.appendChild(card);
-  });
-}
-
-function wirePhoneticsLab() {
-  const lab = document.getElementById('phoneticsLab');
-  if (!lab || lab.dataset.ready === 'true') return;
-  lab.dataset.ready = 'true';
-  document.getElementById('phonLang')?.addEventListener('change', renderPhonetics);
-  document.querySelectorAll('[data-phon-tab]').forEach((button) => {
-    button.addEventListener('click', () => {
-      phonTab = button.dataset.phonTab || 'vowels';
-      renderPhonetics();
-    });
-  });
-  renderPhonetics();
-}
-
 function renderHeritage() {
   const panel = document.getElementById('heritagePanel');
   if (!panel) return;
@@ -2351,13 +2275,6 @@ export function installLanguageLab() {
     playOwnRecording,
     playMirroredRegister: mirrorRegister,
   };
-  window.IdilewaPhonetics = {
-    render: renderPhonetics,
-    setTab: (tab) => {
-      phonTab = tab;
-      renderPhonetics();
-    },
-  };
   window.IdilewaHeritage = { render: renderHeritage };
   window.IdilewaCodeTranslator = {
     syncAll: syncCodeVocabulary,
@@ -2376,7 +2293,6 @@ export function installLanguageLab() {
     window.go = function go(id) {
       const result = previousGo.apply(this, arguments);
       if (id === 'learning') syncVoiceMirror();
-      if (id === 'phoneticsLab') renderPhonetics();
       if (id === 'heritageLab') renderHeritage();
       if (id === 'aiChat') ensureTutorWelcome();
       if (id === 'studio') runStudioTranslation();
@@ -2387,12 +2303,10 @@ export function installLanguageLab() {
 
   mountVoiceMirror();
   syncVoiceMirror();
-  wirePhoneticsLab();
   renderHeritage();
   wireTutor();
   wireCodeLab();
 
-  // Deep links such as /?view=phoneticsLab (used by the header and drawer).
   const requestedView = new URLSearchParams(window.location.search).get('view');
   if (requestedView && requestedView !== 'home' && document.getElementById(requestedView)) {
     window.setTimeout(() => {
