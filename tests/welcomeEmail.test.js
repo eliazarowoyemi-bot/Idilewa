@@ -36,8 +36,9 @@ test('welcome endpoint distinguishes an unknown account from admin-key failure',
     'SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
     'APP_BASE_URL',
-    'RESEND_API_KEY',
-    'RESEND_FROM_EMAIL',
+    'BREVO_API_KEY',
+    'BREVO_FROM_EMAIL',
+    'BREVO_FROM_NAME',
   ];
   const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
   const originalFetch = globalThis.fetch;
@@ -45,8 +46,8 @@ test('welcome endpoint distinguishes an unknown account from admin-key failure',
   process.env.SUPABASE_URL = 'https://test-project.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
   process.env.APP_BASE_URL = 'https://www.idilewa.com';
-  process.env.RESEND_API_KEY = 'test-resend-key';
-  process.env.RESEND_FROM_EMAIL = 'Idilewa <no-reply@idilewa.com>';
+  process.env.BREVO_API_KEY = 'test-brevo-key';
+  process.env.BREVO_FROM_EMAIL = 'no-reply@idilewa.com';
   console.error = () => {};
 
   try {
@@ -77,6 +78,58 @@ test('welcome endpoint distinguishes an unknown account from admin-key failure',
   } finally {
     globalThis.fetch = originalFetch;
     console.error = originalConsoleError;
+    for (const name of envNames) {
+      if (previousEnv[name] === undefined) delete process.env[name];
+      else process.env[name] = previousEnv[name];
+    }
+  }
+});
+
+test('welcome endpoint sends through Brevo to the verified account email', async () => {
+  const envNames = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'APP_BASE_URL'];
+  const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  Object.assign(process.env, {
+    SUPABASE_URL: 'https://test-project.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+    APP_BASE_URL: 'https://www.idilewa.com',
+  });
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    const body = init.body ? JSON.parse(init.body) : null;
+    requests.push({ url, body, headers: init.headers });
+    if (url.includes('/auth/v1/admin/users/')) {
+      return new Response(JSON.stringify({
+        user: {
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          email: 'new-user@example.com',
+          created_at: new Date().toISOString(),
+          user_metadata: { name: 'Ayo' },
+        },
+      }), { status: 200 });
+    }
+    if (url === 'https://api.brevo.com/v3/smtp/email') {
+      return new Response(JSON.stringify({ messageId: 'test-email-id' }), { status: 201 });
+    }
+    throw new Error(`Unexpected request URL: ${url}`);
+  };
+
+  try {
+    const response = createResponse();
+    await welcomeHandler({
+      method: 'POST',
+      headers: {},
+      body: { userId: '550e8400-e29b-41d4-a716-446655440000' },
+    }, response);
+    assert.equal(response.statusCode, 202);
+    const brevoRequest = requests.find(({ url }) => url === 'https://api.brevo.com/v3/smtp/email');
+    assert.ok(brevoRequest);
+    assert.equal(brevoRequest.headers.get('api-key'), 'test-brevo-api-key');
+    assert.deepEqual(brevoRequest.body.to, [{ email: 'new-user@example.com' }]);
+    assert.match(brevoRequest.body.htmlContent, /Welcome, Ayo\./);
+  } finally {
+    globalThis.fetch = originalFetch;
     for (const name of envNames) {
       if (previousEnv[name] === undefined) delete process.env[name];
       else process.env[name] = previousEnv[name];

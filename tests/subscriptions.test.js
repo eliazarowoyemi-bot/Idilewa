@@ -1,21 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatNaira, getPlanQuote } from '../src/billingCatalog.js';
+import { formatUsd, getPlanQuote } from '../src/billingCatalog.js';
 import { validateChildRegistration } from '../src/server/childRegistration.js';
 import {
   validatePaidPlan,
+  buildStripeCheckoutSessionParams,
+  validateCheckoutContact,
   verifyCompletedStripeSession,
 } from '../src/server/billing.js';
 import { GuardianConsentError } from '../src/server/guardianConsent.js';
 
-test('server and page billing catalog prices are expressed in kobo', () => {
-  assert.equal(getPlanQuote('premium', 'monthly').amountKobo, 150_000);
-  assert.equal(getPlanQuote('premium', 'yearly').amountKobo, 1_800_000);
-  assert.equal(getPlanQuote('family', 'monthly').amountKobo, 300_000);
-  assert.equal(getPlanQuote('family', 'yearly').amountKobo, 3_600_000);
-  assert.equal(formatNaira(150_000), '₦1,500');
+test('server and page billing catalog prices are expressed in USD cents', () => {
+  assert.equal(getPlanQuote('premium', 'monthly').amountMinorUnits, 4_900);
+  assert.equal(getPlanQuote('premium', 'yearly').amountMinorUnits, 49_000);
+  assert.equal(getPlanQuote('family', 'monthly').amountMinorUnits, 2_900);
+  assert.equal(getPlanQuote('family', 'yearly').amountMinorUnits, 29_000);
+  assert.equal(formatUsd(4_900), '$49');
+  assert.equal(getPlanQuote('family', 'monthly').currency, 'USD');
   assert.throws(() => validatePaidPlan('free', 'monthly'), GuardianConsentError);
-  assert.equal(validatePaidPlan('family', 'yearly').amountKobo, 3_600_000);
+  assert.equal(validatePaidPlan('family', 'yearly').amountMinorUnits, 29_000);
 });
 
 test('child registration requires matching parent identity and valid consent choices', () => {
@@ -50,7 +53,8 @@ test('checkout verification rejects any owner, plan, amount, or payment mismatch
     parent_user_id: 'parent-1',
     plan: 'premium',
     billing_period: 'monthly',
-    amount_kobo: 150_000,
+    amount_minor_units: 4_900,
+    currency: 'usd',
     stripe_checkout_session_id: 'cs_test_checkout',
   };
   const session = {
@@ -58,14 +62,14 @@ test('checkout verification rejects any owner, plan, amount, or payment mismatch
     mode: 'subscription',
     status: 'complete',
     payment_status: 'paid',
-    currency: 'ngn',
-    amount_total: attempt.amount_kobo,
+    currency: 'usd',
+    amount_total: attempt.amount_minor_units,
     metadata: {
       payment_attempt_id: attempt.id,
       parent_user_id: attempt.parent_user_id,
       plan_id: attempt.plan,
       billing_period: attempt.billing_period,
-      amount_kobo: String(attempt.amount_kobo),
+      amount_minor_units: String(attempt.amount_minor_units),
     },
     subscription: 'sub_test_subscription',
   };
@@ -81,4 +85,78 @@ test('checkout verification rejects any owner, plan, amount, or payment mismatch
     }, attempt),
     GuardianConsentError,
   );
+});
+
+test('embedded subscription checkout uses USD and allows card, US bank account, and Link', () => {
+  const quote = validatePaidPlan('premium', 'monthly');
+  const params = buildStripeCheckoutSessionParams({
+    attempt: {
+      id: 'attempt-1',
+      parent_user_id: 'parent-1',
+      zoom_session_id: 'session-1',
+    },
+    quote,
+    origin: 'http://localhost:3000',
+    stripeCustomerId: 'cus_test_customer',
+    expiresAt: 1_900_000_000,
+  });
+
+  assert.equal(params.ui_mode, 'elements');
+  assert.equal(params.mode, 'subscription');
+  assert.equal(params.customer, 'cus_test_customer');
+  assert.deepEqual(params.allowed_payment_method_types, ['card', 'us_bank_account', 'link']);
+  assert.equal(params.line_items[0].price_data.currency, 'usd');
+  assert.equal(params.line_items[0].price_data.unit_amount, 4_900);
+  assert.match(params.return_url, /session_id=\{CHECKOUT_SESSION_ID\}/);
+});
+
+test('checkout contact details are validated and normalized before Stripe customer creation', () => {
+  assert.deepEqual(validateCheckoutContact({
+    customerName: '  Ìyá Example  ',
+    customerEmail: 'PARENT@EXAMPLE.COM',
+    customerPhone: '+1 (415) 555-0134',
+  }), {
+    name: 'Ìyá Example',
+    email: 'parent@example.com',
+    phone: '+1 (415) 555-0134',
+  });
+  assert.throws(() => validateCheckoutContact({
+    customerName: 'Parent',
+    customerEmail: 'invalid',
+    customerPhone: '+1 415 555 0134',
+  }), GuardianConsentError);
+  assert.throws(() => validateCheckoutContact({
+    customerName: 'Parent',
+    customerEmail: 'parent@example.com',
+    customerPhone: '555',
+  }), GuardianConsentError);
+});
+
+test('legacy NGN checkout records remain verifiable during currency migration', () => {
+  const attempt = {
+    id: 'legacy-attempt',
+    parent_user_id: 'parent-legacy',
+    plan: 'premium',
+    billing_period: 'monthly',
+    amount_kobo: 150_000,
+    stripe_checkout_session_id: 'cs_test_legacy',
+  };
+  const session = {
+    id: attempt.stripe_checkout_session_id,
+    mode: 'subscription',
+    status: 'complete',
+    payment_status: 'paid',
+    currency: 'ngn',
+    amount_total: 150_000,
+    metadata: {
+      payment_attempt_id: attempt.id,
+      parent_user_id: attempt.parent_user_id,
+      plan_id: attempt.plan,
+      billing_period: attempt.billing_period,
+      amount_kobo: '150000',
+    },
+    subscription: 'sub_test_legacy',
+  };
+
+  assert.equal(verifyCompletedStripeSession(session, attempt), 'sub_test_legacy');
 });

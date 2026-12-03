@@ -8,9 +8,9 @@ import {
   sendGuardianJson,
 } from './guardianConsent.js';
 import { createAuthCodeEmail } from './authCodeEmail.js';
+import { BrevoEmailError, sendBrevoEmail } from './brevoEmail.js';
 
 const PURPOSES = new Set(['recovery']);
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function enforceEmailCodeLimit(admin, bucket, action, limit, windowSeconds) {
   const { data, error } = await admin.rpc('guardian_rate_limit', {
@@ -66,13 +66,6 @@ export default async function handleAuthEmailCode(req, res) {
     if (userError || !user || user.email?.toLowerCase() !== email) {
       throw new GuardianConsentError(503, 'Email verification is temporarily unavailable.');
     }
-    const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.RESEND_FROM_EMAIL;
-    const fromAddress = from?.match(/<([^<>]+)>$/)?.[1] || from || '';
-    if (!apiKey || !EMAIL_PATTERN.test(fromAddress)) {
-      throw new GuardianConsentError(503, 'Email delivery is not configured yet.');
-    }
-
     const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
       type: purpose === 'recovery' ? 'recovery' : 'magiclink',
       email,
@@ -87,35 +80,12 @@ export default async function handleAuthEmailCode(req, res) {
     }
 
     const emailContent = createAuthCodeEmail({ code, purpose });
-    let response;
     try {
-      response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ from, to: [recipientEmail], ...emailContent }),
-        signal: AbortSignal.timeout(10_000),
-      });
+      await sendBrevoEmail({ to: recipientEmail, ...emailContent });
     } catch (error) {
-      console.error('[auth/email-code] Email provider request failed.', {
+      console.error('[auth/email-code] Brevo email request failed.', {
         name: error instanceof Error ? error.name : 'UnknownError',
-      });
-      throw new GuardianConsentError(502, 'The code email could not be sent. Please try again shortly.');
-    }
-
-    if (!response.ok) {
-      let providerCode = '';
-      try {
-        const result = await response.json();
-        providerCode = typeof result?.name === 'string' ? result.name : '';
-      } catch {
-        providerCode = 'invalid_provider_response';
-      }
-      console.error('[auth/email-code] Email provider rejected the message.', {
-        status: response.status,
-        code: providerCode,
+        statusCode: error instanceof BrevoEmailError ? error.statusCode : undefined,
       });
       throw new GuardianConsentError(502, 'The code email could not be sent. Please try again shortly.');
     }

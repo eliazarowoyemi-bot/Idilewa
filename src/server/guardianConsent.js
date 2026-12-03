@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { BrevoEmailError, sendBrevoEmail } from './brevoEmail.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -150,23 +151,13 @@ export function getProductionOrigin() {
 }
 
 export async function sendGuardianEmail({ to, subject, html, text }) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  if (!apiKey || !from || !EMAIL_PATTERN.test(from.match(/<([^<>]+)>$/)?.[1] || from)) {
-    throw new GuardianConsentError(503, 'Guardian email delivery is not configured yet.');
-  }
-
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ from, to: [to], subject, html, text }),
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) {
-    throw new GuardianConsentError(502, 'The approval email could not be sent. Please try again later.');
+  try {
+    await sendBrevoEmail({ to, subject, html, text });
+  } catch (error) {
+    console.error('[email] Brevo delivery failed.', {
+      statusCode: error instanceof BrevoEmailError ? error.statusCode : undefined,
+    });
+    throw new GuardianConsentError(502, 'The email could not be sent. Please try again later.');
   }
 }
 

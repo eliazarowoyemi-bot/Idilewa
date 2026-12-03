@@ -4,67 +4,170 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7f7ec">
-  <meta name="description" content="Review your Idilewa subscription and continue to secure Stripe checkout.">
+  <meta name="description" content="Review your Idilewa subscription and pay securely with Stripe.">
   <title>Idilewa | Secure Payment</title>
   <link rel="stylesheet" href="/styles/subscription-pages.css">
   <script type="module" src="/src/paymentPage.js"></script>
 </head>
-<body>
+<body class="payment-page">
   <header class="site-header">
-    <a class="logo" href="/" aria-label="Idilewa home"><b aria-hidden="true">◖</b> idìlẹ̀wà<small>OUR LANGUAGE. OUR FUTURE.</small></a>
+    <a class="logo" href="/" aria-label="Idilewa home">
+      <img src="/assets/idilewa-mark.png" alt="">
+      <span>idìlẹ̀wà<small>OUR LANGUAGE. OUR FUTURE.</small></span>
+    </a>
     <nav aria-label="Main navigation">
-      <a href="/">Home</a><a href="/?view=academy">Languages</a><a href="/ai-conversation.html">AI Chat</a><a href="/parents.html">Families</a>
+      <a href="/">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z" fill="currentColor"/></svg>
+        Home
+      </a>
     </nav>
-    <div class="navright"><a href="/parents.html#/parent-login">Sign In</a><a class="btn" href="/kids-signup.html">Get Started →</a></div>
+    <div class="navright" id="authLinks">
+      <a href="/parents.html#/parent-login">Sign In</a>
+      <a class="btn" href="/parents.html#/parent-signup">Create a parent account</a>
+    </div>
   </header>
-  <main>
-    <section class="hero">
-      <div>
-        <span class="eyebrow">🔒 SECURE &amp; ENCRYPTED CHECKOUT</span>
-        <h1>Complete Your <span class="greenText">Payment</span></h1>
-        <p>Review your subscription, then continue to Stripe’s secure checkout.</p>
+  <main class="payment-main">
+    <section class="hero payment-hero">
+      <div class="payment-hero-copy">
+        <h1>Complete your<br><span class="greenText">payment</span></h1>
+        <p>Review your plan and securely make your payment to continue.</p>
       </div>
-      <div class="art" aria-hidden="true">🛡️<small>👧🏾 💚 👦🏿</small></div>
+      <img class="payment-hero-image" src="/assets/payment-hero.png" alt="Three children with a secure-payment shield">
     </section>
-    <div class="heading"><h1>Checkout</h1><p>Review your plan and continue to a secure payment page.</p></div>
-    <div class="checkout">
-      <section class="panel" aria-labelledby="orderTitle">
-        <h2 id="orderTitle">Order Summary</h2>
-        <div class="summary">
-          <div class="emoji" aria-hidden="true">👑</div>
-          <div><strong id="planName">Loading plan…</strong><small class="muted" id="billingText">Checking current price</small></div>
-          <div class="amt" id="summaryPrice">—</div>
-        </div>
-        <div class="row"><span>Billing cycle</span><strong id="cycle">—</strong></div>
-        <div class="row"><span>Next billing date</span><strong id="nextDate">After checkout</strong></div>
-        <div class="row"><span>Child profiles</span><strong id="profiles">1 profile</strong></div>
-        <div class="total"><span>Total today</span><strong id="total">—</strong></div>
-        <p class="muted">The final amount and renewal schedule are confirmed by the server and Stripe before payment.</p>
-      </section>
-      <section class="panel" aria-labelledby="paymentMethodTitle">
-        <h2 id="paymentMethodTitle">Payment Method</h2>
-        <form id="payForm" aria-describedby="secureNote">
-          <fieldset class="methods">
-            <legend class="visually-hidden">Available payment methods</legend>
-            <label class="method">
-              <input type="radio" name="method" value="card" checked>
-              <span aria-hidden="true">💳</span><span><strong>Pay with Card</strong><small>Securely handled by Stripe</small></span>
-            </label>
-          </fieldset>
-          <div class="secure" id="secureNote">🛡️ Stripe’s hosted checkout collects card details. Idilewa never receives or stores your card number or security code.</div>
-          <button class="btn green wide" type="submit" id="payBtn" disabled>Continue to secure checkout</button>
+    <div class="checkout-loading" id="checkoutLoading" role="status">Preparing your secure checkout…</div>
+    <section class="checkout-error" id="checkoutError" hidden aria-labelledby="checkoutErrorTitle">
+      <h2 id="checkoutErrorTitle">Checkout could not be prepared</h2>
+      <p id="checkoutErrorMessage"></p>
+      <div class="checkout-error-actions">
+        <button class="btn green" type="button" id="retryCheckoutBtn">Try again</button>
+        <a class="btn" href="/pricing.html">Back to plans</a>
+      </div>
+    </section>
+    <div class="checkout-shell" id="checkoutContent" hidden>
+      <div class="checkout">
+        <section class="panel order-panel" aria-labelledby="orderTitle">
+            <h2 class="panel-title" id="orderTitle">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H7M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm10 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Order Summary</span>
+            </h2>
+            <details class="order-controls">
+              <summary>Change plan or billing frequency</summary>
+              <div class="order-controls-grid">
+                <div class="field">
+                  <label for="planSelect">Subscription plan</label>
+                  <select id="planSelect" name="plan" autocomplete="off">
+                    <option value="premium">Premium</option>
+                    <option value="family">Family</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="billingSelect">Billing frequency</label>
+                  <select id="billingSelect" name="billingPeriod" autocomplete="off">
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+              </div>
+            </details>
+          <div class="summary">
+              <svg class="summary-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 12 4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="summary-details">
+                <strong>Idilewa <span id="planName"></span> Plan</strong>
+                <small class="muted" id="profiles"></small>
+            </div>
+              <div class="summary-amount">
+                <strong class="amt" id="summaryPrice"></strong>
+                <small class="muted" id="billingText"></small>
+              </div>
+          </div>
+            <div class="total"><span>Total to pay today</span><strong id="total"></strong></div>
+            <p class="renewal-note">Next billing date: <span id="nextDate">Confirmed by Stripe after payment</span></p>
+        </section>
+        <section class="panel payment-panel" aria-labelledby="paymentMethodTitle">
+          <div class="payment-heading">
+              <div class="payment-heading-copy">
+                <h2 class="panel-title" id="paymentMethodTitle">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 10h20M6 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <span>Payment Details</span>
+                </h2>
+                <p>Enter your card details below to complete your payment securely.</p>
+            </div>
+              <span class="secure-mark">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm0 5a2 2 0 0 1 2 2v1h1v5H9v-5h1V9a2 2 0 0 1 2-2Zm0 2a1 1 0 0 0-1 1v1h2v-1a1 1 0 0 0-1-1Z" fill="currentColor"/></svg>
+                <span>Your payment is<br>secure and encrypted</span>
+              </span>
+          </div>
+            <section class="stripe-checkout" id="stripeCheckout" hidden aria-labelledby="stripeCheckoutTitle">
+              <h3 id="stripeCheckoutTitle" class="visually-hidden">Secure payment method</h3>
+              <p>Choose card, bank account, or digital wallet in Stripe’s secure payment form.</p>
+              <div id="stripePaymentMount"></div>
+            </section>
+          <form id="payForm" aria-labelledby="paymentMethodTitle" aria-describedby="sessionBookingHelp">
+              <fieldset class="contact-fields" id="contactFields">
+                <legend class="visually-hidden">Parent contact details</legend>
+              <div class="fields">
+                <div class="field full">
+                  <label for="parentName">Cardholder name</label>
+                  <input id="parentName" name="name" type="text" autocomplete="name" placeholder="Enter cardholder name" maxlength="100" required>
+                </div>
+                <div class="field">
+                  <label for="parentEmail">Email address</label>
+                  <input id="parentEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+                </div>
+                <div class="field">
+                  <label for="parentPhone">Phone number</label>
+                  <input id="parentPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+1 415 555 0134" minlength="7" maxlength="25" pattern="[+0-9() .-]{7,25}" required>
+                </div>
+              </div>
+            </fieldset>
+            <fieldset class="session-booking" id="sessionBooking">
+              <legend>Book a learning session</legend>
+              <p id="sessionBookingHelp">Choose one linked learner and an available 60-minute time. Tutor availability uses Africa/Lagos; times are shown in your local timezone.</p>
+              <div class="fields">
+                <div class="field full">
+                  <label for="learnerSelect">Learner</label>
+                  <select id="learnerSelect" name="childProfileId" autocomplete="off" required>
+                    <option value="">Choose a linked learner</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sessionDateSelect">Date</label>
+                  <select id="sessionDateSelect" name="sessionDate" autocomplete="off" required>
+                    <option value="">Choose a date</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sessionTimeSelect">Start time</label>
+                  <select id="sessionTimeSelect" name="startAt" autocomplete="off" required disabled>
+                    <option value="">Choose a date first</option>
+                  </select>
+                </div>
+              </div>
+              <p class="session-timezone" id="sessionTimezoneHelp"></p>
+            </fieldset>
+            <button class="btn green wide" type="submit" id="payBtn" disabled>Continue to secure payment</button>
+          </form>
           <div class="status" id="payStatus" role="status" aria-live="polite"></div>
-          <div class="auth-links" id="authLinks" hidden>
+          <button class="btn verify-payment-btn" type="button" id="retryBookingBtn" hidden>Refresh available times</button>
+          <button class="btn verify-payment-btn" type="button" id="verifyPaymentBtn" hidden>Check payment status</button>
+          <div class="auth-links" id="parentAuthLinks" hidden>
             <a href="/parents.html#/parent-login">Sign in to your parent account</a>
             <a href="/parents.html#/parent-signup">Create a parent account</a>
           </div>
-        </form>
-      </section>
+        </section>
+      </div>
     </div>
-    <div class="banner">
-      <div><strong>Learning African languages has never been easier!</strong><p>Your child’s learning journey is just one step away.</p></div>
-      <a class="btn" href="/pricing.html">← Back to Pricing</a>
+    <div class="checkout-privacy">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z" fill="currentColor"/></svg>
+      <strong>Secured by Stripe</strong>
+      <span aria-hidden="true">|</span>
+      <span>Your information is safe with us</span>
     </div>
+    <a class="payment-back-link" href="/pricing.html">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Back to Plan
+    </a>
   </main>
+  <div class="payment-pattern" aria-hidden="true"></div>
 </body>
 </html>

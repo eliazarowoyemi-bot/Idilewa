@@ -270,7 +270,9 @@ test('pricing, payment, and child signup use their standalone page scripts', asy
     const page = await readFile(resolve(rootDirectory, filename), 'utf8');
     assert.equal(transformEntry(filename, page), page);
     assert.match(page, new RegExp(`src="${script.replaceAll('/', '\\/')}"`));
-    assert.match(page, /class="art"/);
+    assert.match(page, /<img class="payment-hero-image" src="\/assets\/payment-hero\.png" alt="Three children with a secure-payment shield">/);
+    assert.match(page, /<h1>Complete your<br><span class="greenText">payment<\/span><\/h1>/);
+    assert.match(page, /id="stripePaymentMount"/);
   }
   const childSignup = await readFile(resolve(rootDirectory, 'kids-signup.html'), 'utf8');
   assert.match(childSignup, /src="\/src\/authDialogLoader\.js"/);

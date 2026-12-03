@@ -3,19 +3,19 @@ export const BILLING_CATALOG = Object.freeze({
     id: 'free',
     name: 'Free Plan',
     profileLimit: 1,
-    pricesKobo: Object.freeze({ monthly: 0, yearly: 0 }),
+    pricesUsdCents: Object.freeze({ monthly: 0, yearly: 0 }),
   }),
   premium: Object.freeze({
     id: 'premium',
     name: 'Premium Plan',
     profileLimit: 1,
-    pricesKobo: Object.freeze({ monthly: 150_000, yearly: 1_800_000 }),
+    pricesUsdCents: Object.freeze({ monthly: 4_900, yearly: 49_000 }),
   }),
   family: Object.freeze({
     id: 'family',
     name: 'Family Plan',
     profileLimit: 4,
-    pricesKobo: Object.freeze({ monthly: 300_000, yearly: 3_600_000 }),
+    pricesUsdCents: Object.freeze({ monthly: 2_900, yearly: 29_000 }),
   }),
 });
 
@@ -29,15 +29,20 @@ export function getPlanQuote(planId, billingPeriod) {
     planId: plan.id,
     planName: plan.name,
     billingPeriod,
-    amountKobo: plan.pricesKobo[billingPeriod],
-    currency: 'NGN',
+    amountMinorUnits: plan.pricesUsdCents[billingPeriod],
+    currency: 'USD',
     profileLimit: plan.profileLimit,
   };
 }
 
-export function formatNaira(amountKobo) {
-  if (!Number.isSafeInteger(amountKobo) || amountKobo < 0) {
-    throw new TypeError('An amount in kobo must be a non-negative safe integer.');
+export function formatUsd(amountMinorUnits) {
+  if (!Number.isSafeInteger(amountMinorUnits) || amountMinorUnits < 0) {
+    throw new TypeError('A USD amount in cents must be a non-negative safe integer.');
   }
-  return `₦${new Intl.NumberFormat('en-NG').format(amountKobo / 100)}`;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amountMinorUnits / 100);
 }

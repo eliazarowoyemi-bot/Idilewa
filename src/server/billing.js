@@ -3,8 +3,10 @@ import Stripe from 'stripe';
 import { getPlanQuote } from '../billingCatalog.js';
 import {
   createGuardianAdmin,
+  escapeEmailHtml,
   getProductionOrigin,
   GuardianConsentError,
+  normalizeEmail,
   readJsonBody,
   sendGuardianEmail,
 } from './guardianConsent.js';
@@ -13,10 +15,20 @@ import {
   sendApiFailure,
   sendApiJson,
 } from './authenticatedRequest.js';
+import { createZoomMeeting } from './zoom.js';
+import {
+  formatTutorSessionTime,
+  getAvailableTutorSlots,
+  validateTutorSlotStartAt,
+  ZOOM_SESSION_DURATION_MINUTES,
+  ZOOM_TIME_ZONE,
+} from './zoomScheduling.js';
 
 const STRIPE_SECRET_KEY_PATTERN = /^sk_(test|live)_[A-Za-z0-9]+$/;
 const STRIPE_SESSION_ID_PATTERN = /^cs_(test_|live_)?[A-Za-z0-9]+$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ASYNC_PAYMENT_RESERVATION_MS = 7 * 24 * 60 * 60 * 1_000;
 
 export function createStripeClient() {
   const secretKey = process.env.STRIPE_SECRET_KEY;
@@ -28,24 +40,57 @@ export function createStripeClient() {
 
 export function validatePaidPlan(planId, billingPeriod) {
   const quote = getPlanQuote(planId, billingPeriod);
-  if (!quote || planId === 'free' || quote.amountKobo <= 0) {
+  if (!quote || planId === 'free' || quote.amountMinorUnits <= 0) {
     throw new GuardianConsentError(400, 'Choose a valid paid plan and billing cycle.');
   }
   return quote;
 }
 
-export function verifyCompletedStripeSession(session, attempt) {
+export function validateCheckoutContact(input = {}, profile = {}) {
+  const name = typeof input.customerName === 'string' ? input.customerName.trim() : profile.name?.trim();
+  const email = normalizeEmail(typeof input.customerEmail === 'string' ? input.customerEmail : profile.email);
+  const phone = typeof input.customerPhone === 'string' ? input.customerPhone.trim() : '';
+  const phoneDigits = phone.replace(/\D/g, '');
+
+  if (typeof name !== 'string' || name.length < 1 || name.length > 100 || /[\u0000-\u001f\u007f]/u.test(name)) {
+    throw new GuardianConsentError(400, 'Enter a valid cardholder name.');
+  }
+  if (typeof email !== 'string' || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    throw new GuardianConsentError(400, 'Enter a valid email address for your receipt.');
+  }
+  if (!/^[+0-9() .-]{7,25}$/u.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+    throw new GuardianConsentError(400, 'Enter a valid phone number, including its country code.');
+  }
+  return { name, email, phone };
+}
+
+function paymentAttemptAmount(attempt) {
+  const amount = Number(attempt.amount_minor_units ?? attempt.amount_kobo);
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+}
+
+function paymentAttemptCurrency(attempt) {
+  return typeof attempt.currency === 'string' ? attempt.currency.toLowerCase() : 'ngn';
+}
+
+function verifyStripeSession(session, attempt, { requirePaid = true } = {}) {
+  const currency = paymentAttemptCurrency(attempt);
+  const amountMinorUnits = paymentAttemptAmount(attempt);
+  const metadataAmount = session?.metadata?.amount_minor_units
+    ?? (currency === 'ngn' ? session?.metadata?.amount_kobo : undefined);
   if (!session || session.mode !== 'subscription'
     || session.status !== 'complete'
-    || session.payment_status !== 'paid'
-    || session.currency?.toLowerCase() !== 'ngn'
-    || session.amount_total !== attempt.amount_kobo
+    || (requirePaid ? session.payment_status !== 'paid' : !['paid', 'unpaid'].includes(session.payment_status))
+    || session.currency?.toLowerCase() !== currency
+    || amountMinorUnits === null
+    || session.amount_total !== amountMinorUnits
     || session.id !== attempt.stripe_checkout_session_id
     || session.metadata?.payment_attempt_id !== attempt.id
     || session.metadata?.parent_user_id !== attempt.parent_user_id
     || session.metadata?.plan_id !== attempt.plan
     || session.metadata?.billing_period !== attempt.billing_period
-    || session.metadata?.amount_kobo !== String(attempt.amount_kobo)) {
+    || metadataAmount !== String(amountMinorUnits)
+    || (attempt.zoom_session_id && session.metadata?.zoom_session_id !== attempt.zoom_session_id)) {
     throw new GuardianConsentError(409, 'Stripe has not confirmed the expected payment. Your subscription is not active.');
   }
   const subscriptionId = typeof session.subscription === 'string'
@@ -57,14 +102,38 @@ export function verifyCompletedStripeSession(session, attempt) {
   return subscriptionId;
 }
 
+export function verifyCompletedStripeSession(session, attempt) {
+  return verifyStripeSession(session, attempt);
+}
+
 function readQuery(req, key) {
   if (typeof req.query?.[key] === 'string') return req.query[key];
   return new URL(req.url || '/', 'https://idilewa.local').searchParams.get(key) || '';
 }
 
+export function getCheckoutOrigin(req) {
+  const requestOrigin = req.headers?.origin;
+  const isDevelopment = process.env.NODE_ENV !== 'production'
+    || process.env.VERCEL_ENV === 'development';
+  if (isDevelopment && typeof requestOrigin === 'string') {
+    try {
+      const origin = new URL(requestOrigin);
+      if (origin.protocol === 'http:'
+        && ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)
+        && !origin.username
+        && !origin.password) {
+        return origin.origin;
+      }
+    } catch {
+      // Fall back to the configured production origin.
+    }
+  }
+  return getProductionOrigin();
+}
+
 async function findOpenAttempt(admin, parentUserId) {
   const { data, error } = await admin.from('payments')
-    .select('id,parent_user_id,plan,billing_period,amount_kobo,currency,status,stripe_checkout_session_id,stripe_subscription_id,receipt_status')
+    .select('id,parent_user_id,plan,billing_period,amount_minor_units,currency,status,stripe_checkout_session_id,stripe_subscription_id,receipt_status')
     .eq('parent_user_id', parentUserId)
     .in('status', ['creating', 'pending'])
     .order('created_at', { ascending: false })
@@ -74,47 +143,150 @@ async function findOpenAttempt(admin, parentUserId) {
   return data;
 }
 
-async function createStripeCheckout(stripe, attempt, quote, origin, parentEmail) {
+async function findVerifiedLearners(admin, parentProfile) {
+  const parentEmail = normalizeEmail(parentProfile.email);
+  const { data: guardianRequests, error: requestError } = await admin.from('guardian_access_requests')
+    .select('id,claimed_by,child_email,learner_alias')
+    .eq('parent_email', parentEmail)
+    .eq('status', 'used')
+    .not('claimed_by', 'is', null)
+    .limit(100);
+  if (requestError) throw new GuardianConsentError(503, 'Linked learners could not be loaded.');
+
+  const childIds = [...new Set((guardianRequests || []).map((request) => request.claimed_by).filter(Boolean))];
+  if (!childIds.length) return [];
+
+  const { data: profiles, error: profileError } = await admin.from('profiles')
+    .select('id,name,email,parent_consent_request_id')
+    .in('id', childIds)
+    .eq('role', 'child');
+  if (profileError) throw new GuardianConsentError(503, 'Linked learner profiles could not be loaded.');
+
+  const requestsByChild = new Map(
+    guardianRequests.map((request) => [request.claimed_by, request]),
+  );
+  return (profiles || []).flatMap((learner) => {
+    const guardian = requestsByChild.get(learner.id);
+    if (!guardian
+      || learner.parent_consent_request_id !== guardian.id
+      || !learner.email
+      || learner.email.toLowerCase() !== guardian.child_email?.toLowerCase()) {
+      return [];
+    }
+    return [{
+      id: learner.id,
+      email: learner.email,
+      name: guardian.learner_alias || learner.name || 'Learner',
+    }];
+  });
+}
+
+export async function bookingOptionsHandler(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return sendApiJson(res, 405, { error: 'Method not allowed.' });
+  }
+
+  try {
+    const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
+    const now = new Date();
+    const { data: bookings, error } = await admin.from('zoom_sessions')
+      .select('start_at,status,reservation_expires_at')
+      .gte('start_at', now.toISOString())
+      .lte('start_at', new Date(now.getTime() + 60 * 24 * 60 * 60 * 1_000).toISOString())
+      .in('status', ['pending', 'creating', 'confirmed']);
+    if (error) throw new GuardianConsentError(503, 'Available tutor times could not be loaded.');
+
+    const unavailable = (bookings || [])
+      .filter((booking) => booking.status !== 'pending'
+        || new Date(booking.reservation_expires_at).getTime() > now.getTime())
+      .map((booking) => booking.start_at);
+    const learners = await findVerifiedLearners(admin, profile);
+    return sendApiJson(res, 200, {
+      timezone: ZOOM_TIME_ZONE,
+      durationMinutes: ZOOM_SESSION_DURATION_MINUTES,
+      displayTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'your local time zone',
+      learners: learners.map(({ id, name }) => ({ id, name })),
+      slots: getAvailableTutorSlots({ now, unavailable }),
+    });
+  } catch (error) {
+    return sendApiFailure(res, error, 'payments/booking-options');
+  }
+}
+
+export function buildStripeCheckoutSessionParams({ attempt, quote, origin, stripeCustomerId, expiresAt }) {
+  if (typeof stripeCustomerId !== 'string' || !stripeCustomerId.startsWith('cus_')) {
+    throw new GuardianConsentError(503, 'Stripe could not prepare customer details for checkout.');
+  }
   const metadata = {
     payment_attempt_id: attempt.id,
     parent_user_id: attempt.parent_user_id,
     plan_id: quote.planId,
     billing_period: quote.billingPeriod,
-    amount_kobo: String(quote.amountKobo),
+    amount_minor_units: String(quote.amountMinorUnits),
+    zoom_session_id: attempt.zoom_session_id,
   };
-  const session = await stripe.checkout.sessions.create({
+  return {
+    ui_mode: 'elements',
     mode: 'subscription',
-    payment_method_types: ['card'],
+    allowed_payment_method_types: ['card', 'us_bank_account', 'link'],
     line_items: [{
       quantity: 1,
       price_data: {
-        currency: 'ngn',
-        unit_amount: quote.amountKobo,
+        currency: 'usd',
+        unit_amount: quote.amountMinorUnits,
         recurring: { interval: quote.billingPeriod === 'yearly' ? 'year' : 'month' },
         product_data: { name: quote.planName },
       },
     }],
-    customer_email: parentEmail,
+    customer: stripeCustomerId,
+    billing_address_collection: 'required',
     client_reference_id: attempt.parent_user_id,
     metadata,
     subscription_data: { metadata },
     allow_promotion_codes: false,
-    success_url: `${origin}/payment.html?plan=${quote.planId}&billing=${quote.billingPeriod}&checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/payment.html?plan=${quote.planId}&billing=${quote.billingPeriod}&checkout=cancelled`,
-  }, { idempotencyKey: `idilewa-checkout-${attempt.id}` });
+    expires_at: expiresAt,
+    return_url: `${origin}/payment.html?plan=${quote.planId}&billing=${quote.billingPeriod}&checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+  };
+}
 
-  if (!session.id || !session.url || !/^https:\/\/checkout\.stripe\.com\//.test(session.url)) {
-    throw new GuardianConsentError(502, 'Stripe did not return a valid secure checkout page.');
+async function createStripeCheckout(stripe, attempt, quote, origin, contact) {
+  const expiresAt = Math.floor(Date.now() / 1_000) + 40 * 60;
+  const customer = await stripe.customers.create({
+    name: contact.name,
+    email: contact.email,
+    phone: contact.phone,
+    metadata: { parent_user_id: attempt.parent_user_id },
+  }, { idempotencyKey: `idilewa-customer-${attempt.id}-contact-v1` });
+  if (!customer?.id) {
+    throw new GuardianConsentError(502, 'Stripe did not return a customer record for checkout.');
+  }
+  const session = await stripe.checkout.sessions.create(
+    buildStripeCheckoutSessionParams({ attempt, quote, origin, stripeCustomerId: customer.id, expiresAt }),
+    { idempotencyKey: `idilewa-checkout-${attempt.id}-elements-v1` },
+  );
+
+  if (!session.id || !session.client_secret) {
+    throw new GuardianConsentError(502, 'Stripe did not return a secure embedded checkout session.');
   }
   const { error } = await attempt.admin.from('payments')
     .update({
       stripe_checkout_session_id: session.id,
+      currency: 'usd',
       status: 'pending',
       updated_at: new Date().toISOString(),
     })
     .eq('id', attempt.id);
   if (error) throw new GuardianConsentError(503, 'The checkout session could not be saved. Retry safely to continue.');
-  return { url: session.url };
+  const { error: bookingError } = await attempt.admin.from('zoom_sessions')
+    .update({
+      reservation_expires_at: new Date(expiresAt * 1_000).toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', attempt.zoom_session_id)
+    .eq('status', 'pending');
+  if (bookingError) throw new GuardianConsentError(503, 'The selected session time could not be reserved.');
+  return { clientSecret: session.client_secret, sessionId: session.id };
 }
 
 export async function checkoutHandler(req, res) {
@@ -127,53 +299,139 @@ export async function checkoutHandler(req, res) {
     const body = readJsonBody(req);
     const quote = validatePaidPlan(body.plan, body.billingPeriod);
     const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
-    const origin = getProductionOrigin();
+    const contact = validateCheckoutContact(body, profile);
+    if (typeof body.childProfileId !== 'string' || !UUID_PATTERN.test(body.childProfileId)) {
+      throw new GuardianConsentError(400, 'Choose a linked learner for this session.');
+    }
+    const learners = await findVerifiedLearners(admin, profile);
+    if (!learners.some((learner) => learner.id === body.childProfileId)) {
+      throw new GuardianConsentError(403, 'Choose a learner linked to this parent account.');
+    }
+    let startAt;
+    try {
+      startAt = validateTutorSlotStartAt(body.startAt);
+    } catch (error) {
+      throw new GuardianConsentError(400, error.message);
+    }
+
+    const origin = getCheckoutOrigin(req);
     const stripe = createStripeClient();
     let attempt = await findOpenAttempt(admin, profile.id);
+    let attemptBooking = null;
 
     if (attempt) {
-      if (attempt.plan !== quote.planId || attempt.billing_period !== quote.billingPeriod) {
-        throw new GuardianConsentError(409, 'You already have a checkout in progress. Finish or close that checkout before choosing another plan.');
+      const { data, error: bookingError } = await admin.from('zoom_sessions')
+        .select('id,child_profile_id,start_at')
+        .eq('payment_id', attempt.id)
+        .maybeSingle();
+      if (bookingError) throw new GuardianConsentError(503, 'Your session reservation could not be checked.');
+      attemptBooking = data;
+      const hasCurrentUsdPrice = paymentAttemptCurrency(attempt) === 'usd'
+        && paymentAttemptAmount(attempt) === quote.amountMinorUnits;
+      if (!hasCurrentUsdPrice) {
+        if (attempt.status !== 'pending' || !attempt.stripe_checkout_session_id) {
+          throw new GuardianConsentError(409, 'Your earlier checkout is still being prepared. Try again shortly.');
+        }
+        const existing = await stripe.checkout.sessions.retrieve(attempt.stripe_checkout_session_id);
+        if (existing.status === 'complete') {
+          throw new GuardianConsentError(409, 'This payment is being verified. Refresh the page in a moment.');
+        }
+        if (existing.status === 'open') await stripe.checkout.sessions.expire(existing.id);
+        if (attemptBooking?.id) {
+          const { error: bookingExpiryError } = await admin.from('zoom_sessions')
+            .update({ status: 'expired', updated_at: new Date().toISOString() })
+            .eq('id', attemptBooking.id)
+            .eq('status', 'pending');
+          if (bookingExpiryError) throw new GuardianConsentError(503, 'The previous session reservation could not be released.');
+        }
+        const { error: paymentExpiryError } = await admin.from('payments')
+          .update({ status: 'expired', updated_at: new Date().toISOString() })
+          .eq('id', attempt.id);
+        if (paymentExpiryError) throw new GuardianConsentError(503, 'The previous checkout could not be closed.');
+        attempt = null;
+        attemptBooking = null;
       }
+    }
+
+    if (attempt) {
+      const booking = attemptBooking;
+      if (attempt.plan !== quote.planId
+        || attempt.billing_period !== quote.billingPeriod
+        || booking?.child_profile_id !== body.childProfileId
+        || !booking?.start_at
+        || new Date(booking.start_at).toISOString() !== startAt) {
+        throw new GuardianConsentError(409, 'You already have a checkout in progress. Finish or close that checkout before choosing another plan or session time.');
+      }
+      attempt.zoom_session_id = booking.id;
       if (attempt.status === 'pending' && attempt.stripe_checkout_session_id) {
         const existing = await stripe.checkout.sessions.retrieve(attempt.stripe_checkout_session_id);
-        if (existing.status === 'open' && existing.url) {
-          return sendApiJson(res, 200, { url: existing.url });
+        if (existing.status === 'open' && existing.ui_mode === 'elements' && existing.client_secret) {
+          return sendApiJson(res, 200, { clientSecret: existing.client_secret, sessionId: existing.id });
         }
         if (existing.status === 'complete') {
           throw new GuardianConsentError(409, 'This payment is being verified. Refresh the page in a moment.');
         }
-        const { error } = await admin.from('payments')
+        if (existing.status === 'open') await stripe.checkout.sessions.expire(existing.id);
+        const { error: bookingExpiryError } = await admin.from('zoom_sessions')
+          .update({ status: 'expired', updated_at: new Date().toISOString() })
+          .eq('id', booking.id)
+          .eq('status', 'pending');
+        if (bookingExpiryError) throw new GuardianConsentError(503, 'The previous session reservation could not be released.');
+        const { error: paymentExpiryError } = await admin.from('payments')
           .update({ status: 'expired', updated_at: new Date().toISOString() })
           .eq('id', attempt.id);
-        if (error) throw new GuardianConsentError(503, 'The previous checkout could not be closed.');
+        if (paymentExpiryError) throw new GuardianConsentError(503, 'The previous checkout could not be closed.');
         attempt = null;
+      } else {
+        throw new GuardianConsentError(409, 'Your checkout is still being prepared. Try again shortly.');
       }
     }
 
     if (!attempt) {
-      const { data, error } = await admin.from('payments').insert({
+      const { data, error } = await admin.rpc('create_zoom_checkout_attempt', {
+        p_parent_user_id: profile.id,
+        p_child_profile_id: body.childProfileId,
+        p_plan: quote.planId,
+        p_billing_period: quote.billingPeriod,
+        p_amount_minor_units: quote.amountMinorUnits,
+        p_start_at: startAt,
+        p_idempotency_key: randomUUID(),
+      });
+      if (error) {
+        if (error.code === 'P0001' || error.code === '23505') {
+          throw new GuardianConsentError(409, 'That session slot or checkout is no longer available. Refresh the available times and try again.');
+        }
+        throw new GuardianConsentError(503, 'The session time could not be reserved.');
+      }
+      const reservation = Array.isArray(data) ? data[0] : data;
+      if (!reservation?.payment_id || !reservation?.zoom_session_id) {
+        throw new GuardianConsentError(503, 'The session reservation could not be prepared.');
+      }
+      attempt = {
+        id: reservation.payment_id,
         parent_user_id: profile.id,
         plan: quote.planId,
         billing_period: quote.billingPeriod,
-        amount_kobo: quote.amountKobo,
-        currency: 'ngn',
-        idempotency_key: randomUUID(),
-        status: 'creating',
-      }).select('id,parent_user_id,plan,billing_period,amount_kobo,status').single();
-      if (error || !data) {
-        const existing = await findOpenAttempt(admin, profile.id);
-        if (existing?.plan === quote.planId && existing.billing_period === quote.billingPeriod) {
-          attempt = existing;
-        } else {
-          throw new GuardianConsentError(409, 'A checkout is already being prepared. Refresh the page and continue it.');
-        }
-      } else {
-        attempt = { ...data, admin };
-      }
+        amount_minor_units: quote.amountMinorUnits,
+        currency: 'usd',
+        zoom_session_id: reservation.zoom_session_id,
+        admin,
+      };
     }
 
-    return sendApiJson(res, 200, await createStripeCheckout(stripe, { ...attempt, admin }, quote, origin, profile.email));
+    try {
+      return sendApiJson(res, 200, await createStripeCheckout(stripe, { ...attempt, admin }, quote, origin, contact));
+    } catch (error) {
+      await admin.from('payments')
+        .update({ status: 'failed', updated_at: new Date().toISOString() })
+        .eq('id', attempt.id)
+        .eq('status', 'creating');
+      await admin.from('zoom_sessions')
+        .update({ status: 'expired', updated_at: new Date().toISOString() })
+        .eq('id', attempt.zoom_session_id)
+        .eq('status', 'pending');
+      throw error;
+    }
   } catch (error) {
     return sendApiFailure(res, error, 'payments/checkout');
   }
@@ -213,6 +471,7 @@ async function saveStripeSubscription(admin, subscription, attempt) {
     billing_period: attempt.billing_period,
     stripe_subscription_id: subscription.id,
     stripe_customer_id: typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id,
+    currency: (attempt.currency || subscription.items?.data?.[0]?.price?.currency || 'ngn').toLowerCase(),
     status: subscription.status,
     current_period_start,
     current_period_end,
@@ -225,7 +484,69 @@ async function saveStripeSubscription(admin, subscription, attempt) {
   return record;
 }
 
-async function sendPaymentReceipt(admin, attempt, subscriptionId) {
+async function createZoomSessionMeeting(admin, booking) {
+  if (booking.status === 'confirmed'
+    && booking.zoom_meeting_id
+    && booking.join_url
+    && booking.meeting_password) {
+    return booking;
+  }
+  if (booking.status !== 'pending') {
+    throw new GuardianConsentError(503, 'This payment is verified, but its Zoom session needs review.');
+  }
+
+  const { data: claimed, error: claimError } = await admin.from('zoom_sessions')
+    .update({ status: 'creating', updated_at: new Date().toISOString() })
+    .eq('id', booking.id)
+    .eq('status', 'pending')
+    .select('id,start_at,duration_minutes')
+    .maybeSingle();
+  if (claimError) throw new GuardianConsentError(503, 'The Zoom session could not be claimed for creation.');
+  if (!claimed) {
+    const { data: current, error } = await admin.from('zoom_sessions')
+      .select('id,status,zoom_meeting_id,join_url,meeting_password,start_at,duration_minutes,child_profile_id,parent_user_id')
+      .eq('id', booking.id)
+      .maybeSingle();
+    if (error) throw new GuardianConsentError(503, 'The Zoom session status could not be checked.');
+    if (current?.status === 'confirmed'
+      && current.zoom_meeting_id
+      && current.join_url
+      && current.meeting_password) return current;
+    throw new GuardianConsentError(503, 'The Zoom session is already being prepared. Stripe may retry this event.');
+  }
+
+  let meeting;
+  try {
+    meeting = await createZoomMeeting({
+      startAt: claimed.start_at,
+      durationMinutes: claimed.duration_minutes,
+      topic: 'Idilewa Learning Session',
+    });
+  } catch {
+    console.error('[payments] Zoom meeting creation did not complete; the reserved session needs review.');
+    throw new GuardianConsentError(503, 'The payment is verified, but the Zoom session could not be created.');
+  }
+
+  const { data: saved, error: saveError } = await admin.from('zoom_sessions')
+    .update({
+      status: 'confirmed',
+      zoom_meeting_id: meeting.id,
+      join_url: meeting.join_url,
+      meeting_password: meeting.password,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', booking.id)
+    .eq('status', 'creating')
+    .select('id,parent_user_id,child_profile_id,start_at,duration_minutes,status,zoom_meeting_id,join_url,meeting_password')
+    .maybeSingle();
+  if (saveError || !saved) {
+    console.error('[payments] Zoom meeting details could not be saved; the reserved session needs review.');
+    throw new GuardianConsentError(503, 'The payment is verified, but the Zoom session could not be saved.');
+  }
+  return saved;
+}
+
+async function sendPaymentReceipt(admin, attempt, subscriptionId, zoomSession = null) {
   const { data: claim, error: claimError } = await admin.from('payments')
     .update({ receipt_status: 'sending', updated_at: new Date().toISOString() })
     .eq('id', attempt.id)
@@ -253,11 +574,31 @@ async function sendPaymentReceipt(admin, attempt, subscriptionId) {
       .maybeSingle();
     if (parentError || !parent?.email) throw new GuardianConsentError(503, 'The receipt recipient could not be loaded.');
 
+    const recipients = [normalizeEmail(parent.email)];
+    let learnerName = 'your learner';
+    if (zoomSession) {
+      const learners = await findVerifiedLearners(admin, {
+        id: attempt.parent_user_id,
+        email: parent.email,
+      });
+      const learner = learners.find(({ id }) => id === zoomSession.child_profile_id);
+      if (learner) {
+        recipients.push(normalizeEmail(learner.email));
+        learnerName = learner.name;
+      }
+    }
+
+    const sessionText = zoomSession
+      ? `\n\nYour ${ZOOM_SESSION_DURATION_MINUTES}-minute Idilewa learning session for ${learnerName} is scheduled for ${formatTutorSessionTime(zoomSession.start_at)} (${ZOOM_TIME_ZONE}). Join: ${zoomSession.join_url}\nMeeting password: ${zoomSession.meeting_password}`
+      : '';
+    const sessionHtml = zoomSession
+      ? `<p>Your ${ZOOM_SESSION_DURATION_MINUTES}-minute Idilewa learning session for ${escapeEmailHtml(learnerName)} is scheduled for ${escapeEmailHtml(formatTutorSessionTime(zoomSession.start_at))} (${ZOOM_TIME_ZONE}).</p><p><a href="${escapeEmailHtml(zoomSession.join_url)}">Join your Zoom session</a></p><p>Meeting password: <strong>${escapeEmailHtml(zoomSession.meeting_password)}</strong></p>`
+      : '';
     await sendGuardianEmail({
-      to: parent.email,
-      subject: 'Your Idilewa subscription is confirmed',
-      text: `Your ${attempt.plan} subscription is active. Stripe subscription reference: ${subscriptionId}.`,
-      html: `<p>Hello ${String(parent.name || 'Parent').replace(/[&<>"']/g, '')},</p><p>Your ${attempt.plan} subscription is active. Your receipt and payment details are available in your Stripe-hosted checkout confirmation.</p>`,
+      to: recipients,
+      subject: zoomSession ? 'Your Idilewa learning session is confirmed' : 'Your Idilewa subscription is confirmed',
+      text: `Hello ${parent.name || 'Parent'},\n\nYour ${attempt.plan} subscription is active. Stripe subscription reference: ${subscriptionId}.${sessionText}`,
+      html: `<p>Hello ${escapeEmailHtml(parent.name || 'Parent')},</p><p>Your ${attempt.plan} subscription is active. Your receipt and payment details are available in your Stripe payment confirmation.</p>${sessionHtml}`,
     });
     delivered = true;
   } catch {
@@ -274,36 +615,65 @@ async function sendPaymentReceipt(admin, attempt, subscriptionId) {
   return delivered;
 }
 
+async function keepCheckoutPending(admin, attempt, session, subscriptionId, booking) {
+  const updatedAt = new Date().toISOString();
+  const { error: paymentError } = await admin.from('payments')
+    .update({
+      stripe_checkout_session_id: session.id,
+      stripe_subscription_id: subscriptionId,
+      status: 'pending',
+      updated_at: updatedAt,
+    })
+    .eq('id', attempt.id);
+  if (paymentError) throw new GuardianConsentError(503, 'The payment status could not be saved.');
+
+  if (booking?.status === 'pending') {
+    const { error: bookingError } = await admin.from('zoom_sessions')
+      .update({
+        reservation_expires_at: new Date(Date.now() + ASYNC_PAYMENT_RESERVATION_MS).toISOString(),
+        updated_at: updatedAt,
+      })
+      .eq('id', booking.id)
+      .eq('status', 'pending');
+    if (bookingError) throw new GuardianConsentError(503, 'The pending payment session could not be reserved.');
+  }
+  return { status: 'pending', attempt, subscriptionId };
+}
+
 async function persistCompletedSession(admin, stripe, session) {
   const attemptId = session.metadata?.payment_attempt_id;
   if (typeof attemptId !== 'string' || !UUID_PATTERN.test(attemptId)) {
     throw new GuardianConsentError(400, 'The Stripe session is not associated with a valid checkout.');
   }
   const { data: attempt, error } = await admin.from('payments')
-    .select('id,parent_user_id,plan,billing_period,amount_kobo,currency,status,stripe_checkout_session_id,receipt_status')
+    .select('id,parent_user_id,plan,billing_period,amount_minor_units,currency,status,stripe_checkout_session_id,receipt_status')
     .eq('id', attemptId)
     .maybeSingle();
   if (error || !attempt) throw new GuardianConsentError(503, 'The payment record could not be verified.');
+  const { data: booking, error: bookingError } = await admin.from('zoom_sessions')
+    .select('id,parent_user_id,child_profile_id,start_at,duration_minutes,status,zoom_meeting_id,join_url,meeting_password')
+    .eq('payment_id', attempt.id)
+    .eq('parent_user_id', attempt.parent_user_id)
+    .maybeSingle();
+  if (bookingError) throw new GuardianConsentError(503, 'The learner session could not be checked.');
   if (attempt.stripe_checkout_session_id && attempt.stripe_checkout_session_id !== session.id) {
     throw new GuardianConsentError(409, 'This Stripe session does not match the saved payment.');
   }
 
-  const verifiedAttempt = { ...attempt, stripe_checkout_session_id: session.id };
-  const subscriptionId = verifyCompletedStripeSession(session, verifiedAttempt);
+  const verifiedAttempt = {
+    ...attempt,
+    stripe_checkout_session_id: session.id,
+    ...(booking ? { zoom_session_id: booking.id } : {}),
+  };
+  const subscriptionId = verifyStripeSession(session, verifiedAttempt, { requirePaid: false });
+  if (session.payment_status !== 'paid') {
+    return keepCheckoutPending(admin, attempt, session, subscriptionId, booking);
+  }
   const subscription = typeof session.subscription === 'object'
     ? session.subscription
     : await stripe.subscriptions.retrieve(subscriptionId);
   if (subscription.status !== 'active' && subscription.status !== 'trialing') {
-    const { error: pendingError } = await admin.from('payments')
-      .update({
-        stripe_checkout_session_id: session.id,
-        stripe_subscription_id: subscriptionId,
-        status: 'pending',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', attempt.id);
-    if (pendingError) throw new GuardianConsentError(503, 'The payment status could not be saved.');
-    return { status: 'pending', attempt, subscriptionId };
+    return keepCheckoutPending(admin, attempt, session, subscriptionId, booking);
   }
 
   await saveStripeSubscription(admin, subscription, attempt);
@@ -317,8 +687,15 @@ async function persistCompletedSession(admin, stripe, session) {
     })
     .eq('id', attempt.id);
   if (paymentError) throw new GuardianConsentError(503, 'The verified payment could not be saved.');
-  const receiptSent = await sendPaymentReceipt(admin, attempt, subscriptionId);
-  return { status: 'paid', attempt, subscriptionId, receiptSent };
+  const zoomSession = booking ? await createZoomSessionMeeting(admin, booking) : null;
+  const receiptSent = await sendPaymentReceipt(admin, attempt, subscriptionId, zoomSession);
+  return {
+    status: 'paid',
+    attempt,
+    subscriptionId,
+    receiptSent,
+    zoomSessionConfirmed: Boolean(zoomSession),
+  };
 }
 
 export async function verifyHandler(req, res) {
@@ -334,7 +711,7 @@ export async function verifyHandler(req, res) {
     }
     const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
     const { data: attempt, error } = await admin.from('payments')
-      .select('id,parent_user_id,plan,billing_period,amount_kobo,currency,status,stripe_checkout_session_id,receipt_status')
+      .select('id,parent_user_id,plan,billing_period,amount_minor_units,currency,status,stripe_checkout_session_id,receipt_status')
       .eq('parent_user_id', profile.id)
       .eq('stripe_checkout_session_id', body.sessionId)
       .maybeSingle();
@@ -347,8 +724,12 @@ export async function verifyHandler(req, res) {
       status: result.status,
       plan: attempt.plan,
       billingPeriod: attempt.billing_period,
-      amountKobo: attempt.amount_kobo,
-      ...(result.status === 'paid' ? { receiptSent: result.receiptSent } : {}),
+      amountMinorUnits: attempt.amount_minor_units,
+      currency: attempt.currency.toUpperCase(),
+      ...(result.status === 'paid' ? {
+        receiptSent: result.receiptSent,
+        zoomSessionConfirmed: result.zoomSessionConfirmed,
+      } : {}),
     });
   } catch (error) {
     return sendApiFailure(res, error, 'payments/verify');
@@ -395,15 +776,22 @@ async function processStripeEvent(admin, stripe, event) {
     return;
   }
 
-  if (event.type === 'checkout.session.async_payment_failed') {
+  if (event.type === 'checkout.session.async_payment_failed' || event.type === 'checkout.session.expired') {
     const session = event.data.object;
     const attemptId = session.metadata?.payment_attempt_id;
     if (!UUID_PATTERN.test(attemptId || '')) throw new GuardianConsentError(400, 'The Stripe event has no valid payment record.');
+    const status = event.type === 'checkout.session.expired' ? 'expired' : 'failed';
     const { error } = await admin.from('payments')
-      .update({ status: 'failed', updated_at: new Date().toISOString() })
+      .update({ status, updated_at: new Date().toISOString() })
       .eq('id', attemptId)
-      .eq('stripe_checkout_session_id', session.id);
-    if (error) throw new GuardianConsentError(503, 'The failed payment status could not be saved.');
+      .eq('stripe_checkout_session_id', session.id)
+      .in('status', ['creating', 'pending']);
+    if (error) throw new GuardianConsentError(503, 'The checkout status could not be saved.');
+    const { error: bookingError } = await admin.from('zoom_sessions')
+      .update({ status: 'expired', updated_at: new Date().toISOString() })
+      .eq('payment_id', attemptId)
+      .eq('status', 'pending');
+    if (bookingError) throw new GuardianConsentError(503, 'The expired session reservation could not be released.');
     return;
   }
 
@@ -422,7 +810,7 @@ async function processStripeEvent(admin, stripe, event) {
     return;
   }
 
-  if (event.type === 'invoice.payment_succeeded' || event.type === 'invoice.payment_failed') {
+  if (event.type === 'invoice.paid' || event.type === 'invoice.payment_succeeded' || event.type === 'invoice.payment_failed') {
     const invoice = event.data.object;
     const subscriptionId = typeof invoice.subscription === 'string'
       ? invoice.subscription
@@ -431,7 +819,7 @@ async function processStripeEvent(admin, stripe, event) {
     if (typeof subscriptionId !== 'string') return;
 
     const { data: existingSubscription, error: lookupError } = await admin.from('subscriptions')
-      .select('parent_user_id,plan,billing_period')
+      .select('parent_user_id,plan,billing_period,currency')
       .eq('stripe_subscription_id', subscriptionId)
       .maybeSingle();
     if (lookupError) throw new GuardianConsentError(503, 'The subscription could not be loaded for its billing event.');
@@ -449,17 +837,19 @@ async function processStripeEvent(admin, stripe, event) {
     }
     if (!existingSubscription) return;
 
-    const amountKobo = Number(invoice.amount_paid);
-    if (invoice.currency?.toLowerCase() !== 'ngn' || !Number.isSafeInteger(amountKobo) || amountKobo < 0) {
+    const amountMinorUnits = Number(invoice.amount_paid);
+    const currency = (invoice.currency || '').toLowerCase();
+    const expectedCurrency = (existingSubscription.currency || 'ngn').toLowerCase();
+    if (currency !== expectedCurrency || !Number.isSafeInteger(amountMinorUnits) || amountMinorUnits < 0) {
       throw new GuardianConsentError(409, 'The renewal amount or currency did not match the subscription.');
     }
-    if (amountKobo > 0) {
+    if (amountMinorUnits > 0) {
       const { error } = await admin.from('payments').upsert({
         parent_user_id: existingSubscription.parent_user_id,
         plan: existingSubscription.plan,
         billing_period: existingSubscription.billing_period,
-        amount_kobo: amountKobo,
-        currency: 'ngn',
+        amount_minor_units: amountMinorUnits,
+        currency,
         stripe_subscription_id: subscriptionId,
         stripe_invoice_id: invoice.id,
         status: 'succeeded',
@@ -467,7 +857,7 @@ async function processStripeEvent(admin, stripe, event) {
       }, { onConflict: 'stripe_invoice_id' });
       if (error) throw new GuardianConsentError(503, 'The renewal payment could not be recorded.');
     }
-    if (amountKobo > 0) {
+    if (amountMinorUnits > 0) {
       const { data: payment, error: paymentError } = await admin.from('payments')
         .select('id,parent_user_id,receipt_status')
         .eq('stripe_invoice_id', invoice.id)
@@ -497,7 +887,7 @@ export async function historyHandler(req, res) {
         .order('created_at', { ascending: false })
         .limit(10),
       admin.from('payments')
-        .select('id,plan,billing_period,amount_kobo,currency,status,receipt_status,paid_at,created_at')
+        .select('id,plan,billing_period,amount_minor_units,currency,status,receipt_status,paid_at,created_at')
         .eq('parent_user_id', profile.id)
         .order('created_at', { ascending: false })
         .limit(25),

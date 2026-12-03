@@ -1,4 +1,6 @@
+import '../../src/server/requirePaymentWebhookEnvironment.js';
 import {
+  bookingOptionsHandler,
   cancelSubscriptionHandler,
   checkoutHandler,
   historyHandler,
@@ -9,6 +11,7 @@ import { getApiRoutePath } from '../../src/server/apiRoutePath.js';
 import { sendApiJson } from '../../src/server/authenticatedRequest.js';
 
 const handlers = {
+  'booking-options': bookingOptionsHandler,
   cancel: cancelSubscriptionHandler,
   checkout: checkoutHandler,
   history: historyHandler,
@@ -16,7 +19,7 @@ const handlers = {
   verify: verifyHandler,
 };
 
-export const config = { maxDuration: 15 };
+export const config = { maxDuration: 45 };
 
 export default function handler(req, res) {
   const routeHandler = handlers[getApiRoutePath(req, '/api/payments')];

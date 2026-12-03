@@ -7,9 +7,10 @@ const authClientSource = await readFile(new URL('../src/supabaseClient.js', impo
 const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
 const apiSource = await readFile(new URL('../api/auth/welcome.js', import.meta.url), 'utf8');
 
-test('parent signup offers Google only while child profiles remain parent-managed', () => {
-  assert.match(authDialogSource, /data-auth-google-action="signup"[\s\S]*?Sign up with Google/);
-  assert.match(authDialogSource, /state\.role === 'parent' && state\.mode === 'signup'/);
+test('parent sign-in and signup offer Google while child profiles remain parent-managed', () => {
+  assert.match(authDialogSource, /data-auth-google-action="\$\{signup \? 'signup' : 'signin'\}"/);
+  assert.match(authDialogSource, /const isParentForm = state\.role === 'parent'/);
+  assert.match(authDialogSource, /const parentGoogleAuth = state\.role === 'parent'/);
   assert.match(authDialogSource, /signInWithGoogle\(\{\s*redirectRoute: 'parent-signup'/);
   const childForm = authDialogSource.match(/function childForm\(\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.doesNotMatch(childForm, /data-auth-google-action/);

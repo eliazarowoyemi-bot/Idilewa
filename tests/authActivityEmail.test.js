@@ -47,8 +47,9 @@ test('activity endpoint requires a bearer session and sends only to the authenti
     'SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
     'GUARDIAN_TOKEN_SECRET',
-    'RESEND_API_KEY',
-    'RESEND_FROM_EMAIL',
+    'BREVO_API_KEY',
+    'BREVO_FROM_EMAIL',
+    'BREVO_FROM_NAME',
     'APP_BASE_URL',
   ];
   const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
@@ -58,14 +59,14 @@ test('activity endpoint requires a bearer session and sends only to the authenti
     SUPABASE_URL: 'https://test-project.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
     GUARDIAN_TOKEN_SECRET: 'test-only-secret-that-is-at-least-32-characters',
-    RESEND_API_KEY: 'test-resend-key',
-    RESEND_FROM_EMAIL: 'Idilewa <no-reply@example.com>',
+    BREVO_API_KEY: 'test-brevo-key',
+    BREVO_FROM_EMAIL: 'no-reply@example.com',
     APP_BASE_URL: 'https://idilewa.com',
   });
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     const body = init.body ? JSON.parse(init.body) : null;
-    requests.push({ url, body });
+    requests.push({ url, body, headers: init.headers });
     if (url.endsWith('/auth/v1/user')) {
       return new Response(JSON.stringify({
         id: '550e8400-e29b-41d4-a716-446655440000',
@@ -75,7 +76,7 @@ test('activity endpoint requires a bearer session and sends only to the authenti
     if (url.includes('/rpc/guardian_rate_limit')) {
       return new Response('true', { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
-    if (url === 'https://api.resend.com/emails') {
+    if (url === 'https://api.brevo.com/v3/smtp/email') {
       return new Response(JSON.stringify({ id: 'test-email-id' }), { status: 200 });
     }
     throw new Error(`Unexpected request URL: ${url}`);
@@ -97,9 +98,10 @@ test('activity endpoint requires a bearer session and sends only to the authenti
       body: { event: 'sign-in' },
     }, response);
     assert.equal(response.statusCode, 202);
-    const emailRequest = requests.find(({ url }) => url === 'https://api.resend.com/emails');
-    assert.deepEqual(emailRequest.body.to, ['adult@example.com']);
-    assert.match(emailRequest.body.html, /idilewa-mark\.png/);
+    const emailRequest = requests.find(({ url }) => url === 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(emailRequest.headers.get('api-key'), 'test-brevo-api-key');
+    assert.deepEqual(emailRequest.body.to, [{ email: 'adult@example.com' }]);
+    assert.match(emailRequest.body.htmlContent, /idilewa-mark\.png/);
   } finally {
     globalThis.fetch = originalFetch;
     for (const name of envNames) {

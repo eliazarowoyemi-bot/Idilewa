@@ -1,4 +1,4 @@
-import { BILLING_CATALOG, formatNaira } from './billingCatalog.js';
+import { BILLING_CATALOG, formatUsd } from './billingCatalog.js';
 import './authDialogLoader.js';
 
 const periods = {
@@ -19,7 +19,7 @@ function setBillingPeriod(period) {
   document.querySelectorAll('.price[data-plan]').forEach((element) => {
     const plan = BILLING_CATALOG[element.dataset.plan];
     if (!plan) return;
-    const amount = formatNaira(plan.pricesKobo[period]);
+    const amount = formatUsd(plan.pricesUsdCents[period]);
     element.replaceChildren(document.createTextNode(amount));
     const suffix = document.createElement('small');
     suffix.textContent = `/ ${selected.label}`;

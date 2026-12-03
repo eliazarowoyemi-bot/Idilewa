@@ -159,17 +159,80 @@ securely in Vercel Production:
 | :--- | :--- |
 | `STRIPE_SECRET_KEY` | Server-side Stripe API access (`sk_test_…` for sandbox first; use a live key only after sandbox verification). |
 | `STRIPE_WEBHOOK_SECRET` | Signature verification for Stripe events delivered to `/api/payments/webhook`. |
-| `RESEND_API_KEY` | Delivery of parent-consent and billing confirmation emails. |
-| `RESEND_FROM_EMAIL` | Verified sender address for those emails. |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | Public Stripe.js key used by the browser Payment Element (`pk_test_…` in development). |
+| `BREVO_API_KEY` | Server-side Brevo API access for transactional emails; required when email API modules start. |
+| `BREVO_SENDER_EMAIL` | Sender email address verified in Brevo. |
+| `BREVO_SENDER_NAME` | Optional sender display name; defaults to `Idilewa`. |
+| `ZOOM_ACCOUNT_ID` | Zoom Server-to-Server OAuth account ID. |
+| `ZOOM_CLIENT_ID` | Zoom Server-to-Server OAuth client ID. |
+| `ZOOM_CLIENT_SECRET` | Zoom Server-to-Server OAuth client secret. |
 | `APP_BASE_URL` | Must remain `https://idilewa.com` so consent and checkout return links use the canonical host. |
+
+The payment API validates all six Zoom, Brevo, and Stripe server secrets at
+startup; the publishable key is public and is not one of those secrets.
+Apply `supabase/migrations/20261202100000_zoom_session_bookings.sql` followed by
+`supabase/migrations/20261202130000_usd_embedded_checkout.sql` before enabling
+the updated checkout (`npx supabase db push` after linking the Supabase
+project). The migration preserves existing NGN payment history and active NGN
+subscriptions while new Premium ($49/month, $490/year) and Family
+($29/month, $290/year) subscriptions use USD. Prices are configured server-side
+with inline Stripe `price_data`; no `STRIPE_PRICE_*` environment variables or
+Dashboard Price IDs are required.
+
+The booking flow reserves one linked, consent-verified
+learner and one 60-minute slot; tutor availability is Monday–Friday 2–8 PM and
+Saturday–Sunday 9 AM–8 PM in `Africa/Lagos`, with 24 hours’ notice. Parents see
+available times in their browser timezone. A slot stays reserved while its
+Stripe checkout is open and becomes confirmed after successful payment. The
+embedded Payment Element allows card, US bank account, and Link, subject to
+Stripe account, currency, customer-country, and payment-method eligibility.
+Asynchronous bank payments do not activate the subscription or schedule Zoom
+until Stripe confirms the payment; the reserved session is held for up to
+seven days while the bank payment settles.
+
+Set `VITE_STRIPE_PUBLISHABLE_KEY` in local and Vercel environments. Keep
+`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` server-side; never add a `VITE_`
+prefix to either secret. Do not copy secret values into `.env.example`.
+
+For Google sign-in locally, enable Google under Supabase Auth → Providers and
+add these callback URLs under **Authentication → URL Configuration → Redirect
+URLs**:
+
+```text
+http://localhost:3000/auth-callback.html
+http://localhost:5173/auth-callback.html
+```
+
+The first is used by `vercel dev`; the second is used by `npm run dev`. Keep the
+production Site URL set to `https://idilewa.com` and allow
+`https://idilewa.com/auth-callback.html` as well.
+
+For local Stripe CLI testing, start
+`vercel dev`, then run:
+
+```powershell
+stripe listen --forward-to localhost:3000/api/payments/webhook
+```
+
+Set the temporary `whsec_...` secret printed by Stripe CLI as the local
+`STRIPE_WEBHOOK_SECRET` and restart `vercel dev`. Trigger a signed fixture with:
+
+```powershell
+stripe trigger checkout.session.completed
+```
+
+This verifies signed delivery, but a full receipt test must use a checkout
+created by the app in Stripe test mode so the event correlates with an existing
+payment record.
 
 Configure the Stripe webhook for
 `checkout.session.completed`,
 `checkout.session.async_payment_succeeded`,
 `checkout.session.async_payment_failed`,
+`checkout.session.expired`,
 `customer.subscription.updated`,
 `customer.subscription.deleted`,
-`invoice.payment_succeeded`, and `invoice.payment_failed`. Use the webhook
+`invoice.paid`, and `invoice.payment_failed`. Use the webhook
 signing secret generated for that endpoint. Do not paste credentials into
 source files, chat, or commits; add them through the Vercel environment UI or
 the secret-safe `vercel env add` workflow below.
@@ -179,7 +242,7 @@ parent can start checkout, complete payment, see the server-verified result and
 history, and schedule cancellation; verify separately that a child profile
 stays inactive until the single-use consent link is confirmed and becomes
 inactive when consent is withdrawn. Confirm that email delivery works. Stripe
-availability for the chosen account and NGN pricing must also be confirmed in
+availability for the chosen account and USD pricing must also be confirmed in
 that sandbox. Do not deploy this billing build to production until the
 migration and all required provider settings are ready.
 
@@ -201,8 +264,9 @@ Still missing — each needs a real credential, there is **no safe default**:
 | Variable | Effect while missing |
 | :--- | :--- |
 | `GEMINI_API_KEY` (or `GOOGLE_AI_API_KEY`) | `POST /api/ai/conversation` and `/api/ai/knowledge` answer `503 Live AI chat is not configured. Add GEMINI_API_KEY to the deployment environment.` |
-| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Welcome and verification emails are skipped |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Hosted subscription checkout, payment verification, renewal events, and cancellation are unavailable |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Email API modules fail fast with a configuration error; configure both in Vercel Production. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Required in Vercel Production; the webhook fails fast if either is missing, and embedded checkout, verification, renewals, and cancellation are unavailable. |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | Required by the browser Payment Element; use the Stripe publishable key, never a secret key. |
 | `JUDGE0_URL`, `JUDGE0_AUTH_TOKEN` | `GET /api/code/languages` returns `503` |
 | Plotweaver translations/speech entitlement | `GET /api/translate` still lists languages (the upstream list is public), but `POST /api/translate` and the Plotweaver speech/transcription endpoints answer `503 … not enabled for the configured account …` until those services are enabled for the key |
 | `CANVA_CLIENT_ID`, `CANVA_CLIENT_SECRET`, `CANVA_REDIRECT_URI` | Canva Connect stays disabled |

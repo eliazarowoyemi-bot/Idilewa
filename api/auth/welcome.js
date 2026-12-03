@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import handleAuthEmailCode from '../../src/server/authEmailCode.js';
 import handleAuthActivity from '../../src/server/authActivity.js';
 import { createWelcomeEmail } from '../../src/server/welcomeEmail.js';
+import { BrevoEmailError, sendBrevoEmail } from '../../src/server/brevoEmail.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -155,11 +156,8 @@ export default async function handler(req, res) {
     || process.env.SUPABASE_PUBLIC_URL
     || process.env.VITE_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const resendApiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
   const origin = getConfiguredOrigin();
-  if (!supabaseUrl || !serviceRoleKey || !resendApiKey || !origin
-    || !EMAIL_PATTERN.test(from?.match(/<([^<>]+)>$/)?.[1] || from || '')) {
+  if (!supabaseUrl || !serviceRoleKey || !origin) {
     return sendJson(res, 503, { error: 'Welcome email delivery is not configured yet.' });
   }
 
@@ -195,25 +193,13 @@ export default async function handler(req, res) {
     : user.email.split('@')[0];
   const email = createWelcomeEmail({ name, loginUrl: `${origin}/#/login?mode=signin` });
 
-  let response;
   try {
-    response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': `idilewa-welcome-${user.id}`,
-      },
-      body: JSON.stringify({ from, to: [user.email], ...email }),
-      signal: AbortSignal.timeout(10_000),
-    });
+    await sendBrevoEmail({ to: user.email, ...email });
   } catch (error) {
-    console.error('[auth/welcome] Resend request failed.', error);
-    return sendJson(res, 502, { error: 'Your account is ready, but the welcome email could not be sent.' });
-  }
-
-  if (!response.ok) {
-    console.error(`[auth/welcome] Resend rejected the email request (HTTP ${response.status}).`);
+    console.error('[auth/welcome] Brevo request failed.', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      statusCode: error instanceof BrevoEmailError ? error.statusCode : undefined,
+    });
     return sendJson(res, 502, { error: 'Your account is ready, but the welcome email could not be sent.' });
   }
 

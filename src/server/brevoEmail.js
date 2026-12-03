@@ -1,0 +1,61 @@
+import { BrevoClient } from '@getbrevo/brevo';
+import 'dotenv/config';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const apiKey = process.env.BREVO_API_KEY?.trim();
+const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim()
+  || process.env.BREVO_FROM_EMAIL?.trim();
+const senderName = process.env.BREVO_SENDER_NAME?.trim()
+  || process.env.BREVO_FROM_NAME?.trim()
+  || 'Idilewa';
+
+if (!apiKey) {
+  throw new Error('Brevo email configuration error: BREVO_API_KEY is required in the server environment.');
+}
+if (!senderEmail || !EMAIL_PATTERN.test(senderEmail)) {
+  throw new Error('Brevo email configuration error: BREVO_SENDER_EMAIL (or BREVO_FROM_EMAIL) must be a valid, verified sender address.');
+}
+if (senderName.length > 70 || /[\r\n]/.test(senderName)) {
+  throw new Error('Brevo email configuration error: BREVO_SENDER_NAME must be 70 characters or fewer.');
+}
+
+const brevo = new BrevoClient({
+  apiKey,
+  timeoutInSeconds: 8,
+  maxRetries: 0,
+  fetch: (input, init) => globalThis.fetch(input, init),
+});
+
+export class BrevoEmailError extends Error {
+  constructor(message, statusCode) {
+    super(message);
+    this.name = 'BrevoEmailError';
+    this.statusCode = statusCode;
+  }
+}
+
+export async function sendBrevoEmail({ to, subject, html, text }) {
+  const recipients = Array.isArray(to) ? to : [to];
+  if (!recipients.length
+    || recipients.some((recipient) => !EMAIL_PATTERN.test(recipient || ''))
+    || !subject || !html || !text) {
+    throw new TypeError('A valid recipient, subject, HTML body, and text body are required to send email.');
+  }
+
+  try {
+    await brevo.transactionalEmails.sendTransacEmail({
+      sender: { email: senderEmail, name: senderName },
+      to: [...new Set(recipients.map((recipient) => recipient.trim().toLowerCase()))]
+        .map((email) => ({ email })),
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }, {
+      timeoutInSeconds: 8,
+      maxRetries: 0,
+    });
+  } catch (error) {
+    const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : undefined;
+    throw new BrevoEmailError('Brevo email request failed.', statusCode);
+  }
+}

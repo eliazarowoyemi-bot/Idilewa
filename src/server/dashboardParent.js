@@ -111,7 +111,7 @@ export default async function handler(req, res) {
         .order('created_at', { ascending: false })
         .limit(10),
       admin.from('payments')
-        .select('id,plan,billing_period,amount_kobo,currency,status,receipt_status,paid_at,created_at')
+        .select('id,plan,billing_period,amount_minor_units,currency,status,receipt_status,paid_at,created_at')
         .eq('parent_user_id', profile.id)
         .order('created_at', { ascending: false })
         .limit(25),
