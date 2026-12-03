@@ -69,8 +69,8 @@ function feedbackMarkup() {
   return `<p class="id-auth-feedback${feedback?.kind === 'error' ? ' is-error' : ''}" data-auth-feedback role="${feedback?.kind === 'error' ? 'alert' : 'status'}" aria-live="polite" tabindex="-1"${feedback?.message ? '' : ' hidden'}>${escapeHtml(feedback?.message || '')}</p>`;
 }
 
-function passwordField({ id, name, label, autocomplete, minlength, required = true, confirm = false }) {
-  return `<label class="id-auth-field${confirm ? ' id-auth-span' : ''}" for="${id}">${label}
+function passwordField({ id, name, label, autocomplete, minlength, required = true, confirm = false, span = false }) {
+  return `<label class="id-auth-field${confirm || span ? ' id-auth-span' : ''}" for="${id}">${label}
     <span class="id-auth-password">
       <input id="${id}" name="${name}" type="password" autocomplete="${autocomplete}" minlength="${minlength}" maxlength="128"${required ? ' required' : ''} />
       <button type="button" class="id-auth-password-toggle" data-auth-toggle-password aria-label="Show password" aria-pressed="false">Show</button>
@@ -109,6 +109,7 @@ function parentForm() {
         autocomplete: signup ? 'new-password' : 'current-password',
         minlength: signup ? '12' : '1',
         confirm: signup,
+        span: !signup,
       })}
     </div>
     ${signup ? '<p class="id-auth-hint id-auth-span">Use 12–128 characters, including uppercase and lowercase letters, a number, and a symbol.</p>' : ''}
@@ -749,7 +750,9 @@ function handleDialogClick(event) {
 
 function continueToDashboard(route) {
   dialog.close('continue');
-  window.location.assign(route === 'tutor-dashboard'
+  window.location.assign(route === 'tutor-profile'
+    ? '/educator-portal.html#/tutor-profile'
+    : route === 'tutor-dashboard'
     ? '/educator-portal.html#/tutor-dashboard'
     : route === 'child-dashboard'
       ? '/profile.html'
@@ -1010,6 +1013,7 @@ async function handleDialogSubmit(event) {
 
       const user = await signIn({ email, password, expectedRole: 'child' });
       setAccountReady('child', user, 'Welcome back. Your child account is ready.');
+      continueToDashboard('child-dashboard');
       return;
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'The child account could not be verified.');
@@ -1107,7 +1111,7 @@ async function handleDialogSubmit(event) {
           teachingExperience: String(formData.get('teachingExperience') || '').trim(),
           qualifications: String(formData.get('qualifications') || '').trim(),
         },
-        redirectRoute: 'tutor-dashboard',
+        redirectRoute: 'tutor-profile',
       });
       if (!session) {
         setConfirmation('Account created. Confirm your email to finish setting up your tutor account, then sign in.', email);
@@ -1116,7 +1120,7 @@ async function handleDialogSubmit(event) {
       setAccountReady('tutor', user, welcomeEmailError
         ? `Your tutor account is ready. ${welcomeEmailError}`
         : 'Your tutor account is ready.');
-      continueToDashboard('tutor-dashboard');
+      continueToDashboard('tutor-profile');
       return;
     }
 
@@ -1142,6 +1146,9 @@ async function handleDialogSubmit(event) {
     setAccountReady(role, user, role === 'tutor'
       ? 'Welcome to your tutor portal.'
       : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.');
+    continueToDashboard(user?.role === 'educator'
+      ? 'tutor-profile'
+      : user?.role === 'adult' ? 'learner-dashboard' : 'parent-dashboard');
   } catch (error) {
     setFeedback(error instanceof Error
       ? error.message

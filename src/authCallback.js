@@ -91,7 +91,7 @@ async function initializeAuthCallback() {
     const callbackParams = new URLSearchParams(window.location.search);
     const next = callbackParams.get('next');
     const returnToHomepage = callbackParams.get('returnTo') === 'index';
-    const destination = ['index', 'login', 'profile', 'tutor-login', 'tutor-dashboard', 'parent-dashboard', 'parent-signup'].includes(next || '') ? next : 'index';
+    const destination = ['index', 'login', 'profile', 'tutor-login', 'tutor-dashboard', 'tutor-profile', 'parent-dashboard', 'parent-signup'].includes(next || '') ? next : 'index';
     if (destination === 'parent-signup') {
       try {
         const providers = callback.session.user.app_metadata?.providers;
@@ -121,6 +121,14 @@ async function initializeAuthCallback() {
         return;
       }
       window.location.replace('/educator-portal.html#/tutor-dashboard');
+      return;
+    }
+    if (destination === 'tutor-profile') {
+      if (callback.user.role !== 'educator') {
+        showTutorLogin('Your email is confirmed, but this account is not registered as a tutor.');
+        return;
+      }
+      window.location.replace('/educator-portal.html#/tutor-profile');
       return;
     }
     if (destination === 'parent-dashboard') {
@@ -169,7 +177,7 @@ async function initializeAuthCallback() {
           if (user?.role !== 'educator') {
             throw new Error('Google sign-in succeeded, but the educator role could not be confirmed.');
           }
-          window.location.replace(returnToHomepage ? '/' : '/educator-portal.html#/tutor-dashboard');
+          window.location.replace(returnToHomepage ? '/' : '/educator-portal.html#/tutor-profile');
         } catch (error) {
           if (signupCompleted) {
             showTutorLogin(

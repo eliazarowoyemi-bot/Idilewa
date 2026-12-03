@@ -4,6 +4,7 @@ import landingFeatureCodeUrl from '../assets/landing-feature-code.webp';
 import landingFeatureAiUrl from '../assets/landing-feature-ai.webp';
 import landingFeatureHeritageUrl from '../assets/landing-feature-heritage.webp';
 import { AUTH_STATE_CHANGED_EVENT, AUTH_USER_STORAGE_KEY, getCachedAuthUser } from './authState.js';
+import { signOut as signOutAccount } from './supabaseClient.js';
 
 /**
  * Ìdíléwa site chrome: navigation popovers, contextual "More" popover
@@ -16,6 +17,8 @@ import { AUTH_STATE_CHANGED_EVENT, AUTH_USER_STORAGE_KEY, getCachedAuthUser } fr
 
 const nav = document.querySelector('[data-id-nav]');
 let accountMenuListenersBound = false;
+let accountActionStatus = '';
+let accountSignOutInProgress = false;
 
 const NAVIGATION_DESTINATIONS = [
   ['Your learning', [
@@ -341,19 +344,22 @@ function getAccountDestination(user) {
   if (user?.role === 'parent') {
     return {
       role: 'Parent',
-      dashboard: { href: '/parent-dashboard.html', label: 'Parent dashboard' },
+      dashboard: { href: '/parents.html#/parent-dashboard', label: 'Parent dashboard' },
+      secondary: { href: '/parents.html#/parent-settings', label: 'Account settings' },
     };
   }
   if (user?.role === 'educator' || user?.role === 'tutor') {
     return {
       role: 'Tutor',
       dashboard: { href: '/educator-portal.html#/tutor-dashboard', label: 'Tutor dashboard' },
+      secondary: { href: '/educator-portal.html#/tutor-profile', label: 'My tutor profile' },
     };
   }
   if (user?.role === 'child') {
     return {
-      role: 'Learner',
-      dashboard: { href: '/kids.html', label: 'Learning dashboard' },
+      role: 'Child profile',
+      dashboard: { href: '/profile.html', label: 'Child profile' },
+      secondary: { href: '/kids.html', label: 'Start learning' },
     };
   }
   return {
@@ -397,6 +403,24 @@ function createAccountLink(destination, className) {
   return link;
 }
 
+function createAccountSignOutButton(className = 'id-account__link id-account__sign-out') {
+  const button = document.createElement('button');
+  button.className = className;
+  button.type = 'button';
+  button.dataset.idAccountSignOut = 'true';
+  button.textContent = 'Sign out';
+  return button;
+}
+
+function createAccountStatus() {
+  if (!accountActionStatus) return null;
+  const status = document.createElement('p');
+  status.className = 'id-account__status';
+  status.setAttribute('role', 'status');
+  status.textContent = accountActionStatus;
+  return status;
+}
+
 function createAccountMenu(user) {
   const destination = getAccountDestination(user);
   const name = getAccountName(user);
@@ -421,10 +445,14 @@ function createAccountMenu(user) {
   menu.dataset.open = 'false';
   menu.setAttribute('popover', 'auto');
   menu.setAttribute('aria-labelledby', trigger.id);
-  menu.append(
-    createAccountIdentity(name, destination.role),
-    createAccountLink(destination.dashboard, 'id-account__link'),
-  );
+  menu.append(createAccountIdentity(name, destination.role));
+  menu.append(createAccountLink(destination.dashboard, 'id-account__link'));
+  if (destination.secondary) {
+    menu.append(createAccountLink(destination.secondary, 'id-account__link'));
+  }
+  const status = createAccountStatus();
+  if (status) menu.append(status);
+  menu.append(createAccountSignOutButton());
   root.append(trigger, menu);
   return root;
 }
@@ -539,6 +567,35 @@ function setupAccountNavigation() {
     .map((child) => child.cloneNode(true));
   const guestDrawerActions = Array.from(drawerFoot.children).map((child) => child.cloneNode(true));
 
+  const handleAccountSignOut = async (event) => {
+    const button = event.target.closest('[data-id-account-sign-out]');
+    if (!button) return;
+    event.preventDefault();
+    if (accountSignOutInProgress) return;
+
+    accountSignOutInProgress = true;
+    accountActionStatus = '';
+    button.disabled = true;
+    button.textContent = 'Signing out…';
+    try {
+      const result = await signOutAccount();
+      accountActionStatus = result.activityEmailError
+        ? `You are signed out. ${result.activityEmailError}`
+        : '';
+    } catch (error) {
+      accountActionStatus = error instanceof Error
+        ? error.message
+        : 'You could not be fully signed out. Please try again.';
+      console.error('Could not fully confirm account sign-out.', error);
+    } finally {
+      accountSignOutInProgress = false;
+      render();
+    }
+  };
+
+  desktopAuth.addEventListener('click', handleAccountSignOut);
+  drawerFoot.addEventListener('click', handleAccountSignOut);
+
   const render = () => {
     let user;
     try {
@@ -551,19 +608,31 @@ function setupAccountNavigation() {
     const desktopActions = accountRoot
       ? [accountRoot]
       : guestDesktopActions.map((child) => child.cloneNode(true));
-    desktopAuth.replaceChildren(...desktopActions, menuButton);
+    const desktopStatus = createAccountStatus();
+    desktopAuth.replaceChildren(...desktopActions, ...(desktopStatus ? [desktopStatus] : []), menuButton);
 
     if (user) {
       const destination = getAccountDestination(user);
       const mobileIdentity = createAccountIdentity(getAccountName(user), destination.role);
       mobileIdentity.classList.add('id-account__mobile-identity');
-      drawerFoot.replaceChildren(
+      const mobileActions = [
         mobileIdentity,
         createAccountLink(destination.dashboard, 'id-btn id-btn--primary id-account__mobile-dashboard'),
-      );
+      ];
+      if (destination.secondary) {
+        mobileActions.push(createAccountLink(destination.secondary, 'id-btn id-btn--secondary id-account__mobile-dashboard'));
+      }
+      const mobileStatus = createAccountStatus();
+      if (mobileStatus) mobileActions.push(mobileStatus);
+      mobileActions.push(createAccountSignOutButton('id-btn id-btn--secondary id-account__mobile-sign-out'));
+      drawerFoot.replaceChildren(...mobileActions);
       setupAccountMenu(accountRoot);
     } else {
-      drawerFoot.replaceChildren(...guestDrawerActions.map((child) => child.cloneNode(true)));
+      const mobileStatus = createAccountStatus();
+      drawerFoot.replaceChildren(
+        ...guestDrawerActions.map((child) => child.cloneNode(true)),
+        ...(mobileStatus ? [mobileStatus] : []),
+      );
     }
   };
 

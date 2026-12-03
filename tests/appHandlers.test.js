@@ -9,6 +9,7 @@ const appSource = readFileSync(join(fileURLToPath(new URL('..', import.meta.url)
 const handledActions = new Set([
   ...[...appSource.matchAll(/case '([a-z][a-z0-9-]+)':/g)].map((match) => match[1]),
   ...[...appSource.matchAll(/\[data-action="([a-z][a-z0-9-]+)"\]/g)].map((match) => match[1]),
+  ...[...appSource.matchAll(/actionEl\.dataset\.action === '([a-z][a-z0-9-]+)'/g)].map((match) => match[1]),
 ]);
 
 const staticActions = [...new Set(

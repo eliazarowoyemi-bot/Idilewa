@@ -550,7 +550,8 @@ body {
 }
 
 .id-account__trigger:focus-visible,
-.id-account__link:focus-visible {
+.id-account__link:focus-visible,
+.id-account__mobile-sign-out:focus-visible {
   outline: 3px solid var(--id-forest);
   outline-offset: 3px;
 }
@@ -655,6 +656,24 @@ body {
   text-decoration: none;
 }
 
+.id-account__sign-out {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.id-account__sign-out::after { display: none; }
+
+.id-account__status {
+  margin: 4px 8px;
+  color: #8a3328;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .id-account__link::after {
   width: 7px;
   height: 7px;
@@ -668,6 +687,15 @@ body {
   background: var(--id-sage-100);
   color: var(--id-forest);
 }
+
+.id-account__sign-out:hover,
+.id-account__mobile-sign-out:hover {
+  background: var(--id-sage-100);
+  color: var(--id-forest);
+}
+
+.id-account__mobile-sign-out { grid-column: 1 / -1; }
+.id-drawer__foot .id-account__status { grid-column: 1 / -1; }
 
 @supports (position-area: block-end) and selector(:popover-open) {
   .id-account__menu[popover] {

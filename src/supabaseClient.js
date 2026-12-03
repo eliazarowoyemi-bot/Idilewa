@@ -330,7 +330,7 @@ export async function signUp({
   const normalizedEducatorProfile = role === 'educator'
     ? normalizeEducatorProfile(educatorProfile)
     : null;
-  if (!['index', 'profile', 'tutor-login', 'tutor-dashboard', 'parent-dashboard'].includes(redirectRoute)) {
+  if (!['index', 'profile', 'tutor-login', 'tutor-dashboard', 'tutor-profile', 'parent-dashboard'].includes(redirectRoute)) {
     throw new Error('Choose a supported destination for the account confirmation link.');
   }
   const normalizedEmail = email.toLowerCase().trim();
@@ -885,7 +885,7 @@ export async function updateUserProfile(profile) {
   return updated;
 }
 
-function isTutorProfileImagePath(path, userId, kind) {
+function isPrivateProfileImagePath(path, userId, kind) {
   if (typeof path !== 'string' || typeof userId !== 'string' || !userId) return false;
   const folder = kind === 'avatar' ? 'avatar' : kind === 'background' ? 'background' : '';
   return Boolean(folder)
@@ -896,7 +896,7 @@ async function requireCurrentAuthUser(expectedUserId) {
   const client = requireSupabase();
   const { data, error } = await client.auth.getUser();
   if (error) throw new Error('Your signed-in account could not be verified.', { cause: error });
-  if (!data?.user) throw new Error('Sign in with your tutor account before updating your profile.');
+  if (!data?.user) throw new Error('Sign in to your Idilewa account before updating your profile.');
   if (expectedUserId && data.user.id !== expectedUserId) {
     throw new Error('Your account changed while this profile update was in progress. Please try again.');
   }
@@ -939,7 +939,7 @@ export async function updateEducatorProfile(profile, { expectedUserId } = {}) {
     ['profile_background_path', 'background'],
   ]) {
     if (!Object.hasOwn(profile || {}, field)) continue;
-    if (profile[field] !== null && !isTutorProfileImagePath(profile[field], user.id, kind)) {
+    if (profile[field] !== null && !isPrivateProfileImagePath(profile[field], user.id, kind)) {
       throw new Error('The selected profile image is not stored in your private account folder.');
     }
     payload[field] = profile[field];
@@ -975,7 +975,7 @@ export async function getTutorProfileMedia(expectedUserId) {
   const storage = client.storage.from(TUTOR_PROFILE_MEDIA_BUCKET);
   const signedUrl = async (path, kind) => {
     if (!path) return '';
-    if (!isTutorProfileImagePath(path, user.id, kind)) {
+    if (!isPrivateProfileImagePath(path, user.id, kind)) {
       throw new Error('A saved profile image is outside your private account folder.');
     }
     const { data, error: signedUrlError } = await storage.createSignedUrl(path, 60 * 60);
@@ -1035,9 +1035,87 @@ export async function uploadTutorProfileImage(image, kind, { expectedUserId } = 
   }
 
   let cleanupWarning = '';
-  if (previousPath && previousPath !== path && isTutorProfileImagePath(previousPath, user.id, kind)) {
+  if (previousPath && previousPath !== path && isPrivateProfileImagePath(previousPath, user.id, kind)) {
     const { error: removeError } = await storage.remove([previousPath]);
     if (removeError) cleanupWarning = 'Your new image is saved, but the previous image could not be removed automatically.';
+  }
+  return { path, cleanupWarning };
+}
+
+export async function getParentProfileAvatar(expectedUserId) {
+  const { client, user } = await requireCurrentAuthUser(expectedUserId);
+  const { data: profile, error } = await client
+    .from('profiles')
+    .select('id, role, profile_avatar_path')
+    .eq('id', user.id)
+    .eq('role', 'parent')
+    .maybeSingle();
+  if (error) throw new Error('Your parent profile picture could not be loaded.', { cause: error });
+  if (!profile) throw new Error('Only the signed-in parent can access this profile picture.');
+  const avatarPath = profile.profile_avatar_path || '';
+  if (!avatarPath) return { avatarPath: '', avatarUrl: '' };
+  if (!isPrivateProfileImagePath(avatarPath, user.id, 'avatar')) {
+    throw new Error('The saved profile picture is outside your private account folder.');
+  }
+  const { data, error: signedUrlError } = await client.storage
+    .from(TUTOR_PROFILE_MEDIA_BUCKET)
+    .createSignedUrl(avatarPath, 60 * 60);
+  if (signedUrlError) throw new Error('Your private profile picture could not be opened.', { cause: signedUrlError });
+  if (!data?.signedUrl) throw new Error('The private image service returned no profile picture URL.');
+  return { avatarPath, avatarUrl: data.signedUrl };
+}
+
+export async function uploadParentProfileAvatar(image, { expectedUserId } = {}) {
+  if (!(image instanceof Blob) || !['image/webp', 'image/jpeg'].includes(image.type) || image.size < 1 || image.size > TUTOR_PROFILE_IMAGE_MAX_BYTES) {
+    throw new Error('The prepared image must be a WebP or JPEG file no larger than 2 MB.');
+  }
+  const { client, user } = await requireCurrentAuthUser(expectedUserId);
+  const { data: profile, error: profileError } = await client
+    .from('profiles')
+    .select('id, role, profile_avatar_path')
+    .eq('id', user.id)
+    .eq('role', 'parent')
+    .maybeSingle();
+  if (profileError) throw new Error('Your parent profile could not be verified for image upload.', { cause: profileError });
+  if (!profile) throw new Error('Only the signed-in parent can upload a profile picture.');
+
+  const imageId = globalThis.crypto?.randomUUID?.();
+  if (!imageId) throw new Error('Secure image naming is unavailable in this browser. Try a current browser.');
+  const extension = image.type === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${user.id}/avatar/${imageId}.${extension}`;
+  const previousPath = profile.profile_avatar_path || '';
+  const storage = client.storage.from(TUTOR_PROFILE_MEDIA_BUCKET);
+  const { error: uploadError } = await storage.upload(path, image, {
+    cacheControl: '3600',
+    contentType: image.type,
+    upsert: false,
+  });
+  if (uploadError) throw new Error('Your profile picture could not be uploaded.', { cause: uploadError });
+
+  try {
+    const { data, error } = await client
+      .from('profiles')
+      .update({ profile_avatar_path: path })
+      .eq('id', user.id)
+      .eq('role', 'parent')
+      .select('id, profile_avatar_path')
+      .maybeSingle();
+    if (error) throw new Error('Your parent profile picture could not be saved.', { cause: error });
+    if (!data) throw new Error('Only the signed-in parent can update this profile picture.');
+  } catch (error) {
+    const { error: cleanupError } = await storage.remove([path]);
+    if (cleanupError) {
+      throw new Error(`${error instanceof Error ? error.message : 'Your profile picture could not be saved.'} The unused upload could not be removed.`, { cause: error });
+    }
+    throw error;
+  }
+
+  const current = getCurrentUser() || {};
+  setLocalItem(LOCAL_STORAGE_KEY_USER, { ...current, profileAvatarPath: path });
+  let cleanupWarning = '';
+  if (previousPath && previousPath !== path && isPrivateProfileImagePath(previousPath, user.id, 'avatar')) {
+    const { error: removeError } = await storage.remove([previousPath]);
+    if (removeError) cleanupWarning = 'Your new picture is saved, but the previous picture could not be removed automatically.';
   }
   return { path, cleanupWarning };
 }

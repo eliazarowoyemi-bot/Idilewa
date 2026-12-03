@@ -334,7 +334,7 @@ async function handleProfileSubmit(event, role) {
         name: String(data.get('name')),
         role: 'child',
         guardianAccessRequestId: approval.approvalId,
-        redirectRoute: 'index',
+        redirectRoute: 'profile',
       });
     } else if (role === 'parent') {
       result = await signUp({
@@ -358,7 +358,7 @@ async function handleProfileSubmit(event, role) {
           teachingExperience: String(data.get('level')),
           qualifications: String(data.get('bio')),
         },
-        redirectRoute: 'tutor-login',
+        redirectRoute: 'tutor-profile',
       });
     }
     if (!result.session) {
@@ -374,7 +374,11 @@ async function handleProfileSubmit(event, role) {
       learning_goal: role === 'parent' ? String(data.get('goal') || '') : undefined,
       teaching_language: role === 'tutor' ? String(data.get('language') || '') : undefined,
     }).catch(() => null);
-    navigate(role === 'child' ? '/dashboard/child' : role === 'parent' ? '/dashboard/parent' : '/dashboard/tutor');
+    window.location.assign(role === 'child'
+      ? '/profile.html'
+      : role === 'parent'
+        ? '/parents.html#/parent-dashboard'
+        : '/educator-portal.html#/tutor-profile');
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Your profile could not be created.';
     const alert = form.querySelector('.form-error');

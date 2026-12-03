@@ -8,6 +8,7 @@ const styleSource = await readFile(new URL('../styles.css', import.meta.url), 'u
 const clientSource = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
 const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
 const viteSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
+const parentAvatarMigrationSource = await readFile(new URL('../supabase/migrations/20261203150000_parent_profile_avatars.sql', import.meta.url), 'utf8');
 
 test('Family portal exposes landing, account, dashboard, learning and settings routes', () => {
   for (const route of [
@@ -29,8 +30,8 @@ test('Parent account registration and email confirmation return to the protected
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /expectedRole = role === 'tutor' \? 'educator' : 'parent'/);
   assert.match(clientSource, /role === 'parent' && phone/);
-  assert.match(clientSource, /\['index', 'profile', 'tutor-login', 'tutor-dashboard', 'parent-dashboard'\]\.includes\(redirectRoute\)/);
-  assert.match(callbackSource, /'tutor-dashboard', 'parent-dashboard', 'parent-signup'\]\.includes\(next/);
+  assert.match(clientSource, /\['index', 'profile', 'tutor-login', 'tutor-dashboard', 'tutor-profile', 'parent-dashboard'\]\.includes\(redirectRoute\)/);
+  assert.match(callbackSource, /'tutor-dashboard', 'tutor-profile', 'parent-dashboard', 'parent-signup'\]\.includes\(next/);
   assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);
 });
 
@@ -66,4 +67,16 @@ test('Family portal is responsive and reuses existing project imagery', async ()
   assert.match(appSource, /family-learning\.jpg/);
   assert.match(viteSource, /'parents'/);
   await access(new URL('../public/assets/home-family-learning.jpg', import.meta.url));
+});
+
+test('parent profile picture uploads use private, parent-owned storage', () => {
+  assert.match(appSource, /data-parent-avatar/);
+  assert.match(appSource, /uploadParentProfileAvatar\(image, \{ expectedUserId: user\.id \}\)/);
+  assert.match(clientSource, /export async function uploadParentProfileAvatar/);
+  assert.match(clientSource, /\.eq\('role', 'parent'\)/);
+  assert.match(parentAvatarMigrationSource, /bucket_id = 'tutor-profile-media'/);
+  assert.match(parentAvatarMigrationSource, /storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::TEXT/);
+  assert.match(parentAvatarMigrationSource, /storage\.foldername\(name\)\)\[2\] = 'avatar'/);
+  assert.match(parentAvatarMigrationSource, /profiles\.role = 'parent'/);
+  assert.match(appSource, /private parent account/);
 });

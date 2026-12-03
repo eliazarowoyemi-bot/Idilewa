@@ -193,6 +193,14 @@ test('Yoruba lesson 3 displays its English meaning instead of repeating its Yoru
   assert.match(appSource, /English translation/);
 });
 
+test('Yoruba lesson 1 displays the English meaning of its greeting', () => {
+  assert.match(
+    appSource,
+    /TRAINER_CURRICULUM\.yoruba\.beginner\.find\(\(lesson\) => lesson\.id === 1\)\.translation\s*=\s*'Good morning, and thank you very much\.'/
+  );
+  assert.match(appSource, /const hasEnglishTranslation = Boolean\(activeLesson\?\.translation\)/);
+});
+
 test('grade paths increase in difficulty and provide distinct developmental goals', () => {
   assert.equal(VOICE_GRADE_PATHS.length, 9);
   assert.equal(getVoiceGradePath('kindergarten').level, 'beginner');

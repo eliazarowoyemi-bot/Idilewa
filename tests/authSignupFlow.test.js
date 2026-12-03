@@ -61,16 +61,23 @@ test('signup handles both immediate sessions and confirmation-required accounts'
 
 test('successful sign-ups send each role to its intended destination', async () => {
   const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
-  assert.match(authDialogSource, /redirectRoute: 'tutor-dashboard'/);
-  assert.match(authDialogSource, /continueToDashboard\('tutor-dashboard'\)/);
+  assert.match(authDialogSource, /redirectRoute: 'tutor-profile'/);
+  assert.match(authDialogSource, /continueToDashboard\('tutor-profile'\)/);
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /continueToDashboard\('parent-dashboard'\)/);
   assert.match(authDialogSource, /redirectRoute: 'profile'/);
   assert.match(authDialogSource, /continueToDashboard\('child-dashboard'\)/);
   assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
+  assert.match(callbackSource, /destination === 'tutor-profile'[\s\S]*?\/educator-portal\.html#\/tutor-profile/);
   assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
   assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);
   assert.match(callbackSource, /destination === 'profile'[\s\S]*?\/profile\.html/);
+});
+
+test('successful role sign-ins route to the matching profile or dashboard', () => {
+  assert.match(authDialogSource, /setAccountReady\('child', user, 'Welcome back\. Your child account is ready\.'\);\s*continueToDashboard\('child-dashboard'\)/);
+  assert.match(authDialogSource, /continueToDashboard\(user\?\.role === 'educator'[\s\S]*?'parent-dashboard'\)/);
+  assert.match(authDialogSource, /span: !signup/);
 });
 
 test('auth callback exchanges confirmation sessions and safely routes recovery', async () => {
