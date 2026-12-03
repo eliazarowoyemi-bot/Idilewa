@@ -1,5 +1,6 @@
 import './styles/site-footer.css';
 import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterMarkup.js';
+import './src/authDialogLoader.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
 import landingHomeHeroUrl from './assets/landing-home-hero.webp';
 import landingFeatureVoiceUrl from './assets/landing-feature-voice.webp';
@@ -4007,8 +4008,7 @@ import './src/heritageLibrary.css';
 
   function renderTutorPortal(page) {
     if (page === 'tutor') return renderTutorLanding();
-    if (page === 'tutor-login') return renderAuthRoutePlaceholder('tutor', 'signin');
-    if (page === 'tutor-signup') return renderAuthRoutePlaceholder('tutor', 'signup');
+    if (page === 'tutor-login' || page === 'tutor-signup') return '';
     if (page === 'tutor-dashboard') return renderTutorDashboard();
     if (page === 'tutor-find-child') return renderTutorFindChild();
     if (page === 'tutor-students') return renderTutorStudents();
@@ -4792,20 +4792,6 @@ import './src/heritageLibrary.css';
     </div>`;
   }
 
-  function renderAuthRoutePlaceholder(role, mode) {
-    const accountType = role === 'tutor' ? 'tutor' : 'parent';
-    const authMode = mode === 'signin' ? 'signin' : 'signup';
-    return `<main class="id-auth-route-placeholder">
-      <h1>Account access</h1>
-      <p>Parent, tutor, and child-profile sign in and sign up now open in Idilewa’s shared secure account dialog.</p>
-      <a href="/" data-auth-role="${role}" data-auth-mode="${authMode}">Open ${accountType} ${authMode === 'signin' ? 'sign in' : 'sign up'}</a>
-    </main>`;
-  }
-
-  function renderParentAuth(signup) {
-    return renderAuthRoutePlaceholder('parent', signup ? 'signup' : 'signin');
-  }
-
   function renderParentWelcome() {
     const signedIn = getCurrentUser()?.role === 'parent';
     return `<div class="family-welcome-page"><main class="family-welcome-card">
@@ -5048,8 +5034,7 @@ import './src/heritageLibrary.css';
 
   function renderParentPortal(page, params = {}) {
     if (page === 'families') return renderFamiliesLanding();
-    if (page === 'parent-login') return renderParentAuth(false);
-    if (page === 'parent-signup') return renderParentAuth(true);
+    if (page === 'parent-login' || page === 'parent-signup') return '';
     if (page === 'parent-welcome') return renderParentWelcome();
     if (getCurrentUser()?.role !== 'parent') return renderParentAccess();
     if (page === 'parent-dashboard') return renderParentDashboard();

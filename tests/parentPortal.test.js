@@ -18,7 +18,8 @@ test('Family portal exposes landing, account, dashboard, learning and settings r
     assert.match(appSource, new RegExp(`case '${route}':`));
   }
   assert.match(appSource, /label: 'For Parents', route: 'families'/);
-  assert.match(appSource, /function renderAuthRoutePlaceholder\(role, mode\)/);
+  assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
+  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
   assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.match(appSource, /data-form="parent-profile"/);
   assert.match(appSource, /getRoleDashboard\('\/api\/dashboard\/parent'\)/);

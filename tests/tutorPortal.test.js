@@ -22,13 +22,14 @@ test('Tutor Portal provides independent routes for every supplied interface', ()
     assert.match(appSource, new RegExp(`case '${route}':`));
   }
   assert.match(appSource, /label: 'For Tutors', route: 'tutor'/);
-  assert.match(appSource, /if \(page === 'tutor-login'\) return renderAuthRoutePlaceholder\('tutor', 'signin'\)/);
+  assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
+  assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return '';/);
   assert.match(authDialogSource, /data-auth-form="tutor"/);
 });
 
 test('tutor landing, authentication, and workspace link back to the main Idilewa home', () => {
   assert.match(appSource, /function renderTutorHomeLink\(\)[\s\S]*?href="\/" aria-label="Go to Idilewa home"/);
-  assert.match(appSource, /function renderAuthRoutePlaceholder\(role, mode\)/);
+  assert.doesNotMatch(appSource, /renderAuthRoutePlaceholder/);
   assert.match(appSource, /tutor-topbar-home[^>]*href="\/"/);
 });
 

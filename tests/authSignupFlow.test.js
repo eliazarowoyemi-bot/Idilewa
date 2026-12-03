@@ -132,8 +132,10 @@ test('legacy login routes redirect to the family auth screens', () => {
   assert.match(appSource, /const entryPage = defaultPage === 'login' \? 'parent-login' : defaultPage;/);
   assert.match(appSource, /page = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /if \(route === 'login'\) route = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
-  assert.match(appSource, /if \(page === 'parent-login'\) return renderParentAuth\(false\);/);
-  assert.match(appSource, /if \(page === 'parent-signup'\) return renderParentAuth\(true\);/);
+  assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
+  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
+  assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return '';/);
+  assert.doesNotMatch(appSource, /renderAuthRoutePlaceholder/);
   assert.doesNotMatch(appSource, /case 'login':/);
 });
 
@@ -146,7 +148,6 @@ test('family auth screens keep their heading, email label and form mode in sync'
   assert.doesNotMatch(parentPhoneField, /\brequired\b/);
   assert.match(authDialogSource, /if \(phone && !/);
   assert.match(authDialogSource, /data-auth-form="parent" data-mode="\$\{state\.mode\}"/);
-  assert.match(appSource, /return renderAuthRoutePlaceholder\('parent', signup \? 'signup' : 'signin'\)/);
   assert.doesNotMatch(appSource, /forgot-link|form-label-row|authPageHeading/);
 });
 
