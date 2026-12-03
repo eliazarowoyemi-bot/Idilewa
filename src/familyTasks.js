@@ -1,9 +1,18 @@
 import { signOut, supabase, isSupabaseConfigured } from './supabaseClient.js';
+import './familyTasks.css';
 
 const main = document.getElementById('familyTaskMain');
 const navigation = document.getElementById('familyTaskNavigation');
 const roleLabel = document.getElementById('familyTaskRole');
 const signOutButton = document.querySelector('[data-action="sign-out"]');
+const notificationButton = document.querySelector('[data-action="notifications"]');
+const unreadCount = document.querySelector('.ft-unread-count');
+const networkStatus = document.getElementById('familyTaskNetworkStatus');
+const offlineCacheName = 'idilewa-family-task-snapshots';
+let realtimeChannel = null;
+let realtimeUserId = '';
+let realtimeRefreshTimer = 0;
+let audioContext = null;
 const state = {
   data: null,
   view: 'tasks',
@@ -14,6 +23,9 @@ const state = {
   messageIsError: false,
   authRequired: false,
   loading: true,
+  offline: false,
+  pushEnabled: false,
+  offlineSavedAt: 0,
 };
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -50,6 +62,135 @@ function trackedMinutes(task) {
 function setMessage(message, isError = false) {
   state.message = message;
   state.messageIsError = isError;
+}
+
+function openOfflineDatabase() {
+  if (!('indexedDB' in window)) return Promise.reject(new Error('Offline storage is unavailable.'));
+  return new Promise((resolve, reject) => {
+    const request = window.indexedDB.open(offlineCacheName, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('snapshots')) {
+        request.result.createObjectStore('snapshots', { keyPath: 'userId' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Offline storage could not be opened.'));
+  });
+}
+
+function cachedSnapshotData(data) {
+  return {
+    userId: data.userId,
+    role: data.role,
+    children: data.children,
+    points: data.points,
+    tasks: data.tasks,
+    alarms: data.alarms,
+    rewards: data.rewards,
+    notifications: data.notifications,
+    settings: data.settings,
+    availableRewards: data.availableRewards,
+    pushPublicKey: data.pushPublicKey,
+  };
+}
+
+async function saveOfflineSnapshot(data) {
+  if (!data.userId || !('indexedDB' in window)) return;
+  let database;
+  try {
+    database = await openOfflineDatabase();
+    const transaction = database.transaction('snapshots', 'readwrite');
+    transaction.objectStore('snapshots').put({
+      userId: data.userId,
+      savedAt: Date.now(),
+      data: cachedSnapshotData(data),
+    });
+    await new Promise((resolve, reject) => {
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error('Offline snapshot could not be saved.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Offline snapshot could not be saved.'));
+    });
+  } catch (error) {
+    console.warn('[family-tasks] Offline snapshot could not be saved.', error);
+  } finally {
+    database?.close();
+  }
+}
+
+async function readOfflineSnapshot(userId) {
+  if (!userId || !('indexedDB' in window)) return null;
+  const database = await openOfflineDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = database.transaction('snapshots', 'readonly')
+        .objectStore('snapshots')
+        .get(userId);
+      request.onsuccess = () => {
+        const snapshot = request.result;
+        resolve(snapshot && Date.now() - snapshot.savedAt < 30 * 24 * 60 * 60_000
+          ? snapshot
+          : null);
+      };
+      request.onerror = () => reject(request.error || new Error('Offline snapshot could not be read.'));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function clearOfflineSnapshot(userId) {
+  if (!userId || !('indexedDB' in window)) return;
+  const database = await openOfflineDatabase();
+  try {
+    const transaction = database.transaction('snapshots', 'readwrite');
+    transaction.objectStore('snapshots').delete(userId);
+    await new Promise((resolve, reject) => {
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error('Offline data could not be cleared.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Offline data could not be cleared.'));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function registerTaskServiceWorker() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return null;
+  return navigator.serviceWorker.register('/family-tasks-sw.js', { scope: '/' });
+}
+
+function dateTimeLocal(value) {
+  const date = value ? new Date(value) : new Date(Date.now() + 60 * 60_000);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+async function unlockAlarmAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return false;
+  audioContext ||= new AudioContextClass();
+  if (audioContext.state === 'suspended') await audioContext.resume();
+  return audioContext.state === 'running';
+}
+
+function playAlarmTone(sound) {
+  if (!audioContext || audioContext.state !== 'running' || document.hidden || sound === 'none') return;
+  const frequencies = sound === 'soft' ? [523.25] : sound === 'bright' ? [784, 988] : [659.25, 784];
+  const startAt = audioContext.currentTime;
+  frequencies.forEach((frequency, index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const begin = startAt + index * 0.18;
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, begin);
+    gain.gain.exponentialRampToValueAtTime(0.12, begin + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, begin + 0.16);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(begin);
+    oscillator.stop(begin + 0.17);
+  });
 }
 
 async function requestApi(method = 'GET', body) {
@@ -90,6 +231,113 @@ async function requestApi(method = 'GET', body) {
   return result;
 }
 
+function connectRealtime(userId) {
+  if (!supabase || !userId || realtimeUserId === userId) return;
+  if (realtimeChannel) void supabase.removeChannel(realtimeChannel);
+  realtimeUserId = userId;
+  realtimeChannel = supabase.channel(`family-task-notifications:${userId}`)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: 'family_task_notifications',
+      filter: `recipient_id=eq.${userId}`,
+    }, () => {
+      window.clearTimeout(realtimeRefreshTimer);
+      realtimeRefreshTimer = window.setTimeout(() => {
+        if (!document.hidden && !state.offline) void refresh({ keepMessage: true, quiet: true });
+      }, 350);
+    })
+    .subscribe();
+}
+
+async function updatePushSubscriptionState() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)
+    || !('Notification' in window) || Notification.permission !== 'granted') {
+    state.pushEnabled = false;
+    return;
+  }
+  try {
+    const registration = await navigator.serviceWorker.getRegistration('/')
+      || await registerTaskServiceWorker();
+    const subscription = await registration?.pushManager.getSubscription();
+    state.pushEnabled = Boolean(subscription);
+  } catch (error) {
+    state.pushEnabled = false;
+    console.warn('[family-tasks] Device notification status could not be checked.', error);
+  }
+}
+
+async function processIncomingNotificationAction() {
+  const url = new URL(window.location.href);
+  const notificationId = url.searchParams.get('notification');
+  const action = url.searchParams.get('notificationAction');
+  if (!notificationId || !['snooze', 'dismiss', 'read'].includes(action)) return false;
+  url.searchParams.delete('notification');
+  url.searchParams.delete('notificationAction');
+  window.history.replaceState(null, '', url);
+  if (action === 'snooze') {
+    const result = await requestApi('POST', { type: 'snooze-notification', notificationId });
+    setMessage(result.message || 'Reminder snoozed for 10 minutes.');
+  } else {
+    const result = await requestApi('PATCH', { action: 'read-notification', notificationId });
+    setMessage(result.message || 'Notification marked as read.');
+  }
+  return true;
+}
+
+function decodeApplicationServerKey(value) {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
+  return Uint8Array.from(window.atob(padded), (character) => character.charCodeAt(0));
+}
+
+async function enableDeviceNotifications() {
+  if (state.offline) throw new Error('Reconnect to enable notifications on this device.');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    throw new Error('Background notifications are not supported by this browser.');
+  }
+  if (!state.data?.pushPublicKey) {
+    throw new Error('Background notifications are not configured yet. Please try again later.');
+  }
+  await unlockAlarmAudio();
+  const registration = await registerTaskServiceWorker();
+  const permission = Notification.permission === 'default'
+    ? await Notification.requestPermission()
+    : Notification.permission;
+  if (permission !== 'granted') {
+    throw new Error(permission === 'denied'
+      ? 'Notifications are blocked. Allow them in this site’s browser settings.'
+      : 'Allow notifications to receive reminders on this device.');
+  }
+  const subscription = await registration.pushManager.getSubscription()
+    || await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: decodeApplicationServerKey(state.data.pushPublicKey),
+    });
+  await requestApi('POST', {
+    type: 'push-subscription',
+    subscription: subscription.toJSON(),
+  });
+  state.pushEnabled = true;
+}
+
+async function disableDeviceNotifications() {
+  if (state.offline) throw new Error('Reconnect before removing this device’s notification subscription.');
+  const registration = await navigator.serviceWorker.getRegistration('/');
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) {
+    state.pushEnabled = false;
+    return;
+  }
+  await requestApi('POST', {
+    type: 'push-unsubscribe',
+    endpoint: subscription.endpoint,
+  });
+  const unsubscribed = await subscription.unsubscribe();
+  if (!unsubscribed) throw new Error('This device notification subscription could not be removed.');
+  state.pushEnabled = false;
+}
+
 function noticeMarkup() {
   if (!state.message) return '';
   return `<p class="ft-notice${state.messageIsError ? ' is-error' : ''}" role="${state.messageIsError ? 'alert' : 'status'}">${escapeHtml(state.message)}</p>`;
@@ -99,15 +347,21 @@ function renderNavigation() {
   const isAuthenticated = Boolean(state.data);
   navigation.hidden = !isAuthenticated;
   signOutButton.hidden = !isAuthenticated;
+  notificationButton.hidden = !isAuthenticated;
   if (!isAuthenticated) return;
 
-  const links = [['tasks', 'Tasks']];
+  const links = [['tasks', 'Tasks'], ['reminders', 'Reminders'], ['notifications', 'Notifications']];
   if (state.data?.role === 'parent' || state.data?.role === 'adult') links.push(['create', 'Create task']);
   if (state.data?.role !== 'adult') links.push(['rewards', 'Rewards']);
   navigation.innerHTML = links.map(([view, label]) => `
     <button class="ft-nav-button" type="button" data-view="${view}" ${state.view === view ? 'aria-current="page"' : ''}>
       ${label}
     </button>`).join('');
+  const unread = (state.data.notifications || []).filter((item) => !item.read_at).length;
+  unreadCount.textContent = unread ? String(Math.min(unread, 99)) : '';
+  notificationButton.setAttribute('aria-label', unread
+    ? `Open notifications, ${unread} unread`
+    : 'Open notifications');
 }
 
 function pageHeading(title, description, action = '') {
@@ -159,13 +413,53 @@ function renderTask(task) {
   const due = task.due_at ? ` · Due ${escapeHtml(formatDate(task.due_at))}` : '';
   const repeat = task.repeat_rule && task.repeat_rule !== 'None' ? ` · ${escapeHtml(task.repeat_rule)}` : '';
   const feedback = task.feedback ? `<p class="ft-task-feedback"><strong>Feedback:</strong> ${escapeHtml(task.feedback)}</p>` : '';
+  const alarm = (state.data.alarms || []).find((item) => item.task_id === task.id);
+  const alarmForm = renderAlarmForm(task, alarm);
   return `<article class="ft-task">
     <div class="ft-task-heading"><h3>${escapeHtml(task.title)}</h3><span class="ft-task-status ${statusClass}">${status}</span></div>
     ${description}
     <p class="ft-task-details">${owner}${escapeHtml(task.language)} · ${trackedMinutes(task)} min tracked · ${Number(task.points) || 0} points${repeat}${due}</p>
     ${feedback}
     ${taskActions(task)}
+    ${alarmForm}
   </article>`;
+}
+
+function renderAlarmForm(task, alarm) {
+  const enabled = alarm?.enabled === true;
+  const taskDueAt = task.due_at && new Date(task.due_at).getTime() > Date.now() ? task.due_at : '';
+  const repeatOptions = [
+    ['none', 'Does not repeat'],
+    ['daily', 'Every day'],
+    ['weekdays', 'Weekdays'],
+    ['weekends', 'Weekends'],
+    ['weekly', 'Every week'],
+  ].map(([value, label]) => `<option value="${value}" ${alarm?.repeat_rule === value || (!alarm && value === 'none') ? 'selected' : ''}>${label}</option>`).join('');
+  const advanceOptions = [0, 5, 10, 15, 30, 60]
+    .map((minutes) => `<option value="${minutes}" ${Number(alarm?.advance_minutes || 0) === minutes ? 'selected' : ''}>${minutes ? `${minutes} minutes before` : 'At the scheduled time'}</option>`)
+    .join('');
+  const soundOptions = [
+    ['chime', 'Chime'],
+    ['soft', 'Soft'],
+    ['bright', 'Bright'],
+    ['none', 'Silent'],
+  ].map(([value, label]) => `<option value="${value}" ${alarm?.sound === value || (!alarm && value === 'chime') ? 'selected' : ''}>${label}</option>`).join('');
+  const title = enabled ? `Reminder set · ${escapeHtml(formatDate(alarm.alarm_at))}` : 'Set a reminder';
+  return `<details class="ft-alarm-details" ${state.view === 'reminders' ? 'open' : ''}>
+    <summary>${title}</summary>
+    <form class="ft-form ft-alarm-form" data-form="alarm" data-id="${escapeHtml(task.id)}">
+      <div class="ft-fields">
+        <label class="ft-field">Date and time<input name="alarmAt" type="datetime-local" min="${escapeHtml(dateTimeLocal(new Date(Date.now() + 60_000)))}" value="${escapeHtml(dateTimeLocal(alarm?.enabled ? alarm.alarm_at : taskDueAt))}" required /></label>
+        <label class="ft-field">Repeat<select name="repeatRule">${repeatOptions}</select></label>
+        <label class="ft-field">Remind me<select name="advanceMinutes">${advanceOptions}</select></label>
+        <label class="ft-field">Sound<select name="sound">${soundOptions}</select></label>
+      </div>
+      ${state.data.role !== 'adult' ? `<label class="ft-checkbox"><input type="checkbox" name="notifyParent" ${alarm?.notify_parent ? 'checked' : ''} /> Also send this reminder to the parent</label>` : ''}
+      <p class="ft-helper">Turn on device notifications in Notifications for closed-tab reminders. Custom tones play while this page is open; closed-tab alerts use your device’s notification sound.</p>
+      <div class="ft-actions"><button class="ft-button" type="submit">${enabled ? 'Update reminder' : 'Save reminder'}</button>
+      ${enabled ? `<button class="ft-button ft-button-quiet" type="button" data-action="disable-alarm" data-id="${escapeHtml(task.id)}">Turn off</button>` : ''}</div>
+    </form>
+  </details>`;
 }
 
 function filteredTasks() {
@@ -221,7 +515,7 @@ function taskFormMarkup(task = null) {
   const childSelector = role === 'parent'
     ? `<label class="ft-field">Assign to<select name="childId" required>${children.map((child) => `<option value="${escapeHtml(child.id)}" ${child.id === assignedChildId ? 'selected' : ''}>${escapeHtml(child.name)}</option>`).join('')}</select></label>`
     : '';
-  const dueAt = task?.due_at ? new Date(task.due_at).toISOString().slice(0, 16) : '';
+  const dueAt = task?.due_at ? dateTimeLocal(task.due_at) : '';
   return `${noticeMarkup()}${pageHeading(editing ? 'Update this task.' : 'Create a family task.', 'Give the task a clear name, a language, and a point value. Child tasks always require parent approval.')}
     ${role === 'parent' && !children.length ? `<section class="ft-section">${emptyState('Family approval is needed first', 'Link a learner in the parent portal before creating tasks.')}<p><a class="ft-button" href="/parents.html#/parent-children">Open family portal</a></p></section>` : `
     <section class="ft-section"><form class="ft-form" data-form="task">
@@ -266,18 +560,79 @@ function renderRewardsPage() {
       : emptyState('No requests yet', 'Your requests and their decisions will appear here.')}</aside></div>`;
 }
 
+function renderRemindersPage() {
+  const tasks = (state.data.tasks || []).filter((task) => ['assigned', 'in_progress'].includes(task.status));
+  const enabledCount = (state.data.alarms || []).filter((alarm) => alarm.enabled).length;
+  return `${noticeMarkup()}${pageHeading('Reminders that fit your routine.', `${enabledCount} active reminder${enabledCount === 1 ? '' : 's'}. Choose a task below to set a one-time or repeating alarm.`)}
+    <section class="ft-section"><div class="ft-task-list">${tasks.length
+      ? tasks.map(renderTask).join('')
+      : emptyState('No tasks need reminders', 'Active family tasks will appear here when they are ready.')}</div></section>`;
+}
+
+function renderNotificationsPage() {
+  const notifications = state.data.notifications || [];
+  const pushSupported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  const permission = pushSupported ? Notification.permission : 'unsupported';
+  const deviceStatus = !pushSupported
+    ? 'This browser does not support background notifications.'
+    : permission === 'denied'
+      ? 'Notifications are blocked in this browser. Allow them in this site’s browser settings to continue.'
+      : state.pushEnabled
+        ? 'This device is set to receive task reminders and family updates.'
+        : 'Allow notifications on this device to receive reminders when Idilewa is closed.';
+  const pushButton = !pushSupported || permission === 'denied' ? ''
+    : `<button class="ft-button ${state.pushEnabled ? 'ft-button-quiet' : ''}" type="button" data-action="${state.pushEnabled ? 'disable-notifications' : 'enable-notifications'}" ${state.offline ? 'disabled' : ''}>
+      ${state.pushEnabled ? 'Turn off on this device' : 'Enable notifications on this device'}
+    </button>`;
+  const content = notifications.length
+    ? notifications.map((item) => `<article class="ft-notification-row ${item.read_at ? '' : 'is-unread'}">
+        <span><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time></span>
+        <span class="ft-notification-actions">
+          ${item.category === 'alarm' && Number(item.snooze_count) < 3 ? `<button class="ft-button ft-button-quiet ft-button-small" type="button" data-action="snooze" data-id="${escapeHtml(item.id)}">Snooze 10 min</button>` : ''}
+          ${item.read_at ? '' : `<button class="ft-button ft-button-quiet ft-button-small" type="button" data-action="read-notification" data-id="${escapeHtml(item.id)}">Mark read</button>`}
+        </span>
+      </article>`).join('')
+    : emptyState('You’re all caught up', 'New tasks, reminders, and reward decisions will appear here.');
+  return `${noticeMarkup()}${pageHeading('Family notifications.', 'Keep up with task reminders, learner progress, and reward requests.')}
+    <div class="ft-layout-grid"><section class="ft-section"><h2>Recent updates</h2>${content}</section>
+      <aside class="ft-section"><h2>This device</h2><p>${escapeHtml(deviceStatus)}</p>${pushButton}
+        <p class="ft-helper">Background alerts work only after permission is granted and this device is registered. Repeat reminders are scheduled on Idilewa’s server, not by a page timer.</p>
+        <p class="ft-helper">Snoozing sends one new reminder after 10 minutes. A reminder can be snoozed up to three times.</p>
+      </aside></div>`;
+}
+
+function renderNetworkStatus() {
+  if (!networkStatus) return;
+  networkStatus.hidden = !state.offline;
+  networkStatus.classList.toggle('is-offline', state.offline);
+  networkStatus.textContent = state.offline
+    ? `You’re offline. Showing the saved copy from ${new Date(state.offlineSavedAt || Date.now()).toLocaleString()}. Changes are paused until you reconnect.`
+    : '';
+}
+
 function renderLoggedOut(message) {
   roleLabel.textContent = 'Sign in required';
   navigation.replaceChildren();
+  notificationButton.hidden = true;
   main.innerHTML = `<section class="ft-auth-panel"><h1>Sign in to open family tasks.</h1><p>${escapeHtml(message || 'Use your existing Ìdíléwa account. Parents can manage tasks; linked learners can complete them.')}</p>
-    <div class="ft-auth-links"><a href="/parents.html#/parent-login">Parent sign in</a><a href="/parents.html#/parent-signup">Create a family account</a></div></section>`;
+    <div class="ft-auth-links"><a href="/parents.html#/parent-login">Sign in to your account</a><a href="/parents.html#/parent-signup">Create a parent account</a></div></section>`;
+}
+
+function disableOfflineControls() {
+  if (!state.offline) return;
+  for (const control of main.querySelectorAll('button, input, select, textarea')) {
+    if (control.matches('[data-action="retry"], [data-action="refresh"], [data-view], [data-filter]')) continue;
+    control.disabled = true;
+  }
 }
 
 function render() {
   if (!main) return;
+  renderNetworkStatus();
   const isAuthenticated = Boolean(state.data);
   navigation.hidden = !isAuthenticated;
   signOutButton.hidden = !isAuthenticated;
+  notificationButton.hidden = !isAuthenticated;
   if (!state.data) {
     if (state.loading) {
       main.innerHTML = '<p class="ft-loading" role="status">Loading your family tasks…</p>';
@@ -302,9 +657,14 @@ function render() {
     main.innerHTML = taskFormMarkup(task);
   } else if (state.view === 'rewards') {
     main.innerHTML = renderRewardsPage();
+  } else if (state.view === 'reminders') {
+    main.innerHTML = renderRemindersPage();
+  } else if (state.view === 'notifications') {
+    main.innerHTML = renderNotificationsPage();
   } else {
     main.innerHTML = renderTaskPage();
   }
+  disableOfflineControls();
 }
 
 navigation?.addEventListener('click', (event) => {
@@ -316,10 +676,10 @@ navigation?.addEventListener('click', (event) => {
   render();
 });
 
-async function refresh({ keepMessage = false } = {}) {
-  state.loading = true;
+async function refresh({ keepMessage = false, quiet = false } = {}) {
+  if (!quiet) state.loading = true;
   if (!keepMessage) setMessage('');
-  render();
+  if (!quiet) render();
   try {
     const data = await requestApi();
     state.loading = false;
@@ -328,7 +688,17 @@ async function refresh({ keepMessage = false } = {}) {
     }
     state.authRequired = false;
     state.data = data;
+    state.offline = false;
+    await saveOfflineSnapshot(data);
+    state.offlineSavedAt = Date.now();
+    connectRealtime(data.userId);
+    await updatePushSubscriptionState();
     if (state.view === 'create' && state.data.role === 'child') state.view = 'tasks';
+    const notificationActionHandled = await processIncomingNotificationAction();
+    if (notificationActionHandled) {
+      state.data = await requestApi();
+      await saveOfflineSnapshot(state.data);
+    }
     render();
     return true;
   } catch (error) {
@@ -336,6 +706,24 @@ async function refresh({ keepMessage = false } = {}) {
     if (error.authRequired) {
       state.data = null;
       state.authRequired = true;
+      state.offline = false;
+    } else if (!navigator.onLine || error instanceof TypeError) {
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const snapshot = await readOfflineSnapshot(sessionData.session?.user?.id);
+        if (snapshot) {
+          state.data = snapshot.data;
+          state.offline = true;
+          state.offlineSavedAt = snapshot.savedAt;
+          state.authRequired = false;
+          setMessage('');
+          render();
+          return false;
+        }
+      } catch (cacheError) {
+        console.warn('[family-tasks] Offline snapshot could not be restored.', cacheError);
+      }
     }
     setMessage(error instanceof Error ? error.message : 'Family tasks could not be loaded.', true);
     render();
@@ -344,6 +732,7 @@ async function refresh({ keepMessage = false } = {}) {
 }
 
 async function performAction(action, id, options = {}) {
+  if (state.offline) throw new Error('Reconnect to save changes to family tasks.');
   const { success, ...payload } = options;
   const body = { action, taskId: id, ...payload };
   await requestApi('PATCH', body);
@@ -374,9 +763,14 @@ main?.addEventListener('click', async (event) => {
     const { action, id } = target.dataset;
     if (action === 'refresh' || action === 'retry') {
       await refresh();
+    } else if (action === 'notifications') {
+      state.view = 'notifications';
+      setMessage('');
+      render();
     } else if (action === 'sign-out') {
       const result = await signOut();
       if (!result?.signedOut) throw new Error('You could not be signed out. Please try again.');
+      await clearOfflineSnapshot(state.data?.userId);
       window.location.assign('/');
     } else if (action === 'edit') {
       state.editTaskId = id;
@@ -390,6 +784,7 @@ main?.addEventListener('click', async (event) => {
       render();
       main.querySelector('[data-form="revision"] textarea')?.focus();
     } else if (action === 'delete') {
+      if (state.offline) throw new Error('Reconnect to change family tasks.');
       if (window.confirm('Delete this assigned task? Completed work cannot be deleted.')) {
         await performAction('delete', id, { success: 'Task deleted.' });
       }
@@ -409,6 +804,26 @@ main?.addEventListener('click', async (event) => {
         setMessage(target.dataset.decision === 'approve' ? 'Reward approved.' : 'Reward declined and points returned.');
         render();
       }
+    } else if (action === 'disable-alarm') {
+      await requestApi('POST', { type: 'task-alarm', taskId: id, enabled: false });
+      if (await refresh()) setMessage('Reminder turned off.');
+      render();
+    } else if (action === 'read-notification') {
+      await requestApi('PATCH', { action: 'read-notification', notificationId: id });
+      if (await refresh()) setMessage('Notification marked as read.');
+      render();
+    } else if (action === 'snooze') {
+      const result = await requestApi('POST', { type: 'snooze-notification', notificationId: id });
+      if (await refresh()) setMessage(result.message || 'Reminder snoozed for 10 minutes.');
+      render();
+    } else if (action === 'enable-notifications') {
+      await enableDeviceNotifications();
+      if (await refresh()) setMessage('Notifications are enabled on this device.');
+      render();
+    } else if (action === 'disable-notifications') {
+      await disableDeviceNotifications();
+      if (await refresh()) setMessage('Notifications are turned off on this device.');
+      render();
     }
   } catch (error) {
     setMessage(error instanceof Error ? error.message : 'The request could not be completed.', true);
@@ -421,8 +836,25 @@ main?.addEventListener('submit', async (event) => {
   if (!form) return;
   event.preventDefault();
   try {
+    if (state.offline) throw new Error('Reconnect to save changes to family tasks.');
     const values = new FormData(form);
-    if (form.dataset.form === 'task') {
+    if (form.dataset.form === 'alarm') {
+      const localValue = String(values.get('alarmAt') || '');
+      const alarmDate = new Date(localValue);
+      if (!Number.isFinite(alarmDate.getTime())) throw new Error('Choose a valid reminder date and time.');
+      await requestApi('POST', {
+        type: 'task-alarm',
+        taskId: form.dataset.id,
+        enabled: true,
+        alarmAt: alarmDate.toISOString(),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        repeatRule: String(values.get('repeatRule') || 'none'),
+        advanceMinutes: Number(values.get('advanceMinutes')),
+        sound: String(values.get('sound') || 'chime'),
+        notifyParent: values.get('notifyParent') === 'on',
+      });
+      if (await refresh()) setMessage('Reminder saved.');
+    } else if (form.dataset.form === 'task') {
       const dueValue = String(values.get('dueAt') || '');
       const payload = {
         type: 'task',
@@ -466,10 +898,16 @@ main?.addEventListener('submit', async (event) => {
 });
 
 document.querySelector('[data-action="refresh"]')?.addEventListener('click', () => refresh());
+notificationButton?.addEventListener('click', () => {
+  state.view = 'notifications';
+  setMessage('');
+  render();
+});
 document.querySelector('[data-action="sign-out"]')?.addEventListener('click', async () => {
   try {
     const result = await signOut();
     if (!result?.signedOut) throw new Error('You could not be signed out. Please try again.');
+    await clearOfflineSnapshot(state.data?.userId);
     window.location.assign('/');
   } catch (error) {
     setMessage(error instanceof Error ? error.message : 'Sign out could not be completed.', true);
@@ -477,7 +915,59 @@ document.querySelector('[data-action="sign-out"]')?.addEventListener('click', as
   }
 });
 
+window.addEventListener('offline', () => {
+  if (!state.data) return;
+  state.offline = true;
+  state.offlineSavedAt ||= Date.now();
+  render();
+});
+window.addEventListener('online', () => {
+  state.offline = false;
+  void refresh();
+});
+
+if (supabase) {
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') {
+      const previousUserId = state.data?.userId;
+      state.data = null;
+      state.offline = false;
+      state.authRequired = true;
+      state.loading = false;
+      state.pushEnabled = false;
+      realtimeUserId = '';
+      if (realtimeChannel) void supabase.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+      void clearOfflineSnapshot(previousUserId).catch((error) => {
+        console.warn('[family-tasks] Offline account data could not be cleared.', error);
+      });
+      render();
+    } else if (event === 'SIGNED_IN' && session?.user?.id !== state.data?.userId) {
+      void refresh();
+    }
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data?.type !== 'family-task-push') return;
+    playAlarmTone(event.data.payload?.sound);
+    if (!document.hidden && !state.offline) {
+      window.clearTimeout(realtimeRefreshTimer);
+      realtimeRefreshTimer = window.setTimeout(() => {
+        void refresh({ keepMessage: true, quiet: true });
+      }, 350);
+    }
+  });
+  void registerTaskServiceWorker().catch((error) => {
+    console.warn('[family-tasks] Offline page support could not be enabled.', error);
+  });
+}
+
 void refresh();
 window.setInterval(() => {
   if (state.view === 'tasks' && state.data?.tasks.some((task) => task.started_at) && !document.hidden) render();
+  if (state.data && !state.offline && !document.hidden) {
+    void refresh({ keepMessage: true, quiet: true });
+  }
 }, 60_000);

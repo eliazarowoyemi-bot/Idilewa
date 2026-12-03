@@ -58,7 +58,7 @@ const nativeAppPages = new Set([
   'voices',
 ]);
 
-export const standaloneDemoPages = new Set([
+export const standalonePages = new Set([
   'family-tasks',
   'mathematics-champions',
   'onboarding',
@@ -681,7 +681,7 @@ export function createStandaloneAppPlugin(rootDirectory) {
           return injectSupportAssistant(transformAppHtml(html));
         }
         const route = basename(context.filename).replace(/\.html$/i, '');
-        if (standaloneDemoPages.has(route)) return html;
+        if (standalonePages.has(route)) return html;
         if (route === 'development-center') return injectSupportAssistant(html);
         if (route === 'milestone-achievement') {
           return injectSupportAssistant(transformMilestoneAchievementHtml(html));

@@ -10,6 +10,12 @@ import {
   requireFamilyTaskId,
   resolveFamilyContext,
 } from '../src/server/familyTasks.js';
+import { createGuardianAdmin } from '../src/server/guardianConsent.js';
+import {
+  validateAlarm,
+  validatePushSubscription,
+} from '../src/server/familyTasksHandler.js';
+import familyTaskPushDispatchHandler from '../src/server/familyTaskPush.js';
 
 function mockAdmin(tables) {
   return {
@@ -100,8 +106,13 @@ test('parent task access includes only learners whose current guardian link matc
 test('family task API authenticates every request and scopes task writes by verified role', async () => {
   const apiSource = await readFile(new URL('../src/server/familyTasksHandler.js', import.meta.url), 'utf8');
   const migrationSource = await readFile(new URL('../supabase/migrations/20261112000000_family_tasks.sql', import.meta.url), 'utf8');
+  const v22MigrationSource = await readFile(new URL('../supabase/migrations/20261203183000_family_tasks_v22.sql', import.meta.url), 'utf8');
   const clientSource = await readFile(new URL('../src/familyTasks.js', import.meta.url), 'utf8');
   const pageSource = await readFile(new URL('../family-tasks.html', import.meta.url), 'utf8');
+  const serviceWorkerSource = await readFile(new URL('../public/family-tasks-sw.js', import.meta.url), 'utf8');
+  const manifestSource = await readFile(new URL('../public/family-tasks.webmanifest', import.meta.url), 'utf8');
+  const serverAuthSource = await readFile(new URL('../src/server/guardianConsent.js', import.meta.url), 'utf8');
+  const supabaseClientSource = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
   assert.match(apiSource, /requireAuthenticatedProfile\(req, \['parent', 'child', 'adult'\]\)/);
   assert.match(apiSource, /resolveFamilyContext\(admin, profile\)/);
   assert.match(apiSource, /query\.in\('child_id', childIds\)\.eq\('owner_role', 'child'\)/);
@@ -117,6 +128,113 @@ test('family task API authenticates every request and scopes task writes by veri
   assert.match(clientSource, /navigation\.hidden = !isAuthenticated/);
   assert.match(clientSource, /signOutButton\.hidden = !isAuthenticated/);
   assert.doesNotMatch(clientSource, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/);
-  assert.match(pageSource, /localStorage\.setItem/);
-  assert.doesNotMatch(pageSource, /src="\/src\/familyTasks\.js"/);
+  assert.match(clientSource, /family_task_notifications/);
+  assert.match(clientSource, /serviceWorker\.register/);
+  assert.match(pageSource, /src="\/src\/familyTasks\.js"/);
+  assert.doesNotMatch(pageSource, /localStorage/);
+  assert.match(v22MigrationSource, /CREATE TABLE IF NOT EXISTS public\.family_task_alarms/);
+  assert.match(v22MigrationSource, /CREATE TABLE IF NOT EXISTS public\.family_task_notifications/);
+  assert.match(v22MigrationSource, /CREATE TABLE IF NOT EXISTS public\.family_task_push_subscriptions/);
+  assert.match(v22MigrationSource, /cron\.schedule/);
+  assert.match(v22MigrationSource, /ALTER PUBLICATION supabase_realtime/);
+  assert.match(apiSource, /body\.type === 'push-subscription'/);
+  assert.match(apiSource, /recipient_id', profile\.id/);
+  assert.match(apiSource, /function validatePushSubscription/);
+  assert.match(serverAuthSource, /process\.env\.SUPABASE_SECRET_KEY/);
+  assert.match(serverAuthSource, /process\.env\.VITE_SUPABASE_PROJECT_URL/);
+  assert.match(supabaseClientSource, /'VITE_SUPABASE_PROJECT_URL'/);
+  assert.match(serviceWorkerSource, /addEventListener\('push'/);
+  assert.match(serviceWorkerSource, /addEventListener\('notificationclick'/);
+  assert.match(serviceWorkerSource, /requestUrl\.pathname\.startsWith\('\/api\/'\)/);
+  assert.match(manifestSource, /"display": "standalone"/);
+  assert.match(manifestSource, /"start_url": "\/family-tasks"/);
+  assert.doesNotMatch(supabaseClientSource, /import\.meta\.env\s*[),;}]/);
+  assert.doesNotMatch(supabaseClientSource, /VITE_SUPABASE_(?:SERVICE_ROLE|JWT)_KEY/);
+});
+
+test('family task server admin accepts configured server-only key and deployment URL names', () => {
+  const names = [
+    'SUPABASE_URL',
+    'SUPABASE_PUBLIC_URL',
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'VITE_SUPABASE_PROJECT_URL',
+    'VITE_SUPABASE_URL',
+    'SUPABASE_SECRET_KEY',
+    'SUPABASE_SERVICE_ROLE_KEY',
+  ];
+  const previous = new Map(names.map((name) => [name, process.env[name]]));
+  try {
+    for (const name of names) delete process.env[name];
+    process.env.VITE_SUPABASE_PROJECT_URL = 'https://test-project.supabase.co';
+    process.env.SUPABASE_SECRET_KEY = 'test-server-secret';
+    assert.ok(createGuardianAdmin().auth);
+  } finally {
+    for (const name of names) {
+      if (previous.get(name) === undefined) delete process.env[name];
+      else process.env[name] = previous.get(name);
+    }
+  }
+});
+
+test('family task alarms validate schedule, timezone, and supported settings', () => {
+  const alarmAt = new Date(Date.now() + 60 * 60_000).toISOString();
+  const alarm = validateAlarm({
+    alarmAt,
+    timeZone: 'Africa/Lagos',
+    repeatRule: 'weekdays',
+    advanceMinutes: 10,
+    sound: 'soft',
+    notifyParent: true,
+  });
+  assert.equal(alarm.repeat_rule, 'weekdays');
+  assert.equal(alarm.time_zone, 'Africa/Lagos');
+  assert.equal(alarm.advance_minutes, 10);
+  assert.equal(alarm.sound, 'soft');
+  assert.equal(alarm.notify_parent, true);
+  assert.throws(() => validateAlarm({
+    alarmAt,
+    timeZone: 'Not/A_Timezone',
+    repeatRule: 'daily',
+    advanceMinutes: 0,
+    sound: 'chime',
+  }), /valid time zone/);
+  assert.throws(() => validateAlarm({
+    alarmAt: new Date(Date.now() - 10 * 60_000).toISOString(),
+    timeZone: 'Africa/Lagos',
+    repeatRule: 'none',
+    advanceMinutes: 0,
+    sound: 'chime',
+  }), /has not passed/);
+});
+
+test('family task push subscriptions reject non-provider URLs', () => {
+  const subscription = {
+    endpoint: 'https://fcm.googleapis.com/fcm/send/subscription-token',
+    keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) },
+  };
+  assert.deepEqual(validatePushSubscription(subscription), {
+    endpoint: subscription.endpoint,
+    expirationTime: null,
+    keys: subscription.keys,
+  });
+  assert.throws(() => validatePushSubscription({
+    ...subscription,
+    endpoint: 'https://example.com/collect',
+  }), /unsupported notification subscription/);
+  assert.throws(() => validatePushSubscription({
+    ...subscription,
+    endpoint: 'http://fcm.googleapis.com/fcm/send/subscription-token',
+  }), /unsupported notification subscription/);
+});
+
+test('family task push dispatch refuses unauthenticated scheduler requests', async () => {
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return body; },
+  };
+  await familyTaskPushDispatchHandler({ method: 'POST', headers: {} }, response);
+  assert.equal(response.statusCode, 401);
+  assert.deepEqual(response.body, { error: 'Unauthorized.' });
 });

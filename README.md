@@ -85,7 +85,7 @@ The application is bundled with Vite as an ES module web application:
 
 ### Family portal
 
-Parent sign-up and sign-in remain available at `parents.html`. The supplied parent dashboard at `parent-dashboard.html` and family tasks at `family-tasks.html` are local-only demos that store sample state in the browser; they do not read or update authenticated family records. The `#/parent-dashboard` route opens the dashboard demo. The onboarding entry is the supplied eight-screen visual gallery and does not submit account forms.
+Parent sign-up and sign-in remain available at `parents.html`. The parent dashboard at `parent-dashboard.html` remains a local-only prototype. `/family-tasks` now uses existing Supabase-authenticated parent, guardian-linked child, and adult accounts; task and reward changes go through the role-checked Vercel API and Supabase Postgres. Its alarm and notification tables are private to the server, while the authenticated notification inbox is available to its recipient through Supabase Realtime. Web Push delivery and minute-level alarm scheduling use Vercel server functions plus Supabase `pg_cron`, `pg_net`, and Vault; they require server-only `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `FAMILY_TASK_CRON_SECRET` settings, with the same cron secret in Supabase Vault. No Firebase project is required. The service worker caches the family-task app shell and static assets, and IndexedDB keeps a per-account read-only snapshot for offline viewing; task writes pause until reconnect. Browser system notification sounds are controlled by the device; custom tones play only while the page is open.
 
 ## 5. Page & Route Inventory
 
@@ -106,7 +106,7 @@ The HTML entries declared in the active `vite.config.js` are supported:
 | | `#/profile` (`profile.html`) | Learner progress dashboard with supported signed-in lesson and game completion sync; guest progress stays in browser storage. |
 | | `#/parent-login` (`parents.html`) | Family authentication for parents and guardians; `#/parent-signup` creates a parent account. `#/login` and `login.html` now redirect here. |
 | | `/parent-dashboard.html` (`#/parent-dashboard`) | Parent dashboard demo with sample data stored in browser-local storage; it is not connected to family accounts. |
-| | `/family-tasks.html` | Family tasks, reminders, and rewards demo with state stored in browser-local storage. |
+| | `/family-tasks` | Authenticated family tasks, rewards, scheduled reminders, notifications, and offline read-only recovery. |
 | | `#/pricing` (`pricing.html`) | Preview family/explorer plans; explicitly non-billing demonstration. |
 | **Voice & Speech** | `#/trainer` (`trainer.html`) | Voice African Language Trainer: 6 languages, 60 audio lessons, Do-Re-Mi soundboard, 3D visualizer. |
 | | `#/voice_lessons` (`voice_lessons.html`) | Voice Trainer studio with age-adaptive lessons, speaking practice, and Plotweaver speech tools. |

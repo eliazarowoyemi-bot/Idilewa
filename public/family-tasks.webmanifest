@@ -1,0 +1,18 @@
+{
+  "name": "Idilewa Family Tasks",
+  "short_name": "Family Tasks",
+  "description": "Family learning tasks, reminders, and progress.",
+  "start_url": "/family-tasks",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7f2",
+  "theme_color": "#14623b",
+  "icons": [
+    {
+      "src": "/assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

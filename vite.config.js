@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import { basename, resolve } from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { createStandaloneAppPlugin, standaloneDemoPages } from './src/standaloneAppRoutes.js';
+import { createStandaloneAppPlugin, standalonePages } from './src/standaloneAppRoutes.js';
 
 const routes = [
   'auth-callback', 'index', 'parents', 'about', 'faq', 'family-tasks', 'connect_students', 'connect_teachers', 'consent', 'course',
@@ -38,7 +38,7 @@ function sakugaVfxPlugin() {
       order: 'post',
       handler(_html, context) {
         const route = context?.filename ? basename(context.filename).replace(/\.html$/i, '') : '';
-        if (standaloneDemoPages.has(route)) return [];
+        if (standalonePages.has(route)) return [];
         return [
           { tag: 'link', attrs: { rel: 'stylesheet', href: '/sakuga-vfx/brand-theme.css' }, injectTo: 'head' },
           ...scripts.map((script) => ({
@@ -58,6 +58,7 @@ export default defineConfig({
     'VITE_PLOTWEAVER_API_BASE_URL',
     'VITE_CONVEX_URL',
     'VITE_SUPABASE_URL',
+    'VITE_SUPABASE_PROJECT_URL',
     'VITE_SUPABASE_ANON_KEY',
     'VITE_STRIPE_PUBLISHABLE_KEY',
     'SUPABASE_URL',

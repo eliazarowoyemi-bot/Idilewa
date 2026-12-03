@@ -5,7 +5,16 @@ import { AUTH_USER_STORAGE_KEY, notifyAuthStateChanged } from './authState.js';
 export { normalizeEducatorProfile } from './educatorProfile.js';
 
 function readEnvValue(...names) {
-  const clientEnv = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
+  const clientEnv = {
+    VITE_SUPABASE_URL: import.meta.env?.VITE_SUPABASE_URL,
+    VITE_SUPABASE_PROJECT_URL: import.meta.env?.VITE_SUPABASE_PROJECT_URL,
+    VITE_SUPABASE_ANON_KEY: import.meta.env?.VITE_SUPABASE_ANON_KEY,
+    SUPABASE_URL: import.meta.env?.SUPABASE_URL,
+    SUPABASE_PUBLIC_URL: import.meta.env?.SUPABASE_PUBLIC_URL,
+    SUPABASE_ANON_KEY: import.meta.env?.SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SUPABASE_URL: import.meta.env?.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: import.meta.env?.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  };
   for (const name of names) {
     const value = clientEnv[name];
     if (typeof value === 'string' && value.trim()) {
@@ -42,7 +51,13 @@ const PUBLIC_SUPABASE_FALLBACK = Object.freeze({
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImppbWl5a3hyamV0b212cGVvYWV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyMTY4MTQsImV4cCI6MjEwNzc5MjgxNH0.RPeP1kqoLMFRMzVKykWtrrL1yUEkiVdTT6EbrdyHsqc",
 });
 
-const supabaseUrl = normalizeSupabaseUrl(readEnvValue('VITE_SUPABASE_URL', 'SUPABASE_URL', 'SUPABASE_PUBLIC_URL', 'NEXT_PUBLIC_SUPABASE_URL'))
+const supabaseUrl = normalizeSupabaseUrl(readEnvValue(
+  'VITE_SUPABASE_URL',
+  'VITE_SUPABASE_PROJECT_URL',
+  'SUPABASE_URL',
+  'SUPABASE_PUBLIC_URL',
+  'NEXT_PUBLIC_SUPABASE_URL',
+))
   || PUBLIC_SUPABASE_FALLBACK.url;
 const supabaseAnonKey = readEnvValue('VITE_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY')
   || PUBLIC_SUPABASE_FALLBACK.anonKey;

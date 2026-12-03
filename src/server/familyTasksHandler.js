@@ -17,6 +17,16 @@ import {
 
 const taskColumns = 'id,parent_id,child_id,owner_role,title,description,language,points,due_at,repeat_rule,status,feedback,minutes_tracked,started_at,created_at,submitted_at,completed_at';
 const rewardColumns = 'id,parent_id,child_id,reward_code,name,points,extra_minutes,status,created_at,decided_at';
+const alarmColumns = 'task_id,parent_id,child_id,enabled,alarm_at,next_fire_at,repeat_rule,time_zone,alarm_time,advance_minutes,sound,notify_parent,last_fired_at';
+const notificationColumns = 'id,category,sound,title,body,url,created_at,read_at,task_id,snooze_count';
+const alarmRepeatRules = new Set(['none', 'daily', 'weekdays', 'weekends', 'weekly']);
+const alarmSounds = new Set(['chime', 'soft', 'bright', 'none']);
+const alarmAdvanceMinutes = new Set([0, 5, 10, 15, 30, 60]);
+const pushServiceHosts = new Set([
+  'fcm.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+]);
 
 function failDatabase(error, message) {
   if (error?.message?.includes('FAMILY_TASK_CONFLICT')) {
@@ -44,6 +54,7 @@ async function loadSnapshot(admin, profile, context) {
   const canList = profile.role === 'adult' || childIds.length > 0;
   let tasks = [];
   let rewards = [];
+  let alarms = [];
   if (canList) {
     let taskQuery = admin.from('family_tasks').select(taskColumns)
       .eq('parent_id', context.parentId)
@@ -70,6 +81,25 @@ async function loadSnapshot(admin, profile, context) {
       if (rewardError) throw new GuardianConsentError(503, 'Family rewards could not be loaded.');
       rewards = (rewardRows || []).map((row) => withChildName(row, childrenById));
     }
+
+    const taskIds = tasks.map((task) => task.id);
+    if (taskIds.length) {
+      const { data: alarmRows, error: alarmError } = await admin.from('family_task_alarms')
+        .select(alarmColumns)
+        .in('task_id', taskIds);
+      if (alarmError) throw new GuardianConsentError(503, 'Task reminders could not be loaded.');
+      alarms = alarmRows || [];
+    }
+  }
+
+  const { data: notifications, error: notificationError } = await admin
+    .from('family_task_notifications')
+    .select(notificationColumns)
+    .eq('recipient_id', profile.id)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (notificationError) {
+    throw new GuardianConsentError(503, 'Family notifications could not be loaded.');
   }
 
   let settings = { points_per_minute: 5, daily_limit: 30 };
@@ -83,16 +113,145 @@ async function loadSnapshot(admin, profile, context) {
   }
 
   return {
+    userId: profile.id,
     role: profile.role,
     children: context.children,
     points: Number(profile.points) || 0,
     tasks,
+    alarms,
     rewards,
+    notifications: notifications || [],
+    pushPublicKey: process.env.VAPID_PUBLIC_KEY || '',
     settings,
     availableRewards: FAMILY_REWARDS.map((reward) => ({
       ...reward,
       points: reward.minutes ? reward.minutes * settings.points_per_minute : reward.points,
     })),
+  };
+}
+
+export function validateAlarm(body) {
+  const alarmAt = new Date(body.alarmAt);
+  if (!Number.isFinite(alarmAt.getTime()) || alarmAt.getTime() < Date.now() - 60_000) {
+    throw new GuardianConsentError(400, 'Choose a reminder time that has not passed.');
+  }
+  const timeZone = typeof body.timeZone === 'string' ? body.timeZone.trim() : '';
+  if (!timeZone || timeZone.length > 64) {
+    throw new GuardianConsentError(400, 'Choose a valid time zone for this reminder.');
+  }
+  let timeParts;
+  try {
+    timeParts = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hourCycle: 'h23',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).formatToParts(alarmAt);
+  } catch {
+    throw new GuardianConsentError(400, 'Choose a valid time zone for this reminder.');
+  }
+  const part = (type) => timeParts.find((item) => item.type === type)?.value;
+  const repeatRule = typeof body.repeatRule === 'string' ? body.repeatRule : '';
+  if (!alarmRepeatRules.has(repeatRule)) {
+    throw new GuardianConsentError(400, 'Choose a supported reminder repeat schedule.');
+  }
+  const advanceMinutes = Number(body.advanceMinutes);
+  if (!alarmAdvanceMinutes.has(advanceMinutes)) {
+    throw new GuardianConsentError(400, 'Choose a supported advance reminder.');
+  }
+  const sound = typeof body.sound === 'string' ? body.sound : '';
+  if (!alarmSounds.has(sound)) {
+    throw new GuardianConsentError(400, 'Choose a supported reminder sound.');
+  }
+  return {
+    alarm_at: alarmAt.toISOString(),
+    next_fire_at: new Date(alarmAt.getTime() - advanceMinutes * 60_000).toISOString(),
+    repeat_rule: repeatRule,
+    time_zone: timeZone,
+    alarm_time: `${part('hour')}:${part('minute')}:${part('second')}`,
+    advance_minutes: advanceMinutes,
+    sound,
+    notify_parent: body.notifyParent === true,
+  };
+}
+
+async function saveTaskAlarm(admin, profile, context, body) {
+  const taskId = requireFamilyTaskId(body.taskId);
+  let query = admin.from('family_tasks')
+    .select('id,parent_id,child_id,owner_role,status')
+    .eq('id', taskId);
+  if (profile.role === 'parent') {
+    const childIds = context.children.map((child) => child.id);
+    if (!childIds.length) throw new GuardianConsentError(404, 'That family task could not be found.');
+    query = query.eq('parent_id', profile.id).in('child_id', childIds).eq('owner_role', 'child');
+  } else if (profile.role === 'child') {
+    query = query.eq('parent_id', context.parentId).eq('child_id', profile.id).eq('owner_role', 'child');
+  } else {
+    query = query.eq('parent_id', profile.id).eq('child_id', profile.id).eq('owner_role', 'adult');
+  }
+  const { data: task, error: taskError } = await query.maybeSingle();
+  if (taskError) throw new GuardianConsentError(503, 'The task reminder could not be checked.');
+  if (!task) throw new GuardianConsentError(404, 'That family task could not be found.');
+  if (['submitted', 'completed'].includes(task.status)) {
+    throw new GuardianConsentError(409, 'Reminders are available only for tasks that are still in progress.');
+  }
+
+  if (body.enabled === false) {
+    const { error } = await admin.from('family_task_alarms')
+      .update({
+        enabled: false,
+        next_fire_at: null,
+        configuration_updated_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('task_id', taskId);
+    if (error) throw new GuardianConsentError(503, 'The task reminder could not be turned off.');
+    return;
+  }
+
+  const alarm = validateAlarm(body);
+  const { error } = await admin.from('family_task_alarms').upsert({
+    task_id: task.id,
+    parent_id: task.parent_id,
+    child_id: task.child_id,
+    enabled: true,
+    ...alarm,
+    configuration_updated_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'task_id' });
+  if (error) throw new GuardianConsentError(503, 'The task reminder could not be saved.');
+}
+
+export function validatePushSubscription(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || typeof value.endpoint !== 'string'
+    || typeof value.keys?.p256dh !== 'string'
+    || typeof value.keys?.auth !== 'string') {
+    throw new GuardianConsentError(400, 'This device returned an invalid notification subscription.');
+  }
+  let endpoint;
+  try {
+    endpoint = new URL(value.endpoint);
+  } catch {
+    throw new GuardianConsentError(400, 'This device returned an invalid notification subscription.');
+  }
+  const supportedHost = pushServiceHosts.has(endpoint.hostname)
+    || endpoint.hostname.endsWith('.push.apple.com')
+    || endpoint.hostname.endsWith('.notify.windows.com');
+  const validKey = (key, maxLength) => typeof key === 'string'
+    && key.length >= 16
+    && key.length <= maxLength
+    && /^[A-Za-z0-9_-]+$/.test(key);
+  if (endpoint.protocol !== 'https:' || endpoint.port || endpoint.username || endpoint.password
+    || !supportedHost || value.endpoint.length > 2048
+    || !validKey(value.keys.p256dh, 256) || !validKey(value.keys.auth, 128)) {
+    throw new GuardianConsentError(400, 'This device returned an unsupported notification subscription.');
+  }
+  return {
+    endpoint: value.endpoint,
+    expirationTime: Number.isFinite(value.expirationTime) ? value.expirationTime : null,
+    keys: { p256dh: value.keys.p256dh, auth: value.keys.auth },
   };
 }
 
@@ -218,9 +377,112 @@ export default async function handler(req, res) {
         if (error) failDatabase(error, 'The reward request could not be saved.');
         return sendApiJson(res, 201, { reward: data });
       }
+      if (body.type === 'task-alarm') {
+        await saveTaskAlarm(admin, profile, context, body);
+        return sendApiJson(res, 200, { message: body.enabled === false ? 'Reminder turned off.' : 'Reminder saved.' });
+      }
+      if (body.type === 'push-subscription') {
+        if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+          throw new GuardianConsentError(503, 'Device notifications are not configured yet.');
+        }
+        const subscription = validatePushSubscription(body.subscription);
+        const { data: currentSubscription, error: existingError } = await admin
+          .from('family_task_push_subscriptions')
+          .select('id')
+          .eq('profile_id', profile.id)
+          .eq('endpoint', subscription.endpoint)
+          .maybeSingle();
+        if (existingError) {
+          throw new GuardianConsentError(503, 'This device notification setting could not be checked.');
+        }
+        if (!currentSubscription) {
+          const { count, error: countError } = await admin
+            .from('family_task_push_subscriptions')
+            .select('id', { count: 'exact', head: true })
+            .eq('profile_id', profile.id);
+          if (countError) {
+            throw new GuardianConsentError(503, 'This device notification setting could not be checked.');
+          }
+          if (count >= 5) {
+            throw new GuardianConsentError(409, 'This account already has notifications enabled on five devices.');
+          }
+        }
+        const { error } = await admin.from('family_task_push_subscriptions').upsert({
+          profile_id: profile.id,
+          endpoint: subscription.endpoint,
+          subscription,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'profile_id,endpoint' });
+        if (error) throw new GuardianConsentError(503, 'This device could not be registered for notifications.');
+        return sendApiJson(res, 201, { message: 'This device is ready for notifications.' });
+      }
+      if (body.type === 'push-unsubscribe') {
+        if (typeof body.endpoint !== 'string' || body.endpoint.length > 2048) {
+          throw new GuardianConsentError(400, 'This device notification subscription is invalid.');
+        }
+        const { error } = await admin.from('family_task_push_subscriptions')
+          .delete()
+          .eq('profile_id', profile.id)
+          .eq('endpoint', body.endpoint);
+        if (error) throw new GuardianConsentError(503, 'This device could not be removed from notifications.');
+        return sendApiJson(res, 200, { message: 'This device was removed from notifications.' });
+      }
+      if (body.type === 'snooze-notification') {
+        const notificationId = requireFamilyTaskId(body.notificationId);
+        const { data: notification, error: notificationError } = await admin
+          .from('family_task_notifications')
+          .select('id,parent_id,child_id,task_id,category,sound,title,body,snooze_count')
+          .eq('id', notificationId)
+          .eq('recipient_id', profile.id)
+          .eq('category', 'alarm')
+          .maybeSingle();
+        if (notificationError) {
+          throw new GuardianConsentError(503, 'The reminder could not be snoozed.');
+        }
+        if (!notification) throw new GuardianConsentError(404, 'That reminder could not be found.');
+        if (notification.snooze_count >= 3) {
+          throw new GuardianConsentError(409, 'This reminder has already been snoozed three times.');
+        }
+        const { error: snoozeError } = await admin.from('family_task_notifications').insert({
+          recipient_id: profile.id,
+          parent_id: notification.parent_id,
+          child_id: notification.child_id,
+          task_id: notification.task_id,
+          category: 'alarm',
+          sound: notification.sound,
+          title: notification.title,
+          body: notification.body,
+          url: '/family-tasks',
+          deliver_after: new Date(Date.now() + 10 * 60_000).toISOString(),
+          snooze_count: notification.snooze_count + 1,
+        });
+        if (snoozeError) throw new GuardianConsentError(503, 'The reminder could not be snoozed.');
+        const { error: readError } = await admin.from('family_task_notifications')
+          .update({ read_at: new Date().toISOString() })
+          .eq('id', notification.id)
+          .eq('recipient_id', profile.id);
+        if (readError) throw new GuardianConsentError(503, 'The reminder could not be snoozed.');
+        return sendApiJson(res, 201, { message: 'Reminder snoozed for 10 minutes.' });
+      }
       throw new GuardianConsentError(400, 'Choose a supported family task action.');
     }
 
+    if (body.action === 'read-notification') {
+      const notificationId = requireFamilyTaskId(body.notificationId);
+      const { data, error } = await admin.from('family_task_notifications')
+        .update({ read_at: new Date().toISOString() })
+        .eq('id', notificationId)
+        .eq('recipient_id', profile.id)
+        .select('id')
+        .maybeSingle();
+      if (error) throw new GuardianConsentError(503, 'The notification could not be updated.');
+      if (!data) throw new GuardianConsentError(404, 'That notification could not be found.');
+      return sendApiJson(res, 200, { message: 'Notification marked as read.' });
+    }
+    if (body.action === 'task-alarm') {
+      await saveTaskAlarm(admin, profile, context, body);
+      return sendApiJson(res, 200, { message: body.enabled === false ? 'Reminder turned off.' : 'Reminder saved.' });
+    }
     if (body.action === 'start' || body.action === 'pause' || body.action === 'submit'
       || (profile.role === 'adult' && body.action === 'complete')) {
       if (!['child', 'adult'].includes(profile.role)) {
