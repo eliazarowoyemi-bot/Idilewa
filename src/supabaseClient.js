@@ -140,40 +140,46 @@ export function normalizeAuthError(error, operation) {
   const code = typeof error?.code === 'string' ? error.code.toLowerCase() : '';
   const message = typeof error?.message === 'string' ? error.message.toLowerCase() : '';
   const status = Number(error?.status);
+  const withCode = (text) => /^[a-z0-9_-]{1,80}$/.test(code)
+    ? `${text} (Supabase error code: ${code})`
+    : text;
 
   if (code === 'email_not_confirmed' || /email.*not confirmed/.test(message)) {
-    return 'Confirm your email using the link we sent before signing in. You can request a new confirmation link below.';
+    return withCode('Confirm your email using the link we sent before signing in. You can request a new confirmation link below.');
   }
   if (code === 'invalid_credentials' || /invalid login credentials|invalid password/.test(message)) {
-    return 'The email or password is incorrect. Check your details or use Forgot password to reset your password.';
+    return withCode('Supabase could not verify this email and password. If this is a new account, confirm its email first; otherwise use Forgot password to recover access.');
   }
   if (code === 'user_already_exists' || /user already registered|already registered/.test(message)) {
-    return 'An account may already use this email. Sign in or use Forgot password to recover access.';
+    return withCode('An account may already use this email. Sign in or use Forgot password to recover access.');
   }
   if (code === 'weak_password' || /password.*(too short|at least|weak)/.test(message)) {
-    return 'Choose a stronger password that meets the requirements shown on the form.';
+    return withCode('Choose a stronger password that meets the requirements shown on the form.');
   }
   if (/over_.*rate|rate limit|too many requests/.test(`${code} ${message}`)) {
-    return 'Too many attempts. Wait a little before trying again.';
+    return withCode('Too many attempts. Wait a little before trying again.');
+  }
+  if (operation === 'password-recovery' && (code === 'otp_expired' || /token.*(expired|invalid)|invalid.*token/.test(message))) {
+    return withCode('That recovery code is invalid or has expired. Request a new code and try again.');
   }
   if (operation === 'password-reset' && status >= 500) {
-    return 'We could not send your password reset email right now. Please try again shortly.';
+    return withCode('We could not send your password reset email right now. Please try again shortly.');
   }
   if (operation === 'signup' && status >= 500) {
-    return 'Your account could not be created because profile setup failed. Please try again later or contact Idilewa support.';
+    return withCode('Your account could not be created because profile setup failed. Please try again later or contact Idilewa support.');
   }
   if (status === 502 || status === 503 || status >= 500) {
-    return 'The account service is temporarily unavailable. Please try again shortly.';
+    return withCode('The account service is temporarily unavailable. Please try again shortly.');
   }
   if (error instanceof TypeError || /failed to fetch|networkerror/.test(message)) {
     if (operation === 'password-reset') {
-      return 'We could not reach the password recovery service. Check your connection and try again.';
+      return withCode('We could not reach the password recovery service. Check your connection and try again.');
     }
-    return 'Could not reach the account service. Check your connection and try again.';
+    return withCode('Could not reach the account service. Check your connection and try again.');
   }
-  return typeof error?.message === 'string' && error.message.trim()
+  return withCode(typeof error?.message === 'string' && error.message.trim()
     ? error.message
-    : 'Authentication failed. Please try again.';
+    : 'Authentication failed. Please try again.');
 }
 
 export function isSignupPasswordValid(password) {
@@ -279,11 +285,17 @@ async function requestAuthEmailCode(email, purpose) {
   if (!['password-reset', 'recovery'].includes(purpose)) {
     throw new Error('Email codes are only available for password recovery.');
   }
-  const response = await fetch('/api/auth/welcome?action=email-code', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ email: email.toLowerCase().trim(), purpose }),
-  });
+  let response;
+  try {
+    response = await fetch('/api/auth/welcome?action=email-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ email: email.toLowerCase().trim(), purpose }),
+      signal: AbortSignal.timeout(12_000),
+    });
+  } catch (error) {
+    throw new Error(normalizeAuthError(error, 'password-reset'), { cause: error });
+  }
   let result;
   try {
     result = await response.json();
@@ -640,15 +652,34 @@ export async function updateAccountPassword(password) {
 }
 
 export async function requestPasswordReset(email) {
-  const client = requireSupabase();
   const normalizedEmail = email.toLowerCase().trim();
   if (!EMAIL_PATTERN.test(normalizedEmail)) {
     throw new Error('Enter a valid account email address.');
   }
-  const { error } = await client.auth.resetPasswordForEmail(normalizedEmail, {
-    redirectTo: new URL('/auth-callback.html?next=index', window.location.origin).toString(),
+  await requestAuthEmailCode(normalizedEmail, 'recovery');
+}
+
+export async function verifyPasswordRecoveryCode(email, token) {
+  const client = requireSupabase();
+  const normalizedEmail = email.toLowerCase().trim();
+  const normalizedToken = String(token || '').trim();
+  if (!EMAIL_PATTERN.test(normalizedEmail)) {
+    throw new Error('Enter a valid account email address.');
+  }
+  if (!/^\d{6,8}$/.test(normalizedToken)) {
+    throw new Error('Enter the recovery code from your email.');
+  }
+
+  const { data, error } = await client.auth.verifyOtp({
+    email: normalizedEmail,
+    token: normalizedToken,
+    type: 'recovery',
   });
-  if (error) throw new Error(normalizeAuthError(error, 'password-reset'), { cause: error });
+  if (error) throw new Error(normalizeAuthError(error, 'password-recovery'), { cause: error });
+  if (!data?.user || !data.session) {
+    throw new Error('The recovery code could not be verified. Request a new code and try again.');
+  }
+  return data;
 }
 
 export async function signIn({ email, password, expectedRole }) {
@@ -752,6 +783,7 @@ export async function sendAuthActivityEmail(event) {
       Accept: 'application/json',
     },
     body: JSON.stringify({ event }),
+    signal: AbortSignal.timeout(8_000),
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) {

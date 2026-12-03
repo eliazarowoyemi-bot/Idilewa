@@ -121,6 +121,11 @@ test('parent sign-in is password-based on the family auth screen', () => {
   assert.match(authDialogSource, /: '\/profile\.html'\);/);
   assert.match(supabaseClientSource, /Email codes are only available for password recovery/);
   assert.match(supabaseClientSource, /export async function requestPasswordReset\(email\)/);
+  assert.match(supabaseClientSource, /export async function verifyPasswordRecoveryCode\(email, token\)/);
+  assert.match(supabaseClientSource, /type: 'recovery'/);
+  assert.match(authDialogSource, /data-auth-form="password-recovery"/);
+  assert.match(authDialogSource, /autocomplete="one-time-code"/);
+  assert.match(authDialogSource, /data-auth-action="retry-password-reset"/);
 });
 
 test('legacy login routes redirect to the family auth screens', () => {
@@ -152,7 +157,7 @@ test('family sign-in errors render inline above the submit button', () => {
 });
 
 test('sign-in and sign-out activity emails are sent without blocking local logout', () => {
-  assert.match(authDialogSource, /await sendAuthActivityEmail\('sign-in'\)/);
+  assert.match(authDialogSource, /void sendAuthActivityEmail\('sign-in'\)\.catch/);
   assert.match(supabaseClientSource, /body: JSON\.stringify\(\{ event: 'sign-out' \}\)/);
   assert.match(supabaseClientSource, /supabase\.auth\.signOut\(\{ scope: 'local' \}\)/);
   assert.match(supabaseClientSource, /return \{\s*signedOut: true,\s*activityEmailError:/);

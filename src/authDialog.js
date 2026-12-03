@@ -15,6 +15,8 @@ import {
   signIn,
   signInWithGoogle,
   signUp,
+  updateAccountPassword,
+  verifyPasswordRecoveryCode,
 } from './supabaseClient.js';
 
 const state = {
@@ -26,6 +28,7 @@ const state = {
   parentCheckError: '',
   parent: null,
   pendingEmail: '',
+  pendingRecoveryEmail: '',
   feedback: null,
   result: null,
   cordY: 300,
@@ -265,6 +268,38 @@ function childForm() {
   </form>`;
 }
 
+function passwordRecoveryForm() {
+  return `<form class="id-auth-form" data-auth-form="password-recovery" data-mode="recovery" aria-labelledby="id-auth-recovery-title" autocomplete="on">
+    <h3 id="id-auth-recovery-title" tabindex="-1">Reset your password</h3>
+    <p class="id-auth-form-copy">Enter the recovery code sent to ${escapeHtml(state.pendingRecoveryEmail)}, then choose a new password.</p>
+    <div class="id-auth-fields">
+      <label class="id-auth-field id-auth-span" for="id-auth-recovery-code">Recovery code
+        <input id="id-auth-recovery-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="8" pattern="[0-9]{6,8}" placeholder="Enter your code" required />
+      </label>
+      ${passwordField({
+        id: 'id-auth-recovery-password',
+        name: 'password',
+        label: 'New password',
+        autocomplete: 'new-password',
+        minlength: '12',
+      })}
+      ${passwordField({
+        id: 'id-auth-recovery-confirm-password',
+        name: 'confirmPassword',
+        label: 'Confirm new password',
+        autocomplete: 'new-password',
+        minlength: '12',
+        confirm: true,
+      })}
+    </div>
+    <p class="id-auth-hint">Use 12–128 characters, including uppercase and lowercase letters, a number, and a symbol.</p>
+    ${feedbackMarkup()}
+    <button class="id-auth-submit" type="submit">Verify code and update password</button>
+    <button class="id-auth-secondary" type="button" data-auth-action="retry-password-reset">Send a new code</button>
+    <button class="id-auth-secondary" type="button" data-auth-action="return-to-signin">Return to sign in</button>
+  </form>`;
+}
+
 function resultPanel() {
   const result = state.result;
   if (!result) return '';
@@ -303,6 +338,7 @@ function resultPanel() {
 }
 
 function panelContent() {
+  if (state.screen === 'password-recovery') return passwordRecoveryForm();
   if (state.screen !== 'form') return resultPanel();
   if (state.role === 'child') return childForm();
   return state.role === 'tutor' ? tutorForm() : parentForm();
@@ -435,6 +471,7 @@ function ensureDialog() {
     dialog.querySelectorAll('input[type="password"]').forEach((input) => { input.value = ''; });
     state.feedback = null;
     state.result = null;
+    state.pendingRecoveryEmail = '';
     state.screen = 'form';
     state.returnToHomepage = false;
   });
@@ -494,6 +531,19 @@ function setConfirmation(message, email) {
   renderPanel();
 }
 
+function setPasswordRecovery(email) {
+  state.pendingRecoveryEmail = email;
+  state.screen = 'password-recovery';
+  state.mode = 'signin';
+  state.feedback = {
+    message: 'If an account exists for this email, a recovery code has been sent.',
+    kind: 'success',
+  };
+  state.result = null;
+  renderPanel();
+  dialog.querySelector('#id-auth-recovery-title')?.focus();
+}
+
 function setAccountReady(role, user, message) {
   state.screen = 'success';
   state.result = {
@@ -533,6 +583,7 @@ function setRole(role, { pendingChild = false, mode = state.mode } = {}) {
   state.mode = mode;
   state.screen = 'form';
   state.pendingChild = pendingChild;
+  state.pendingRecoveryEmail = '';
   state.feedback = null;
   state.result = null;
   state.parent = null;
@@ -677,12 +728,16 @@ function handleDialogClick(event) {
     case 'return-to-signin':
       state.mode = 'signin';
       state.screen = 'form';
+      state.pendingRecoveryEmail = '';
       state.feedback = null;
       state.result = null;
       renderPanel();
       break;
     case 'forgot-password':
       void handleForgotPassword(actionButton);
+      break;
+    case 'retry-password-reset':
+      void resendRecoveryCode(actionButton);
       break;
     case 'resend-confirmation':
       void resendConfirmation(actionButton);
@@ -716,13 +771,79 @@ async function handleForgotPassword(button) {
   button.textContent = 'Sending recovery email…';
   try {
     await requestPasswordReset(emailInput.value);
-    setFeedback('If an account exists for this email, a password recovery link has been sent.', 'success');
+    setPasswordRecovery(emailInput.value.trim().toLowerCase());
   } catch (error) {
     setFeedback(error instanceof Error ? error.message : 'Password recovery could not be started.', 'error');
   } finally {
     if (button.isConnected) {
       button.disabled = false;
       button.textContent = previousLabel;
+    }
+  }
+}
+
+async function resendRecoveryCode(button) {
+  if (!state.pendingRecoveryEmail) return;
+  button.disabled = true;
+  const previousLabel = button.textContent;
+  button.textContent = 'Sending a new code…';
+  try {
+    await requestPasswordReset(state.pendingRecoveryEmail);
+    setFeedback('If an account exists for this email, a new recovery code has been sent.', 'success');
+  } catch (error) {
+    setFeedback(error instanceof Error ? error.message : 'A new recovery code could not be sent.', 'error');
+  } finally {
+    if (button.isConnected) {
+      button.disabled = false;
+      button.textContent = previousLabel;
+    }
+  }
+}
+
+async function handlePasswordRecoverySubmit(form) {
+  const formData = new FormData(form);
+  const code = String(formData.get('code') || '').trim();
+  const password = String(formData.get('password') || '');
+  const confirmPassword = String(formData.get('confirmPassword') || '');
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (!(submitButton instanceof HTMLButtonElement)) return;
+  if (password !== confirmPassword) {
+    setFeedback('The passwords do not match.');
+    form.querySelector('[name="confirmPassword"]')?.focus();
+    return;
+  }
+  if (!isSignupPasswordValid(password)) {
+    setFeedback('Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.');
+    form.querySelector('[name="password"]')?.focus();
+    return;
+  }
+
+  submitButton.disabled = true;
+  submitButton.textContent = 'Updating password…';
+  let passwordUpdated = false;
+  try {
+    await verifyPasswordRecoveryCode(state.pendingRecoveryEmail, code);
+    await updateAccountPassword(password);
+    passwordUpdated = true;
+    const user = await restoreAuthSession();
+    if (!user) throw new Error('Your account session could not be restored.');
+    setAccountReady(user.role, user, 'Your password has been updated. You can continue to your account.');
+  } catch (error) {
+    if (passwordUpdated) {
+      state.mode = 'signin';
+      state.screen = 'form';
+      state.pendingRecoveryEmail = '';
+      state.feedback = null;
+      state.result = null;
+      renderPanel();
+      setFeedback(`Your password was updated. Sign in with your new password. ${error instanceof Error ? error.message : ''}`.trim(), 'success');
+      return;
+    }
+    setFeedback(error instanceof Error ? error.message : 'Your password could not be updated. Check the code and try again.');
+  } finally {
+    if (submitButton.isConnected && state.screen === 'password-recovery') {
+      submitButton.disabled = false;
+      submitButton.textContent = 'Verify code and update password';
     }
   }
 }
@@ -823,6 +944,10 @@ async function handleDialogSubmit(event) {
   }
   if (!isSupabaseConfigured) {
     setFeedback('Account sign-in is not configured on this deployment. Please try again later.');
+    return;
+  }
+  if (form.matches('[data-auth-form="password-recovery"]')) {
+    await handlePasswordRecoverySubmit(form);
     return;
   }
 
@@ -997,33 +1122,26 @@ async function handleDialogSubmit(event) {
 
     const expectedRole = role === 'tutor' ? 'educator' : 'parent';
     const user = await signIn({ email, password, expectedRole });
-    let activityEmailError = '';
-    try {
-      await sendAuthActivityEmail('sign-in');
-    } catch (error) {
-      activityEmailError = error instanceof Error
-        ? error.message
-        : 'The sign-in notification could not be sent.';
-    }
+    void sendAuthActivityEmail('sign-in').catch((error) => {
+      console.warn('[auth] Sign-in activity email failed.', {
+        code: error?.cause?.code || error?.code,
+        status: error?.cause?.status || error?.status,
+      });
+    });
     if (state.pendingChild && user?.role === 'parent') {
       state.parent = user;
       state.parentCheck = 'ready';
       state.role = 'child';
       state.mode = 'signup';
       state.screen = 'form';
-      state.feedback = {
-        message: activityEmailError
-          ? `Parent account verified. ${activityEmailError}`
-          : 'Parent account verified. Now create the child profile.',
-        kind: 'success',
-      };
+      state.feedback = { message: 'Parent account verified. Now create the child profile.', kind: 'success' };
       state.result = null;
       renderPanel();
       return;
     }
-    setAccountReady(role, user, activityEmailError
-      ? `Signed in successfully. ${activityEmailError}`
-      : role === 'tutor' ? 'Welcome to your tutor portal.' : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.');
+    setAccountReady(role, user, role === 'tutor'
+      ? 'Welcome to your tutor portal.'
+      : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.');
   } catch (error) {
     setFeedback(error instanceof Error
       ? error.message

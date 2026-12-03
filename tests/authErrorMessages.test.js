@@ -5,7 +5,11 @@ import { normalizeAuthError } from '../src/supabaseClient.js';
 test('authentication errors explain the next step for invalid credentials and unconfirmed email', () => {
   assert.match(
     normalizeAuthError({ code: 'invalid_credentials', message: 'Invalid login credentials', status: 400 }, 'signin'),
-    /email or password is incorrect/i,
+    /could not verify this email and password/i,
+  );
+  assert.match(
+    normalizeAuthError({ code: 'invalid_credentials', message: 'Invalid login credentials', status: 400 }, 'signin'),
+    /supabase error code: invalid_credentials/i,
   );
   assert.match(
     normalizeAuthError({ code: 'email_not_confirmed', message: 'Email not confirmed', status: 400 }, 'signin'),
@@ -28,7 +32,7 @@ test('signup errors distinguish duplicate accounts, password policy and profile 
   );
 });
 
-test('temporary service and network errors are actionable without exposing provider details', () => {
+test('temporary service and network errors avoid raw provider messages', () => {
   assert.match(
     normalizeAuthError({ message: 'upstream timeout', status: 502 }, 'signin'),
     /temporarily unavailable/i,
@@ -41,5 +45,16 @@ test('temporary service and network errors are actionable without exposing provi
   assert.match(
     normalizeAuthError(new TypeError('Failed to fetch'), 'password-reset'),
     /password recovery service/i,
+  );
+});
+
+test('expired recovery codes explain how to recover and retain the Supabase code', () => {
+  assert.match(
+    normalizeAuthError({ code: 'otp_expired', message: 'Token has expired or is invalid', status: 403 }, 'password-recovery'),
+    /recovery code is invalid or has expired/i,
+  );
+  assert.match(
+    normalizeAuthError({ code: 'otp_expired', message: 'Token has expired or is invalid', status: 403 }, 'password-recovery'),
+    /supabase error code: otp_expired/i,
   );
 });
