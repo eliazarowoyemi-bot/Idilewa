@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { createRequire } from 'node:module';
+import * as webPush from 'web-push';
 import {
   createGuardianAdmin,
   GuardianConsentError,
@@ -9,7 +9,6 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 
-const webPush = createRequire(import.meta.url)('web-push');
 const DISPATCH_BATCH_SIZE = 10;
 
 function isAuthorized(req) {
