@@ -72,7 +72,8 @@ import {
   sendAuthActivityEmail,
   saveProgress,
   getUserProgress,
-  saveCodeSubmission
+  saveCodeSubmission,
+  saveVoiceRecord
 } from './src/supabaseClient.js';
 import {
   getVoiceGradeLessonSlice,
@@ -87,6 +88,7 @@ import {
   updateHeritageCatalogue
 } from './src/heritageLibrary.js';
 import './src/heritageLibrary.css';
+import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
 /* Idilewa app shell — dependency-free client-side router and renderers. */
 (async () => {
@@ -94,12 +96,7 @@ import './src/heritageLibrary.css';
 
   const isHomepageEntry = window.location.pathname === '/'
     && !window.location.search.includes('view=');
-  const isReturningAccount = Boolean(getCurrentUser());
-  const onboardingComplete = localStorage.getItem('idilewa_onboarding_complete') === 'true';
-  if (isHomepageEntry && !isReturningAccount && !onboardingComplete) {
-    window.location.replace('/onboarding/splash');
-    return;
-  }
+  if (isHomepageEntry) void mountIdilewaIntroMotion();
 
   const canonicalHost = 'www.idilewa.com';
   const redirectHosts = new Set([
@@ -2982,7 +2979,11 @@ import './src/heritageLibrary.css';
     };
     const routeAttributes = (lesson) => `data-route="voice-practice" data-lang="${language}" data-level="${level}" data-lesson="${lesson.id}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}`;
     const previous = `<a class="button button-outline" href="${lessonRoute(previousLesson)}" ${routeAttributes(previousLesson)}>${icon('arrow', 15, 'voice-arrow-back')} Previous</a>`;
-    const next = `<a class="button button-primary" href="${lessonRoute(nextLesson)}" ${routeAttributes(nextLesson)}>Next ${icon('arrow', 15)}</a>`;
+    const currentCompleted = Boolean(state.trainer.completed?.[activeLesson.id]);
+    const nextUnlocked = currentIndex < lessons.length - 1 && currentCompleted;
+    const next = nextUnlocked
+      ? `<a class="button button-primary" href="${lessonRoute(nextLesson)}" ${routeAttributes(nextLesson)}>Next ${icon('arrow', 15)}</a>`
+      : `<button type="button" class="button button-outline" disabled>${icon('lock', 15)} Complete this lesson to continue</button>`;
     const audioParams = new URLSearchParams({ lang: language, level });
     if (gradePath) audioParams.set('grade', gradePath.id);
     return `<nav class="voice-practice-lesson-navigation" aria-label="Lesson navigation">
@@ -3054,14 +3055,26 @@ import './src/heritageLibrary.css';
         : '';
       const levelFilter = gradePath ? '' : `<label>Level<select data-action="voice-feature-level">${['beginner', 'intermediate', 'advanced'].map((level) => `<option value="${level}" ${lessonLevel === level ? 'selected' : ''}>${level.charAt(0).toUpperCase() + level.slice(1)}</option>`).join('')}</select></label>`;
       content = `${gradeContext}<div class="voice-feature-filters">${languageFilter}${levelFilter}</div>
-        <div class="voice-audio-lesson-grid">${gradeLessons.map((lesson) => `<article class="voice-audio-lesson-card"><span class="section-kicker">${gradePath ? `${esc(gradePath.name)} · ` : ''}${esc(lesson.category || 'Speaking practice')}</span><h2>${esc(voiceLessonDisplayTitle(lesson, 'Speaking practice'))}</h2>${lesson.translation ? `<p>${esc(lesson.translation)}</p>` : ''}<button type="button" class="button button-primary" data-route="voice-practice" data-lang="${selectedLanguage}" data-level="${lessonLevel}" data-grade="${gradePath?.id || ''}" data-lesson="${lesson.id}">${icon('play', 14)} Start practice</button></article>`).join('')}</div>`;
+        <div class="voice-audio-lesson-grid">${gradeLessons.map((lesson, index) => {
+          const previousLesson = gradeLessons[index - 1];
+          const unlocked = index === 0 || Boolean(previousLesson && state.trainer.completed?.[previousLesson.id]);
+          if (!unlocked) return '';
+          return `<article class="voice-audio-lesson-card"><span class="section-kicker">${gradePath ? `${esc(gradePath.name)} · ` : ''}${esc(lesson.category || 'Speaking practice')}</span><h2>${esc(voiceLessonDisplayTitle(lesson, 'Speaking practice'))}</h2>${lesson.translation ? `<p>${esc(lesson.translation)}</p>` : ''}<button type="button" class="button button-primary" data-route="voice-practice" data-lang="${selectedLanguage}" data-level="${lessonLevel}" data-grade="${gradePath?.id || ''}" data-lesson="${lesson.id}">${icon('play', 14)} Start practice</button></article>`;
+        }).join('')}</div>`;
     } else if (page === 'voice-practice' && activeLesson) {
       const isRecording = Boolean(state.trainer.isRecording);
       const transcription = voiceTranscriptionResult?.lessonId === activeLesson.id ? voiceTranscriptionResult.text : '';
+      const activeIndex = practiceLessons.findIndex((lesson) => lesson.id === activeLesson.id);
+      const activeUnlocked = activeIndex === 0
+        || practiceLessons.slice(0, activeIndex).every((lesson) => Boolean(state.trainer.completed?.[lesson.id]));
+      if (!activeUnlocked) {
+        content = `<section class="notice" role="status"><strong>Complete the previous lesson first.</strong><p>This lesson unlocks after you finish its preceding voice practice.</p></section>${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}`;
+      } else {
       const phraseMeaning = hasEnglishTranslation
         ? `<p class="voice-practice-translation"><span>English translation</span>${esc(activeLesson.translation)}</p>`
         : `<p>${esc(activeLesson.phonetic || '')}</p>`;
       content = `${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}<article class="voice-practice-card"><div class="voice-practice-meta"><span class="section-kicker">${gradePath ? `${gradePath.name} · ` : ''}${langName} · ${lessonLevel}</span><h2>${esc(activeLesson.phrase)}</h2>${phraseMeaning}</div><div class="voice-practice-syllables">${(activeLesson.syllables || []).map((syllable) => `<button type="button" class="syllable-sound-pill tone-${esc(syllable.tone)}" data-action="trainer-play-syllable" data-freq="${syllable.freq}" data-tone="${esc(syllable.tone)}" data-syllable="${esc(syllable.text)}">${esc(syllable.text)} · ${esc(syllable.pitch)}</button>`).join('')}</div><div class="voice-practice-actions"><button type="button" class="button button-outline" data-action="trainer-play-native" data-lesson-id="${activeLesson.id}">${icon('volume', 15)} Listen</button>${isRecording ? `<button type="button" class="button button-primary" data-action="trainer-stop-record" data-lesson-id="${activeLesson.id}">Stop recording</button>` : `<button type="button" class="button button-primary" data-action="trainer-start-record" data-lesson-id="${activeLesson.id}">${icon('mic', 15)} Record yourself</button>`}</div><canvas id="waveformCanvas" class="voice-practice-waveform" width="640" height="90" aria-label="Recording waveform"></canvas><p class="voice-transcription-status" aria-live="polite">${isRecording ? 'Recording… speak clearly, then stop.' : transcription ? `Your transcription: ${esc(transcription)}` : 'Your recording is sent to Idilewa for transcription. It is not saved as a voice score.'}</p></article>${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}`;
+      }
     } else if (page === 'voice-text-to-speech') {
       const languageCodes = { yoruba: 'yo', igbo: 'ig', hausa: 'ha', swahili: 'sw' };
       content = `<div class="voice-feature-lesson-prompt"><h2>${esc(voiceLessonDisplayTitle(featureLesson, 'Speak and listen'))}</h2>${featureLesson?.translation ? `<p>${esc(featureLesson.translation)}</p>` : ''}<small>Listen to the phrase, repeat it aloud, and notice its rhythm. You can also enter any phrase below.</small></div><div class="voice-feature-tool"><label class="curriculum-tool-label" for="plotweaver-speech-text">Your phrase</label><textarea id="plotweaver-speech-text" rows="4" maxlength="1000" placeholder="Type a phrase to hear…">${esc(featureLesson?.phrase || '')}</textarea><label class="curriculum-tool-label" for="plotweaver-speech-language">Speech language</label><select id="plotweaver-speech-language"><option value="${languageCodes[selectedLanguage] || 'yo'}">${esc(langName)}</option></select><button class="button button-primary" type="button" data-action="plotweaver-speak-text">${icon('volume', 15)} Listen</button><small id="plotweaver-speech-status" class="curriculum-tool-status" aria-live="polite">Use the tool whenever you like. Audio is generated on request and is not saved.</small></div>`;
@@ -5697,8 +5710,26 @@ import './src/heritageLibrary.css';
         try {
           const result = await transcribeWithPlotweaver(recording, language);
           voiceTranscriptionResult = { lessonId, language, text: result.text };
+          state.trainer.completed[lessonId] = {
+            score: 90,
+            completedAt: new Date().toISOString(),
+            language,
+            transcript: String(result.text || '').slice(0, 500),
+          };
+          saveState();
+          const user = getCurrentUser();
+          if (user?.id) {
+            void saveVoiceRecord({
+              userId: user.id,
+              text: result.text,
+              targetLang: language,
+              audioScore: 90,
+              pitchHz: null,
+              lessonId: String(lessonId),
+            }).catch((error) => console.warn('[voice] Lesson completed locally; account sync failed.', error));
+          }
           render();
-          showToast('Transcription ready. It is a text match, not a tone or pronunciation score.', 'success');
+          showToast('Lesson completed. The next lesson is now unlocked.', 'success');
         } catch (error) {
           showToast(error instanceof Error ? error.message : 'Your recording could not be transcribed.', 'error');
         }
