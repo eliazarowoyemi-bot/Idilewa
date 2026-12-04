@@ -6,10 +6,69 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 import {
+  createAccessCode,
+  enforceGuardianRateLimit,
+  hashGuardianValue,
   normalizeEmail,
   sendGuardianEmail,
 } from './guardianConsent.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+
+async function approveGuardianRequest(admin, profile, res, body) {
+  const requestId = typeof body.guardianRequestId === 'string' ? body.guardianRequestId.trim() : '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    throw new GuardianConsentError(400, 'Choose a valid child account request.');
+  }
+  if (body.authority !== true || body.accountConsent !== true || body.privacyReviewed !== true) {
+    throw new GuardianConsentError(400, 'Confirm each required guardian approval before continuing.');
+  }
+
+  const parentEmail = normalizeEmail(profile.email);
+  await enforceGuardianRateLimit(admin, parentEmail, 'approve_ip', 5, 900);
+
+  const { data: request, error: requestError } = await admin
+    .from('guardian_access_requests')
+    .select('id,child_email,learner_alias,tutor_id,approval_token_hash,status,code_sent_at')
+    .eq('id', requestId)
+    .eq('parent_email', parentEmail)
+    .gt('request_expires_at', new Date().toISOString())
+    .maybeSingle();
+  if (requestError) throw new GuardianConsentError(503, 'The child account request could not be checked.');
+  if (!request || (request.status !== 'pending' && !(request.status === 'approved' && !request.code_sent_at))) {
+    throw new GuardianConsentError(404, 'This child account request is expired or has already been completed.');
+  }
+
+  const accessCode = createAccessCode();
+  const { data, error: issueError } = await admin.rpc('issue_guardian_access_code', {
+    p_token_hash: request.approval_token_hash,
+    p_code_hash: hashGuardianValue(accessCode),
+    p_code_lifetime_seconds: 900,
+    p_tutor_approved: request.tutor_id ? body.tutorConsent === true : false,
+  });
+  if (issueError) throw new GuardianConsentError(503, 'The approval could not be saved. Please try again.');
+  const issued = Array.isArray(data) ? data[0] : data;
+  if (!issued?.id || !issued.child_email) {
+    throw new GuardianConsentError(409, 'This child account request is expired or has already been completed.');
+  }
+
+  await sendGuardianEmail({
+    to: issued.child_email,
+    subject: 'Your Idilewa one-time sign-up code',
+    text: `Your parent or guardian approved your Idilewa account request. Your one-time code is ${accessCode}. Enter it during child account sign-up within 15 minutes. Do not share it with anyone else.`,
+    html: `<p>Your parent or guardian approved your Idilewa account request.</p><p>Your one-time sign-up code:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${accessCode}</p><p>Enter it during child account sign-up within 15 minutes. Do not share it with anyone else.</p>`,
+  });
+  const { data: sent, error: sentError } = await admin.rpc('mark_guardian_access_code_sent', {
+    p_request_id: issued.id,
+  });
+  if (sentError || sent !== true) {
+    console.error('[dashboard/parent] Approval email sent but delivery status could not be confirmed.');
+    throw new GuardianConsentError(503, 'The code email was sent, but its status could not be confirmed. Please contact support before requesting another code.');
+  }
+
+  return sendApiJson(res, 200, {
+    message: `Approval confirmed. A one-time sign-up code was emailed to ${issued.child_email}.`,
+  });
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') {
@@ -21,6 +80,9 @@ export default async function handler(req, res) {
     const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
     if (req.method === 'POST') {
       const body = readJsonBody(req);
+      if (body.action === 'approve-guardian-request') {
+        return await approveGuardianRequest(admin, profile, res, body);
+      }
       const requestId = typeof body.connectionRequestId === 'string' ? body.connectionRequestId.trim() : '';
       if (!/^[0-9a-f-]{36}$/i.test(requestId)) {
         throw new GuardianConsentError(400, 'Choose a valid educator connection.');
@@ -83,15 +145,40 @@ export default async function handler(req, res) {
       return sendApiJson(res, 200, { message });
     }
 
-    const { data: guardianRequests, error: requestError } = await admin
+    const parentEmail = normalizeEmail(profile.email);
+    const now = new Date().toISOString();
+    const [
+      { data: guardianRequests, error: requestError },
+      { data: approvalRequests, error: approvalError },
+    ] = await Promise.all([
+      admin
       .from('guardian_access_requests')
       .select('id,learner_alias,claimed_by,created_at')
-      .eq('parent_email', profile.email.toLowerCase())
+      .eq('parent_email', parentEmail)
       .eq('status', 'used')
       .not('claimed_by', 'is', null)
       .order('created_at', { ascending: false })
-      .limit(100);
+      .limit(100),
+      admin
+        .from('guardian_access_requests')
+        .select('id,child_email,learner_alias,tutor_id,status,code_sent_at,created_at,request_expires_at')
+        .eq('parent_email', parentEmail)
+        .or('status.eq.pending,and(status.eq.approved,code_sent_at.is.null)')
+        .gt('request_expires_at', now)
+        .order('created_at', { ascending: false })
+        .limit(25),
+    ]);
     if (requestError) throw new GuardianConsentError(503, 'Family links could not be loaded.');
+    if (approvalError) throw new GuardianConsentError(503, 'Child account approval requests could not be loaded.');
+    const guardianApprovals = (approvalRequests || []).map((request) => ({
+      id: request.id,
+      childEmail: request.child_email,
+      learnerAlias: request.learner_alias,
+      tutorRequested: Boolean(request.tutor_id),
+      retry: request.status === 'approved',
+      requestedAt: request.created_at,
+      expiresAt: request.request_expires_at,
+    }));
 
     const childIds = [...new Set((guardianRequests || []).map((row) => row.claimed_by).filter(Boolean))];
     const { data: managedProfiles, error: managedProfilesError } = await admin.from('children')
@@ -136,10 +223,14 @@ export default async function handler(req, res) {
       averageVoiceScore: null,
     }));
     if (!childIds.length) {
-      return sendApiJson(res, 200, { children: managedChildren, connectionRequests: [], billing });
+      return sendApiJson(res, 200, {
+        children: managedChildren,
+        connectionRequests: [],
+        guardianApprovals,
+        billing,
+      });
     }
 
-    const now = new Date().toISOString();
     const { error: expiryError } = await admin
       .from('educator_connection_requests')
       .update({ status: 'expired', decided_at: now })
@@ -222,7 +313,7 @@ export default async function handler(req, res) {
         requestedAt: request.created_at,
       }));
 
-    return sendApiJson(res, 200, { children, connectionRequests: safeRequests, billing });
+    return sendApiJson(res, 200, { children, connectionRequests: safeRequests, guardianApprovals, billing });
   } catch (error) {
     return sendApiFailure(res, error, 'dashboard/parent');
   }

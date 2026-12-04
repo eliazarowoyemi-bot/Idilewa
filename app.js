@@ -61,6 +61,7 @@ import {
   getAdultLearningSummary,
   submitEducatorConnectionRequest,
   withdrawEducatorConnection,
+  approveGuardianAccessRequest,
   updateEducatorProfile,
   updateUserProfile,
   uploadTutorProfileImage,
@@ -4926,7 +4927,49 @@ import './src/heritageLibrary.css';
         : '';
     return renderParentWorkspace('parent-dashboard', `${renderParentHeading('', `Welcome back, ${name}.`, 'See your children’s learning progress and family connection requests.', `<a class="family-button family-button-primary" href="/kids-signup.html">Add child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="/family-tasks.html">Family Tasks</a><a class="family-heading-link" href="#/parent-progress" data-route="parent-progress">View learning progress ${icon('arrow', 14)}</a>`)}
       <section class="family-dashboard-section" aria-labelledby="family-dashboard-children-heading"><div class="family-section-heading"><h2 id="family-dashboard-children-heading">My Children</h2><a class="family-text-link" href="#/parent-children" data-route="parent-children">View all ${icon('arrow', 13)}</a></div>${loading}${childSection}</section>
+      ${renderParentGuardianApprovals()}
       <section class="family-dashboard-lower"><aside class="family-insight-card"><span class="family-insight-icon">${icon('lock', 20)}</span><div><h2>Child progress stays private.</h2><p>Only learning activity shared through guardian-approved family connections appears here.</p><a class="family-text-link" href="#/consent" data-route="consent">How family approval works ${icon('arrow', 13)}</a></div></aside><section class="family-activity-panel" aria-labelledby="family-dashboard-requests-heading"><div class="family-section-heading"><h2 id="family-dashboard-requests-heading">Connection requests</h2><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}</section></section>`);
+  }
+
+  function renderParentGuardianApprovals() {
+    if (parentDashboardLoading && !parentDashboardData) {
+      return '<section class="family-guardian-approvals" aria-labelledby="family-guardian-approvals-heading"><h2 id="family-guardian-approvals-heading">Child account approvals</h2><p role="status">Checking for child account requests…</p></section>';
+    }
+    if (parentDashboardError && !parentDashboardData) {
+      return `<section class="family-guardian-approvals" aria-labelledby="family-guardian-approvals-heading"><h2 id="family-guardian-approvals-heading">Child account approvals</h2><p class="family-guardian-approval-empty" role="alert">Approvals could not be loaded. <button type="button" class="family-guardian-approval-refresh" data-action="parent-refresh">Try again</button></p></section>`;
+    }
+    const requests = Array.isArray(parentDashboardData?.guardianApprovals)
+      ? parentDashboardData.guardianApprovals
+      : [];
+    const requestList = requests.length
+      ? `<ul class="family-guardian-approval-list">${requests.map((request) => {
+        const requestId = String(request.id || '');
+        const safeId = esc(requestId);
+        const titleId = `family-guardian-approval-${safeId}`;
+        const childName = typeof request.learnerAlias === 'string' && request.learnerAlias.trim()
+          ? request.learnerAlias.trim()
+          : 'Learner';
+        const submitLabel = request.retry ? 'Retry code email' : 'Approve & email code';
+        return `<li><article class="family-guardian-approval-item" aria-labelledby="${titleId}">
+          <div class="family-guardian-approval-summary"><h3 id="${titleId}">${esc(childName)} is requesting an account</h3>
+            <p>Code will be sent to <strong>${esc(request.childEmail || '')}</strong>.</p>
+            <small>Requested ${formatDashboardDate(request.requestedAt)} · Expires ${formatDashboardDate(request.expiresAt)}</small>
+          </div>
+          <form class="family-guardian-approval-form" data-parent-guardian-approval-form data-id="${safeId}" data-retry="${request.retry ? 'true' : 'false'}" aria-labelledby="${titleId}">
+            <label for="${titleId}-authority"><input id="${titleId}-authority" name="authority" type="checkbox" required> I am the learner’s parent or legal guardian, or am legally authorized to act for them.</label>
+            <label for="${titleId}-consent"><input id="${titleId}-consent" name="accountConsent" type="checkbox" required> I have reviewed the information and approve this supervised learning account.</label>
+            <label for="${titleId}-privacy"><input id="${titleId}-privacy" name="privacyReviewed" type="checkbox" required> I understand the code expires after 15 minutes and is only for this learner’s account.</label>
+            ${request.tutorRequested ? `<label for="${titleId}-tutor"><input id="${titleId}-tutor" name="tutorConsent" type="checkbox"> I separately approve the requested tutor connection.</label>` : ''}
+            <button type="submit" class="family-button family-guardian-approval-submit">${submitLabel}</button>
+            <p class="family-guardian-approval-feedback" data-guardian-approval-feedback role="status" aria-live="polite"></p>
+          </form>
+        </article></li>`;
+      }).join('')}</ul>`
+      : '<p class="family-guardian-approval-empty">No active child account requests. New requests from children using your parent email will appear here.</p>';
+    return `<section class="family-guardian-approvals" aria-labelledby="family-guardian-approvals-heading">
+      <div class="family-guardian-approvals-heading"><div><h2 id="family-guardian-approvals-heading">Child account approvals</h2><p>Review each request and send the learner a one-time sign-up code.</p></div><button type="button" class="family-guardian-approval-refresh" data-action="parent-refresh">Refresh requests</button></div>
+      ${requestList}
+    </section>`;
   }
 
   function renderParentRequestSummary() {
@@ -5104,6 +5147,41 @@ import './src/heritageLibrary.css';
       parentDashboardLoading = false;
       const page = parseLocation().page;
       if (page.startsWith('parent-') && page !== 'parent-login' && page !== 'parent-signup' && page !== 'parent-welcome') render();
+    }
+  }
+
+  async function handleParentGuardianApprovalSubmit(form) {
+    if (!form.reportValidity()) return;
+    const submitButton = form.querySelector('button[type="submit"]');
+    const feedback = form.querySelector('[data-guardian-approval-feedback]');
+    if (!(submitButton instanceof HTMLButtonElement)) return;
+    const formData = new FormData(form);
+    submitButton.disabled = true;
+    submitButton.textContent = 'Sending approval…';
+    if (feedback) {
+      feedback.textContent = 'Sending a one-time code to the learner…';
+      feedback.setAttribute('role', 'status');
+    }
+    try {
+      const result = await approveGuardianAccessRequest(form.dataset.id, {
+        authority: formData.get('authority') === 'on',
+        accountConsent: formData.get('accountConsent') === 'on',
+        privacyReviewed: formData.get('privacyReviewed') === 'on',
+        tutorConsent: formData.get('tutorConsent') === 'on',
+      });
+      refreshParentPortalData(result.message || 'Approval confirmed. The learner’s code was emailed.');
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : 'The learner’s code could not be sent. Please try again.';
+      if (feedback) {
+        feedback.textContent = message;
+        feedback.setAttribute('role', 'alert');
+      } else {
+        showToast(message, 'error');
+      }
+      submitButton.disabled = false;
+      submitButton.textContent = form.dataset.retry === 'true' ? 'Retry code email' : 'Approve & email code';
     }
   }
 
@@ -6601,10 +6679,6 @@ import './src/heritageLibrary.css';
       return;
     }
     const { page, params } = location;
-    if (page === 'parent-dashboard') {
-      window.location.replace('/parent-dashboard.html');
-      return;
-    }
     const currentUser = getCurrentUser();
     const tutorUserId = page.startsWith('tutor') && isTutorAccount() ? currentUser.id : '';
     const parentUserId = currentUser?.role === 'parent' ? currentUser.id : '';
@@ -7956,6 +8030,12 @@ import './src/heritageLibrary.css';
 
   document.addEventListener('submit', async (event) => {
     const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (form.matches('[data-parent-guardian-approval-form]')) {
+      event.preventDefault();
+      void handleParentGuardianApprovalSubmit(form);
+      return;
+    }
     const type = form.dataset.form;
     if (!type) return;
     event.preventDefault();

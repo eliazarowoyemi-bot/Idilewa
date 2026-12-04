@@ -8,6 +8,8 @@ const handlers = {
   parent: parentDashboardHandler,
 };
 
+export const config = { maxDuration: 15 };
+
 export default function handler(req, res) {
   const routeHandler = handlers[getApiRoutePath(req, '/api/dashboard')];
   if (!routeHandler) return sendApiJson(res, 404, { error: 'Dashboard endpoint not found.' });

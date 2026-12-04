@@ -137,20 +137,28 @@ export async function enforceGuardianRateLimit(admin, email, action, limit, wind
 }
 
 export function getProductionOrigin() {
-  const configuredOrigin = process.env.APP_BASE_URL;
-  if (!configuredOrigin) {
-    throw new GuardianConsentError(503, 'Guardian approval is not configured yet.');
+  const vercelHosts = [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+  ].filter((host) => typeof host === 'string' && host.trim());
+  const candidates = [
+    process.env.APP_BASE_URL,
+    ...vercelHosts.map((host) => (/^https?:\/\//i.test(host) ? host : `https://${host}`)),
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string' || !candidate.trim()) continue;
+    try {
+      const origin = new URL(candidate.trim());
+      if (origin.protocol === 'https:' && !origin.username && !origin.password && origin.pathname === '/') {
+        return origin.origin;
+      }
+    } catch {
+      continue;
+    }
   }
-  let origin;
-  try {
-    origin = new URL(configuredOrigin);
-  } catch {
-    throw new GuardianConsentError(503, 'Guardian approval is not configured yet.');
-  }
-  if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/') {
-    throw new GuardianConsentError(503, 'Guardian approval is not configured yet.');
-  }
-  return origin.origin;
+
+  throw new GuardianConsentError(503, 'Guardian approval is not configured yet.');
 }
 
 export async function sendGuardianEmail({ to, subject, html, text }) {

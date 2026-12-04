@@ -889,6 +889,35 @@ export async function withdrawEducatorConnection(connectionRequestId) {
   return result;
 }
 
+export async function approveGuardianAccessRequest(guardianRequestId, consent) {
+  const token = await getSessionAccessToken();
+  const response = await fetch('/api/dashboard/parent', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      action: 'approve-guardian-request',
+      guardianRequestId,
+      ...consent,
+    }),
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The child approval service returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string'
+      ? result.error
+      : 'The child account request could not be approved.');
+  }
+  return result;
+}
+
 export async function updateUserProfile(profile) {
   const client = requireSupabase();
   const { data, error } = await client.auth.updateUser({ data: profile });

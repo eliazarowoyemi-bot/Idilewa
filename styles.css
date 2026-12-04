@@ -9192,10 +9192,143 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-workspace-parent-dashboard .family-sidebar button:focus-visible { outline-color: #b6e2c6; }
 .family-workspace-parent-dashboard ::selection { color: #12392b; background: #ccebd6; }
 
+.family-workspace-parent-dashboard .family-guardian-approvals {
+  margin-top: 24px;
+  padding: clamp(18px, 2.5vw, 26px);
+  border: 1px solid #e8ad7b;
+  border-radius: 17px;
+  background: #fff7ee;
+}
+.family-workspace-parent-dashboard .family-guardian-approvals-heading {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-refresh {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #bd713b;
+  border-radius: 9px;
+  color: #78340f;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-refresh:hover {
+  background: #ffead8;
+}
+.family-workspace-parent-dashboard .family-guardian-approvals-heading h2 {
+  margin: 0 0 6px;
+  color: #78340f;
+  font-size: 22px;
+}
+.family-workspace-parent-dashboard .family-guardian-approvals-heading p,
+.family-workspace-parent-dashboard .family-guardian-approval-empty {
+  margin: 0;
+  color: #59402f;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-item {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid #edc49f;
+  border-radius: 13px;
+  background: #fff;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-summary { min-width: 0; }
+.family-workspace-parent-dashboard .family-guardian-approval-summary h3 {
+  margin: 0 0 8px;
+  color: #78340f;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-summary p {
+  margin: 0 0 7px;
+  color: #59402f;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-summary small {
+  color: #664a36;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-form {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-form label {
+  min-height: 40px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #3e342b;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-form input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 2px 0 0;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-submit {
+  min-height: 46px;
+  justify-self: start;
+  padding-inline: 18px;
+  color: #fff;
+  background: #963b0e;
+  font-size: 13px;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-submit:hover:not(:disabled) {
+  background: #762d0b;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-submit:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-feedback {
+  margin: 0;
+  color: #78340f;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-feedback:empty { display: none; }
+.family-workspace-parent-dashboard .family-guardian-approval-form :focus-visible {
+  outline: 3px solid #963b0e;
+  outline-offset: 3px;
+}
+.family-workspace-parent-dashboard .family-guardian-approval-refresh:focus-visible {
+  outline: 3px solid #963b0e;
+  outline-offset: 3px;
+}
+
 @media (forced-colors: active) {
   .family-workspace-parent-dashboard a:focus-visible,
-  .family-workspace-parent-dashboard button:focus-visible { outline-color: Highlight; }
+  .family-workspace-parent-dashboard button:focus-visible,
+  .family-workspace-parent-dashboard input:focus-visible { outline-color: Highlight; }
   .family-workspace-parent-dashboard .family-sidebar-link[aria-current="page"] { border: 1px solid Highlight; box-shadow: none; }
+  .family-workspace-parent-dashboard .family-guardian-approval-item { border-color: CanvasText; }
 }
 @media (max-width: 980px) {
   .family-workspace-parent-dashboard { grid-template-columns: 190px minmax(0,1fr); }
@@ -9217,6 +9350,13 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
   .family-workspace-parent-dashboard .family-page-heading { margin-bottom: 27px; align-items: flex-start; flex-direction: column; gap: 17px; }
   .family-workspace-parent-dashboard .family-heading-actions { width: 100%; justify-content: flex-start; }
   .family-workspace-parent-dashboard .family-dashboard-lower { grid-template-columns: minmax(0,1fr); }
+  .family-workspace-parent-dashboard .family-guardian-approval-item { grid-template-columns: minmax(0,1fr); }
+  .family-workspace-parent-dashboard .family-guardian-approval-submit { width: 100%; justify-self: stretch; }
+  .family-workspace-parent-dashboard .family-guardian-approvals-heading { align-items: flex-start; }
+}
+@media (max-width: 520px) {
+  .family-workspace-parent-dashboard .family-guardian-approvals-heading { flex-direction: column; }
+  .family-workspace-parent-dashboard .family-guardian-approval-refresh { width: 100%; }
 }
 @media (max-width: 520px) {
   .family-workspace-parent-dashboard .family-workspace-content { padding: 22px 16px 28px; }

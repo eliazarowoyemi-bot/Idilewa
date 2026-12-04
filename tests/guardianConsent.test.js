@@ -52,7 +52,11 @@ test('guardian tokens and codes use bounded cryptographically random formats', (
 
 test('production approval origin is HTTPS-only and proxy address parsing is bounded', () => {
   const previousOrigin = process.env.APP_BASE_URL;
+  const previousVercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const previousVercelUrl = process.env.VERCEL_URL;
   try {
+    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    delete process.env.VERCEL_URL;
     process.env.APP_BASE_URL = 'https://idilewa.example/';
     assert.equal(getProductionOrigin(), 'https://idilewa.example');
     process.env.APP_BASE_URL = 'http://idilewa.example/';
@@ -60,10 +64,35 @@ test('production approval origin is HTTPS-only and proxy address parsing is boun
   } finally {
     if (previousOrigin === undefined) delete process.env.APP_BASE_URL;
     else process.env.APP_BASE_URL = previousOrigin;
+    if (previousVercelProductionUrl === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    else process.env.VERCEL_PROJECT_PRODUCTION_URL = previousVercelProductionUrl;
+    if (previousVercelUrl === undefined) delete process.env.VERCEL_URL;
+    else process.env.VERCEL_URL = previousVercelUrl;
   }
 
   assert.equal(getClientAddress({ headers: { 'x-forwarded-for': 'spoofed, 203.0.113.5' } }), '203.0.113.5');
   assert.equal(getClientAddress({ headers: {} }), null);
+});
+
+test('guardian approval links fall back to Vercel HTTPS host when the app origin is unavailable', () => {
+  const previousOrigin = process.env.APP_BASE_URL;
+  const previousVercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const previousVercelUrl = process.env.VERCEL_URL;
+  try {
+    delete process.env.APP_BASE_URL;
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'idilewa.com';
+    process.env.VERCEL_URL = 'idilewa-preview.vercel.app';
+    assert.equal(getProductionOrigin(), 'https://idilewa.com');
+    process.env.APP_BASE_URL = 'https://idilewa.com/invalid-path';
+    assert.equal(getProductionOrigin(), 'https://idilewa.com');
+  } finally {
+    if (previousOrigin === undefined) delete process.env.APP_BASE_URL;
+    else process.env.APP_BASE_URL = previousOrigin;
+    if (previousVercelProductionUrl === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    else process.env.VERCEL_PROJECT_PRODUCTION_URL = previousVercelProductionUrl;
+    if (previousVercelUrl === undefined) delete process.env.VERCEL_URL;
+    else process.env.VERCEL_URL = previousVercelUrl;
+  }
 });
 
 test('guardian consent pages disable caching and referrer disclosure', () => {

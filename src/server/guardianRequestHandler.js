@@ -61,6 +61,7 @@ export default async function handler(req, res) {
 
     const approvalUrl = `${productionOrigin}/api/guardian/approve?token=${encodeURIComponent(token)}`;
     const safeAlias = escapeEmailHtml(learnerAlias);
+    let parentEmailSent = true;
     try {
       await sendGuardianEmail({
         to: parentEmail,
@@ -68,13 +69,16 @@ export default async function handler(req, res) {
         text: `${learnerAlias} is requesting a supervised Idilewa learning account. Review and approve it here: ${approvalUrl}\n\nThis approval link expires in 24 hours. If you did not request this, ignore this email.`,
         html: `<p>${safeAlias} is requesting a supervised Idilewa learning account.</p><p><a href="${approvalUrl}">Review the request and decide</a></p><p>This approval link expires in 24 hours. No code is issued until you submit the approval form. If you did not request this, ignore this email.</p>`,
       });
-    } catch (error) {
-      await admin.from('guardian_access_requests').delete().eq('id', request.id);
-      throw error;
+    } catch {
+      parentEmailSent = false;
+      console.error('[guardian/request] Request saved but the parent notification could not be sent.');
     }
 
     return sendGuardianJson(res, 202, {
-      message: 'Request sent. Ask your parent or guardian to review the email before you enter the code.',
+      message: parentEmailSent
+        ? 'Request sent. Ask your parent or guardian to review the email or sign in to their dashboard.'
+        : 'Request saved, but the parent email could not be sent. Ask your parent or guardian to sign in and review it in their dashboard.',
+      parentEmailSent,
     });
   } catch (error) {
     if (error instanceof GuardianConsentError) {

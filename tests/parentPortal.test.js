@@ -4,6 +4,7 @@ import test from 'node:test';
 
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const authDialogSource = await readFile(new URL('../src/authDialog.js', import.meta.url), 'utf8');
+const parentDashboardSource = await readFile(new URL('../src/server/dashboardParent.js', import.meta.url), 'utf8');
 const styleSource = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
 const clientSource = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
 const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
@@ -35,6 +36,12 @@ test('Parent account registration and email confirmation return to the protected
   assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);
 });
 
+test('Parent dashboard route stays in the authenticated server-backed family portal', () => {
+  assert.doesNotMatch(appSource, /window\.location\.replace\('\/parent-dashboard\.html'\)/);
+  assert.match(appSource, /if \(page === 'parent-dashboard'\) return renderParentDashboard\(\)/);
+  assert.match(appSource, /getCurrentUser\(\)\?\.role !== 'parent'\) return renderParentAccess\(\)/);
+});
+
 test('Parent dashboard initializes user-scoped data and keeps its workspace navigation valid', () => {
   assert.match(appSource, /const PARENT_PORTAL_LINKS = \[/);
   assert.match(appSource, /let parentDashboardData = null;/);
@@ -59,6 +66,19 @@ test('Parent views keep learner data behind guardian-approved authentication and
   assert.match(appSource, /href="\/family-tasks\.html">Family Tasks/);
   assert.match(appSource, /Direct messages aren’t enabled yet/);
   assert.match(appSource, /PARENT_PORTAL_LINKS/);
+});
+
+test('Parent dashboard exposes pending child approvals with the requested orange treatment', () => {
+  assert.match(appSource, /function renderParentGuardianApprovals\(\)/);
+  assert.match(appSource, /data-parent-guardian-approval-form/);
+  assert.match(appSource, /Approve &amp; email code|Approve & email code/);
+  assert.match(parentDashboardSource, /guardianApprovals/);
+  assert.match(parentDashboardSource, /\.eq\('parent_email', parentEmail\)/);
+  assert.match(parentDashboardSource, /status\.eq\.pending,and\(status\.eq\.approved,code_sent_at\.is\.null\)/);
+  assert.match(parentDashboardSource, /issue_guardian_access_code/);
+  assert.match(parentDashboardSource, /mark_guardian_access_code_sent/);
+  assert.match(styleSource, /\.family-guardian-approvals[\s\S]*?#e8ad7b/);
+  assert.match(styleSource, /grid-template-columns: minmax\(0,1fr\);[\s\S]*?family-guardian-approval-item/);
 });
 
 test('Family portal is responsive and reuses existing project imagery', async () => {
