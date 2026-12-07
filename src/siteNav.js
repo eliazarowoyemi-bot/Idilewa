@@ -25,7 +25,7 @@ const NAVIGATION_DESTINATIONS = [
     ['/profile.html', 'My Progress'],
     ['/heritage-library', 'Heritage Library'],
     ['/ai-conversation.html', 'AI Conversation'],
-    ['/milestone-achievement.html', 'Milestone Achievement'],
+    ['/milestone-achievement.html', 'Moral Champions'],
     ['/mathematics-champions.html', 'Mathematics Champions'],
   ]],
   ['Family', [

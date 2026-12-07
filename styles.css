@@ -8295,6 +8295,496 @@ body[data-page="coding"] .ide-keep-going small { color: #718171; font-size: 9px;
 }
 @media (max-width: 760px) {
   #main .profile-cover { min-height: 150px; }
+}
+
+.voice-practice-page {
+  width: min(100%, 1312px);
+  max-width: 1312px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+  .voice-practice-stage {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border: 1px solid #dfe9df;
+    border-radius: 24px;
+    background: #e8f4f3;
+    box-shadow: 0 18px 48px rgba(24, 61, 43, .14);
+  }
+
+  .voice-practice-art {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .voice-practice-mobile-art {
+    display: none;
+  }
+
+  .voice-practice-stage .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .voice-practice-surface {
+    position: absolute;
+    inset: 0;
+  }
+
+  .voice-practice-navigation {
+    position: absolute;
+    z-index: 1;
+    inset: 3% 2.5% auto;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1.32fr;
+    gap: 10px;
+  }
+
+  .voice-practice-nav-button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 1px solid #d9e3e3;
+    border-radius: 999px;
+    color: #15583e;
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 3px 8px rgba(28, 62, 52, .12);
+    font-size: clamp(12px, 1.05vw, 15px);
+    font-weight: 750;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  }
+
+  .voice-practice-nav-button:hover:not(:disabled) {
+    border-color: #9dc9aa;
+    background: #f3fbf4;
+    transform: translateY(-1px);
+  }
+
+  .voice-practice-nav-button:focus-visible,
+  .voice-practice-language:focus-visible,
+  .voice-practice-audio-controls button:focus-visible,
+  .voice-practice-translation-audio:focus-visible,
+  .voice-practice-translation-retry:focus-visible {
+    outline: 3px solid #1e6d48;
+    outline-offset: 3px;
+  }
+
+  .voice-practice-nav-button:disabled {
+    color: #69798a;
+    background: rgba(247, 248, 252, .97);
+    cursor: not-allowed;
+    opacity: .84;
+  }
+
+  .voice-practice-nav-continue {
+    color: #fff;
+    border-color: #146941;
+    background: #146941;
+  }
+
+  .voice-practice-nav-continue:hover:not(:disabled) {
+    color: #fff;
+    border-color: #105535;
+    background: #105535;
+  }
+
+  .voice-practice-panel {
+    position: absolute;
+    inset: 13% 13% 6% 31%;
+    min-width: 0;
+    padding: clamp(16px, 2.1vw, 28px);
+    display: grid;
+    align-content: start;
+    gap: clamp(7px, 1vw, 13px);
+    border: 1px solid rgba(217, 232, 223, .95);
+    border-radius: 22px;
+    color: #143b2c;
+    background: rgba(255, 255, 255, .97);
+    box-shadow: 0 10px 24px rgba(21, 64, 46, .10);
+  }
+
+  .voice-practice-lesson-meta {
+    width: fit-content;
+    max-width: 100%;
+    padding: 5px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    border-radius: 999px;
+    color: #174e34;
+    background: #e8f5d7;
+    font-size: clamp(11px, .95vw, 13px);
+    font-weight: 750;
+  }
+
+  .voice-practice-phrase {
+    margin: 0;
+    color: #087343;
+    font-size: clamp(26px, 3.6vw, 44px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .voice-practice-translation-row {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #17613f;
+    font-size: 14px;
+    font-weight: 750;
+  }
+
+  .voice-practice-translation-label { flex: 1; }
+
+  .voice-practice-translation-audio {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #dce9df;
+    border-radius: 50%;
+    color: #17613f;
+    background: #f3faf4;
+    cursor: pointer;
+  }
+
+  .voice-practice-translation-audio:disabled {
+    color: #66756d;
+    cursor: not-allowed;
+    opacity: .65;
+  }
+
+  .voice-practice-translation {
+    min-width: 0;
+    margin: -4px 0 0;
+    padding: 8px 13px;
+    border-radius: 14px;
+    color: #174b38;
+    background: #e5f5ee;
+    font-size: clamp(13px, 1.2vw, 16px);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .voice-practice-translation-retry {
+    justify-self: start;
+    padding: 4px 0;
+    border: 0;
+    color: #15583e;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 750;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .voice-practice-language-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .voice-practice-language-group legend {
+    margin-bottom: 7px;
+    color: #415f50;
+    font-size: 12px;
+    font-weight: 750;
+  }
+
+  .voice-practice-language-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .voice-practice-language {
+    position: relative;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid #dce7e7;
+    border-radius: 14px;
+    color: #234537;
+    background: #fff;
+    font-size: clamp(11px, 1.1vw, 14px);
+    font-weight: 750;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  }
+
+  .voice-practice-language:hover:not(:disabled) { transform: translateY(-1px); }
+  .voice-practice-language.is-selected {
+    border-color: #25834f;
+    color: #115c38;
+    background: #eff8eb;
+    box-shadow: inset 0 0 0 1px #25834f;
+  }
+  .voice-practice-language:disabled { cursor: not-allowed; opacity: .75; }
+  .voice-practice-language-mark { display: inline-flex; color: #278350; }
+  .voice-practice-language-check {
+    position: absolute;
+    top: -7px;
+    right: -5px;
+    width: 19px;
+    height: 19px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: #16834a;
+  }
+
+  .voice-practice-audio-controls {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 1fr 1.55fr .72fr;
+    gap: 9px;
+  }
+
+  .voice-practice-audio-controls button {
+    min-width: 0;
+    min-height: 58px;
+    padding: 9px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid #c9ded0;
+    border-radius: 999px;
+    color: #16583b;
+    background: #fff;
+    font-size: clamp(12px, 1.15vw, 15px);
+    font-weight: 750;
+    cursor: pointer;
+  }
+
+  .voice-practice-audio-controls .voice-practice-record {
+    min-height: 62px;
+    border: 2px solid #12653d;
+    color: #fff;
+    background: #087846;
+    box-shadow: 0 5px 14px rgba(15, 103, 61, .22);
+  }
+
+  .voice-practice-audio-controls .voice-practice-record:hover:not(:disabled) { background: #075f38; }
+  .voice-practice-audio-controls .voice-practice-stop {
+    border-color: #dce3e6;
+    color: #3e4d59;
+    background: #f7f9fa;
+  }
+
+  .voice-practice-audio-controls button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+  }
+
+  .voice-practice-waveform-panel {
+    min-width: 0;
+    min-height: 92px;
+    padding: 9px 14px 7px;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 2px;
+    border: 1px solid #d9ead6;
+    border-radius: 18px;
+    background: #f3fae9;
+  }
+
+  .voice-practice-waveform {
+    width: 100%;
+    height: 56px;
+    display: block;
+  }
+
+  .voice-practice-waveform-caption {
+    color: #285841;
+    font-size: 12px;
+    font-style: italic;
+    font-weight: 650;
+    text-align: center;
+  }
+
+  .voice-practice-status {
+    min-height: 20px;
+    margin: 0;
+    color: #345b48;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .voice-practice-complete-note {
+    margin: -4px 0 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: #175c3b;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .voice-practice-locked {
+    width: min(100%, 640px);
+    margin: 24px auto;
+    padding: 32px;
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    border: 1px solid #dce9df;
+    border-radius: 22px;
+    color: #183c2b;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(24, 61, 43, .10);
+  }
+
+  .voice-practice-locked h1 { margin: 0; font-size: clamp(24px, 3vw, 34px); }
+  .voice-practice-locked p { margin: 0 0 6px; color: #415f50; }
+  .voice-practice-locked-icon { color: #a96a12; }
+
+  .tutor-topbar-signout,
+  .id-tutor-signout {
+    min-height: 40px;
+    padding: 8px 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid #dce6e0;
+    border-radius: 999px;
+    color: #1b4332;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+  }
+
+  .tutor-topbar-signout:hover,
+  .id-tutor-signout:hover { background: #f1f7f2; }
+
+  @media (max-width: 900px) {
+    .voice-practice-page { padding-inline: 12px; }
+    .voice-practice-stage {
+      aspect-ratio: auto;
+      overflow: hidden;
+      border-radius: 20px;
+    }
+    .voice-practice-art {
+      display: none;
+    }
+    .voice-practice-mobile-art {
+      position: relative;
+      z-index: 0;
+      display: block;
+      width: min(100%, 280px);
+      aspect-ratio: 280 / 431;
+      margin-inline: auto;
+      border-radius: 18px;
+      background-image: url("/assets/voice-practice-reference.jpeg");
+      background-repeat: no-repeat;
+      background-position: 2.3% bottom;
+      background-size: 308.57% 133.64%;
+      box-shadow: 0 8px 20px rgba(24, 61, 43, .12);
+    }
+    .voice-practice-mobile-art::after {
+      position: absolute;
+      top: 42%;
+      right: 0;
+      width: 21.5%;
+      height: 38%;
+      border-radius: 50% 50% 42% 42%;
+      background: linear-gradient(145deg, #fff4d8, #edf5df);
+      content: "";
+    }
+    .voice-practice-surface {
+      position: relative;
+      z-index: 1;
+      inset: auto;
+      display: grid;
+      gap: 12px;
+      padding: 0 12px 14px;
+    }
+    .voice-practice-navigation {
+      position: static;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .voice-practice-navigation > :first-child { grid-column: 1 / -1; }
+    .voice-practice-nav-button { min-height: 46px; padding: 8px; }
+    .voice-practice-panel {
+      position: static;
+      padding: clamp(17px, 3vw, 26px);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .voice-practice-page { padding-inline: 8px; }
+    .voice-practice-stage { border-radius: 16px; }
+    .voice-practice-surface { gap: 10px; padding-inline: 10px; }
+    .voice-practice-navigation { grid-template-columns: 1fr 1fr; }
+    .voice-practice-navigation > :first-child { grid-column: 1 / -1; }
+    .voice-practice-nav-button { font-size: 12px; }
+    .voice-practice-panel { gap: 10px; padding: 16px 13px; border-radius: 17px; }
+    .voice-practice-phrase { font-size: clamp(25px, 7vw, 34px); }
+    .voice-practice-language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .voice-practice-language { min-height: 48px; }
+    .voice-practice-audio-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .voice-practice-audio-controls .voice-practice-record { grid-row: 1; grid-column: 1 / -1; }
+    .voice-practice-audio-controls .voice-practice-listen { grid-row: 2; }
+    .voice-practice-audio-controls .voice-practice-stop { grid-row: 2; }
+    .voice-practice-waveform-panel { min-height: 96px; padding-inline: 10px; }
+    .voice-practice-locked { margin: 12px auto; padding: 23px 18px; }
+    .id-tutor-signout { min-height: 38px; padding: 7px 9px; font-size: 12px; }
+  }
+
+  @media (pointer: coarse) {
+    .voice-practice-nav-button,
+    .voice-practice-language,
+    .voice-practice-audio-controls button { min-height: 48px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .voice-practice-nav-button,
+    .voice-practice-language { transition: none; }
+  }
+@media (max-width: 760px) {
   #main .profile-dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: -28px; }
   #main .profile-identity-card { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; column-gap: 13px; padding: 12px 14px; text-align: left; }
   #main .profile-identity-card .profile-photo-wrap { grid-column: 1; grid-row: 1 / span 4; margin: 0; }

@@ -37,6 +37,11 @@ import {
 } from './src/plotweaverClient.js';
 import { loadAiChatConversation, sendAiChatMessage } from './src/aiChatClient.js';
 import {
+  getVoicePracticeCompletionKey,
+  hasVoicePracticeCompletion,
+  recordVoicePracticeCompletion,
+} from './src/voicePracticeProgress.js';
+import {
   NASAL_VOWELS,
   CONSONANTS,
   TONE_MARKS,
@@ -307,7 +312,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { label: 'AI Conversation', route: 'ai-conversation', group: 'conversation' },
     { label: 'Read & listen', route: 'oral', group: 'read' },
     { label: 'Heritage Library', route: 'heritage-library', href: '/heritage-library', group: 'read' },
-    { label: 'Milestone Achievement', route: 'milestones', href: '/milestone-achievement.html', group: 'read' },
+    { label: 'Moral Champions', route: 'milestones', href: '/milestone-achievement.html', group: 'read' },
     { label: 'For Tutors', route: 'tutor', href: '/tutor.html', group: 'tutor' },
     { label: 'Mentors', route: 'mentors', group: 'mentors' },
     { label: 'For Parents', route: 'families', group: 'families' },
@@ -2637,6 +2642,54 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     };
   }
 
+  async function initializeVoicePracticeTranslation() {
+    const panel = document.querySelector('[data-voice-practice-translation]');
+    if (!panel || panel.dataset.translationReady === 'true') return;
+    const completionKey = panel.dataset.translationKey || '';
+    const phrase = panel.dataset.phrase || '';
+    const sourceLanguage = panel.dataset.sourceLanguage || '';
+    if (!completionKey || !phrase) return;
+    if (voicePracticeTranslation.completionKey === completionKey
+      && voicePracticeTranslation.status !== 'idle') return;
+
+    voicePracticeTranslation = { completionKey, status: 'pending', text: '' };
+    const copy = panel.querySelector('[data-translation-copy]');
+    if (copy) copy.textContent = 'Finding an English translation…';
+    try {
+      const result = await translateWithProvider(phrase, 'en', sourceLanguage);
+      if (voicePracticeTranslation.completionKey !== completionKey) return;
+      voicePracticeTranslation = {
+        completionKey,
+        status: 'ready',
+        text: result.translated.trim(),
+      };
+      const currentPanel = document.querySelector('[data-voice-practice-translation]');
+      if (currentPanel?.dataset.translationKey !== completionKey) return;
+      currentPanel.dataset.translationReady = 'true';
+      currentPanel.querySelector('[data-translation-copy]').textContent = voicePracticeTranslation.text;
+      const audioButton = currentPanel.closest('.voice-practice-panel')?.querySelector('.voice-practice-translation-audio');
+      if (audioButton) {
+        audioButton.dataset.phrase = voicePracticeTranslation.text;
+        audioButton.disabled = false;
+      }
+      const retryButton = currentPanel.closest('.voice-practice-panel')?.querySelector('.voice-practice-translation-retry');
+      if (retryButton) retryButton.hidden = true;
+    } catch (error) {
+      if (voicePracticeTranslation.completionKey !== completionKey) return;
+      voicePracticeTranslation = {
+        completionKey,
+        status: 'error',
+        text: '',
+      };
+      console.warn('[voice] English lesson translation is unavailable.', error);
+      const currentPanel = document.querySelector('[data-voice-practice-translation]');
+      if (currentPanel?.dataset.translationKey !== completionKey) return;
+      currentPanel.querySelector('[data-translation-copy]').textContent = 'English translation could not be loaded.';
+      const retryButton = currentPanel.closest('.voice-practice-panel')?.querySelector('.voice-practice-translation-retry');
+      if (retryButton) retryButton.hidden = false;
+    }
+  }
+
   async function translateVoiceText() {
     const source = document.getElementById('voice-translation-input')?.value || '';
     const target = document.getElementById('voice-translation-language')?.value || 'yo';
@@ -2970,24 +3023,28 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderVoicePracticeLessonNavigation(language, level, gradePath, lessons, activeLesson) {
     const currentIndex = lessons.findIndex((lesson) => lesson.id === activeLesson.id);
-    const previousLesson = lessons[(currentIndex - 1 + lessons.length) % lessons.length];
+    const previousLesson = currentIndex > 0 ? lessons[currentIndex - 1] : null;
     const nextLesson = lessons[(currentIndex + 1) % lessons.length];
-    const lessonRoute = (lesson) => {
+    const lessonRoute = (lesson, page = 'voice-practice') => {
       const params = new URLSearchParams({ lang: language, level, lesson: String(lesson.id) });
       if (gradePath) params.set('grade', gradePath.id);
-      return `#/voice-practice?${params}`;
+      return `#/${page}?${params}`;
     };
-    const routeAttributes = (lesson) => `data-route="voice-practice" data-lang="${language}" data-level="${level}" data-lesson="${lesson.id}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}`;
-    const previous = `<a class="button button-outline" href="${lessonRoute(previousLesson)}" ${routeAttributes(previousLesson)}>${icon('arrow', 15, 'voice-arrow-back')} Previous</a>`;
-    const currentCompleted = Boolean(state.trainer.completed?.[activeLesson.id]);
-    const nextUnlocked = currentIndex < lessons.length - 1 && currentCompleted;
-    const next = nextUnlocked
-      ? `<a class="button button-primary" href="${lessonRoute(nextLesson)}" ${routeAttributes(nextLesson)}>Next ${icon('arrow', 15)}</a>`
-      : `<button type="button" class="button button-outline" disabled>${icon('lock', 15)} Complete this lesson to continue</button>`;
+    const routeAttributes = (lesson, page = 'voice-practice') => `data-route="${page}" data-lang="${language}" data-level="${level}" data-lesson="${lesson.id}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}`;
+    const context = { language, level, grade: gradePath?.id || '', lessonId: activeLesson.id };
+    const currentCompleted = hasVoicePracticeCompletion(state.trainer.completed, context);
+    const previous = previousLesson
+      ? `<a class="voice-practice-nav-button" href="${lessonRoute(previousLesson)}" ${routeAttributes(previousLesson)}>${icon('arrow', 15, 'voice-arrow-back')} Previous Lesson</a>`
+      : `<button type="button" class="voice-practice-nav-button" disabled>${icon('arrow', 15, 'voice-arrow-back')} Previous Lesson</button>`;
+    const next = currentIndex < lessons.length - 1 && currentCompleted
+      ? `<a class="voice-practice-nav-button voice-practice-nav-continue" href="${lessonRoute(nextLesson)}" ${routeAttributes(nextLesson)}>${icon('arrow', 15)} Continue to next lesson</a>`
+      : currentIndex === lessons.length - 1 && currentCompleted
+        ? `<a class="voice-practice-nav-button voice-practice-nav-continue" href="${lessonRoute(activeLesson, 'voice-audio')}" ${routeAttributes(activeLesson, 'voice-audio')}>Back to all lessons ${icon('arrow', 15)}</a>`
+        : `<button type="button" class="voice-practice-nav-button voice-practice-nav-locked" disabled>${icon('lock', 15)} Complete this lesson to continue</button>`;
     const audioParams = new URLSearchParams({ lang: language, level });
     if (gradePath) audioParams.set('grade', gradePath.id);
-    return `<nav class="voice-practice-lesson-navigation" aria-label="Lesson navigation">
-      <a class="button button-outline" href="#/voice-audio?${audioParams}" data-route="voice-audio" data-lang="${language}" data-level="${level}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}>${icon('arrow', 15, 'voice-arrow-back')} All lessons</a>
+    return `<nav class="voice-practice-navigation" aria-label="Lesson navigation">
+      <a class="voice-practice-nav-button" href="#/voice-audio?${audioParams}" data-route="voice-audio" data-lang="${language}" data-level="${level}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}>${icon('book', 15)} All Lessons</a>
       ${previous}
       ${next}
     </nav>`;
@@ -3057,23 +3114,116 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       content = `${gradeContext}<div class="voice-feature-filters">${languageFilter}${levelFilter}</div>
         <div class="voice-audio-lesson-grid">${gradeLessons.map((lesson, index) => {
           const previousLesson = gradeLessons[index - 1];
-          const unlocked = index === 0 || Boolean(previousLesson && state.trainer.completed?.[previousLesson.id]);
+          const previousContext = previousLesson
+            ? {
+              language: selectedLanguage,
+              level: lessonLevel,
+              grade: gradePath?.id || '',
+              lessonId: previousLesson.id,
+            }
+            : null;
+          const unlocked = index === 0 || Boolean(previousContext && hasVoicePracticeCompletion(state.trainer.completed, previousContext));
           if (!unlocked) return '';
           return `<article class="voice-audio-lesson-card"><span class="section-kicker">${gradePath ? `${esc(gradePath.name)} · ` : ''}${esc(lesson.category || 'Speaking practice')}</span><h2>${esc(voiceLessonDisplayTitle(lesson, 'Speaking practice'))}</h2>${lesson.translation ? `<p>${esc(lesson.translation)}</p>` : ''}<button type="button" class="button button-primary" data-route="voice-practice" data-lang="${selectedLanguage}" data-level="${lessonLevel}" data-grade="${gradePath?.id || ''}" data-lesson="${lesson.id}">${icon('play', 14)} Start practice</button></article>`;
         }).join('')}</div>`;
     } else if (page === 'voice-practice' && activeLesson) {
-      const isRecording = Boolean(state.trainer.isRecording);
-      const transcription = voiceTranscriptionResult?.lessonId === activeLesson.id ? voiceTranscriptionResult.text : '';
       const activeIndex = practiceLessons.findIndex((lesson) => lesson.id === activeLesson.id);
-      const activeUnlocked = activeIndex === 0
-        || practiceLessons.slice(0, activeIndex).every((lesson) => Boolean(state.trainer.completed?.[lesson.id]));
+      const activeUnlocked = activeIndex <= 0
+        || practiceLessons.slice(0, activeIndex).every((lesson) => hasVoicePracticeCompletion(state.trainer.completed, {
+          language: selectedLanguage,
+          level: lessonLevel,
+          grade: gradePath?.id || '',
+          lessonId: lesson.id,
+        }));
       if (!activeUnlocked) {
-        content = `<section class="notice" role="status"><strong>Complete the previous lesson first.</strong><p>This lesson unlocks after you finish its preceding voice practice.</p></section>${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}`;
+        const audioParams = new URLSearchParams({ lang: selectedLanguage, level: lessonLevel });
+        if (gradePath) audioParams.set('grade', gradePath.id);
+        content = `<section class="voice-practice-locked" role="status"><span class="voice-practice-locked-icon">${icon('lock', 24)}</span><h1>This lesson is locked for now.</h1><p>Finish the previous lesson by recording your phrase and receiving a transcript. Then this lesson will open.</p><a class="voice-practice-nav-button" href="#/voice-audio?${audioParams}" data-route="voice-audio" data-lang="${selectedLanguage}" data-level="${lessonLevel}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}>${icon('book', 15)} All Lessons</a></section>`;
       } else {
-      const phraseMeaning = hasEnglishTranslation
-        ? `<p class="voice-practice-translation"><span>English translation</span>${esc(activeLesson.translation)}</p>`
-        : `<p>${esc(activeLesson.phonetic || '')}</p>`;
-      content = `${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}<article class="voice-practice-card"><div class="voice-practice-meta"><span class="section-kicker">${gradePath ? `${gradePath.name} · ` : ''}${langName} · ${lessonLevel}</span><h2>${esc(activeLesson.phrase)}</h2>${phraseMeaning}</div><div class="voice-practice-syllables">${(activeLesson.syllables || []).map((syllable) => `<button type="button" class="syllable-sound-pill tone-${esc(syllable.tone)}" data-action="trainer-play-syllable" data-freq="${syllable.freq}" data-tone="${esc(syllable.tone)}" data-syllable="${esc(syllable.text)}">${esc(syllable.text)} · ${esc(syllable.pitch)}</button>`).join('')}</div><div class="voice-practice-actions"><button type="button" class="button button-outline" data-action="trainer-play-native" data-lesson-id="${activeLesson.id}">${icon('volume', 15)} Listen</button>${isRecording ? `<button type="button" class="button button-primary" data-action="trainer-stop-record" data-lesson-id="${activeLesson.id}">Stop recording</button>` : `<button type="button" class="button button-primary" data-action="trainer-start-record" data-lesson-id="${activeLesson.id}">${icon('mic', 15)} Record yourself</button>`}</div><canvas id="waveformCanvas" class="voice-practice-waveform" width="640" height="90" aria-label="Recording waveform"></canvas><p class="voice-transcription-status" aria-live="polite">${isRecording ? 'Recording… speak clearly, then stop.' : transcription ? `Your transcription: ${esc(transcription)}` : 'Your recording is sent to Idilewa for transcription. It is not saved as a voice score.'}</p></article>${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}`;
+      const lessonContext = {
+        language: selectedLanguage,
+        level: lessonLevel,
+        grade: gradePath?.id || '',
+        lessonId: activeLesson.id,
+      };
+      const completionKey = getVoicePracticeCompletionKey(lessonContext);
+      const languageCodes = { yoruba: 'yo', igbo: 'ig', hausa: 'ha', swahili: 'sw' };
+      const languageCode = languageCodes[selectedLanguage];
+      const transcription = voiceTranscriptionResult?.completionKey === completionKey
+        ? voiceTranscriptionResult.text
+        : '';
+      const isRecording = Boolean(state.trainer.isRecording && voicePracticeSession?.completionKey === completionKey);
+      const isStarting = Boolean(voicePracticeStarting && voicePracticeSession?.completionKey === completionKey);
+      const isProcessing = voicePracticeProcessingKey === completionKey;
+      const practiceCompleted = hasVoicePracticeCompletion(state.trainer.completed, lessonContext);
+      const translationState = voicePracticeTranslation.completionKey === completionKey
+        ? voicePracticeTranslation
+        : { status: 'idle', text: '' };
+      const translationText = activeLesson.translation || (translationState.status === 'ready' ? translationState.text : '');
+      const translationCopy = translationText
+        ? esc(translationText)
+        : translationState.status === 'error'
+          ? 'English translation could not be loaded.'
+          : translationState.status === 'pending'
+            ? 'Finding an English translation…'
+            : 'Preparing an English translation…';
+      const languageNamesForCards = [
+        ['yoruba', 'Yorùbá'], ['igbo', 'Igbo'], ['hausa', 'Hausa'], ['swahili', 'Swahili'],
+      ];
+      const languageCards = languageNamesForCards.map(([id, name]) => `<button type="button" class="voice-practice-language ${id === selectedLanguage ? 'is-selected' : ''}" data-action="voice-practice-select-language" data-language="${id}" data-level="${lessonLevel}" data-grade="${gradePath?.id || ''}" data-lesson="${activeLesson.id}" aria-pressed="${id === selectedLanguage}" ${isRecording || isStarting || isProcessing ? 'disabled' : ''}><span class="voice-practice-language-mark" aria-hidden="true">${icon('globe', 19)}</span><strong>${name}</strong>${id === selectedLanguage ? `<span class="voice-practice-language-check" aria-label="Selected">${icon('check', 13)}</span>` : ''}</button>`).join('');
+      const voiceStatus = isStarting
+        ? 'Waiting for microphone permission…'
+        : isRecording
+          ? 'Recording your voice. Speak clearly, then choose Stop.'
+          : isProcessing
+            ? 'Listening closely and preparing your transcript…'
+            : voicePracticeError?.completionKey === completionKey
+              ? voicePracticeError.message
+              : transcription
+                ? `Your transcription: ${transcription}`
+                : practiceCompleted
+                  ? 'Lovely practice. Your next lesson is ready.'
+                  : 'Press Start Recording, say the phrase, then stop to check your transcript.';
+      content = `<section class="voice-practice-stage" aria-label="Language lesson practice">
+        <img class="voice-practice-art" src="/assets/voice-practice-reference.jpeg" alt="" aria-hidden="true" />
+        <div class="voice-practice-mobile-art" aria-hidden="true"></div>
+        <div class="voice-practice-surface">
+          ${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}
+          <article class="voice-practice-panel">
+            <div class="voice-practice-lesson-meta">
+              <span>${esc(gradePath?.name || 'Language practice')}</span>
+              <span aria-hidden="true">·</span>
+              <span>${esc(langName)}</span>
+              <span aria-hidden="true">·</span>
+              <span>${esc(lessonLevel.charAt(0).toUpperCase() + lessonLevel.slice(1))}</span>
+            </div>
+            <h1 class="voice-practice-phrase" lang="${languageCode}">${esc(activeLesson.phrase)}</h1>
+            <div class="voice-practice-translation-row">
+              <span class="voice-practice-translation-icon" aria-hidden="true">${icon('volume', 20)}</span>
+              <span class="voice-practice-translation-label">English translation</span>
+              <button type="button" class="voice-practice-translation-audio" data-action="voice-practice-play-speech" data-phrase="${esc(translationText)}" data-language="en" aria-label="Listen to English translation" ${translationText ? '' : 'disabled'}>${icon('volume', 17)}</button>
+            </div>
+            <p class="voice-practice-translation" data-voice-practice-translation data-translation-key="${completionKey}" data-phrase="${esc(activeLesson.phrase)}" data-source-language="${languageCode}" data-translation-ready="${Boolean(activeLesson.translation || translationState.status === 'ready')}"><span data-translation-copy>${translationCopy}</span></p>
+            ${!activeLesson.translation ? `<button type="button" class="voice-practice-translation-retry" data-action="voice-practice-retry-translation" data-translation-key="${completionKey}" ${translationState.status === 'error' ? '' : 'hidden'}>Try translation again</button>` : ''}
+            <fieldset class="voice-practice-language-group" aria-label="Choose a lesson language">
+              <legend>Choose your language</legend>
+              <div class="voice-practice-language-grid">${languageCards}</div>
+            </fieldset>
+            <div class="voice-practice-audio-controls">
+              <button type="button" class="voice-practice-listen" data-action="voice-practice-play-speech" data-phrase="${esc(activeLesson.phrase)}" data-language="${languageCode}" aria-label="Listen to the ${esc(langName)} phrase">${icon('headphones', 20)}<span>Listen</span></button>
+              <button type="button" class="voice-practice-record" data-action="trainer-start-record" data-lesson-id="${activeLesson.id}" data-language="${languageCode}" data-level="${lessonLevel}" data-grade="${gradePath?.id || ''}" data-completion-key="${completionKey}" ${isRecording || isStarting || isProcessing || practiceCompleted ? 'disabled' : ''}>${icon('mic', 22)}<span>${isStarting ? 'Connecting…' : 'Start Recording'}</span></button>
+              <button type="button" class="voice-practice-stop" data-action="trainer-stop-record" data-lesson-id="${activeLesson.id}" data-completion-key="${completionKey}" ${isRecording ? '' : 'disabled'}>${icon('stop', 17)}<span>Stop</span></button>
+            </div>
+            <div class="voice-practice-waveform-panel" data-recording-state="${isRecording ? 'recording' : isProcessing ? 'processing' : 'idle'}">
+              <canvas id="waveformCanvas" class="voice-practice-waveform" width="640" height="90" role="img" aria-label="Live microphone waveform while recording"></canvas>
+              <span class="voice-practice-waveform-caption">${isRecording ? 'Your voice is moving through the sound waves' : isProcessing ? 'Listening to your recording…' : 'Your sound waves will appear here'}</span>
+            </div>
+            <p class="voice-practice-status" role="status" aria-live="polite">${esc(voiceStatus)}</p>
+            ${practiceCompleted ? `<p class="voice-practice-complete-note">${icon('check', 15)} Lesson completed from your transcript. No pronunciation score is assigned.</p>` : ''}
+          </article>
+          <span class="sr-only">Great Learning!</span>
+        </div>
+      </section>`;
       }
     } else if (page === 'voice-text-to-speech') {
       const languageCodes = { yoruba: 'yo', igbo: 'ig', hausa: 'ha', swahili: 'sw' };
@@ -3092,6 +3242,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const lessonNavigation = featureLessonPages.includes(page)
       ? renderVoiceFeatureLessonNavigation(page, selectedLanguage, featureLessonIndex, featureLessons)
       : '';
+    if (page === 'voice-practice') {
+      return `<div class="container route-page voice-practice-page">${content}</div>`;
+    }
     const pageClass = page === 'voice-translation' ? 'voice-feature-page translation-page' : 'voice-feature-page';
     return `<div class="container route-page ${pageClass}"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span>${routeLink('voice_lessons', 'Voice Lessons')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><section class="voice-feature-header"><div><span class="section-kicker">${esc(kicker)} · Voice Lessons</span><h1>${esc(title)}</h1><p>${esc(description)}</p></div>${routeLink('voice_lessons', `${icon('arrow', 14, 'voice-arrow-back')} All Voice Lessons`, 'button button-outline')}</section><section class="voice-feature-content">${lessonNavigation}${content}</section></div>`;
   }
@@ -3717,7 +3870,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const initial = name.trim().charAt(0).toUpperCase() || 'T';
     const active = TUTOR_ACTIVE_LINK[page] || 'tutor-dashboard';
     const links = TUTOR_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="tutor-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('');
-    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
+    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
   }
 
   function renderTutorHeading(eyebrow, title, description, actions = '') {
@@ -3749,6 +3902,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <a class="id-tutor-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Idilewa tutor dashboard">${brandLogo()}</a>
         <div class="id-tutor-header-actions">
           <button class="id-tutor-avatar" type="button" aria-label="Open ${esc(tutorName || 'tutor')} profile" data-route="tutor-profile" data-tutor-avatar data-avatar-name="${esc(tutorName)}" aria-hidden="false">${esc(initial)}</button>
+          <button class="id-tutor-signout" type="button" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button>
           <button class="id-tutor-menu" type="button" aria-label="Open tutor menu" aria-expanded="false" data-action="tutor-menu">${icon('menu', 20)}</button>
         </div>
       </header>
@@ -4880,7 +5034,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<div class="family-workspace ${page === 'parent-dashboard' ? 'family-workspace-parent-dashboard' : ''}">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a>
         <nav class="family-sidebar-nav" aria-label="Family portal">${links}</nav>
-        <button type="button" class="family-sidebar-user" data-action="profile-sign-out"><span class="family-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Parent</small></span>${icon('arrow', 14)}</button>
+        <button type="button" class="family-sidebar-user" aria-label="Sign out of parent account" data-action="profile-sign-out"><span class="family-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Parent · Sign out</small></span>${icon('arrow', 14)}</button>
       </aside>
       <div class="family-workspace-main"><header class="family-topbar"><div><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div><div class="family-topbar-actions"><span class="family-secure-status"><i></i> Family space</span><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-avatar" aria-label="Open settings">${renderParentAvatarContent(name)}</a></div></header>
         <div class="family-workspace-content">${content}</div>
@@ -5523,6 +5677,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     let animFrameId = null;
     let voicePracticeRecorder = null;
     let voicePracticeChunks = [];
+    let voicePracticeStream = null;
+    let voicePracticeSession = null;
+    let voicePracticeStarting = false;
+    let voicePracticePendingStop = false;
+    let voicePracticeDiscardRecording = false;
+    let voicePracticeOperation = 0;
+    let voicePracticeAudioContext = null;
+    let voicePracticeAudioSource = null;
+    let voicePracticeAnalyser = null;
+    let voicePracticeAnimationFrame = 0;
+    let voicePracticeProcessingKey = '';
+    let voicePracticeError = null;
+    let voicePracticeTranslation = { completionKey: '', status: 'idle', text: '' };
     let voiceDictationRecorder = null;
     let voiceTranscriptionResult = null;
     let activePlotweaverAudio = null;
@@ -5578,6 +5745,106 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
     function trainerLanguageCode(lang = state.trainer.lang) {
       return { yoruba: 'yo', igbo: 'ig', hausa: 'ha', swahili: 'sw', zulu: 'zu', twi: 'ak' }[lang] || 'yo';
+    }
+
+    function voicePracticeRouteKey(location = parseLocation()) {
+      if (location.page !== 'voice-practice') return '';
+      const params = location.params || {};
+      const language = ['yoruba', 'igbo', 'hausa', 'swahili'].includes(params.lang)
+        ? params.lang
+        : state.trainer.lang || 'yoruba';
+      const level = ['beginner', 'intermediate', 'advanced'].includes(params.level)
+        ? params.level
+        : state.trainer.level || 'beginner';
+      const gradePath = getVoiceGradePath(params.grade);
+      const languageLessons = TRAINER_CURRICULUM[language]?.[level]
+        || TRAINER_CURRICULUM.yoruba.beginner;
+      const lessons = gradePath?.level === level
+        ? getVoiceGradeLessonSlice(gradePath.id, languageLessons)
+        : languageLessons;
+      const requestedLesson = Number(params.lesson) || state.trainer.activeLessonId || lessons[0]?.id;
+      const lesson = lessons.find((item) => item.id === requestedLesson) || lessons[0];
+      return lesson
+        ? getVoicePracticeCompletionKey({
+          language,
+          level,
+          grade: gradePath?.id || '',
+          lessonId: lesson.id,
+        })
+        : '';
+    }
+
+    function stopVoicePracticeVisualization() {
+      if (voicePracticeAnimationFrame) cancelAnimationFrame(voicePracticeAnimationFrame);
+      voicePracticeAnimationFrame = 0;
+      voicePracticeAudioSource?.disconnect();
+      voicePracticeAudioSource = null;
+      voicePracticeAnalyser = null;
+      if (voicePracticeAudioContext && voicePracticeAudioContext.state !== 'closed') {
+        void voicePracticeAudioContext.close().catch((error) => {
+          console.warn('[voice] Microphone waveform audio context could not close cleanly.', error);
+        });
+      }
+      voicePracticeAudioContext = null;
+    }
+
+    function drawVoicePracticeWaveform(stream) {
+      const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+      const canvas = document.getElementById('waveformCanvas');
+      const context = canvas?.getContext('2d');
+      if (!AudioContextConstructor || !canvas || !context) {
+        throw new Error('The live microphone waveform is not supported in this browser.');
+      }
+      voicePracticeAudioContext = new AudioContextConstructor();
+      voicePracticeAnalyser = voicePracticeAudioContext.createAnalyser();
+      voicePracticeAnalyser.fftSize = 256;
+      voicePracticeAudioSource = voicePracticeAudioContext.createMediaStreamSource(stream);
+      voicePracticeAudioSource.connect(voicePracticeAnalyser);
+      const samples = new Uint8Array(voicePracticeAnalyser.fftSize);
+
+      const draw = () => {
+        if (!state.trainer.isRecording || !canvas.isConnected || !voicePracticeAnalyser) return;
+        voicePracticeAnalyser.getByteTimeDomainData(samples);
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.lineWidth = 3;
+        context.strokeStyle = '#15803d';
+        context.beginPath();
+        for (let x = 0; x < canvas.width; x += 2) {
+          const sample = samples[Math.floor((x / canvas.width) * samples.length)] || 128;
+          const y = (sample / 255) * canvas.height;
+          if (x === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        }
+        context.stroke();
+        voicePracticeAnimationFrame = requestAnimationFrame(draw);
+      };
+      void voicePracticeAudioContext.resume().catch((error) => {
+        console.warn('[voice] Live microphone waveform could not resume.', error);
+      });
+      draw();
+    }
+
+    function cancelVoicePracticeForNavigation() {
+      const recorder = voicePracticeRecorder;
+      voicePracticeOperation += 1;
+      voicePracticeSession = null;
+      voicePracticeStarting = false;
+      voicePracticeProcessingKey = '';
+      voicePracticePendingStop = Boolean(recorder && recorder.state !== 'inactive');
+      voicePracticeDiscardRecording = voicePracticePendingStop;
+      state.trainer.isRecording = false;
+      stopVoicePracticeVisualization();
+      if (recorder && recorder.state !== 'inactive') {
+        try {
+          recorder.stop();
+        } catch (error) {
+          console.warn('[voice] The recording stopped while leaving the lesson.', error);
+          voicePracticePendingStop = false;
+        }
+      }
+      voicePracticeStream?.getTracks().forEach((track) => track.stop());
+      voicePracticeStream = null;
+      voicePracticeChunks = [];
     }
 
     async function playPlotweaverSpeech(text, language, { voiceId: requestedVoiceId, allowDeviceFallback = true } = {}) {
@@ -5660,126 +5927,179 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return playPlotweaverSpeech(phrase, trainerLanguageCode(lang));
     }
 
-    async function startTrainerRecording(lessonId) {
-      if (voicePracticeRecorder?.state === 'recording') return;
-      const language = trainerLanguageCode();
-      if (!['yo', 'ha', 'ig', 'pcm', 'en'].includes(language)) {
-        showToast('Idilewa speech recognition currently supports Yorùbá, Igbo, Hausa, Nigerian Pidgin, and English. Choose one of those languages to record.', 'error');
+    async function startTrainerRecording(lessonId, language = trainerLanguageCode(), context = null) {
+      if (voicePracticeStarting || voicePracticePendingStop
+        || voicePracticeRecorder && voicePracticeRecorder.state !== 'inactive') return;
+      if (!['yo', 'ha', 'ig', 'sw', 'pcm', 'en'].includes(language)) {
+        const message = 'Idilewa speech recognition currently supports Yorùbá, Igbo, Hausa, Swahili, Nigerian Pidgin, and English.';
+        if (context) voicePracticeError = { completionKey: getVoicePracticeCompletionKey(context), message };
+        render();
+        showToast(message, 'error');
         return;
       }
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-        showToast('Audio recording is not supported in this browser. Try a modern browser or supported device.', 'error');
+        const message = 'Audio recording is not supported in this browser. Try a modern browser or supported device.';
+        if (context) voicePracticeError = { completionKey: getVoicePracticeCompletionKey(context), message };
+        render();
+        showToast(message, 'error');
         return;
       }
+      const completionKey = context ? getVoicePracticeCompletionKey(context) : '';
+      const operation = ++voicePracticeOperation;
+      voicePracticeSession = { lessonId, language, context, completionKey, operation };
+      voicePracticeStarting = true;
+      voicePracticeError = null;
+      voiceTranscriptionResult = null;
+      render();
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (error) {
-        showToast(error instanceof Error ? `Microphone access failed: ${error.message}` : 'Microphone access failed.', 'error');
+        if (operation !== voicePracticeOperation) return;
+        const message = error instanceof Error ? `Microphone access failed: ${error.message}` : 'Microphone access failed.';
+        voicePracticeStarting = false;
+        voicePracticeSession = null;
+        if (completionKey) voicePracticeError = { completionKey, message };
+        render();
+        showToast(message, 'error');
         return;
       }
-      micStream = stream;
+      if (operation !== voicePracticeOperation
+        || completionKey && voicePracticeRouteKey() !== completionKey) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      voicePracticeStream = stream;
       voicePracticeChunks = [];
+      let recorder;
       try {
-        voicePracticeRecorder = new MediaRecorder(stream);
+        recorder = new MediaRecorder(stream);
+        voicePracticeRecorder = recorder;
       } catch (error) {
         stream.getTracks().forEach((track) => track.stop());
-        micStream = null;
-        showToast(error instanceof Error ? `Audio recording could not start: ${error.message}` : 'Audio recording could not start.', 'error');
+        voicePracticeStream = null;
+        voicePracticeStarting = false;
+        voicePracticeSession = null;
+        const message = error instanceof Error ? `Audio recording could not start: ${error.message}` : 'Audio recording could not start.';
+        if (completionKey) voicePracticeError = { completionKey, message };
+        render();
+        showToast(message, 'error');
         return;
       }
-      voicePracticeRecorder.addEventListener('dataavailable', (event) => {
+      recorder.addEventListener('dataavailable', (event) => {
         if (event.data.size) voicePracticeChunks.push(event.data);
       });
-      voicePracticeRecorder.addEventListener('stop', async () => {
+      recorder.addEventListener('stop', async () => {
+        const shouldDiscard = voicePracticeDiscardRecording
+          || operation !== voicePracticeOperation
+          || completionKey && voicePracticeRouteKey() !== completionKey;
+        voicePracticePendingStop = false;
+        voicePracticeDiscardRecording = false;
         const recording = new Blob(voicePracticeChunks, {
-          type: voicePracticeChunks[0]?.type || voicePracticeRecorder?.mimeType || 'audio/webm',
+          type: voicePracticeChunks[0]?.type || recorder.mimeType || 'audio/webm',
         });
         voicePracticeRecorder = null;
         voicePracticeChunks = [];
-        if (micStream) micStream.getTracks().forEach((track) => track.stop());
-        micStream = null;
+        voicePracticeStream?.getTracks().forEach((track) => track.stop());
+        voicePracticeStream = null;
+        stopVoicePracticeVisualization();
         state.trainer.isRecording = false;
-        voiceTranscriptionResult = null;
+        voicePracticeStarting = false;
+        if (shouldDiscard) {
+          if (voicePracticeSession?.operation === operation) voicePracticeSession = null;
+          return;
+        }
+        voicePracticeProcessingKey = completionKey;
         render();
         if (!recording.size) {
-          showToast('No audio was recorded. Please try again.', 'error');
+          const message = 'No audio was recorded. Please try again.';
+          if (completionKey) voicePracticeError = { completionKey, message };
+          voicePracticeSession = null;
+          voicePracticeProcessingKey = '';
+          render();
+          showToast(message, 'error');
           return;
         }
         showToast('Sending your recording to Idilewa for transcription.');
         try {
           const result = await transcribeWithPlotweaver(recording, language);
-          voiceTranscriptionResult = { lessonId, language, text: result.text };
-          state.trainer.completed[lessonId] = {
-            score: 90,
-            completedAt: new Date().toISOString(),
-            language,
-            transcript: String(result.text || '').slice(0, 500),
-          };
-          saveState();
+          if (operation !== voicePracticeOperation
+            || completionKey && voicePracticeRouteKey() !== completionKey) return;
+          const transcript = typeof result?.text === 'string' ? result.text.trim() : '';
+          if (!transcript) throw new Error('No words were recognised. Try speaking a little more clearly, then record again.');
+          voiceTranscriptionResult = { completionKey, lessonId, language, text: transcript };
+          if (context) {
+            state.trainer.completed = recordVoicePracticeCompletion(
+              state.trainer.completed || {},
+              context,
+              transcript,
+            );
+            saveState();
+          }
           const user = getCurrentUser();
           if (user?.id) {
             void saveVoiceRecord({
               userId: user.id,
-              text: result.text,
+              text: transcript,
               targetLang: language,
-              audioScore: 90,
+              audioScore: null,
               pitchHz: null,
               lessonId: String(lessonId),
             }).catch((error) => console.warn('[voice] Lesson completed locally; account sync failed.', error));
           }
-          render();
-          showToast('Lesson completed. The next lesson is now unlocked.', 'success');
+          voicePracticeError = null;
+          showToast(context ? 'Your transcript is ready. The next lesson is unlocked.' : 'Your transcription is ready.', 'success');
         } catch (error) {
-          showToast(error instanceof Error ? error.message : 'Your recording could not be transcribed.', 'error');
+          if (operation !== voicePracticeOperation) return;
+          const message = error instanceof Error ? error.message : 'Your recording could not be transcribed.';
+          if (completionKey) voicePracticeError = { completionKey, message };
+          showToast(message, 'error');
+        } finally {
+          if (operation === voicePracticeOperation) {
+            voicePracticeProcessingKey = '';
+            voicePracticeSession = null;
+            render();
+          }
         }
       }, { once: true });
+      voicePracticeStarting = false;
+      voicePracticeDiscardRecording = false;
+      voicePracticePendingStop = false;
       state.trainer.isRecording = true;
-      voiceTranscriptionResult = null;
       render();
-      const canvas = document.getElementById("waveformCanvas");
-      if (canvas) {
-        const ctx = canvas.getContext("2d");
-        let t = 0;
-        function drawWave() {
-          if (!state.trainer.isRecording) return;
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = "#15803d";
-          ctx.beginPath();
-          for (let x = 0; x < canvas.width; x += 4) {
-            const y = canvas.height / 2 + Math.sin((x + t) * 0.08) * Math.cos((x - t) * 0.04) * (canvas.height * 0.38);
-            if (x === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-          t += 4;
-          animFrameId = requestAnimationFrame(drawWave);
-        }
-        drawWave();
+      try {
+        drawVoicePracticeWaveform(stream);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'The live microphone waveform is unavailable.', 'error');
       }
       try {
-        voicePracticeRecorder.start();
+        recorder.start();
       } catch (error) {
         voicePracticeRecorder = null;
         voicePracticeChunks = [];
         stream.getTracks().forEach((track) => track.stop());
-        micStream = null;
+        voicePracticeStream = null;
         state.trainer.isRecording = false;
+        voicePracticeSession = null;
+        const message = error instanceof Error ? `Audio recording could not start: ${error.message}` : 'Audio recording could not start.';
+        if (completionKey) voicePracticeError = { completionKey, message };
+        stopVoicePracticeVisualization();
         render();
-        showToast(error instanceof Error ? `Audio recording could not start: ${error.message}` : 'Audio recording could not start.', 'error');
+        showToast(message, 'error');
         return;
       }
       showToast(`Recording lesson ${lessonId}. Speak clearly, then stop to transcribe.`);
     }
 
     function stopTrainerRecordingAndAnalyze(lessonId) {
-      if (!voicePracticeRecorder || voicePracticeRecorder.state !== 'recording') {
+      if (!voicePracticeRecorder || voicePracticeRecorder.state !== 'recording'
+        || voicePracticePendingStop || voicePracticeSession?.lessonId !== lessonId) {
         showToast('There is no active recording to stop.', 'error');
         return;
       }
       state.trainer.isRecording = false;
-      if (animFrameId) cancelAnimationFrame(animFrameId);
+      voicePracticePendingStop = true;
+      stopVoicePracticeVisualization();
       voicePracticeRecorder.stop();
       showToast(`Recording for lesson ${lessonId} stopped.`);
     }
@@ -6710,6 +7030,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     const { page, params } = location;
+    const nextVoicePracticeKey = voicePracticeRouteKey(location);
+    if (voicePracticeSession && voicePracticeSession.completionKey !== nextVoicePracticeKey) {
+      cancelVoicePracticeForNavigation();
+    }
     const currentUser = getCurrentUser();
     const tutorUserId = page.startsWith('tutor') && isTutorAccount() ? currentUser.id : '';
     const parentUserId = currentUser?.role === 'parent' ? currentUser.id : '';
@@ -6767,6 +7091,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       if (!parentDashboardData && !parentDashboardError) void loadParentPortalData();
     }
     startHomePreviewMotion();
+    if (page === 'voice-practice') initializeVoicePracticeTranslation();
     if (page === 'voice_lessons') {
       const audioCanvas = document.getElementById('waveformCanvas');
       if (audioCanvas) init3DAudioVisualizer(audioCanvas);
@@ -7699,6 +8024,39 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         });
         break;
       case 'close-search': document.getElementById('modal-root').innerHTML = ''; break;
+      case 'voice-practice-select-language': {
+        const selectedLanguage = el.dataset.language || '';
+        const level = el.dataset.level || 'beginner';
+        if (!TRAINER_CURRICULUM[selectedLanguage] || !['beginner', 'intermediate', 'advanced'].includes(level)) break;
+        if (voicePracticeStarting || state.trainer.isRecording || voicePracticeProcessingKey) {
+          showToast('Finish your current recording before switching languages.', 'error');
+          break;
+        }
+        state.trainer.lang = selectedLanguage;
+        saveState();
+        navigate('voice-practice', {
+          lang: selectedLanguage,
+          level,
+          grade: el.dataset.grade || undefined,
+          lesson: el.dataset.lesson || 1,
+        });
+        break;
+      }
+      case 'voice-practice-play-speech': {
+        const phrase = el.dataset.phrase || '';
+        const language = el.dataset.language || 'en';
+        void playPlotweaverSpeech(phrase, language)
+          .then((source) => showToast(source === 'device' ? 'Using your device voice.' : 'Playing Idilewa-generated audio.'))
+          .catch((error) => showToast(error instanceof Error ? error.message : 'Idilewa could not play this phrase.', 'error'));
+        break;
+      }
+      case 'voice-practice-retry-translation': {
+        const completionKey = el.dataset.translationKey || '';
+        if (completionKey !== voicePracticeTranslation.completionKey) break;
+        voicePracticeTranslation = { completionKey, status: 'idle', text: '' };
+        void initializeVoicePracticeTranslation();
+        break;
+      }
       case 'trainer-set-lang': {
         const selectedLang = el.dataset.lang || 'yoruba';
         state.trainer.lang = selectedLang;
@@ -7753,11 +8111,22 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       }
       case 'trainer-start-record': {
         const lessonId = parseInt(el.dataset.lessonId) || state.trainer.activeLessonId || 1;
-        void startTrainerRecording(lessonId);
+        const language = el.dataset.language || trainerLanguageCode();
+        const languageNames = { yo: 'yoruba', ig: 'igbo', ha: 'hausa', sw: 'swahili' };
+        const context = el.dataset.completionKey
+          ? {
+            language: languageNames[language],
+            level: el.dataset.level,
+            grade: el.dataset.grade || '',
+            lessonId,
+          }
+          : null;
+        void startTrainerRecording(lessonId, language, context);
         break;
       }
       case 'trainer-stop-record': {
         const lessonId = parseInt(el.dataset.lessonId) || state.trainer.activeLessonId || 1;
+        if (el.dataset.completionKey && voicePracticeSession?.completionKey !== el.dataset.completionKey) break;
         stopTrainerRecordingAndAnalyze(lessonId);
         break;
       }

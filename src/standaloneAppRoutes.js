@@ -251,7 +251,7 @@ function transformMilestoneAchievementHtml(html) {
   const closingHeadIndex = html.toLowerCase().lastIndexOf('</head>');
   const closingBodyIndex = html.toLowerCase().lastIndexOf('</body>');
   if (closingHeadIndex === -1 || closingBodyIndex === -1 || closingBodyIndex < closingHeadIndex) {
-    throw new Error('Milestone Achievement is missing its document boundary tags.');
+    throw new Error('Moral Champions is missing its document boundary tags.');
   }
   const withStorageBootstrap = html.slice(0, closingHeadIndex)
     .concat(milestoneStorageBootstrap, html.slice(closingHeadIndex));

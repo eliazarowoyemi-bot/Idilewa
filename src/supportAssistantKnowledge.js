@@ -184,11 +184,11 @@ export const supportPageKnowledge = Object.freeze([
     content: 'Learner progress pages can show points, streaks, badges, and learning activity. Guests keep supported progress in browser-local state; supported signed-in flows can sync progress to the account. Not every activity currently saves to a remote account.',
   },
   {
-    title: 'Milestone Achievement',
-    label: 'Milestones',
+    title: 'Moral Champions',
+    label: 'Moral Champions',
     url: '/milestones',
-    keywords: 'milestone achievement life adventures challenge game badges progress',
-    content: 'Milestone Achievement is an interactive life-adventures learning game. Challenge progress is saved on the current device; when a learner is signed in, supported progress can sync to the learner account. The page shows an explicit status if account synchronization fails.',
+    keywords: 'moral champions life adventures challenge game badges progress',
+    content: 'Moral Champions is an interactive life-adventures learning game. Challenge progress is saved on the current device; when a learner is signed in, supported progress can sync to the learner account. The page shows an explicit status if account synchronization fails.',
   },
   {
     title: 'About Ìdíléwa',

@@ -17,7 +17,7 @@ function transformPage(filename, html) {
   return plugin.transformIndexHtml.handler(html, { filename: resolve(rootDirectory, filename) });
 }
 
-test('Milestone Achievement keeps the supplied game and bridges local saves to account sync', () => {
+test('Moral Champions keeps the supplied game and bridges local saves to account sync', () => {
   const transformed = transformPage('milestone-achievement.html', referenceHtml);
 
   assert.match(referenceHtml, /idilewa-v25-progress/);

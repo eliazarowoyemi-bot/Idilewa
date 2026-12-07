@@ -105,7 +105,7 @@ test('voice curriculum does not contain generated placeholder translations', () 
   assert.deepEqual(translations, []);
 });
 
-test('voice tools have no visible lesson counter and practice navigation can continue indefinitely', () => {
+test('voice tools expose every authored lesson without an artificial lesson cap', () => {
   const curriculumMatch = appSource.match(/const TRAINER_CURRICULUM = (\{[\s\S]*?\});/);
   assert.ok(curriculumMatch, 'Voice lesson curriculum data should be present');
   const curricula = JSON.parse(curriculumMatch[1]);
@@ -133,7 +133,7 @@ test('voice tools have no visible lesson counter and practice navigation can con
   assert.match(appSource, /Explore this phrase, or enter any English phrase below to translate it\./);
   assert.match(appSource, /replace\(\/\^lesson\\s\+\\d\+/);
   assert.match(appSource, /lessons\[\(currentIndex \+ 1\) % lessons\.length\]/);
-  assert.match(appSource, /lessons\[\(currentIndex - 1 \+ lessons\.length\) % lessons\.length\]/);
+  assert.match(appSource, /const previousLesson = currentIndex > 0 \? lessons\[currentIndex - 1\] : null/);
   assert.doesNotMatch(appSource, /VOICE_FEATURE_LESSON_COUNT/);
   assert.match(appSource, /'voice-text-to-speech', 'voice-speech-to-text', 'voice-translation', 'voice-cloning'/);
   assert.match(appSource, /data-action="start-voice-transcription"/);

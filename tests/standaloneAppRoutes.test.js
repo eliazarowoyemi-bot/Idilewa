@@ -105,7 +105,7 @@ test('homepage drawer keeps unique destinations without repeating the primary na
     "['/profile.html', 'My Progress']",
     "['/heritage-library', 'Heritage Library']",
     "['/ai-conversation.html', 'AI Conversation']",
-    "['/milestone-achievement.html', 'Milestone Achievement']",
+    "['/milestone-achievement.html', 'Moral Champions']",
     "['/tutor.html', 'Tutorship']",
     "['/parents.html', 'For Families']",
     "['/family-tasks.html', 'Family Tasks']",
