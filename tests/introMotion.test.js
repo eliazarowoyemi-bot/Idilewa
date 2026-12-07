@@ -25,7 +25,8 @@ test('voice lessons unlock sequentially after the previous lesson completes', ()
   assert.match(appSource, /This lesson is locked for now\./);
   assert.match(appSource, /activeIndex <= 0\s*\|\|\s*practiceLessons\.slice\(0, activeIndex\)\.every/);
   assert.match(appSource, /hasVoicePracticeCompletion\(state\.trainer\.completed/);
-  assert.match(appSource, /currentIndex < lessons\.length - 1 && currentCompleted/);
+  assert.match(appSource, /practiceLessons\[activeIndex \+ 1\] \|\| null/);
+  assert.match(appSource, /practiceCompleted[\s\S]*?Complete this lesson to continue/);
   assert.match(appSource, /The next lesson is unlocked\./);
 });
 

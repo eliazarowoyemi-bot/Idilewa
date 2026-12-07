@@ -3024,23 +3024,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderVoicePracticeLessonNavigation(language, level, gradePath, lessons, activeLesson) {
     const currentIndex = lessons.findIndex((lesson) => lesson.id === activeLesson.id);
     const previousLesson = currentIndex > 0 ? lessons[currentIndex - 1] : null;
-    const nextLesson = lessons[(currentIndex + 1) % lessons.length];
     const lessonRoute = (lesson, page = 'voice-practice') => {
       const params = new URLSearchParams({ lang: language, level, lesson: String(lesson.id) });
       if (gradePath) params.set('grade', gradePath.id);
       return `#/${page}?${params}`;
     };
     const routeAttributes = (lesson, page = 'voice-practice') => `data-route="${page}" data-lang="${language}" data-level="${level}" data-lesson="${lesson.id}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}`;
-    const context = { language, level, grade: gradePath?.id || '', lessonId: activeLesson.id };
-    const currentCompleted = hasVoicePracticeCompletion(state.trainer.completed, context);
     const previous = previousLesson
       ? `<a class="voice-practice-nav-button" href="${lessonRoute(previousLesson)}" ${routeAttributes(previousLesson)}>${icon('arrow', 15, 'voice-arrow-back')} Previous Lesson</a>`
       : `<button type="button" class="voice-practice-nav-button" disabled>${icon('arrow', 15, 'voice-arrow-back')} Previous Lesson</button>`;
-    const next = currentIndex < lessons.length - 1 && currentCompleted
-      ? `<a class="voice-practice-nav-button voice-practice-nav-continue" href="${lessonRoute(nextLesson)}" ${routeAttributes(nextLesson)}>${icon('arrow', 15)} Continue to next lesson</a>`
-      : currentIndex === lessons.length - 1 && currentCompleted
-        ? `<a class="voice-practice-nav-button voice-practice-nav-continue" href="${lessonRoute(activeLesson, 'voice-audio')}" ${routeAttributes(activeLesson, 'voice-audio')}>Back to all lessons ${icon('arrow', 15)}</a>`
-        : `<button type="button" class="voice-practice-nav-button voice-practice-nav-locked" disabled>${icon('lock', 15)} Complete this lesson to continue</button>`;
     const audioParams = new URLSearchParams({ lang: language, level });
     if (gradePath) audioParams.set('grade', gradePath.id);
     return `<nav class="voice-practice-navigation" aria-label="Lesson navigation">
@@ -3184,24 +3176,39 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
                 : practiceCompleted
                   ? 'Lovely practice. Your next lesson is ready.'
                   : 'Press Start Recording, say the phrase, then stop to check your transcript.';
+      const nextLesson = practiceLessons[activeIndex + 1] || null;
+      const nextLessonRoute = nextLesson
+        ? lessonRouteFor(nextLesson)
+        : `#/voice-audio?${(() => { const p = new URLSearchParams({ lang: selectedLanguage, level: lessonLevel }); if (gradePath) p.set('grade', gradePath.id); return p.toString(); })()}`;
+      const nextLessonAttributes = nextLesson
+        ? `data-route="voice-practice" data-lang="${selectedLanguage}" data-level="${lessonLevel}" data-lesson="${nextLesson.id}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}`
+        : `data-route="voice-audio" data-lang="${selectedLanguage}" data-level="${lessonLevel}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}`;
+      function lessonRouteFor(lesson) {
+        const params = new URLSearchParams({ lang: selectedLanguage, level: lessonLevel, lesson: String(lesson.id) });
+        if (gradePath) params.set('grade', gradePath.id);
+        return `#/${'voice-practice'}?${params}`;
+      }
+      const nextControl = practiceCompleted
+        ? `<a class="voice-practice-next" href="${nextLessonRoute}" ${nextLessonAttributes}>${nextLesson ? 'Next Lesson' : 'Back to Lessons'} ${icon('arrow', 18)}</a>`
+        : `<button type="button" class="voice-practice-next" disabled>${icon('lock', 17)}<span>${activeIndex === practiceLessons.length - 1 ? 'Complete this lesson to finish' : 'Complete this lesson to continue'}</span></button>`;
       content = `<section class="voice-practice-stage" aria-label="Language lesson practice">
-        <img class="voice-practice-art" src="/assets/voice-practice-reference.jpeg" alt="" aria-hidden="true" />
-        <div class="voice-practice-mobile-art" aria-hidden="true"></div>
-        <div class="voice-practice-surface">
-          ${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}
+        <header class="voice-practice-reference-header">
+          <div class="voice-practice-logo"><span class="voice-practice-logo-mark" aria-hidden="true">❧</span><span>Idilewa<small>Preserving and Promoting African Voice</small></span></div>
+          <div class="voice-practice-heading">Speaking Practice</div>
+          <div class="voice-practice-progress"><strong>${activeIndex + 1} / ${practiceLessons.length}</strong><div class="voice-practice-progress-track"><div class="voice-practice-progress-fill" style="width:${((activeIndex + 1) / practiceLessons.length) * 100}%"></div></div></div>
+        </header>
+        ${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}
+        <div class="voice-practice-card">
+          <img class="voice-practice-child" src="/assets/speaking-practice-child.jpg" alt="A smiling child enjoying speaking practice" />
           <article class="voice-practice-panel">
             <div class="voice-practice-lesson-meta">
-              <span>${esc(gradePath?.name || 'Language practice')}</span>
+              <span>Lesson ${activeIndex + 1}</span>
               <span aria-hidden="true">·</span>
               <span>${esc(langName)}</span>
-              <span aria-hidden="true">·</span>
-              <span>${esc(lessonLevel.charAt(0).toUpperCase() + lessonLevel.slice(1))}</span>
             </div>
-            <h1 class="voice-practice-phrase" lang="${languageCode}">${esc(activeLesson.phrase)}</h1>
-            <div class="voice-practice-translation-row">
-              <span class="voice-practice-translation-icon" aria-hidden="true">${icon('volume', 20)}</span>
-              <span class="voice-practice-translation-label">English translation</span>
-              <button type="button" class="voice-practice-translation-audio" data-action="voice-practice-play-speech" data-phrase="${esc(translationText)}" data-language="en" aria-label="Listen to English translation" ${translationText ? '' : 'disabled'}>${icon('volume', 17)}</button>
+            <div class="voice-practice-phrase-line">
+              <h1 class="voice-practice-phrase" lang="${languageCode}">${esc(activeLesson.phrase)}</h1>
+              <button type="button" class="voice-practice-translation-audio" data-action="voice-practice-play-speech" data-phrase="${esc(activeLesson.phrase)}" data-language="${languageCode}" aria-label="Listen to the ${esc(langName)} phrase">${icon('volume', 20)}</button>
             </div>
             <p class="voice-practice-translation" data-voice-practice-translation data-translation-key="${completionKey}" data-phrase="${esc(activeLesson.phrase)}" data-source-language="${languageCode}" data-translation-ready="${Boolean(activeLesson.translation || translationState.status === 'ready')}"><span data-translation-copy>${translationCopy}</span></p>
             ${!activeLesson.translation ? `<button type="button" class="voice-practice-translation-retry" data-action="voice-practice-retry-translation" data-translation-key="${completionKey}" ${translationState.status === 'error' ? '' : 'hidden'}>Try translation again</button>` : ''}
@@ -3214,15 +3221,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
               <button type="button" class="voice-practice-record" data-action="trainer-start-record" data-lesson-id="${activeLesson.id}" data-language="${languageCode}" data-level="${lessonLevel}" data-grade="${gradePath?.id || ''}" data-completion-key="${completionKey}" ${isRecording || isStarting || isProcessing || practiceCompleted ? 'disabled' : ''}>${icon('mic', 22)}<span>${isStarting ? 'Connecting…' : 'Start Recording'}</span></button>
               <button type="button" class="voice-practice-stop" data-action="trainer-stop-record" data-lesson-id="${activeLesson.id}" data-completion-key="${completionKey}" ${isRecording ? '' : 'disabled'}>${icon('stop', 17)}<span>Stop</span></button>
             </div>
-            <div class="voice-practice-waveform-panel" data-recording-state="${isRecording ? 'recording' : isProcessing ? 'processing' : 'idle'}">
-              <canvas id="waveformCanvas" class="voice-practice-waveform" width="640" height="90" role="img" aria-label="Live microphone waveform while recording"></canvas>
-              <span class="voice-practice-waveform-caption">${isRecording ? 'Your voice is moving through the sound waves' : isProcessing ? 'Listening to your recording…' : 'Your sound waves will appear here'}</span>
-            </div>
             <p class="voice-practice-status" role="status" aria-live="polite">${esc(voiceStatus)}</p>
-            ${practiceCompleted ? `<p class="voice-practice-complete-note">${icon('check', 15)} Lesson completed from your transcript. No pronunciation score is assigned.</p>` : ''}
           </article>
-          <span class="sr-only">Great Learning!</span>
         </div>
+        <section class="voice-practice-bottom" aria-label="Recording status and next lesson">
+          <div class="voice-practice-feedback"><div class="voice-practice-mic" aria-hidden="true">${icon('mic', 22)}</div><span>${esc(isRecording ? 'Listening…' : practiceCompleted ? 'Practice completed!' : transcription ? 'Practice captured' : 'Your voice will appear here')}</span></div>
+          <div class="voice-practice-waveform-panel" data-recording-state="${isRecording ? 'recording' : isProcessing ? 'processing' : 'idle'}" role="img" aria-label="${isRecording ? 'Live microphone waveform' : 'Microphone waveform idle'}">
+            <canvas id="waveformCanvas" class="voice-practice-waveform" width="640" height="90" aria-hidden="true"></canvas>
+          </div>
+          ${nextControl}
+        </section>
       </section>`;
       }
     } else if (page === 'voice-text-to-speech') {

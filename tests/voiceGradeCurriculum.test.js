@@ -132,7 +132,7 @@ test('voice tools expose every authored lesson without an artificial lesson cap'
   assert.match(appSource, /voiceLessonDisplayTitle\(featureLesson,/);
   assert.match(appSource, /Explore this phrase, or enter any English phrase below to translate it\./);
   assert.match(appSource, /replace\(\/\^lesson\\s\+\\d\+/);
-  assert.match(appSource, /lessons\[\(currentIndex \+ 1\) % lessons\.length\]/);
+  assert.match(appSource, /practiceLessons\[activeIndex \+ 1\] \|\| null/);
   assert.match(appSource, /const previousLesson = currentIndex > 0 \? lessons\[currentIndex - 1\] : null/);
   assert.doesNotMatch(appSource, /VOICE_FEATURE_LESSON_COUNT/);
   assert.match(appSource, /'voice-text-to-speech', 'voice-speech-to-text', 'voice-translation', 'voice-cloning'/);

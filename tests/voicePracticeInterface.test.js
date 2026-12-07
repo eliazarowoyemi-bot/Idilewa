@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const styleSource = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
-const suppliedArtwork = await readFile(new URL('../public/assets/voice-practice-reference.jpeg', import.meta.url));
+const suppliedArtwork = await readFile(new URL('../public/assets/speaking-practice-child.jpg', import.meta.url));
 
 test('the redesigned lesson uses the supplied artwork and exposes all four language choices', () => {
   const practicePage = appSource.slice(
@@ -13,8 +13,9 @@ test('the redesigned lesson uses the supplied artwork and exposes all four langu
   );
 
   assert.equal(suppliedArtwork.subarray(0, 2).toString('hex'), 'ffd8');
-  assert.match(practicePage, /voice-practice-reference\.jpeg/);
-  assert.match(practicePage, /voice-practice-mobile-art/);
+  assert.match(practicePage, /speaking-practice-child\.jpg/);
+  assert.match(practicePage, /voice-practice-reference-header/);
+  assert.match(practicePage, /voice-practice-bottom/);
   for (const language of ['Yorùbá', 'Igbo', 'Hausa', 'Swahili']) {
     assert.ok(practicePage.includes(language), `${language} should be selectable`);
   }
@@ -36,8 +37,7 @@ test('voice lessons gate on the scoped transcript and never assign a mock pronun
   assert.match(appSource, /recordVoicePracticeCompletion\(/);
   assert.match(appSource, /audioScore: null/);
   assert.doesNotMatch(appSource, /audioScore:\s*90|score:\s*90/);
-  assert.match(styleSource, /@media \(max-width: 560px\) \{[\s\S]*?\.voice-practice-language-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
-  assert.match(styleSource, /\.voice-practice-mobile-art \{\s*display: none;\s*\}/);
-  assert.match(styleSource, /\.voice-practice-stage \.sr-only\s*\{\s*position: absolute;/);
-  assert.match(styleSource, /@media \(max-width: 900px\) \{[\s\S]*?\.voice-practice-mobile-art \{[\s\S]*?background-image: url\("\/assets\/voice-practice-reference\.jpeg"\);/);
+  assert.match(styleSource, /@media \(max-width: 600px\)[\s\S]*?\.voice-practice-page \.voice-practice-language-grid[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(styleSource, /\.voice-practice-page \.voice-practice-card \{[\s\S]*?grid-template-columns: minmax\(260px, \.78fr\)/);
+  assert.match(styleSource, /\.voice-practice-page \.voice-practice-audio-controls/);
 });
