@@ -1,11 +1,20 @@
 function getApiBase() {
+  const hostname = typeof window !== 'undefined'
+    ? window.location?.hostname?.toLowerCase() || ''
+    : '';
+  if (hostname === 'idilewa.com') return '';
+  if (hostname === 'www.idilewa.com') return 'https://idilewa.com';
+
   const configured = import.meta.env?.VITE_PLOTWEAVER_API_BASE_URL?.trim().replace(/\/+$/, '');
-  if (configured) return configured;
-  if (typeof window !== 'undefined'
-    && (window.location.hostname.endsWith('.github.io')
-      || window.location.hostname === 'localhost'
-      || window.location.hostname === '127.0.0.1')) {
-    return 'https://www.idilewa.com';
+  const normalizedConfigured = configured?.replace(
+    /^(https?:\/\/)www\.idilewa\.com(?=\/|$)/i,
+    '$1idilewa.com',
+  );
+  if (normalizedConfigured) return normalizedConfigured;
+  if (hostname.endsWith('.github.io')
+    || hostname === 'localhost'
+    || hostname === '127.0.0.1') {
+    return 'https://idilewa.com';
   }
   return '';
 }

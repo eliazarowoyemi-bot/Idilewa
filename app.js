@@ -3038,7 +3038,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<nav class="voice-practice-navigation" aria-label="Lesson navigation">
       <a class="voice-practice-nav-button" href="#/voice-audio?${audioParams}" data-route="voice-audio" data-lang="${language}" data-level="${level}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}>${icon('book', 15)} All Lessons</a>
       ${previous}
-      ${next}
     </nav>`;
   }
 

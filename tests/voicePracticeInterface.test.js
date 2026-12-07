@@ -16,6 +16,7 @@ test('the redesigned lesson uses the supplied artwork and exposes all four langu
   assert.match(practicePage, /speaking-practice-child\.jpg/);
   assert.match(practicePage, /voice-practice-reference-header/);
   assert.match(practicePage, /voice-practice-bottom/);
+  assert.match(practicePage, /voice-practice-next/);
   for (const language of ['Yorùbá', 'Igbo', 'Hausa', 'Swahili']) {
     assert.ok(practicePage.includes(language), `${language} should be selectable`);
   }
@@ -23,6 +24,11 @@ test('the redesigned lesson uses the supplied artwork and exposes all four langu
   assert.match(practicePage, /data-action="trainer-stop-record"/);
   assert.match(practicePage, /data-action="voice-practice-play-speech"/);
   assert.match(practicePage, /aria-live="polite"/);
+  const navigation = appSource.slice(
+    appSource.indexOf('function renderVoicePracticeLessonNavigation'),
+    appSource.indexOf('function renderVoiceFeaturePage')
+  );
+  assert.doesNotMatch(navigation, /\$\{next\}/);
 });
 
 test('recording is transcribed from the active microphone and the waveform reads live audio samples', () => {
@@ -38,6 +44,9 @@ test('voice lessons gate on the scoped transcript and never assign a mock pronun
   assert.match(appSource, /audioScore: null/);
   assert.doesNotMatch(appSource, /audioScore:\s*90|score:\s*90/);
   assert.match(styleSource, /@media \(max-width: 600px\)[\s\S]*?\.voice-practice-page \.voice-practice-language-grid[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-  assert.match(styleSource, /\.voice-practice-page \.voice-practice-card \{[\s\S]*?grid-template-columns: minmax\(260px, \.78fr\)/);
+  assert.match(styleSource, /\.voice-practice-page \.voice-practice-card \{[\s\S]*?max-width: 1080px;[\s\S]*?grid-template-columns: minmax\(260px, \.78fr\)/);
   assert.match(styleSource, /\.voice-practice-page \.voice-practice-audio-controls/);
+  assert.match(styleSource, /@media \(max-width: 600px\)[\s\S]*?\.voice-practice-page \.voice-practice-bottom \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
+  assert.doesNotMatch(styleSource, /\.voice-practice-page \.voice-practice-waveform-panel \{ display: none; \}/);
+  assert.match(styleSource, /@media \(max-width: 600px\)[\s\S]*?\.voice-practice-page \.voice-practice-next \{[\s\S]*?white-space: normal/);
 });
