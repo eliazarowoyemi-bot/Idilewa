@@ -18,7 +18,12 @@ const toastRoot = document.querySelector('#toast-root');
 let splashTimeout;
 let activeRender = 0;
 
-const asset = (path) => `/assets/onboarding-reference/${path}`;
+const asset = (path) => {
+  const imagePath = window.devicePixelRatio >= 2
+    ? path.replace(/\.png$/, '-sharp.png')
+    : path;
+  return `/assets/onboarding-reference/${imagePath}`;
+};
 const icons = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
   learn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h7"/></svg>',

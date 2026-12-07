@@ -19,6 +19,9 @@ test('first-time root visitors enter the onboarding flow and signed-in users ret
 });
 
 test('all eight onboarding views use the supplied cartoon asset set and preserve guardian approval', async () => {
+  assert.match(onboardingSource, /window\.devicePixelRatio\s*>=\s*2/);
+  assert.ok(onboardingSource.includes("path.replace(/\\.png$/, '-sharp.png')"));
+
   for (const route of [
     '/onboarding/splash', '/onboarding/welcome', '/onboarding/role', '/onboarding/profile',
     '/dashboard/child', '/learn', '/explore', '/profile',
@@ -36,12 +39,17 @@ test('all eight onboarding views use the supplied cartoon asset set and preserve
     'splash-tree', 'splash-children', 'welcome-children', 'role-child', 'role-parent',
     'role-tutor', 'avatar-child', 'avatar-child-2', 'avatar-child-3', 'home-lesson-child',
     'home-culture', 'home-proverbs', 'home-ifa', 'learn-teacher', 'culture-oriki',
-    'culture-proverbs', 'culture-traditions', 'culture-ifa', 'culture-voices',
+    'culture-proverbs', 'culture-traditions', 'culture-ifa', 'culture-voices', 'profile-avatar',
   ]) {
     const path = new URL(`../public/assets/onboarding-reference/${name}.png`, import.meta.url);
     await access(path);
     const image = await readFile(path);
     assert.deepEqual([...image.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${name} is not a PNG asset`);
+
+    const highDensityImage = await readFile(new URL(`../public/assets/onboarding-reference/${name}-sharp.png`, import.meta.url));
+    assert.deepEqual([...highDensityImage.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${name} high-density variant is not a PNG asset`);
+    assert.equal(highDensityImage.readUInt32BE(16), image.readUInt32BE(16) * 2, `${name} high-density width is not 2x`);
+    assert.equal(highDensityImage.readUInt32BE(20), image.readUInt32BE(20) * 2, `${name} high-density height is not 2x`);
   }
 });
 
