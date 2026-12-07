@@ -352,7 +352,89 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .app-content { padding: 24px 32px calc(100px + env(safe-area-inset-bottom)); }
 }
 
+@media (min-width: 768px) {
+  .phone-stage.welcome-stage {
+    width: min(960px, 100%);
+    min-height: min(760px, calc(100dvh - 52px));
+    display: grid;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .welcome-stage > .topbar { grid-column: 1 / -1; }
+  .welcome-stage .welcome-copy {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: end;
+    padding: 20px 24px 12px;
+    text-align: left;
+  }
+  .welcome-stage .welcome-copy h1 {
+    max-width: 12ch;
+    margin: 5px 0 14px;
+    font-size: clamp(36px, 4vw, 48px);
+  }
+  .welcome-stage .welcome-copy p {
+    max-width: 34ch;
+    margin: 0;
+    font-size: clamp(16px, 1.4vw, 18px);
+  }
+  .welcome-stage .welcome-art {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    width: min(100%, 560px);
+    aspect-ratio: 1 / 1;
+    min-height: 0;
+    align-self: center;
+    margin: 16px auto;
+    border-radius: 20px;
+    display: grid;
+    place-items: center;
+  }
+  .welcome-stage .welcome-art img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+  .welcome-stage .welcome-actions {
+    grid-column: 1;
+    grid-row: 3;
+    padding: 12px 24px 30px;
+    text-align: left;
+  }
+  .welcome-stage .welcome-actions .primary-button { width: min(350px, 100%); }
+  .welcome-stage .dots { width: min(350px, 100%); justify-content: flex-start; }
+}
+
 @media (min-width: 900px) {
+  .phone-stage.welcome-stage { width: min(1180px, 100%); }
+  .role-stage .screen-pad { display: flex; flex-direction: column; }
+  .role-stage .role-list {
+    flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: center;
+    gap: 16px;
+  }
+  .role-stage .role-card {
+    min-height: 300px;
+    grid-template-columns: minmax(0, 1fr) 24px;
+    grid-template-rows: minmax(145px, 1fr) auto;
+    align-items: start;
+    gap: 0 8px;
+    padding: 13px;
+  }
+  .role-stage .role-card img {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: min(100%, 190px);
+    height: 170px;
+    aspect-ratio: auto;
+    object-fit: contain;
+    justify-self: center;
+    align-self: center;
+  }
+  .role-stage .role-card span:not(.chevron) { min-width: 0; grid-column: 1; grid-row: 2; }
+  .role-stage .role-card .chevron { grid-column: 2; grid-row: 2; align-self: center; }
   .profile-layout { grid-template-columns: 250px minmax(0, 1fr); gap: 32px; }
   .app-stage .app-content { padding-inline: 48px; }
   .continue-card { min-height: 186px; grid-template-columns: minmax(0, 1fr) 170px; }

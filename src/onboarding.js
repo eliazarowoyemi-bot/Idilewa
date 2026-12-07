@@ -20,6 +20,7 @@ let activeRender = 0;
 
 const asset = (path) => {
   const imagePath = window.devicePixelRatio >= 2
+    || window.matchMedia('(min-width: 768px)').matches
     ? path.replace(/\.png$/, '-sharp.png')
     : path;
   return `/assets/onboarding-reference/${imagePath}`;
@@ -107,7 +108,7 @@ function splashScreen() {
 
 function welcomeScreen() {
   document.title = 'Welcome to Ìdíléwa';
-  main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage">
+  main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage welcome-stage">
     ${topbar('', '', '/onboarding/role')}
     <div class="welcome-copy">
       <h1>Welcome to <em>Ìdílẹ́wà!</em></h1>
@@ -129,7 +130,7 @@ function roleScreen() {
     ['tutor', 'As a Tutor', 'Teach lessons and share cultural knowledge.', 'role-tutor.png'],
   ];
   document.title = 'Choose your Idilewa account';
-  main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage wide">
+  main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage wide role-stage">
     ${topbar('', '/onboarding/welcome')}
     <div class="screen-pad">
       <div class="screen-title"><h1>How would you like to join Ìdíléwa?</h1></div>

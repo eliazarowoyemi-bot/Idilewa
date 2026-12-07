@@ -20,6 +20,7 @@ test('first-time root visitors enter the onboarding flow and signed-in users ret
 
 test('all eight onboarding views use the supplied cartoon asset set and preserve guardian approval', async () => {
   assert.match(onboardingSource, /window\.devicePixelRatio\s*>=\s*2/);
+  assert.match(onboardingSource, /window\.matchMedia\('\(min-width: 768px\)'\)\.matches/);
   assert.ok(onboardingSource.includes("path.replace(/\\.png$/, '-sharp.png')"));
 
   for (const route of [
@@ -76,6 +77,13 @@ test('culture search hides every non-matching collection, including the featured
 test('onboarding layouts do not force narrow viewports wider than their available content area', () => {
   assert.doesNotMatch(onboardingStyles, /(?:html|body)\s*\{[^}]*min-width:\s*320px/);
   assert.match(onboardingStyles, /\.bottom-nav\s*\{[^}]*width:\s*min\(1120px,\s*100%\)/);
+});
+
+test('welcome and role selection use spacious layouts on wider screens', () => {
+  assert.match(onboardingSource, /phone-stage welcome-stage/);
+  assert.match(onboardingSource, /phone-stage wide role-stage/);
+  assert.match(onboardingStyles, /@media \(min-width: 768px\)[\s\S]*?\.phone-stage\.welcome-stage\s*\{[^}]*display:\s*grid/);
+  assert.match(onboardingStyles, /@media \(min-width: 900px\)[\s\S]*?\.role-stage \.role-list\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
 });
 
 test('only the welcome screen renders a functional skip action', () => {
