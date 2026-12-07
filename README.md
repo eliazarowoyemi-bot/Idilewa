@@ -97,7 +97,7 @@ The HTML entries declared in the active `vite.config.js` are supported:
 | | `#/languages` (`languages.html`) | Primary paths (Yorùbá, Igbo, Hausa, Swahili) + growing paths + interactive soundboard. |
 | | `#/course` (`course.html`) | Language course tracks (3 levels, 4 modules per level, 5 lessons per module). |
 | | `#/lesson` (`lesson.html`) | Focused lesson practice, prompts, answer validation, and progress rewards. |
-| | `/onboarding.html` | Eight-screen visual walkthrough; `/onboarding/*` routes display this gallery. |
+| | `/onboarding.html` | Functional first-visit flow: 2.6-second splash, welcome, role selection, account setup, and child home, learning, culture, and profile screens. First-time root visitors enter the flow; signed-in visitors go to their role dashboard. |
 | | `/kids.html` | Legacy redirect to the shared Code Playground game catalogue. |
 | **Code & STEM** | `creative-studio.html` | Offline Creative Studio for drawing, toon creation, 3D scenes, animation, and stories. The existing Code Playground and games remain at `/?view=codeLab`. |
 | | `/mathematics-champions.html` | Standalone mathematics learning experience with language and difficulty controls, a fraction lab, and locally saved progress. |

@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { access, readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const homepageProgressSource = await readFile(new URL('../src/homepageProgressSync.js', import.meta.url), 'utf8');
+const onboardingSource = await readFile(new URL('../src/onboarding.js', import.meta.url), 'utf8');
+const onboardingStyles = await readFile(new URL('../styles/onboarding.css', import.meta.url), 'utf8');
+const onboardingHtml = await readFile(new URL('../onboarding.html', import.meta.url), 'utf8');
+
+test('first-time root visitors enter the onboarding flow and signed-in users retain role destinations', () => {
+  assert.match(homepageProgressSource, /windowObject\.location\.replace\('\/onboarding\.html#\/onboarding\/splash'\)/);
+  assert.match(homepageProgressSource, /\/parents\.html#\/parent-dashboard/);
+  assert.match(homepageProgressSource, /\/educator-portal\.html#\/tutor-dashboard/);
+  assert.match(homepageProgressSource, /windowObject\.location\.replace\('\/profile\.html'\)/);
+  assert.match(appSource, /await restoreAuthSession\(\)/);
+  assert.match(onboardingSource, /setTimeout\(\(\) => \{[\s\S]*?\}, 2600\)/);
+  assert.match(onboardingSource, /gsap\.fromTo\(/);
+});
+
+test('all eight onboarding views use the supplied cartoon asset set and preserve guardian approval', async () => {
+  for (const route of [
+    '/onboarding/splash', '/onboarding/welcome', '/onboarding/role', '/onboarding/profile',
+    '/dashboard/child', '/learn', '/explore', '/profile',
+  ]) {
+    assert.ok(onboardingSource.includes(`'${route}'`), `Missing route ${route}`);
+  }
+  assert.match(onboardingHtml, /id="main"/);
+  assert.match(onboardingHtml, /src="\/src\/onboarding\.js"/);
+  assert.match(onboardingSource, /\/api\/guardian\/verify/);
+  assert.match(onboardingSource, /guardianAccessRequestId:\s*approval\.approvalId/);
+  assert.match(onboardingSource, /name="guardianCode"[^>]+required/);
+  assert.doesNotMatch(onboardingSource, /landing-journey-learners|tutor-signup-happy-toon|child-language-yoruba/);
+
+  for (const name of [
+    'splash-tree', 'splash-children', 'welcome-children', 'role-child', 'role-parent',
+    'role-tutor', 'avatar-child', 'avatar-child-2', 'avatar-child-3', 'home-lesson-child',
+    'home-culture', 'home-proverbs', 'home-ifa', 'learn-teacher', 'culture-oriki',
+    'culture-proverbs', 'culture-traditions', 'culture-ifa', 'culture-voices',
+  ]) {
+    const path = new URL(`../public/assets/onboarding-reference/${name}.png`, import.meta.url);
+    await access(path);
+    const image = await readFile(path);
+    assert.deepEqual([...image.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${name} is not a PNG asset`);
+  }
+});
+
+test('learning and profile screens read real account progress instead of sample totals', () => {
+  assert.match(onboardingSource, /getUserProgress\(user\.id\)/);
+  assert.doesNotMatch(onboardingSource, /Day streak|<strong>120<\/strong>|width:35%/);
+  assert.match(onboardingSource, /progress could not be loaded/);
+  assert.match(onboardingSource, /View plans/);
+});
+
+test('the signed-in child profile offers an accessible sign-out action through the shared auth service', () => {
+  assert.match(onboardingSource, /data-onboarding-sign-out/);
+  assert.match(onboardingSource, /signOut as signOutAccount/);
+  assert.match(onboardingSource, /await signOutAccount\(\)/);
+  assert.match(onboardingSource, /button\.setAttribute\('aria-disabled', 'true'\)/);
+  assert.match(onboardingSource, /You have signed out\./);
+});
+
+test('culture search hides every non-matching collection, including the featured collection', () => {
+  assert.match(onboardingSource, /card\.hidden = !card\.textContent\.toLocaleLowerCase\(\)\.includes\(query\)/);
+  assert.match(onboardingStyles, /\[data-culture-card\]\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
+});
+
+test('onboarding layouts do not force narrow viewports wider than their available content area', () => {
+  assert.doesNotMatch(onboardingStyles, /(?:html|body)\s*\{[^}]*min-width:\s*320px/);
+  assert.match(onboardingStyles, /\.bottom-nav\s*\{[^}]*width:\s*min\(1120px,\s*100%\)/);
+});
+
+test('only the welcome screen renders a functional skip action', () => {
+  assert.match(onboardingSource, /topbar\('', '', '\/onboarding\/role'\)/);
+  assert.match(onboardingSource, /function topbar\(title = '', back = '', skipRoute = ''\)/);
+  assert.match(onboardingSource, /topbar\('', '\/onboarding\/welcome'\)/);
+});
