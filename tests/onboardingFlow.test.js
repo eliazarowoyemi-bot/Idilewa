@@ -20,7 +20,7 @@ test('first-time root visitors enter the onboarding flow and signed-in users ret
   assert.match(onboardingSource, /gsap\.fromTo\(/);
 });
 
-test('all eight onboarding views use the supplied cartoon asset set and preserve guardian approval', async () => {
+test('all onboarding views retain the supplied artwork set and preserve guardian approval', async () => {
   assert.match(onboardingSource, /window\.devicePixelRatio\s*>=\s*2/);
   assert.match(onboardingSource, /window\.matchMedia\('\(min-width: 768px\)'\)\.matches/);
   assert.ok(onboardingSource.includes("path.replace(/\\.png$/, '-sharp.png')"));
@@ -54,6 +54,51 @@ test('all eight onboarding views use the supplied cartoon asset set and preserve
     assert.equal(highDensityImage.readUInt32BE(16), image.readUInt32BE(16) * 2, `${name} high-density width is not 2x`);
     assert.equal(highDensityImage.readUInt32BE(20), image.readUInt32BE(20) * 2, `${name} high-density height is not 2x`);
   }
+});
+
+test('child onboarding uses the supplied full-resolution portraits and maps saved avatar choices', async () => {
+  const boyImage = await readFile(new URL('../public/assets/onboarding-reference/child-avatar-boy.png', import.meta.url));
+  assert.deepEqual([...boyImage.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.deepEqual({
+    width: boyImage.readUInt32BE(16),
+    height: boyImage.readUInt32BE(20),
+  }, { width: 1374, height: 1145 });
+
+  const girlImage = await readFile(new URL('../public/assets/onboarding-reference/child-avatar-girl.jpeg', import.meta.url));
+  assert.deepEqual([...girlImage.subarray(0, 3)], [255, 216, 255]);
+  const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+  let offset = 2;
+  let dimensions = null;
+  while (offset < girlImage.length) {
+    if (girlImage[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    while (girlImage[offset] === 0xff) offset += 1;
+    const marker = girlImage[offset];
+    offset += 1;
+    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    const segmentLength = girlImage.readUInt16BE(offset);
+    if (frameMarkers.has(marker)) {
+      dimensions = {
+        height: girlImage.readUInt16BE(offset + 3),
+        width: girlImage.readUInt16BE(offset + 5),
+      };
+      break;
+    }
+    offset += segmentLength;
+  }
+  assert.deepEqual(dimensions, { width: 1157, height: 1360 });
+
+  assert.match(onboardingSource, /child-avatar-boy\.png/);
+  assert.match(onboardingSource, /child-avatar-girl\.jpeg/);
+  assert.match(onboardingSource, /\['avatar-child',\s*'child-avatar-boy'\]/);
+  assert.match(onboardingSource, /\['avatar-child-2',\s*'child-avatar-girl'\]/);
+  assert.doesNotMatch(onboardingSource, /(?:splash-children|welcome-children|role-child|home-lesson-child)\.png/);
+  assert.doesNotMatch(onboardingSource, /asset\(`\$\{(?:AVATARS|selected\.value)\}\.png`\)/);
+  assert.match(onboardingStyles, /\.role-card img\s*\{[^}]*height:\s*auto/);
+  assert.match(onboardingStyles, /\.profile-hero > img\s*\{[^}]*height:\s*auto/);
+  assert.match(onboardingStyles, /\.avatar-choice img\s*\{[^}]*height:\s*auto/);
 });
 
 test('learning and profile screens read real account progress instead of sample totals', () => {

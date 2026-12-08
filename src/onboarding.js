@@ -12,7 +12,29 @@ import {
 const ONBOARDING_KEY = 'idilewa_onboarding_complete';
 const INTRO_SEEN_KEY = 'idilewa_intro_seen';
 const ROLE_KEY = 'idilewa_selected_role';
-const AVATARS = ['avatar-child', 'avatar-child-2', 'avatar-child-3'];
+const CHILD_AVATAR_ART = {
+  'child-avatar-boy': {
+    file: 'child-avatar-boy.png',
+    alt: 'Smiling boy wearing green and yellow traditional clothing',
+    kind: 'boy',
+    width: 1374,
+    height: 1145,
+  },
+  'child-avatar-girl': {
+    file: 'child-avatar-girl.jpeg',
+    alt: 'Smiling girl wearing a colorful traditional headwrap and clothing',
+    kind: 'girl',
+    width: 1157,
+    height: 1360,
+  },
+};
+const AVATARS = Object.keys(CHILD_AVATAR_ART);
+const DEFAULT_CHILD_AVATAR = 'child-avatar-boy';
+const LEGACY_CHILD_AVATARS = new Map([
+  ['avatar-child', 'child-avatar-boy'],
+  ['avatar-child-2', 'child-avatar-girl'],
+  ['avatar-child-3', 'child-avatar-girl'],
+]);
 const EDUCATOR_TIME_ZONES = new Set([
   'Europe/London', 'Africa/Lagos', 'Africa/Accra',
   'America/New_York', 'America/Los_Angeles',
@@ -22,13 +44,31 @@ const toastRoot = document.querySelector('#toast-root');
 let splashTimeout;
 let activeRender = 0;
 
-const asset = (path) => {
-  const imagePath = window.devicePixelRatio >= 2
+const asset = (path, preferSharp = true) => {
+  const imagePath = preferSharp && (window.devicePixelRatio >= 2
     || window.matchMedia('(min-width: 768px)').matches
+    )
     ? path.replace(/\.png$/, '-sharp.png')
     : path;
   return `/assets/onboarding-reference/${imagePath}`;
 };
+
+function childAvatarDetails(id) {
+  const avatarId = AVATARS.includes(id)
+    ? id
+    : LEGACY_CHILD_AVATARS.get(id) || DEFAULT_CHILD_AVATAR;
+  return CHILD_AVATAR_ART[avatarId];
+}
+
+function childAvatarSource(id) {
+  return asset(childAvatarDetails(id).file, false);
+}
+
+function childAvatarImage(id, alt = null) {
+  const avatar = childAvatarDetails(id);
+  return `<img src="${asset(avatar.file, false)}" alt="${escapeHtml(alt ?? avatar.alt)}" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}">`;
+}
+
 const icons = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
   learn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h7"/></svg>',
@@ -93,7 +133,10 @@ function splashScreen() {
       <h1>Ìdílẹ́wà</h1>
       <p>Preserving and Promoting African Voice</p>
       <span class="splash-loader" role="status" aria-label="Loading Idilewa"></span>
-      <img class="splash-art" src="${asset('splash-children.png')}" alt="Two children smiling together in traditional clothing">
+      <div class="splash-art">
+        ${childAvatarImage('child-avatar-boy')}
+        ${childAvatarImage('child-avatar-girl')}
+      </div>
     </div>
   </section>`;
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -118,7 +161,10 @@ function welcomeScreen() {
       <h1>Welcome to <em>Ìdílẹ́wà!</em></h1>
       <p>Learn Yorùbá, Igbo, Hausa and Swahili through culture, stories, games and code.</p>
     </div>
-    <div class="welcome-art"><img src="${asset('welcome-children.png')}" alt="Children learning together with a tablet"></div>
+    <div class="welcome-art">
+      ${childAvatarImage('child-avatar-boy')}
+      ${childAvatarImage('child-avatar-girl')}
+    </div>
     <div class="welcome-actions">
       <button class="primary-button" type="button" data-route="/onboarding/role">Get Started <span aria-hidden="true">→</span></button>
       <div class="dots" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i></div>
@@ -129,7 +175,7 @@ function welcomeScreen() {
 function roleScreen() {
   const role = localStorage.getItem(ROLE_KEY) || '';
   const cards = [
-    ['child', 'As a Child', 'Sign up on your own and start learning.', 'role-child.png'],
+    ['child', 'As a Child', 'Sign up on your own and start learning.', 'child-avatar-boy.png'],
     ['parent', 'As a Parent', "Follow your child's progress and manage their plan.", 'role-parent.png'],
     ['tutor', 'As a Tutor', 'Teach lessons and share cultural knowledge.', 'role-tutor.png'],
   ];
@@ -138,12 +184,16 @@ function roleScreen() {
     ${topbar('', '/onboarding/welcome')}
     <div class="screen-pad">
       <div class="screen-title"><h1>How would you like to join Ìdíléwa?</h1></div>
-      <div class="role-list">${cards.map(([key, title, description, image]) => `
-        <button class="role-card ${role === key ? 'selected' : ''}" type="button" data-role="${key}" aria-pressed="${role === key}">
-          <img src="${asset(image)}" alt="">
+      <div class="role-list">${cards.map(([key, title, description, image]) => {
+        const imageMarkup = key === 'child'
+          ? childAvatarImage(DEFAULT_CHILD_AVATAR, '')
+          : `<img src="${asset(image)}" alt="">`;
+        return `<button class="role-card ${role === key ? 'selected' : ''}" type="button" data-role="${key}" aria-pressed="${role === key}">
+          ${imageMarkup}
           <span><strong>${title}</strong><small>${description}</small></span>
           <span class="chevron" aria-hidden="true">›</span>
-        </button>`).join('')}</div>
+        </button>`;
+      }).join('')}</div>
       <p class="login-link">Already have an account? <a href="/login.html">Log in</a></p>
     </div>
   </div></div></section>`;
@@ -157,6 +207,7 @@ function profileScreen() {
 }
 
 function childProfileScreen() {
+  const defaultAvatar = childAvatarDetails(DEFAULT_CHILD_AVATAR);
   document.title = 'Create your child profile';
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage wide">
     ${topbar('Create Profile', '/onboarding/role')}
@@ -165,14 +216,17 @@ function childProfileScreen() {
       <form id="child-profile-form" aria-labelledby="child-profile-heading">
         <div class="profile-layout">
           <aside class="profile-hero">
-            <img id="avatar-preview" src="${asset(`${AVATARS[0]}.png`)}" alt="Selected child avatar">
+            <img id="avatar-preview" src="${childAvatarSource(DEFAULT_CHILD_AVATAR)}" alt="${defaultAvatar.alt}" width="${defaultAvatar.width}" height="${defaultAvatar.height}" data-avatar-kind="${defaultAvatar.kind}">
             <h2>Choose your avatar</h2>
             <fieldset class="avatar-grid">
               <legend class="sr-only">Choose an avatar</legend>
-              ${AVATARS.map((image, index) => `<label class="avatar-choice ${index === 0 ? 'selected' : ''}">
-                <input type="radio" name="avatar" value="${image}" ${index === 0 ? 'checked' : ''}>
-                <img src="${asset(`${image}.png`)}" alt="Child avatar ${index + 1}">
-              </label>`).join('')}
+              ${AVATARS.map((avatarId, index) => {
+                const avatar = CHILD_AVATAR_ART[avatarId];
+                return `<label class="avatar-choice ${index === 0 ? 'selected' : ''}">
+                  <input type="radio" name="avatar" value="${avatarId}" ${index === 0 ? 'checked' : ''}>
+                  <img src="${childAvatarSource(avatarId)}" alt="${avatar.alt}" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}">
+                </label>`;
+              }).join('')}
             </fieldset>
           </aside>
           <div class="profile-form-content">
@@ -246,7 +300,13 @@ function bindAvatarPicker() {
     input.addEventListener('change', () => {
       const selected = document.querySelector('input[name="avatar"]:checked');
       if (!selected) return;
-      document.querySelector('#avatar-preview').src = asset(`${selected.value}.png`);
+      const avatar = childAvatarDetails(selected.value);
+      const preview = document.querySelector('#avatar-preview');
+      preview.src = childAvatarSource(selected.value);
+      preview.alt = `Selected child avatar: ${avatar.alt}`;
+      preview.width = avatar.width;
+      preview.height = avatar.height;
+      preview.dataset.avatarKind = avatar.kind;
       document.querySelectorAll('.avatar-choice').forEach((choice) => {
         choice.classList.toggle('selected', choice.contains(selected));
       });
@@ -268,11 +328,11 @@ function bottomNav(active) {
 
 function appShell(active, content, user) {
   const name = escapeHtml(user.name || user.nickname || roleName(user.role));
-  const avatar = AVATARS.includes(user.onboarding_avatar) ? `${user.onboarding_avatar}.png` : `${AVATARS[0]}.png`;
+  const avatar = childAvatarDetails(user.onboarding_avatar);
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage app-stage">
     <header class="app-header">
       <a class="brand-mark" href="/onboarding.html#/dashboard/child" data-route="/dashboard/child"><img src="${asset('splash-tree.png')}" alt="">Ìdíléwa</a>
-      <a class="profile-mini" href="/onboarding.html#/profile" data-route="/profile"><span><strong>${name}</strong><br><small>${roleName(user.role)} account</small></span><img src="${asset(avatar)}" alt=""></a>
+      <a class="profile-mini" href="/onboarding.html#/profile" data-route="/profile"><span><strong>${name}</strong><br><small>${roleName(user.role)} account</small></span><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"></a>
     </header>
     ${content}
     ${bottomNav(active)}
@@ -282,6 +342,7 @@ function appShell(active, content, user) {
 function childHome(user, progress, progressError) {
   const name = escapeHtml(user.name || user.nickname || 'Learner');
   const language = escapeHtml(user.selected_language || user.language || 'your language');
+  const avatar = childAvatarDetails(user.onboarding_avatar);
   const total = Array.isArray(progress) ? progress.length : null;
   const countMarkup = progressError
     ? `<p class="inline-error" role="status">${escapeHtml(progressError)}</p>`
@@ -289,11 +350,11 @@ function childHome(user, progress, progressError) {
       ? '<p class="muted">Your completed learning activities will appear here.</p>'
       : `<div class="stat-card"><div><small>Completed activities</small><strong>${total}</strong></div>${icons.learn}</div>`;
   return `<div class="app-content">
-    <section class="home-greeting"><img src="${asset(AVATARS.includes(user.onboarding_avatar) ? `${user.onboarding_avatar}.png` : `${AVATARS[0]}.png`)}" alt=""><div><h1>Hello, ${name}!</h1><p>Keep learning ${language}.</p></div></section>
+    <section class="home-greeting"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"><div><h1>Hello, ${name}!</h1><p>Keep learning ${language}.</p></div></section>
     <div class="home-progress">${countMarkup}</div>
     <section class="continue-card">
       <div><h2>Continue learning</h2><p>${total ? `${total} completed ${total === 1 ? 'activity' : 'activities'} in your account.` : 'Start a lesson in your chosen language.'}</p><a class="primary-button" href="/course.html">Open your course</a></div>
-      <img src="${asset('home-lesson-child.png')}" alt="Child learning with a tablet">
+      ${childAvatarImage(user.onboarding_avatar)}
     </section>
     <section class="home-section">
       <h2>Keep exploring</h2>
@@ -417,14 +478,14 @@ async function profileScreenApp(renderId) {
     progressError = error instanceof Error ? error.message : 'Your learning progress could not be loaded.';
   }
   if (renderId !== activeRender) return;
-  const avatar = AVATARS.includes(user.onboarding_avatar) ? `${user.onboarding_avatar}.png` : `${AVATARS[0]}.png`;
+  const avatar = childAvatarDetails(user.onboarding_avatar);
   const progressText = progressError
     ? `<p class="inline-error" role="status">${escapeHtml(progressError)}</p>`
     : Array.isArray(progress)
       ? `<p>${progress.length} completed ${progress.length === 1 ? 'activity' : 'activities'}.</p>`
       : '<p>Your completed activities will appear here.</p>';
   appShell('profile', `<div class="app-content profile-app">
-    <section class="profile-identity"><img src="${asset(avatar)}" alt=""><div><h1>${escapeHtml(user.name || user.nickname || 'Learner')}</h1><p>${roleName(user.role)} account</p></div></section>
+    <section class="profile-identity"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"><div><h1>${escapeHtml(user.name || user.nickname || 'Learner')}</h1><p>${roleName(user.role)} account</p></div></section>
     <section class="profile-progress-card"><div><h2>Your progress</h2>${progressText}</div>${icons.learn}</section>
     <section class="plan-card">
       <h2>My Plan</h2><p>Review your current subscription and available learning plans.</p>
@@ -521,7 +582,7 @@ async function handleProfileSubmit(event, role) {
         onboarding_complete: true,
         selected_language: role === 'child' ? String(data.get('language') || '') : undefined,
         age_group: role === 'child' ? String(data.get('age') || '') : undefined,
-        onboarding_avatar: role === 'child' ? String(data.get('avatar') || AVATARS[0]) : undefined,
+        onboarding_avatar: role === 'child' ? String(data.get('avatar') || DEFAULT_CHILD_AVATAR) : undefined,
         learning_goal: role === 'parent' ? String(data.get('goal') || '') : undefined,
         teaching_language: role === 'tutor' ? String(data.get('language') || '') : undefined,
       });
