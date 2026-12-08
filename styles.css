@@ -10155,14 +10155,59 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-workspace-parent-dashboard .family-child-card-footer { gap: 10px; color: #526459; font-size: 12px; }
 .family-workspace-parent-dashboard .family-child-card-footer .family-text-link { min-height: 36px; font-size: 12px; }
 .family-workspace-parent-dashboard .family-text-link { min-height: 36px; font-size: 13px; text-underline-offset: 3px; }
-.family-workspace-parent-dashboard .family-empty-card { min-height: 280px; padding: 32px 22px; gap: 13px; border-radius: 18px; }
-.family-workspace-parent-dashboard .family-empty-card > span { width: 48px; height: 48px; border-radius: 15px; }
-.family-workspace-parent-dashboard .family-empty-card h2 { font-size: 23px; }
-.family-workspace-parent-dashboard .family-empty-card p { max-width: 54ch; margin-bottom: 3px; color: #526459; font-size: 15px; line-height: 1.55; }
-.family-workspace-parent-dashboard .family-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.family-workspace-parent-dashboard .family-empty-actions .family-button { min-height: 46px; font-size: 13px; }
 .family-workspace-parent-dashboard .family-data-state { margin: 0 0 16px; padding: 14px 16px; border-radius: 12px; font-size: 14px; }
 .family-workspace-parent-dashboard .family-data-state button { min-height: 38px; padding-inline: 9px; font-size: 13px; }
+.family-workspace-parent-dashboard .family-dashboard-setup {
+  margin-top: 20px;
+  padding: clamp(22px, 3vw, 34px);
+  display: grid;
+  gap: 24px;
+  border: 1px solid #e1e9e3;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(23,55,43,.045);
+}
+.family-workspace-parent-dashboard .family-dashboard-setup > header { display: grid; justify-items: start; gap: 9px; }
+.family-workspace-parent-dashboard .family-dashboard-setup > header h2 { margin: 0; color: #193f35; font-size: clamp(20px, 2vw, 25px); letter-spacing: -.45px; }
+.family-workspace-parent-dashboard .family-dashboard-setup > header p { max-width: 62ch; margin: 0; color: #526459; font-size: 14px; line-height: 1.6; }
+.family-workspace-parent-dashboard .family-dashboard-setup-steps {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+}
+.family-workspace-parent-dashboard .family-dashboard-setup-steps li {
+  min-width: 0;
+  padding: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid #e1e9e3;
+  border-radius: 14px;
+  background: #f7faf8;
+}
+.family-workspace-parent-dashboard .family-dashboard-setup-steps li > span {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #17684b;
+  background: #e6f3e9;
+  font-size: 13px;
+  font-weight: 800;
+}
+.family-workspace-parent-dashboard .family-dashboard-setup-steps li > div { min-width: 0; display: grid; gap: 5px; }
+.family-workspace-parent-dashboard .family-dashboard-setup-steps strong { color: #294b3d; font-size: 13px; line-height: 1.4; }
+.family-workspace-parent-dashboard .family-dashboard-setup-steps p { margin: 0; color: #526459; font-size: 12px; line-height: 1.5; }
+.family-workspace-parent-dashboard .family-dashboard-setup > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.family-workspace-parent-dashboard .family-dashboard-setup > footer .family-button { min-height: 46px; font-size: 13px; }
+.family-workspace-parent-dashboard .family-dashboard-setup-link { min-height: 42px; display: inline-flex; align-items: center; color: #17684b; font-size: 13px; font-weight: 750; text-decoration: none; }
+.family-workspace-parent-dashboard .family-dashboard-setup-link:hover { color: #0e4d34; text-decoration: underline; text-underline-offset: 3px; }
+.family-workspace-parent-dashboard .family-dashboard-setup-requests { margin-top: 18px; padding: 22px; border: 1px solid #e1e9e3; border-radius: 17px; }
 .family-workspace-parent-dashboard .family-dashboard-lower { margin-top: 25px; grid-template-columns: 1.05fr .95fr; gap: 16px; }
 .family-workspace-parent-dashboard .family-insight-card { min-height: 190px; padding: 24px; align-items: center; gap: 16px; border-color: #e1e9e3; border-radius: 17px; }
 .family-workspace-parent-dashboard .family-insight-icon { width: 44px; height: 44px; border-radius: 13px; }
@@ -10358,6 +10403,8 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
   .family-workspace-parent-dashboard .family-dashboard-primary-grid,
   .family-workspace-parent-dashboard .family-dashboard-action-grid,
   .family-workspace-parent-dashboard .family-dashboard-bottom-grid { grid-template-columns: minmax(0, 1fr); }
+  .family-workspace-parent-dashboard .family-dashboard-setup-steps { grid-template-columns: minmax(0, 1fr); }
+  .family-workspace-parent-dashboard .family-dashboard-setup > footer .family-button { width: 100%; justify-content: center; }
 }
 @media (max-width: 959px) {
   .family-workspace-parent-dashboard .family-sidebar-note { display: none; }

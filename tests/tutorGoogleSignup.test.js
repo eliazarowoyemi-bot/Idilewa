@@ -20,7 +20,7 @@ test('tutor signup uses the shared responsive popup and Idilewa visual identity'
   assert.match(authDialogStyleSource, /#1b4332/);
   assert.match(authDialogStyleSource, /@media \(max-width: 900px\)/);
   assert.match(authDialogStyleSource, /@media \(max-width: 560px\)/);
-  assert.doesNotMatch(appSource, /renderTutorAuth|data-form="tutor-(?:login|signup)"/);
+  assert.doesNotMatch(appSource, /function renderTutorAuth\(|data-form="tutor-(?:login|signup)"/);
 });
 
 test('tutor account pages offer Google sign-in and open Google registration', () => {

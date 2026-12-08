@@ -3885,6 +3885,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     </div>`;
   }
 
+  function renderTutorAuthFallback(page) {
+    const isSignup = page === 'tutor-signup';
+    const title = isSignup ? 'Create a tutor account.' : 'Sign in to your tutor portal.';
+    const description = isSignup
+      ? 'Create an educator account to begin your teaching journey with Idilewa.'
+      : 'Your educator workspace is available after you sign in.';
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>${title}</h1><p>${description}</p><a class="tutor-button tutor-button-primary" href="#/tutor" data-route="tutor">Tutor portal home ${icon('arrow', 15)}</a></section></div>`;
+  }
+
   function renderTutorWorkspace(page, title, content) {
     if (!isTutorAccount()) {
       return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>Sign in to your tutor portal.</h1><p>Only verified educator accounts can view their dashboard and parent-approved student connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
@@ -4202,7 +4211,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderTutorPortal(page) {
     if (page === 'tutor') return renderTutorLanding();
-    if (page === 'tutor-login' || page === 'tutor-signup') return '';
+    if (page === 'tutor-login' || page === 'tutor-signup') return renderTutorAuthFallback(page);
     if (page === 'tutor-dashboard') return renderTutorDashboard();
     if (page === 'tutor-find-child') return renderTutorFindChild();
     if (page === 'tutor-students') return renderTutorStudents();
@@ -5174,11 +5183,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const connectedLearners = children.filter((child) => child.managedProfile !== true);
     const hasDashboardData = parentDashboardData !== null;
     const name = getCurrentUser()?.name?.trim().split(/\s+/)[0] || 'Parent';
-    const childSection = children.length
-      ? `<div class="family-child-grid">${children.slice(0, 4).map(renderParentChildCard).join('')}</div>`
-      : parentDashboardLoading || parentDashboardError
-        ? ''
-        : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>Your family space is ready</h2><p>Create a child profile to get started. Their learning activity appears here after guardian approval.</p><div class="family-empty-actions"><a class="family-button family-button-primary" href="/kids-signup.html">Create child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="#/consent" data-route="consent">How approval works</a></div></div>`;
+    if (!hasDashboardData) {
+      const state = parentDashboardError
+        ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
+        : '<div class="family-data-state" role="status" aria-live="polite">Loading your family information…</div>';
+      const title = parentDashboardError ? 'Family information unavailable' : 'Loading your family space';
+      const description = parentDashboardError
+        ? 'Your family details could not be loaded. You can try again without losing your account.'
+        : 'Your current family details are being checked securely.';
+      return renderParentWorkspace('parent-dashboard', `${renderParentHeading('Family overview', title, description)}${state}`);
+    }
+    if (!children.length) {
+      return renderParentWorkspace('parent-dashboard', `${renderParentHeading('Family overview', 'Set up your family learning space', `Welcome back, ${name}. Add or connect a child to see their real learning progress here.`)}${renderParentDashboardSetup()}`);
+    }
     const loading = parentDashboardLoading
       ? '<div class="family-data-state" role="status" aria-live="polite">Loading your family dashboard…</div>'
       : parentDashboardError
@@ -5198,7 +5215,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ${loading}
       <section class="family-dashboard-metrics" aria-label="Family learning summary">${metrics.map(([symbol, label, value, hint]) => `<article class="family-dashboard-metric"><span>${icon(symbol, 18)}${label}</span><strong>${hasDashboardData ? value : '—'}</strong><small>${hasDashboardData ? hint : parentDashboardError ? 'Data could not be loaded' : 'Loading family data'}</small></article>`).join('')}</section>
       <div class="family-dashboard-primary-grid">
-        <section class="family-dashboard-section" aria-labelledby="family-dashboard-children-heading"><div class="family-section-heading"><h2 id="family-dashboard-children-heading">My Children</h2><a class="family-text-link" href="#/parent-children" data-route="parent-children">View all ${icon('arrow', 13)}</a></div>${childSection}</section>
+        <section class="family-dashboard-section" aria-labelledby="family-dashboard-children-heading"><div class="family-section-heading"><h2 id="family-dashboard-children-heading">My Children</h2><a class="family-text-link" href="#/parent-children" data-route="parent-children">View all ${icon('arrow', 13)}</a></div><div class="family-child-grid">${children.slice(0, 4).map(renderParentChildCard).join('')}</div></section>
         <section class="family-panel family-dashboard-activity-panel" aria-labelledby="family-dashboard-activity-heading"><div class="family-section-heading"><div><h2 id="family-dashboard-activity-heading">Learning activity</h2><small>Lessons completed over the past seven days</small></div></div>${renderParentWeeklyActivity(children, hasDashboardData)}</section>
       </div>
       <section class="family-dashboard-section" aria-labelledby="family-dashboard-actions-heading"><div class="family-section-heading"><h2 id="family-dashboard-actions-heading">Action centre</h2><a class="family-text-link" href="/family-tasks.html">Open Family Tasks ${icon('arrow', 13)}</a></div><div class="family-dashboard-action-grid">${renderParentGuardianApprovals()}<section class="family-activity-panel" aria-labelledby="family-dashboard-requests-heading"><div class="family-section-heading"><h2 id="family-dashboard-requests-heading">Connection requests</h2><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}</section></div></section>
@@ -5207,6 +5224,22 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <aside class="family-insight-card family-dashboard-guidance"><span class="family-insight-icon">${icon('lock', 20)}</span><div><h2>A little guidance</h2><p>Short, consistent practice can help children build confidence. Review what learners have shared, then choose a manageable next step together.</p><a class="family-text-link" href="#/consent" data-route="consent">How family approval works ${icon('arrow', 13)}</a></div></aside>
       </div>
       <section class="family-dashboard-section family-panel" aria-labelledby="family-dashboard-recent-heading"><div class="family-section-heading"><h2 id="family-dashboard-recent-heading">Recent learning</h2><a class="family-text-link" href="#/parent-progress" data-route="parent-progress">View learning progress ${icon('arrow', 13)}</a></div>${renderParentRecentActivity(children, hasDashboardData)}</section>`);
+  }
+
+  function renderParentDashboardSetup() {
+    const approvals = Array.isArray(parentDashboardData?.guardianApprovals) ? parentDashboardData.guardianApprovals : [];
+    const requests = Array.isArray(parentDashboardData?.connectionRequests) ? parentDashboardData.connectionRequests : [];
+    return `<article class="family-dashboard-setup" aria-labelledby="family-dashboard-setup-heading">
+      <header><span class="family-eyebrow">A clear first step</span><h2 id="family-dashboard-setup-heading">Start with your child’s learning profile</h2><p>Create or connect a supervised child account. Their progress will appear here only after it exists and they begin learning.</p></header>
+      <ol class="family-dashboard-setup-steps">
+        <li><span aria-hidden="true">1</span><div><strong>Add or connect a child</strong><p>Create a supervised learner profile to begin.</p></div></li>
+        <li><span aria-hidden="true">2</span><div><strong>Review family approvals</strong><p>Confirm account access and tutor connections when requests arrive.</p></div></li>
+        <li><span aria-hidden="true">3</span><div><strong>Follow real progress</strong><p>Lessons and practice will show here as your child learns.</p></div></li>
+      </ol>
+      <footer><a class="family-button family-button-primary" href="/kids-signup.html">Add child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="#/consent" data-route="consent">How approval works</a><a class="family-dashboard-setup-link" href="/family-tasks.html">Open Family Tasks</a><a class="family-dashboard-setup-link" href="#/parent-settings" data-route="parent-settings">Account settings</a></footer>
+    </article>
+    ${approvals.length ? renderParentGuardianApprovals() : ''}
+    ${requests.length ? `<section class="family-activity-panel family-dashboard-setup-requests" aria-labelledby="family-dashboard-setup-requests-heading"><div class="family-section-heading"><h2 id="family-dashboard-setup-requests-heading">Connection requests</h2><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}</section>` : ''}`;
   }
 
   function renderParentGuardianApprovals() {
@@ -5396,7 +5429,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderParentPortal(page, params = {}) {
     if (page === 'families') return renderFamiliesLanding();
-    if (page === 'parent-login' || page === 'parent-signup') return '';
+    if (page === 'parent-login' || page === 'parent-signup') return renderParentAccess();
     if (getCurrentUser()?.role !== 'parent') return renderParentAccess();
     if (page === 'parent-dashboard') return renderParentDashboard();
     if (page === 'parent-children') return renderParentChildren();

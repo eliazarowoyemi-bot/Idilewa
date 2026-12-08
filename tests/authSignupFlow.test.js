@@ -33,7 +33,7 @@ test('parent, tutor, and child flows share the popup while child profiles remain
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(appSource, /case 'consent-signup': navigate\('parent-signup'\); break;/);
   assert.doesNotMatch(appSource, /data-form="parent-auth"/);
-  assert.doesNotMatch(appSource, /renderTutorAuth|data-form="tutor-(?:login|signup)"/);
+  assert.doesNotMatch(appSource, /function renderTutorAuth\(|data-form="tutor-(?:login|signup)"/);
   assert.doesNotMatch(appSource, /renderLogin\(|modern-auth/);
 });
 
@@ -140,8 +140,8 @@ test('legacy login routes redirect to the family auth screens', () => {
   assert.match(appSource, /page = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /if \(route === 'login'\) route = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
-  assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return '';/);
+  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return renderParentAccess\(\);/);
+  assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return renderTutorAuthFallback\(page\);/);
   assert.doesNotMatch(appSource, /renderAuthRoutePlaceholder/);
   assert.doesNotMatch(appSource, /case 'login':/);
 });

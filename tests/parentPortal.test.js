@@ -22,7 +22,7 @@ test('Family portal exposes landing, account, dashboard, learning and settings r
   }
   assert.match(appSource, /label: 'For Parents', route: 'families'/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
+  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return renderParentAccess\(\);/);
   assert.match(appSource, /case 'parent-settings': return renderParentPortal\(page, params\);/);
   assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.match(appSource, /data-form="parent-profile"/);
@@ -87,7 +87,19 @@ test('Parent dashboard uses live family data without the local demo labels', () 
   assert.ok(dashboardRenderer, 'Parent dashboard renderer should be present');
   assert.match(dashboardRenderer[1], /Number\(child\.completedLessons\)/);
   assert.match(dashboardRenderer[1], /parentDashboardData\?\.guardianApprovals/);
+  assert.match(dashboardRenderer[1], /if \(!hasDashboardData\) \{[\s\S]*?family-data-state/);
+  assert.match(dashboardRenderer[1], /if \(!children\.length\) \{\s*return renderParentWorkspace[\s\S]*?renderParentDashboardSetup\(\)/);
+  assert.ok(dashboardRenderer[1].indexOf('if (!children.length)') < dashboardRenderer[1].indexOf('const metrics'));
+  assert.doesNotMatch(dashboardRenderer[1], /Your family space is ready/);
   assert.doesNotMatch(dashboardRenderer[1], /Local demo|Demo data|Rule-based demo|sample information/i);
+  const setupRenderer = appSource.match(/function renderParentDashboardSetup\(\) \{([\s\S]*?)\n  function renderParentGuardianApprovals/);
+  assert.ok(setupRenderer, 'The zero-child setup state should be present');
+  assert.match(setupRenderer[1], /family-dashboard-setup/);
+  assert.match(setupRenderer[1], /Add child profile/);
+  assert.match(setupRenderer[1], /guardianApprovals/);
+  assert.match(setupRenderer[1], /connectionRequests/);
+  assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-dashboard-setup-steps \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(styleSource, /@media \(max-width: 760px\)[\s\S]*?\.family-workspace-parent-dashboard \.family-dashboard-setup-steps \{ grid-template-columns: minmax\(0, 1fr\); \}/);
 });
 
 test('Parent views keep learner data behind guardian-approved authentication and consent', () => {

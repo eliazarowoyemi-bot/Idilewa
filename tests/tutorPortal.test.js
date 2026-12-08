@@ -23,7 +23,7 @@ test('Tutor Portal provides independent routes for every supplied interface', ()
   }
   assert.match(appSource, /label: 'For Tutors', route: 'tutor'/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return '';/);
+  assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return renderTutorAuthFallback\(page\);/);
   assert.match(authDialogSource, /data-auth-form="tutor"/);
 });
 
