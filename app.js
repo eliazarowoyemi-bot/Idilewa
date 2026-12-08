@@ -328,7 +328,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-progress': 'families',
     'parent-messages': 'families',
     'parent-settings': 'families',
-    'parent-welcome': 'families',
     tutor: 'tutor',
     mentors: 'mentors',
     'tutor-login': 'tutor',
@@ -385,7 +384,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-progress': 'Learning Progress',
     'parent-messages': 'Messages',
     'parent-settings': 'Settings',
-    'parent-welcome': 'You’re all set',
     tutor: 'Tutor Portal',
     'tutor-login': 'Tutor sign in',
     'tutor-signup': 'Create tutor account',
@@ -612,6 +610,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       params.section = params.section || OWE_ROUTE_SECTIONS[page];
       page = 'owe';
       history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/owe?section=${encodeURIComponent(params.section)}`);
+    }
+    if (page === 'parent-welcome') {
+      page = getCurrentUser()?.role === 'parent' ? 'parent-dashboard' : 'parent-login';
+      history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/${page}`);
     }
     if (page === 'login') {
       page = params.mode === 'signup' ? 'parent-signup' : 'parent-login';
@@ -4984,19 +4986,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     </div>`;
   }
 
-  function renderParentWelcome() {
-    const signedIn = getCurrentUser()?.role === 'parent';
-    return `<div class="family-welcome-page"><main class="family-welcome-card">
-      ${renderParentBrand()}<span class="family-welcome-check">${icon('check', 30)}</span>
-      <h1>You’re all set!</h1>
-      <p>${signedIn
-        ? 'Your account is ready. You can now explore your family learning dashboard.'
-        : 'Your account has been created. Check your email and confirm your address before logging in.'}</p>
-      <a class="family-button family-button-primary" href="#/${signedIn ? 'parent-dashboard' : 'parent-login'}" data-route="${signedIn ? 'parent-dashboard' : 'parent-login'}">${signedIn ? 'Go to Dashboard' : 'Go to Login'} ${icon('arrow', 15)}</a>
-      <a class="family-welcome-home" href="#/families" data-route="families">Back to Home</a>
-    </main></div>`;
-  }
-
   function renderParentAccess() {
     return `<div class="family-access-page"><section class="family-access-card"><span class="family-access-icon">${icon('lock', 22)}</span><span class="family-eyebrow">Family portal</span><h1>Sign in to continue</h1><p>Your child’s learning information is only available to their verified parent or guardian.</p><div><a class="family-button family-button-primary" href="#/parent-login" data-route="parent-login">Parent Login</a><a class="family-access-link" href="#/parent-signup" data-route="parent-signup">Create a parent account</a></div></section></div>`;
   }
@@ -5069,14 +5058,22 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderParentWorkspace(page, content) {
     const user = getCurrentUser();
     const name = user?.name || 'Parent';
+    const firstName = name.trim().split(/\s+/)[0] || 'Parent';
     const active = page === 'parent-progress' ? 'parent-progress' : page;
-    const links = PARENT_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="family-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('');
+    const links = `${PARENT_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="family-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('')}<a href="/family-tasks.html" class="family-sidebar-link">${icon('check', 17)}<span>Family Tasks</span></a>`;
+    const topbarTitle = page === 'parent-dashboard'
+      ? `<div class="family-dashboard-welcome"><strong>Welcome back, ${esc(firstName)}</strong><small>Your family’s learning, in one place.</small></div>`
+      : `<div><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
+    const topbarActions = page === 'parent-dashboard'
+      ? `<a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Family workspace</small></span></a>`
+      : `<div class="family-topbar-actions"><span class="family-secure-status"><i></i> Family space</span><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-avatar" aria-label="Open settings">${renderParentAvatarContent(name)}</a></div>`;
     return `<div class="family-workspace ${page === 'parent-dashboard' ? 'family-workspace-parent-dashboard' : ''}">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a>
         <nav class="family-sidebar-nav" aria-label="Family portal">${links}</nav>
+        <aside class="family-sidebar-note"><span>${icon('shield', 18)}</span><strong>Learning, together</strong><p>A safer, smarter learning journey for every family.</p></aside>
         <button type="button" class="family-sidebar-user" aria-label="Sign out of parent account" data-action="profile-sign-out"><span class="family-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Parent · Sign out</small></span>${icon('arrow', 14)}</button>
       </aside>
-      <div class="family-workspace-main"><header class="family-topbar"><div><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div><div class="family-topbar-actions"><span class="family-secure-status"><i></i> Family space</span><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-avatar" aria-label="Open settings">${renderParentAvatarContent(name)}</a></div></header>
+      <div class="family-workspace-main"><header class="family-topbar">${topbarTitle}${topbarActions}</header>
         <div class="family-workspace-content">${content}</div>
       </div>
     </div>`;
@@ -5400,7 +5397,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderParentPortal(page, params = {}) {
     if (page === 'families') return renderFamiliesLanding();
     if (page === 'parent-login' || page === 'parent-signup') return '';
-    if (page === 'parent-welcome') return renderParentWelcome();
     if (getCurrentUser()?.role !== 'parent') return renderParentAccess();
     if (page === 'parent-dashboard') return renderParentDashboard();
     if (page === 'parent-children') return renderParentChildren();
@@ -5427,7 +5423,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       if (sequence !== parentDashboardRequest || getCurrentUser()?.id !== user.id) return;
       parentDashboardLoading = false;
       const page = parseLocation().page;
-      if (page.startsWith('parent-') && page !== 'parent-login' && page !== 'parent-signup' && page !== 'parent-welcome') render();
+      if (page.startsWith('parent-') && page !== 'parent-login' && page !== 'parent-signup') render();
     }
   }
 
@@ -6606,8 +6602,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'parent-children':
       case 'parent-progress':
       case 'parent-messages':
-      case 'parent-settings':
-      case 'parent-welcome': return renderParentPortal(page, params);
+      case 'parent-settings': return renderParentPortal(page, params);
       case 'learn':
       case 'curriculum': return renderLanguages();
       case 'languages': return renderLanguages();

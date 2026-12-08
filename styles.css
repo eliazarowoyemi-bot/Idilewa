@@ -10104,20 +10104,32 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
   .family-button, .family-sidebar-link, .family-toggle, .family-toggle > span, .family-progress-card { transition: none; }
   .family-button:hover:not(:disabled), .family-sidebar-link:hover, .family-progress-card:hover { transform: none; }
 }
-.family-workspace-parent-dashboard { grid-template-columns: 224px minmax(0,1fr); background: #f7faf7; }
-.family-workspace-parent-dashboard .family-sidebar { padding: 0 14px 18px; background: linear-gradient(180deg,#1b4332,#143a2c); }
-.family-workspace-parent-dashboard .family-sidebar-brand { min-height: 78px; padding-inline: 8px; }
+.family-workspace-parent-dashboard { grid-template-columns: 200px minmax(0,1fr); background: #f7faf7; }
+.family-workspace-parent-dashboard .family-sidebar { padding: 0 14px 18px; border-right: 1px solid #e1e9e3; color: #294b3d; background: #fff; }
+.family-workspace-parent-dashboard .family-sidebar-brand { min-height: 78px; padding-inline: 8px; border-color: #edf1ee; }
 .family-workspace-parent-dashboard .family-sidebar-brand .brand-logo { width: 166px; }
 .family-workspace-parent-dashboard .family-sidebar-nav { padding-top: 18px; gap: 7px; }
-.family-workspace-parent-dashboard .family-sidebar-link { min-height: 46px; padding-inline: 11px; gap: 10px; border-radius: 9px; font-size: 13px; }
-.family-workspace-parent-dashboard .family-sidebar-link.is-active { outline: 1px solid #b6e2c6; outline-offset: -1px; background: #2d7658; box-shadow: none; }
-.family-workspace-parent-dashboard .family-sidebar-user { min-height: 54px; gap: 10px; }
+.family-workspace-parent-dashboard .family-sidebar-link { min-height: 44px; padding-inline: 11px; gap: 10px; border-radius: 9px; color: #526459; font-size: 13px; }
+.family-workspace-parent-dashboard .family-sidebar-link:hover { color: #1b4332; background: #f2f7f3; transform: none; }
+.family-workspace-parent-dashboard .family-sidebar-link.is-active { outline: 0; color: #1b4332; background: #e8f5ec; box-shadow: none; }
+.family-workspace-parent-dashboard .family-sidebar-link.is-active .icon { color: #18845e; }
+.family-workspace-parent-dashboard .family-sidebar-note { margin-top: auto; padding: 14px 12px; display: grid; gap: 8px; border: 1px solid #e1e9e3; border-radius: 13px; color: #294b3d; background: #f3f8f3; }
+.family-workspace-parent-dashboard .family-sidebar-note > span { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: #17684b; background: #e2f0e5; }
+.family-workspace-parent-dashboard .family-sidebar-note strong { font-size: 13px; }
+.family-workspace-parent-dashboard .family-sidebar-note p { margin: 0; color: #526459; font-size: 11px; line-height: 1.5; }
+.family-workspace-parent-dashboard .family-sidebar-user { min-height: 54px; margin-top: 14px; gap: 10px; border-color: #e1e9e3; color: #294b3d; }
+.family-workspace-parent-dashboard .family-sidebar-user small { color: #526459; }
 .family-workspace-parent-dashboard .family-sidebar-user strong { font-size: 12px; }
 .family-workspace-parent-dashboard .family-sidebar-user small { font-size: 11px; }
 .family-workspace-parent-dashboard .family-avatar { width: 34px; height: 34px; font-size: 13px; }
 .family-workspace-parent-dashboard .family-topbar { min-height: 64px; }
-.family-workspace-parent-dashboard .family-topbar > div:first-child { gap: 10px; font-size: 12px; }
-.family-workspace-parent-dashboard .family-secure-status { color: #526459; font-size: 12px; }
+.family-workspace-parent-dashboard .family-dashboard-welcome { min-width: 0; display: grid; gap: 4px; white-space: normal; }
+.family-workspace-parent-dashboard .family-dashboard-welcome strong { overflow: visible; color: #203a32; font-size: 14px; text-overflow: clip; white-space: normal; }
+.family-workspace-parent-dashboard .family-dashboard-welcome small { color: #526459; font-size: 12px; }
+.family-workspace-parent-dashboard .family-topbar-profile { min-width: 0; display: flex; align-items: center; gap: 9px; color: #294b3d; text-decoration: none; }
+.family-workspace-parent-dashboard .family-topbar-profile > span:last-child { min-width: 0; display: grid; gap: 3px; }
+.family-workspace-parent-dashboard .family-topbar-profile strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.family-workspace-parent-dashboard .family-topbar-profile small { color: #526459; font-size: 11px; }
 .family-workspace-parent-dashboard .family-topbar-avatar { width: 36px; height: 36px; font-size: 14px; }
 .family-workspace-parent-dashboard .family-workspace-content { width: min(1280px,100%); padding: clamp(24px,3.2vw,46px); }
 .family-workspace-parent-dashboard .family-page-heading { margin-bottom: 34px; align-items: center; gap: 24px; }
@@ -10339,7 +10351,7 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-workspace-parent-dashboard .family-dashboard-recent-activity strong { color: #294b3d; font-size: 13px; overflow-wrap: anywhere; }
 .family-workspace-parent-dashboard .family-dashboard-recent-activity small { color: #526459; font-size: 12px; }
 .family-workspace-parent-dashboard .family-dashboard-section.family-panel { padding: 22px; border-color: #e1e9e3; border-radius: 17px; }
-@media (min-width: 1100px) {
+@media (min-width: 960px) {
   .family-workspace-parent-dashboard .family-dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
@@ -10348,6 +10360,7 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
   .family-workspace-parent-dashboard .family-dashboard-bottom-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 959px) {
+  .family-workspace-parent-dashboard .family-sidebar-note { display: none; }
   body[data-page^="parent-"] #mobile-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   body[data-page^="parent-"] .family-workspace { grid-template-columns: minmax(0, 1fr); }
   body[data-page^="parent-"] #idilewa-support-assistant .id-support-launcher {
@@ -10387,6 +10400,11 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 }
 @media (max-width: 360px) {
   body[data-page^="parent-"] .mobile-navigation-item { padding-inline: 2px; font-size: 10px; }
+}
+@media (max-width: 520px) {
+  .family-workspace-parent-dashboard .family-topbar { gap: 8px; }
+  .family-workspace-parent-dashboard .family-topbar-profile { gap: 0; }
+  .family-workspace-parent-dashboard .family-topbar-profile > span:last-child { display: none; }
 }
 
 .family-workspace-parent-dashboard .family-guardian-approvals {

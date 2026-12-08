@@ -221,7 +221,6 @@ test('standalone demo pages preserve their supplied HTML without app transforms'
     'family-tasks.html',
     'mathematics-champions.html',
     'onboarding.html',
-    'parent-dashboard.html',
   ]) {
     const source = await readFile(resolve(rootDirectory, filename), 'utf8');
     assert.equal(transformEntry(filename, source), source, filename);
@@ -332,7 +331,6 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'development-center.html',
     'milestone-achievement.html',
     'mathematics-champions.html',
-    'parent-dashboard.html',
     'consent.html',
     'creative-studio.html',
     'educator-portal.html',
@@ -366,4 +364,12 @@ test('every built HTML entry except the homepage points to the standalone app', 
     assert.match(redirect, /Continue to Ìdíléwa Language Academy/, filename);
     assert.match(redirect, /location\.replace\(/, filename);
   }
+});
+
+test('the retired standalone parent dashboard is not included in the project or build', async () => {
+  const files = await readdir(rootDirectory);
+  const config = await readFile(resolve(rootDirectory, 'vite.config.js'), 'utf8');
+
+  assert.equal(files.includes('parent-dashboard.html'), false);
+  assert.doesNotMatch(config, /'parent-dashboard'/);
 });

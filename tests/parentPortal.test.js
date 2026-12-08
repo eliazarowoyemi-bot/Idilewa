@@ -15,7 +15,7 @@ const parentAvatarMigrationSource = await readFile(new URL('../supabase/migratio
 test('Family portal exposes landing, account, dashboard, learning and settings routes', () => {
   for (const route of [
     'families', 'parent-login', 'parent-signup', 'parent-dashboard', 'parent-children',
-    'parent-progress', 'parent-messages', 'parent-settings', 'parent-welcome'
+    'parent-progress', 'parent-messages', 'parent-settings'
   ]) {
     assert.match(appSource, new RegExp(`'${route}'`));
     assert.match(appSource, new RegExp(`case '${route}':`));
@@ -23,14 +23,23 @@ test('Family portal exposes landing, account, dashboard, learning and settings r
   assert.match(appSource, /label: 'For Parents', route: 'families'/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
   assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
+  assert.match(appSource, /case 'parent-settings': return renderParentPortal\(page, params\);/);
   assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.match(appSource, /data-form="parent-profile"/);
   assert.match(appSource, /getRoleDashboard\('\/api\/dashboard\/parent'\)/);
 });
 
+test('The retired parent welcome URL resolves directly to login or the authenticated dashboard', () => {
+  assert.match(appSource, /if \(page === 'parent-welcome'\) \{\s*page = getCurrentUser\(\)\?\.role === 'parent' \? 'parent-dashboard' : 'parent-login';/);
+  assert.doesNotMatch(appSource, /function renderParentWelcome\(/);
+});
+
 test('Parent account registration and email confirmation return to the protected family dashboard', () => {
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /expectedRole = role === 'tutor' \? 'educator' : 'parent'/);
+  assert.match(authDialogSource, /continueToDashboard\('tutor-profile'\)/);
+  assert.match(authDialogSource, /continueToDashboard\('child-dashboard'\)/);
+  assert.match(authDialogSource, /if \(!session\) \{\s*setConfirmation\(/);
   assert.match(clientSource, /role === 'parent' && phone/);
   assert.match(clientSource, /\['index', 'profile', 'tutor-login', 'tutor-dashboard', 'tutor-profile', 'parent-dashboard'\]\.includes\(redirectRoute\)/);
   assert.match(callbackSource, /'tutor-dashboard', 'tutor-profile', 'parent-dashboard', 'parent-signup'\]\.includes\(next/);
@@ -61,7 +70,10 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /family-dashboard-shortcut/);
   assert.match(appSource, /const parentPortal = currentUser\?\.role === 'parent'/);
   assert.match(appSource, /route: 'parent-dashboard', label: 'Overview'/);
+  assert.match(appSource, /href="\/family-tasks\.html" class="family-sidebar-link"/);
   assert.match(dashboardDataSource, /weeklyActivity/);
+  assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-sidebar \{[^}]*background: #fff;/);
+  assert.match(styleSource, /@media \(min-width: 960px\) \{\s*\.family-workspace-parent-dashboard \.family-dashboard-metrics \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-sidebar-nav \{ display: none; \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.mobile-nav\.mobile-bottom-navigation \{[\s\S]*?inset-inline: 10px;[\s\S]*?width: auto;[\s\S]*?transform: none;/);

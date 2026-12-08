@@ -62,7 +62,6 @@ export const standalonePages = new Set([
   'family-tasks',
   'mathematics-champions',
   'onboarding',
-  'parent-dashboard',
 ]);
 
 const footerYearAssignment = 'document.getElementById("footerYear").textContent=new Date().getFullYear();';
