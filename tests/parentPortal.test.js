@@ -63,6 +63,7 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-sidebar-nav \{ display: none; \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.mobile-nav\.mobile-bottom-navigation \{[\s\S]*?inset-inline: 10px;[\s\S]*?width: auto;[\s\S]*?transform: none;/);
+  assert.match(styleSource, /@media \(max-width: 360px\) \{\s*body\[data-page\^="parent-"\] \.mobile-navigation-item \{ padding-inline: 2px; font-size: 10px; \}/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-child-card/);
 });
 

@@ -10379,6 +10379,9 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
     transform: none;
   }
 }
+@media (max-width: 360px) {
+  body[data-page^="parent-"] .mobile-navigation-item { padding-inline: 2px; font-size: 10px; }
+}
 
 .family-workspace-parent-dashboard .family-guardian-approvals {
   margin-top: 24px;
