@@ -45,6 +45,8 @@ test('Parent dashboard route stays in the authenticated server-backed family por
 
 test('Parent dashboard initializes user-scoped data and keeps its workspace navigation valid', () => {
   assert.match(appSource, /const PARENT_PORTAL_LINKS = \[/);
+  assert.match(appSource, /const PARENT_PREFERENCES_KEY = 'idilewa-parent-preferences';/);
+  assert.match(appSource, /function getParentPreferences\(\)/);
   assert.match(appSource, /let parentDashboardData = null;/);
   assert.match(appSource, /let parentDashboardLoading = false;/);
   assert.match(appSource, /let parentDashboardError = '';/);

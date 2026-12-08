@@ -5008,6 +5008,24 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-messages', label: 'Family Updates', icon: 'school' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
+  const PARENT_PREFERENCES_KEY = 'idilewa-parent-preferences';
+  function getParentPreferences() {
+    const defaults = { emailUpdates: true, learningReminders: true, weeklySummary: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(PARENT_PREFERENCES_KEY) || '{}');
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+        throw new TypeError('Saved parent preferences must be an object.');
+      }
+      return {
+        emailUpdates: saved.emailUpdates !== false,
+        learningReminders: saved.learningReminders !== false,
+        weeklySummary: saved.weeklySummary !== false,
+      };
+    } catch (error) {
+      console.error('Could not read saved parent preferences.', error);
+      return defaults;
+    }
+  }
   let parentDashboardData = null;
   let parentDashboardDataUserId = '';
   let parentDashboardLoading = false;
