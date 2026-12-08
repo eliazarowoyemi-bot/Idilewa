@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
+import { inflateSync } from 'node:zlib';
 import test from 'node:test';
 import { normalizeEducatorProfile } from '../src/educatorProfile.js';
 
@@ -63,6 +64,18 @@ test('child onboarding keeps one supplied cartoon portrait and maps saved avatar
     width: boyImage.readUInt32BE(16),
     height: boyImage.readUInt32BE(20),
   }, { width: 1374, height: 1145 });
+  assert.equal(boyImage[25], 6, 'The cartoon PNG must retain an alpha channel');
+  let chunkOffset = 8;
+  const imageData = [];
+  while (chunkOffset < boyImage.length) {
+    const chunkLength = boyImage.readUInt32BE(chunkOffset);
+    if (boyImage.toString('ascii', chunkOffset + 4, chunkOffset + 8) === 'IDAT') {
+      imageData.push(boyImage.subarray(chunkOffset + 8, chunkOffset + 8 + chunkLength));
+    }
+    chunkOffset += chunkLength + 12;
+  }
+  const firstPixelData = inflateSync(Buffer.concat(imageData));
+  assert.equal(firstPixelData[4], 0, 'The cartoon background must be transparent at the top-left corner');
   await assert.rejects(
     access(new URL('../public/assets/onboarding-reference/child-avatar-girl.jpeg', import.meta.url)),
     { code: 'ENOENT' },
@@ -83,6 +96,10 @@ test('child onboarding keeps one supplied cartoon portrait and maps saved avatar
   assert.match(onboardingStyles, /\.welcome-art\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   assert.doesNotMatch(onboardingStyles, /\[data-avatar-kind="girl"\]/);
   assert.match(onboardingStyles, /\.role-card img\s*\{[^}]*height:\s*auto/);
+  assert.match(onboardingStyles, /\.welcome-art\s*\{[^}]*background:\s*transparent/);
+  assert.match(onboardingStyles, /\.role-card img\[data-avatar-kind="boy"\]\s*\{[^}]*background:\s*transparent/);
+  assert.match(onboardingStyles, /\.child-profile-hero\s*\{\s*background:\s*transparent;\s*\}/);
+  assert.match(onboardingSource, /class="profile-hero child-profile-hero"/);
   assert.match(onboardingStyles, /\.profile-hero > img\s*\{[^}]*height:\s*auto/);
 });
 

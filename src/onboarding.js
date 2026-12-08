@@ -207,7 +207,7 @@ function childProfileScreen() {
       <div class="screen-title profile-heading"><h1 id="child-profile-heading">Create Your Profile</h1><p>Let’s set up your learning profile.</p></div>
       <form id="child-profile-form" aria-labelledby="child-profile-heading">
         <div class="profile-layout">
-          <aside class="profile-hero">
+          <aside class="profile-hero child-profile-hero">
             <img src="${childAvatarSource(DEFAULT_CHILD_AVATAR)}" alt="${defaultAvatar.alt}" width="${defaultAvatar.width}" height="${defaultAvatar.height}" data-avatar-kind="${defaultAvatar.kind}">
             <h2>Your avatar</h2>
             <input type="hidden" name="avatar" value="${DEFAULT_CHILD_AVATAR}">
