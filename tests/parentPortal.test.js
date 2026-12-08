@@ -57,7 +57,11 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /class="family-dashboard-metrics"/);
   assert.match(appSource, /function renderParentWeeklyActivity/);
   assert.match(appSource, /family-dashboard-shortcut/);
+  assert.match(appSource, /const parentPortal = currentUser\?\.role === 'parent'/);
+  assert.match(appSource, /route: 'parent-dashboard', label: 'Overview'/);
   assert.match(dashboardDataSource, /weeklyActivity/);
+  assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-sidebar-nav \{ display: none; \}/);
+  assert.match(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-child-card/);
 });
 

@@ -769,7 +769,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderMobileNav(page) {
     const currentUser = getCurrentUser();
-    const familyDashboard = currentUser?.role === 'parent' && page === 'parent-dashboard';
+    const parentPortal = currentUser?.role === 'parent'
+      && ['parent-dashboard', 'parent-children', 'parent-progress', 'parent-messages', 'parent-settings'].includes(page);
     const mobileNav = document.getElementById('mobile-nav');
     mobileNav.className = 'mobile-nav mobile-bottom-navigation';
     mobileNav.setAttribute('aria-label', 'Primary navigation');
@@ -781,11 +782,25 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     mobileNav.hidden = false;
     document.body.classList.add('has-mobile-bottom-navigation');
+    if (parentPortal) {
+      const items = [
+        { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
+        { route: 'parent-children', label: 'Children', ico: 'people' },
+        { route: 'parent-progress', label: 'Progress', ico: 'chart' },
+        { route: 'parent-messages', label: 'Updates', ico: 'school' },
+        { route: 'parent-settings', label: 'Settings', ico: 'settings' },
+      ];
+      mobileNav.innerHTML = items.map((item) => {
+        const active = page === item.route;
+        return `<a href="#/${item.route}" data-route="${item.route}" class="mobile-tab mobile-navigation-item ${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${icon(item.ico, 20)}<span>${item.label}</span></a>`;
+      }).join('');
+      return;
+    }
     const items = [
       { route: 'voice_lessons', label: 'Learn', ico: 'book', active: page === 'index' || page === 'voice_lessons' || page.startsWith('voice-') || ['languages', 'course', 'lesson', 'kids'].includes(page) },
       { route: 'oral', label: 'Explore', ico: 'quote', active: ['oral', 'heritage-library', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'keepers', 'about', 'mentors'].includes(page) },
       { route: 'profile', label: 'Progress', ico: 'user', active: ['profile', 'voice-progress', 'parent-progress'].includes(page) },
-      { route: 'families', label: 'Family', ico: 'people', active: NAV_GROUPS[page] === 'families' || familyDashboard }
+      { route: 'families', label: 'Family', ico: 'people', active: NAV_GROUPS[page] === 'families' }
     ];
     mobileNav.innerHTML = items.map((item) => {
       return `<a href="#/${item.route}" data-route="${item.route}" class="mobile-tab mobile-navigation-item ${item.active ? 'active' : ''}"${item.active ? ' aria-current="page"' : ''}>${icon(item.ico, 20)}<span>${item.label}</span></a>`;
