@@ -10349,8 +10349,7 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 }
 @media (max-width: 959px) {
   body[data-page^="parent-"] #mobile-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-@media (max-width: 760px) {
+  body[data-page^="parent-"] .family-workspace { grid-template-columns: minmax(0, 1fr); }
   body[data-page^="parent-"] .family-sidebar {
     min-height: 58px;
     padding: 0 16px;
@@ -10372,6 +10371,9 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
   }
   body[data-page^="parent-"] .family-sidebar-user strong,
   body[data-page^="parent-"] .family-sidebar-user > .icon { display: none; }
+}
+@media (max-width: 760px) {
+  body[data-page^="parent-"] .mobile-nav.mobile-bottom-navigation { transform: none; }
 }
 
 .family-workspace-parent-dashboard .family-guardian-approvals {
