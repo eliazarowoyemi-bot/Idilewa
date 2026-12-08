@@ -56,49 +56,34 @@ test('all onboarding views retain the supplied artwork set and preserve guardian
   }
 });
 
-test('child onboarding uses the supplied full-resolution portraits and maps saved avatar choices', async () => {
+test('child onboarding keeps one supplied cartoon portrait and maps saved avatars to it', async () => {
   const boyImage = await readFile(new URL('../public/assets/onboarding-reference/child-avatar-boy.png', import.meta.url));
   assert.deepEqual([...boyImage.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
   assert.deepEqual({
     width: boyImage.readUInt32BE(16),
     height: boyImage.readUInt32BE(20),
   }, { width: 1374, height: 1145 });
-
-  const girlImage = await readFile(new URL('../public/assets/onboarding-reference/child-avatar-girl.jpeg', import.meta.url));
-  assert.deepEqual([...girlImage.subarray(0, 3)], [255, 216, 255]);
-  const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
-  let offset = 2;
-  let dimensions = null;
-  while (offset < girlImage.length) {
-    if (girlImage[offset] !== 0xff) {
-      offset += 1;
-      continue;
-    }
-    while (girlImage[offset] === 0xff) offset += 1;
-    const marker = girlImage[offset];
-    offset += 1;
-    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) continue;
-    const segmentLength = girlImage.readUInt16BE(offset);
-    if (frameMarkers.has(marker)) {
-      dimensions = {
-        height: girlImage.readUInt16BE(offset + 3),
-        width: girlImage.readUInt16BE(offset + 5),
-      };
-      break;
-    }
-    offset += segmentLength;
-  }
-  assert.deepEqual(dimensions, { width: 1157, height: 1360 });
+  await assert.rejects(
+    access(new URL('../public/assets/onboarding-reference/child-avatar-girl.jpeg', import.meta.url)),
+    { code: 'ENOENT' },
+  );
 
   assert.match(onboardingSource, /child-avatar-boy\.png/);
-  assert.match(onboardingSource, /child-avatar-girl\.jpeg/);
+  assert.doesNotMatch(onboardingSource, /child-avatar-girl\.jpeg/);
+  assert.doesNotMatch(onboardingSource, /childAvatarImage\('child-avatar-girl'\)/);
   assert.match(onboardingSource, /\['avatar-child',\s*'child-avatar-boy'\]/);
-  assert.match(onboardingSource, /\['avatar-child-2',\s*'child-avatar-girl'\]/);
+  assert.match(onboardingSource, /\['avatar-child-2',\s*'child-avatar-boy'\]/);
+  assert.match(onboardingSource, /\['avatar-child-3',\s*'child-avatar-boy'\]/);
+  assert.match(onboardingSource, /\['child-avatar-girl',\s*'child-avatar-boy'\]/);
+  assert.match(onboardingSource, /name="avatar" value="\$\{DEFAULT_CHILD_AVATAR\}"/);
+  assert.doesNotMatch(onboardingSource, /avatar-grid|avatar-choice|bindAvatarPicker/);
   assert.doesNotMatch(onboardingSource, /(?:splash-children|welcome-children|role-child|home-lesson-child)\.png/);
   assert.doesNotMatch(onboardingSource, /asset\(`\$\{(?:AVATARS|selected\.value)\}\.png`\)/);
+  assert.match(onboardingStyles, /\.splash-art\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(onboardingStyles, /\.welcome-art\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.doesNotMatch(onboardingStyles, /\[data-avatar-kind="girl"\]/);
   assert.match(onboardingStyles, /\.role-card img\s*\{[^}]*height:\s*auto/);
   assert.match(onboardingStyles, /\.profile-hero > img\s*\{[^}]*height:\s*auto/);
-  assert.match(onboardingStyles, /\.avatar-choice img\s*\{[^}]*height:\s*auto/);
 });
 
 test('learning and profile screens read real account progress instead of sample totals', () => {

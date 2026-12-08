@@ -20,20 +20,14 @@ const CHILD_AVATAR_ART = {
     width: 1374,
     height: 1145,
   },
-  'child-avatar-girl': {
-    file: 'child-avatar-girl.jpeg',
-    alt: 'Smiling girl wearing a colorful traditional headwrap and clothing',
-    kind: 'girl',
-    width: 1157,
-    height: 1360,
-  },
 };
 const AVATARS = Object.keys(CHILD_AVATAR_ART);
 const DEFAULT_CHILD_AVATAR = 'child-avatar-boy';
 const LEGACY_CHILD_AVATARS = new Map([
   ['avatar-child', 'child-avatar-boy'],
-  ['avatar-child-2', 'child-avatar-girl'],
-  ['avatar-child-3', 'child-avatar-girl'],
+  ['avatar-child-2', 'child-avatar-boy'],
+  ['avatar-child-3', 'child-avatar-boy'],
+  ['child-avatar-girl', 'child-avatar-boy'],
 ]);
 const EDUCATOR_TIME_ZONES = new Set([
   'Europe/London', 'Africa/Lagos', 'Africa/Accra',
@@ -135,7 +129,6 @@ function splashScreen() {
       <span class="splash-loader" role="status" aria-label="Loading Idilewa"></span>
       <div class="splash-art">
         ${childAvatarImage('child-avatar-boy')}
-        ${childAvatarImage('child-avatar-girl')}
       </div>
     </div>
   </section>`;
@@ -163,7 +156,6 @@ function welcomeScreen() {
     </div>
     <div class="welcome-art">
       ${childAvatarImage('child-avatar-boy')}
-      ${childAvatarImage('child-avatar-girl')}
     </div>
     <div class="welcome-actions">
       <button class="primary-button" type="button" data-route="/onboarding/role">Get Started <span aria-hidden="true">→</span></button>
@@ -216,18 +208,9 @@ function childProfileScreen() {
       <form id="child-profile-form" aria-labelledby="child-profile-heading">
         <div class="profile-layout">
           <aside class="profile-hero">
-            <img id="avatar-preview" src="${childAvatarSource(DEFAULT_CHILD_AVATAR)}" alt="${defaultAvatar.alt}" width="${defaultAvatar.width}" height="${defaultAvatar.height}" data-avatar-kind="${defaultAvatar.kind}">
-            <h2>Choose your avatar</h2>
-            <fieldset class="avatar-grid">
-              <legend class="sr-only">Choose an avatar</legend>
-              ${AVATARS.map((avatarId, index) => {
-                const avatar = CHILD_AVATAR_ART[avatarId];
-                return `<label class="avatar-choice ${index === 0 ? 'selected' : ''}">
-                  <input type="radio" name="avatar" value="${avatarId}" ${index === 0 ? 'checked' : ''}>
-                  <img src="${childAvatarSource(avatarId)}" alt="${avatar.alt}" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}">
-                </label>`;
-              }).join('')}
-            </fieldset>
+            <img src="${childAvatarSource(DEFAULT_CHILD_AVATAR)}" alt="${defaultAvatar.alt}" width="${defaultAvatar.width}" height="${defaultAvatar.height}" data-avatar-kind="${defaultAvatar.kind}">
+            <h2>Your avatar</h2>
+            <input type="hidden" name="avatar" value="${DEFAULT_CHILD_AVATAR}">
           </aside>
           <div class="profile-form-content">
             <div class="form-grid">
@@ -293,25 +276,6 @@ function tutorProfileScreen() {
       </div>
     </div>
   </div></div></section>`;
-}
-
-function bindAvatarPicker() {
-  document.querySelectorAll('input[name="avatar"]').forEach((input) => {
-    input.addEventListener('change', () => {
-      const selected = document.querySelector('input[name="avatar"]:checked');
-      if (!selected) return;
-      const avatar = childAvatarDetails(selected.value);
-      const preview = document.querySelector('#avatar-preview');
-      preview.src = childAvatarSource(selected.value);
-      preview.alt = `Selected child avatar: ${avatar.alt}`;
-      preview.width = avatar.width;
-      preview.height = avatar.height;
-      preview.dataset.avatarKind = avatar.kind;
-      document.querySelectorAll('.avatar-choice').forEach((choice) => {
-        choice.classList.toggle('selected', choice.contains(selected));
-      });
-    });
-  });
 }
 
 function bottomNav(active) {
@@ -661,8 +625,6 @@ function bindGlobalEvents() {
       toast(message, 'error');
     }
   });
-  bindAvatarPicker();
-
   const searchButton = document.querySelector('[data-culture-search]');
   searchButton?.addEventListener('click', () => {
     const search = document.querySelector('#culture-search');
