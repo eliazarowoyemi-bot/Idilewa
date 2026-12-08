@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { normalizeEducatorProfile } from '../src/educatorProfile.js';
 
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const homepageProgressSource = await readFile(new URL('../src/homepageProgressSync.js', import.meta.url), 'utf8');
 const onboardingSource = await readFile(new URL('../src/onboarding.js', import.meta.url), 'utf8');
 const onboardingStyles = await readFile(new URL('../styles/onboarding.css', import.meta.url), 'utf8');
+const authDialogStyles = await readFile(new URL('../src/authDialog.css', import.meta.url), 'utf8');
 const onboardingHtml = await readFile(new URL('../onboarding.html', import.meta.url), 'utf8');
 
 test('first-time root visitors enter the onboarding flow and signed-in users retain role destinations', () => {
@@ -84,6 +86,38 @@ test('welcome and role selection use spacious layouts on wider screens', () => {
   assert.match(onboardingSource, /phone-stage wide role-stage/);
   assert.match(onboardingStyles, /@media \(min-width: 768px\)[\s\S]*?\.phone-stage\.welcome-stage\s*\{[^}]*display:\s*grid/);
   assert.match(onboardingStyles, /@media \(min-width: 900px\)[\s\S]*?\.role-stage \.role-list\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+});
+
+test('tutor signup submits a valid teaching experience and the auth lamp is hidden only on phones', () => {
+  assert.match(onboardingSource, /id="tutor-experience" name="teachingExperience" required/);
+  assert.match(onboardingSource, /teachingExperience:\s*String\(data\.get\('teachingExperience'\)\)/);
+  assert.match(onboardingSource, /<option value="Kiswahili">Swahili<\/option>/);
+  assert.match(onboardingSource, /id="tutor-country" name="country" autocomplete="country-name" required/);
+  assert.match(onboardingSource, /timeZone:\s*EDUCATOR_TIME_ZONES\.has\(detectedTimeZone\)\s*\?\s*detectedTimeZone\s*:\s*'other'/);
+  const countries = ['United Kingdom', 'Nigeria', 'Ghana', 'United States', 'Canada', 'Other'];
+  const subjects = ['Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'];
+  for (const country of countries) {
+    assert.ok(onboardingSource.includes(`<option>${country}</option>`), `Missing supported country ${country}`);
+  }
+  for (const teachingSubject of subjects) {
+    assert.ok(onboardingSource.includes(`<option${teachingSubject === 'Kiswahili' ? ' value="Kiswahili"' : ''}>${teachingSubject === 'Kiswahili' ? 'Swahili' : teachingSubject}</option>`));
+  }
+  for (const experience of ['Less than 1 year', '1–3 years', '4–7 years', '8+ years']) {
+    assert.ok(onboardingSource.includes(`<option>${experience}</option>`), `Missing teaching experience ${experience}`);
+    for (const country of countries) {
+      for (const teachingSubject of subjects) {
+        assert.doesNotThrow(() => normalizeEducatorProfile({
+          country,
+          timeZone: 'other',
+          teachingSubject,
+          teachingExperience: experience,
+          qualifications: 'Proudly yoruba',
+        }), `${country}, ${teachingSubject}, ${experience} should be accepted`);
+      }
+    }
+  }
+  assert.match(authDialogStyles, /@media \(max-width: 560px\)[\s\S]*?\.id-auth-lamp-wrap,\s*\.id-auth-lamp-hint\s*\{\s*display:\s*none;/);
+  assert.match(authDialogStyles, /@media \(max-width: 900px\)[\s\S]*?\.id-auth-lamp-wrap\s*\{/);
 });
 
 test('only the welcome screen renders a functional skip action', () => {

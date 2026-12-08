@@ -843,6 +843,11 @@
     padding: 14px 16px 12px;
   }
 
+  .id-auth-lamp-wrap,
+  .id-auth-lamp-hint {
+    display: none;
+  }
+
   .id-auth-visual-copy {
     max-width: 28ch;
   }
@@ -857,19 +862,6 @@
     max-width: 26ch;
     font-size: 12px;
     line-height: 1.35;
-  }
-
-  .id-auth-lamp-wrap {
-    flex-basis: 104px;
-    width: 104px;
-    margin: -30px -1px -40px auto;
-  }
-
-  .id-auth-lamp-hint {
-    right: 15px;
-    bottom: 4px;
-    max-width: 115px;
-    font-size: 10px;
   }
 
   .id-auth-panel {

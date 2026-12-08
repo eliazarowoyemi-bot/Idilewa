@@ -13,6 +13,10 @@ const ONBOARDING_KEY = 'idilewa_onboarding_complete';
 const INTRO_SEEN_KEY = 'idilewa_intro_seen';
 const ROLE_KEY = 'idilewa_selected_role';
 const AVATARS = ['avatar-child', 'avatar-child-2', 'avatar-child-3'];
+const EDUCATOR_TIME_ZONES = new Set([
+  'Europe/London', 'Africa/Lagos', 'Africa/Accra',
+  'America/New_York', 'America/Los_Angeles',
+]);
 const main = document.querySelector('#main');
 const toastRoot = document.querySelector('#toast-root');
 let splashTimeout;
@@ -223,10 +227,10 @@ function tutorProfileScreen() {
           <div class="form-grid">
             <div class="field full"><label for="tutor-name">Full name</label><input id="tutor-name" name="name" autocomplete="name" maxlength="120" required></div>
             <div class="field full"><label for="tutor-email">Email address</label><input id="tutor-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-            <div class="field"><label for="tutor-language">Language taught</label><select id="tutor-language" name="language" required><option value="">Choose language</option><option>Yorùbá</option><option>Igbo</option><option>Hausa</option><option>Swahili</option></select></div>
-            <div class="field"><label for="tutor-level">Teaching level</label><select id="tutor-level" name="level"><option>Beginner</option><option>Primary</option><option>Secondary</option><option>Adult learners</option></select></div>
+            <div class="field"><label for="tutor-language">Language taught</label><select id="tutor-language" name="language" required><option value="">Choose language</option><option>Yorùbá</option><option>Igbo</option><option>Hausa</option><option value="Kiswahili">Swahili</option></select></div>
+            <div class="field"><label for="tutor-experience">Teaching experience</label><select id="tutor-experience" name="teachingExperience" required><option value="">Choose experience</option><option>Less than 1 year</option><option>1–3 years</option><option>4–7 years</option><option>8+ years</option></select></div>
             <div class="field"><label for="tutor-password">Password</label><input id="tutor-password" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
-            <div class="field"><label for="tutor-country">Country</label><input id="tutor-country" name="country" autocomplete="country-name" required></div>
+            <div class="field"><label for="tutor-country">Country</label><select id="tutor-country" name="country" autocomplete="country-name" required><option value="">Choose country</option><option>United Kingdom</option><option>Nigeria</option><option>Ghana</option><option>United States</option><option>Canada</option><option>Other</option></select></div>
             <div class="field full"><label for="tutor-bio">Short biography</label><textarea id="tutor-bio" name="bio" maxlength="500" required></textarea></div>
           </div>
           <p class="form-error" id="tutor-error" role="alert" aria-live="polite"></p>
@@ -483,6 +487,7 @@ async function handleProfileSubmit(event, role) {
         redirectRoute: 'parent-dashboard',
       });
     } else {
+      const detectedTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       result = await signUp({
         email: String(data.get('email')),
         password: String(data.get('password')),
@@ -490,9 +495,9 @@ async function handleProfileSubmit(event, role) {
         role: 'educator',
         educatorProfile: {
           country: String(data.get('country')),
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          timeZone: EDUCATOR_TIME_ZONES.has(detectedTimeZone) ? detectedTimeZone : 'other',
           teachingSubject: String(data.get('language')),
-          teachingExperience: String(data.get('level')),
+          teachingExperience: String(data.get('teachingExperience')),
           qualifications: String(data.get('bio')),
         },
         redirectRoute: 'tutor-profile',
