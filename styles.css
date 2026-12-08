@@ -10373,7 +10373,11 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
   body[data-page^="parent-"] .family-sidebar-user > .icon { display: none; }
 }
 @media (max-width: 760px) {
-  body[data-page^="parent-"] .mobile-nav.mobile-bottom-navigation { transform: none; }
+  body[data-page^="parent-"] .mobile-nav.mobile-bottom-navigation {
+    inset-inline: 10px;
+    width: auto;
+    transform: none;
+  }
 }
 
 .family-workspace-parent-dashboard .family-guardian-approvals {
