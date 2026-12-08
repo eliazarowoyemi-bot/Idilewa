@@ -785,13 +785,21 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     mobileNav.hidden = false;
     document.body.classList.add('has-mobile-bottom-navigation');
     if (parentPortal) {
-      const items = [
-        { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
-        { route: 'parent-children', label: 'Children', ico: 'people' },
-        { route: 'parent-progress', label: 'Progress', ico: 'chart' },
-        { route: 'parent-messages', label: 'Updates', ico: 'school' },
-        { route: 'parent-settings', label: 'Settings', ico: 'settings' },
-      ];
+      const items = page === 'parent-dashboard'
+        ? [
+          { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
+          { route: 'parent-children', label: 'Children', ico: 'people' },
+          { route: 'parent-progress', label: 'Progress', ico: 'chart' },
+          { route: 'parent-messages', label: 'Tutoring', ico: 'school' },
+          { route: 'parent-settings', label: 'More', ico: 'settings' },
+        ]
+        : [
+          { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
+          { route: 'parent-children', label: 'Children', ico: 'people' },
+          { route: 'parent-progress', label: 'Progress', ico: 'chart' },
+          { route: 'parent-messages', label: 'Updates', ico: 'school' },
+          { route: 'parent-settings', label: 'Settings', ico: 'settings' },
+        ];
       mobileNav.innerHTML = items.map((item) => {
         const active = page === item.route;
         return `<a href="#/${item.route}" data-route="${item.route}" class="mobile-tab mobile-navigation-item ${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${icon(item.ico, 20)}<span>${item.label}</span></a>`;
@@ -5006,6 +5014,54 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-messages', label: 'Family Updates', icon: 'school' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
+  const PARENT_DASHBOARD_NAV = [
+    { route: 'parent-dashboard', label: 'Overview', icon: 'home' },
+    { route: 'parent-children', label: 'My Children', icon: 'people' },
+    { route: 'parent-progress', label: 'Learning Progress', icon: 'chart' },
+    { route: 'parent-messages', label: 'Tutoring', icon: 'school' },
+    { href: '/family-tasks.html', label: 'Family Tasks', icon: 'check' },
+    { href: '/milestone-achievement.html', label: 'Rewards', icon: 'star' },
+    { route: 'parent-settings', label: 'Parental Controls', icon: 'shield' },
+    { route: 'parent-settings', label: 'Settings', icon: 'settings' },
+  ];
+  const PARENT_DASHBOARD_SAMPLE_CHILDREN = [
+    { id: 'ade', name: 'Adé', language: 'Yorùbá', age: '6–8', progress: 60, avatar: 0 },
+    { id: 'adunni', name: 'Adunni', language: 'Igbo', age: '9–11', progress: 43, avatar: 1 },
+  ];
+  const PARENT_DASHBOARD_SAMPLE_PERIODS = {
+    week: {
+      label: 'This week',
+      children: {
+        all: { active: '37m', lessons: '6', accuracy: '71%', pending: '1', bars: [0, 0, 0, 0, 0, 26, 11] },
+        ade: { active: '26m', lessons: '4', accuracy: '75%', pending: '0', bars: [0, 0, 0, 0, 0, 26, 0] },
+        adunni: { active: '11m', lessons: '2', accuracy: '67%', pending: '1', bars: [0, 0, 0, 0, 0, 0, 11] },
+      },
+    },
+    month: {
+      label: 'This month',
+      children: {
+        all: { active: '2h 51m', lessons: '34', accuracy: '73%', pending: '2', bars: [9, 21, 16, 34, 58, 26, 7] },
+        ade: { active: '1h 43m', lessons: '19', accuracy: '75%', pending: '1', bars: [6, 14, 11, 22, 38, 26, 6] },
+        adunni: { active: '1h 8m', lessons: '15', accuracy: '70%', pending: '1', bars: [3, 7, 5, 12, 20, 0, 1] },
+      },
+    },
+  };
+  const PARENT_DASHBOARD_MODULES = [
+    { label: 'Language Academy', icon: 'book', href: '/?view=academy' },
+    { label: 'Sounds and Vowels', icon: 'volume', href: '/voice_lessons.html' },
+    { label: 'AI Conversation', icon: 'mic', href: '/ai-conversation.html' },
+    { label: 'Coding Academy', icon: 'code', href: '/development-center.html' },
+    { label: 'Unified Games Hub', icon: 'sparkles', href: '/kids.html' },
+    { label: 'Vocabulary Champions', icon: 'book', href: '/voice_lessons.html' },
+    { label: 'Presentation Champions', icon: 'mic', href: '/voice_lessons.html' },
+    { label: 'Heritage and Stories', icon: 'quote', href: '/heritage-library' },
+    { label: 'Mathematics', icon: 'chart', href: '/mathematics-champions.html' },
+    { label: 'World Builder', icon: 'globe', href: '/?view=academy' },
+    { label: 'Life Adventures', icon: 'heart', href: '/?view=academy' },
+    { label: 'African Farm', icon: 'leaf', href: '/?view=academy' },
+  ];
+  let parentDashboardSampleChild = 'all';
+  let parentDashboardSamplePeriod = 'week';
   const PARENT_PREFERENCES_KEY = 'idilewa-parent-preferences';
   function getParentPreferences() {
     const defaults = { emailUpdates: true, learningReminders: true, weeklySummary: true };
@@ -5068,16 +5124,27 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const user = getCurrentUser();
     const name = user?.name || 'Parent';
     const firstName = name.trim().split(/\s+/)[0] || 'Parent';
+    const isReferenceDashboard = page === 'parent-dashboard';
     const active = page === 'parent-progress' ? 'parent-progress' : page;
-    const links = `${PARENT_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="family-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('')}<a href="/family-tasks.html" class="family-sidebar-link">${icon('check', 17)}<span>Family Tasks</span></a>`;
+    const links = isReferenceDashboard
+      ? PARENT_DASHBOARD_NAV.map((item) => {
+        const isActive = item.route === active;
+        const href = item.href || `#/${item.route}`;
+        const routeAttribute = item.route ? `data-route="${item.route}"` : '';
+        return `<a href="${href}" ${routeAttribute} class="family-sidebar-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`;
+      }).join('')
+      : `${PARENT_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="family-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('')}<a href="/family-tasks.html" class="family-sidebar-link">${icon('check', 17)}<span>Family Tasks</span></a>`;
     const topbarTitle = page === 'parent-dashboard'
       ? `<div class="family-dashboard-welcome"><strong>Welcome back, ${esc(firstName)}</strong><small>Your family’s learning, in one place.</small></div>`
       : `<div><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
     const topbarActions = page === 'parent-dashboard'
-      ? `<a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Family workspace</small></span></a>`
+      ? `<span class="family-reference-demo-pill">Local demo</span><a href="#/parent-messages" data-route="parent-messages" class="family-reference-notifications" aria-label="Notifications, 2 unread">${icon('bell', 18)}<span>2</span></a><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a>`
       : `<div class="family-topbar-actions"><span class="family-secure-status"><i></i> Family space</span><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-avatar" aria-label="Open settings">${renderParentAvatarContent(name)}</a></div>`;
-    return `<div class="family-workspace ${page === 'parent-dashboard' ? 'family-workspace-parent-dashboard' : ''}">
-      <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a>
+    const sidebarBrand = isReferenceDashboard
+      ? `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard <span>v1.0 · Demo</span></small>`
+      : brandLogo();
+    return `<div class="family-workspace ${isReferenceDashboard ? 'family-workspace-parent-dashboard family-workspace-parent-dashboard-reference' : ''}">
+      <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
         <nav class="family-sidebar-nav" aria-label="Family portal">${links}</nav>
         <aside class="family-sidebar-note"><span>${icon('shield', 18)}</span><strong>Learning, together</strong><p>A safer, smarter learning journey for every family.</p></aside>
         <button type="button" class="family-sidebar-user" aria-label="Sign out of parent account" data-action="profile-sign-out"><span class="family-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Parent · Sign out</small></span>${icon('arrow', 14)}</button>
@@ -5178,68 +5245,103 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<ol class="family-dashboard-recent-activity">${activity.map(({ childName, item }) => `<li><span class="family-activity-dot">${icon('check', 12)}</span><div><strong>${esc(childName)} · ${esc(item.lessonType || 'Learning activity')}</strong><small>${esc(item.lessonId || 'Practice')} · ${formatDashboardDate(item.completedAt)}</small></div></li>`).join('')}</ol>`;
   }
 
-  function renderParentDashboard() {
-    const children = familyChildren();
-    const connectedLearners = children.filter((child) => child.managedProfile !== true);
-    const hasDashboardData = parentDashboardData !== null;
-    const name = getCurrentUser()?.name?.trim().split(/\s+/)[0] || 'Parent';
-    if (!hasDashboardData) {
-      const state = parentDashboardError
-        ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
-        : '<div class="family-data-state" role="status" aria-live="polite">Loading your family information…</div>';
-      const title = parentDashboardError ? 'Family information unavailable' : 'Loading your family space';
-      const description = parentDashboardError
-        ? 'Your family details could not be loaded. You can try again without losing your account.'
-        : 'Your current family details are being checked securely.';
-      return renderParentWorkspace('parent-dashboard', `${renderParentHeading('Family overview', title, description)}${state}`);
-    }
-    if (!children.length) {
-      return renderParentWorkspace('parent-dashboard', `${renderParentHeading('Family overview', 'Set up your family learning space', `Welcome back, ${name}. Add or connect a child to see their real learning progress here.`)}${renderParentDashboardSetup()}`);
-    }
-    const loading = parentDashboardLoading
-      ? '<div class="family-data-state" role="status" aria-live="polite">Loading your family dashboard…</div>'
-      : parentDashboardError
-        ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
-        : '';
-    const metrics = [
-      ['people', 'Child profiles', children.length, 'Parent-managed and linked learners'],
-      ['chart', 'Lessons completed', connectedLearners.reduce((total, child) => total + Math.max(0, Number(child.completedLessons) || 0), 0), 'Shared by approved learners'],
-      ['school', 'Voice practices', connectedLearners.reduce((total, child) => total + Math.max(0, Number(child.voicePractices) || 0), 0), 'Recorded practice sessions'],
-      ['lock', 'Pending approvals', Array.isArray(parentDashboardData?.guardianApprovals) ? parentDashboardData.guardianApprovals.length : 0, 'Child account requests to review'],
-    ];
-    const shortcuts = [
-      ...PARENT_PORTAL_LINKS.filter((item) => item.route !== 'parent-dashboard').map((item) => `<a class="family-dashboard-shortcut" href="#/${item.route}" data-route="${item.route}">${icon(item.icon, 17)}<span>${item.label}</span>${icon('arrow', 13)}</a>`),
-      `<a class="family-dashboard-shortcut" href="/family-tasks.html">${icon('check', 17)}<span>Family Tasks</span>${icon('arrow', 13)}</a>`,
-    ].join('');
-    return renderParentWorkspace('parent-dashboard', `${renderParentHeading('', 'Your family’s learning', `Welcome back, ${name}. Monitor progress, support learning and manage your children’s experience.`, `<a class="family-button family-button-primary" href="/kids-signup.html">Add child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="/family-tasks.html">Family Tasks</a><a class="family-heading-link" href="#/parent-progress" data-route="parent-progress">View learning progress ${icon('arrow', 14)}</a>`)}
-      ${loading}
-      <section class="family-dashboard-metrics" aria-label="Family learning summary">${metrics.map(([symbol, label, value, hint]) => `<article class="family-dashboard-metric"><span>${icon(symbol, 18)}${label}</span><strong>${hasDashboardData ? value : '—'}</strong><small>${hasDashboardData ? hint : parentDashboardError ? 'Data could not be loaded' : 'Loading family data'}</small></article>`).join('')}</section>
-      <div class="family-dashboard-primary-grid">
-        <section class="family-dashboard-section" aria-labelledby="family-dashboard-children-heading"><div class="family-section-heading"><h2 id="family-dashboard-children-heading">My Children</h2><a class="family-text-link" href="#/parent-children" data-route="parent-children">View all ${icon('arrow', 13)}</a></div><div class="family-child-grid">${children.slice(0, 4).map(renderParentChildCard).join('')}</div></section>
-        <section class="family-panel family-dashboard-activity-panel" aria-labelledby="family-dashboard-activity-heading"><div class="family-section-heading"><div><h2 id="family-dashboard-activity-heading">Learning activity</h2><small>Lessons completed over the past seven days</small></div></div>${renderParentWeeklyActivity(children, hasDashboardData)}</section>
-      </div>
-      <section class="family-dashboard-section" aria-labelledby="family-dashboard-actions-heading"><div class="family-section-heading"><h2 id="family-dashboard-actions-heading">Action centre</h2><a class="family-text-link" href="/family-tasks.html">Open Family Tasks ${icon('arrow', 13)}</a></div><div class="family-dashboard-action-grid">${renderParentGuardianApprovals()}<section class="family-activity-panel" aria-labelledby="family-dashboard-requests-heading"><div class="family-section-heading"><h2 id="family-dashboard-requests-heading">Connection requests</h2><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}</section></div></section>
-      <div class="family-dashboard-bottom-grid">
-        <section class="family-panel family-dashboard-explore" aria-labelledby="family-dashboard-explore-heading"><div class="family-section-heading"><h2 id="family-dashboard-explore-heading">Explore your family space</h2></div><div class="family-dashboard-shortcuts">${shortcuts}</div></section>
-        <aside class="family-insight-card family-dashboard-guidance"><span class="family-insight-icon">${icon('lock', 20)}</span><div><h2>A little guidance</h2><p>Short, consistent practice can help children build confidence. Review what learners have shared, then choose a manageable next step together.</p><a class="family-text-link" href="#/consent" data-route="consent">How family approval works ${icon('arrow', 13)}</a></div></aside>
-      </div>
-      <section class="family-dashboard-section family-panel" aria-labelledby="family-dashboard-recent-heading"><div class="family-section-heading"><h2 id="family-dashboard-recent-heading">Recent learning</h2><a class="family-text-link" href="#/parent-progress" data-route="parent-progress">View learning progress ${icon('arrow', 13)}</a></div>${renderParentRecentActivity(children, hasDashboardData)}</section>`);
+  function renderParentDashboardSampleAvatar(child) {
+    const girl = child.avatar === 1;
+    return `<span class="family-reference-child-avatar" role="img" aria-label="Illustrated ${esc(child.name)} avatar"><svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="${girl ? '#f0e9d9' : '#e9f3df'}"/><path d="M8 83c1-25 14-31 32-31s31 6 32 31" fill="${girl ? '#d2a452' : '#647c40'}"/>${girl ? '<ellipse cx="40" cy="33" rx="28" ry="32" fill="#231d19"/><circle cx="17" cy="14" r="12" fill="#231d19"/><circle cx="62" cy="14" r="12" fill="#231d19"/>' : ''}<rect x="33" y="47" width="14" height="17" rx="5" fill="#875533"/><ellipse cx="40" cy="32" rx="21" ry="26" fill="#a56b43"/><path d="M19 28Q15 0 41 3q26 0 21 28l-8-13q-17 5-31 0Z" fill="#261f19"/><path d="M25 29q5-4 10 0m10 0q5-4 10 0" stroke="#38281b" stroke-width="2" fill="none"/><ellipse cx="30" cy="34" rx="2.3" ry="2.8" fill="#221c17"/><ellipse cx="50" cy="34" rx="2.3" ry="2.8" fill="#221c17"/><circle cx="31" cy="33" r=".7" fill="white"/><circle cx="51" cy="33" r=".7" fill="white"/><path d="M37 39q3 2 6 0" stroke="#7e452b" fill="none"/><path d="M31 45q9 10 18 0" fill="white" stroke="#77422d" stroke-width="1.2"/>${girl ? '<circle cx="20" cy="40" r="2" fill="#e6c367"/><circle cx="60" cy="40" r="2" fill="#e6c367"/>' : ''}<path d="m26 60 14 10 14-10" stroke="#fff7d9" fill="none" stroke-width="2"/></svg></span>`;
   }
 
-  function renderParentDashboardSetup() {
-    const approvals = Array.isArray(parentDashboardData?.guardianApprovals) ? parentDashboardData.guardianApprovals : [];
-    const requests = Array.isArray(parentDashboardData?.connectionRequests) ? parentDashboardData.connectionRequests : [];
-    return `<article class="family-dashboard-setup" aria-labelledby="family-dashboard-setup-heading">
-      <header><span class="family-eyebrow">A clear first step</span><h2 id="family-dashboard-setup-heading">Start with your child’s learning profile</h2><p>Create or connect a supervised child account. Their progress will appear here only after it exists and they begin learning.</p></header>
-      <ol class="family-dashboard-setup-steps">
-        <li><span aria-hidden="true">1</span><div><strong>Add or connect a child</strong><p>Create a supervised learner profile to begin.</p></div></li>
-        <li><span aria-hidden="true">2</span><div><strong>Review family approvals</strong><p>Confirm account access and tutor connections when requests arrive.</p></div></li>
-        <li><span aria-hidden="true">3</span><div><strong>Follow real progress</strong><p>Lessons and practice will show here as your child learns.</p></div></li>
-      </ol>
-      <footer><a class="family-button family-button-primary" href="/kids-signup.html">Add child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="#/consent" data-route="consent">How approval works</a><a class="family-dashboard-setup-link" href="/family-tasks.html">Open Family Tasks</a><a class="family-dashboard-setup-link" href="#/parent-settings" data-route="parent-settings">Account settings</a></footer>
-    </article>
-    ${approvals.length ? renderParentGuardianApprovals() : ''}
-    ${requests.length ? `<section class="family-activity-panel family-dashboard-setup-requests" aria-labelledby="family-dashboard-setup-requests-heading"><div class="family-section-heading"><h2 id="family-dashboard-setup-requests-heading">Connection requests</h2><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}</section>` : ''}`;
+  function renderParentDashboardSampleChild(child) {
+    return `<article class="family-reference-child">
+      ${renderParentDashboardSampleAvatar(child)}
+      <div class="family-reference-child-details">
+        <h3>${esc(child.name)}</h3>
+        <small>${esc(child.language)} · Age ${esc(child.age)}</small>
+        <div class="family-reference-progress" role="img" aria-label="${esc(child.name)} is ${child.progress}% of their learning goal">
+            <span><i style="--progress:${child.progress}%"></i></span><strong>${child.progress}%</strong>
+        </div>
+      </div>
+      <a href="#/parent-progress" data-route="parent-progress" class="family-reference-icon-link" aria-label="View ${esc(child.name)}'s progress">${icon('arrow', 15)}</a>
+    </article>`;
+  }
+
+  function renderParentDashboard() {
+    const periodKey = PARENT_DASHBOARD_SAMPLE_PERIODS[parentDashboardSamplePeriod] ? parentDashboardSamplePeriod : 'week';
+    const childKey = PARENT_DASHBOARD_SAMPLE_CHILDREN.some((child) => child.id === parentDashboardSampleChild)
+      ? parentDashboardSampleChild
+      : 'all';
+    const period = PARENT_DASHBOARD_SAMPLE_PERIODS[periodKey];
+    const metrics = period.children[childKey] || period.children.all;
+    const children = childKey === 'all'
+      ? PARENT_DASHBOARD_SAMPLE_CHILDREN
+      : PARENT_DASHBOARD_SAMPLE_CHILDREN.filter((child) => child.id === childKey);
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const chartMaximum = Math.max(1, ...metrics.bars);
+    const chartDays = metrics.bars.map((value, index) => {
+      const height = value ? Math.max(5, Math.round(value / chartMaximum * 100)) : 0;
+      return `<div class="family-reference-chart-day"><strong>${value}</strong><span><i style="--bar-height:${height}%"></i></span><small>${weekdays[index]}</small></div>`;
+    }).join('');
+    const metricCards = [
+      ['clock', 'Active learning', metrics.active, 'Recorded active time'],
+      ['book', 'Lessons completed', metrics.lessons, 'Completed learning events'],
+      ['chart', 'Learning accuracy', metrics.accuracy, 'Mean of scored assessments'],
+      ['check', 'Pending approvals', metrics.pending, 'Across current child selection'],
+    ];
+    const childOptions = [
+      `<option value="all"${childKey === 'all' ? ' selected' : ''}>All children</option>`,
+      ...PARENT_DASHBOARD_SAMPLE_CHILDREN.map((child) => `<option value="${child.id}"${child.id === childKey ? ' selected' : ''}>${esc(child.name)}</option>`),
+    ].join('');
+    const periodOptions = Object.entries(PARENT_DASHBOARD_SAMPLE_PERIODS)
+      .map(([key, item]) => `<option value="${key}"${key === periodKey ? ' selected' : ''}>${item.label}</option>`)
+      .join('');
+    const modules = PARENT_DASHBOARD_MODULES
+      .map((item) => `<a class="family-reference-module" href="${item.href}"><span>${icon(item.icon, 21)}</span><strong>${item.label}</strong></a>`)
+      .join('');
+    return renderParentWorkspace('parent-dashboard', `<div class="family-reference-dashboard">
+      <section class="family-reference-page-heading">
+        <div><span class="family-reference-eyebrow">Parent dashboard</span><h1>Your family’s learning</h1><p>Monitor progress, support learning and celebrate every step.</p></div>
+        <search class="family-reference-filters" aria-label="Filter dashboard">
+          <select aria-label="Select child" data-parent-dashboard-filter="child">${childOptions}</select>
+          <select aria-label="Date range" data-parent-dashboard-filter="period">${periodOptions}</select>
+        </search>
+      </section>
+      <section class="family-reference-metrics" aria-label="Family learning summary">
+        ${metricCards.map(([symbol, label, value, hint]) => `<article class="family-reference-metric"><span>${icon(symbol, 16)}${label}</span><strong>${value}</strong><small>${hint}</small></article>`).join('')}
+      </section>
+      <div class="family-reference-grid family-reference-primary-grid">
+        <section class="family-reference-panel" aria-labelledby="family-reference-children-heading">
+          <header class="family-reference-panel-heading"><h2 id="family-reference-children-heading">My Children <span>(${children.length})</span></h2><a href="/kids-signup.html">+ Add child</a></header>
+          <div class="family-reference-children">${children.map(renderParentDashboardSampleChild).join('')}</div>
+        </section>
+        <section class="family-reference-panel" aria-labelledby="family-reference-activity-heading">
+          <header class="family-reference-panel-heading"><div><h2 id="family-reference-activity-heading">Learning activity</h2><small>${period.label} · minutes</small></div></header>
+          <div class="family-reference-chart" role="img" aria-label="Learning activity ${period.label}: ${metrics.bars.map((value, index) => `${weekdays[index]} ${value} minutes`).join(', ')}">${chartDays}</div>
+        </section>
+      </div>
+      <div class="family-reference-grid family-reference-secondary-grid">
+        <section class="family-reference-panel family-reference-action-panel" aria-labelledby="family-reference-action-heading">
+          <header class="family-reference-panel-heading"><h2 id="family-reference-action-heading">Action centre <span class="family-reference-count">${metrics.pending}</span></h2><a href="/family-tasks.html">View all</a></header>
+          <article class="family-reference-action-row"><span class="family-reference-action-icon">${icon('check', 17)}</span><div><h3>Review completed task</h3><p>Adunni · Complete 10 minutes of reading</p></div><a href="/family-tasks.html" aria-label="Review completed task">Review ${icon('arrow', 13)}</a></article>
+          <article class="family-reference-action-row"><span class="family-reference-action-icon">${icon('star', 17)}</span><div><h3>Reward request</h3><p>Adé · Choose a storybook</p></div><a href="/milestone-achievement.html">Review ${icon('arrow', 13)}</a></article>
+          <div class="family-reference-upcoming"><small>Upcoming tutor lesson · demonstration</small><strong>Adé · Yorùbá with Ms. Amina</strong><span>Tomorrow · 4:00 PM</span><a href="#/parent-messages" data-route="parent-messages">View tutoring ${icon('arrow', 13)}</a></div>
+        </section>
+        <section class="family-reference-panel family-reference-explore-panel" aria-labelledby="family-reference-modules-heading">
+          <header class="family-reference-panel-heading"><h2 id="family-reference-modules-heading">Explore Ìdíléwa Learning</h2><a href="/?view=academy">All modules ${icon('arrow', 13)}</a></header>
+          <div class="family-reference-modules">${modules}</div>
+        </section>
+      </div>
+      <div class="family-reference-grid family-reference-insights-grid">
+        <section class="family-reference-panel family-reference-guidance" aria-labelledby="family-reference-guidance-heading">
+          <header class="family-reference-panel-heading"><h2 id="family-reference-guidance-heading">A little guidance</h2><span class="family-reference-demo-tag">Rule-based demo</span></header>
+          <p>Adé can build confidence with short, steady language practice. Celebrate effort and choose a manageable next step together.</p>
+          <a href="/?view=academy">Explore Idilewa Learning ${icon('arrow', 13)}</a>
+        </section>
+        <section class="family-reference-panel" aria-labelledby="family-reference-achievements-heading">
+          <header class="family-reference-panel-heading"><h2 id="family-reference-achievements-heading">Recent achievements</h2><a href="/milestone-achievement.html" aria-label="View all achievements">${icon('star', 16)}</a></header>
+          <article class="family-reference-achievement">${renderParentDashboardSampleAvatar(PARENT_DASHBOARD_SAMPLE_CHILDREN[0])}<div><h3>Adé · Learning explorer</h3><p>4 completed lessons this week</p><small>Personal progress · never a sibling ranking</small></div></article>
+          <article class="family-reference-achievement">${renderParentDashboardSampleAvatar(PARENT_DASHBOARD_SAMPLE_CHILDREN[1])}<div><h3>Adunni · Story seeker</h3><p>2 completed lessons this week</p><small>Every learner grows at their own pace</small></div></article>
+        </section>
+      </div>
+    </div>`);
   }
 
   function renderParentGuardianApprovals() {
@@ -8418,6 +8520,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (handleHeritageFieldChange(el)) return;
     if (el.matches('[data-heritage-filter]')) {
       updateHeritageCatalogue();
+      return;
+    }
+    if (el.matches('[data-parent-dashboard-filter]')) {
+      const filter = el.dataset.parentDashboardFilter;
+      if (filter === 'child' && (el.value === 'all' || PARENT_DASHBOARD_SAMPLE_CHILDREN.some((child) => child.id === el.value))) {
+        parentDashboardSampleChild = el.value;
+      } else if (filter === 'period' && Object.hasOwn(PARENT_DASHBOARD_SAMPLE_PERIODS, el.value)) {
+        parentDashboardSamplePeriod = el.value;
+      } else {
+        return;
+      }
+      render();
       return;
     }
     if (el.matches('sakuga-toggle[data-sakuga-toggle="parent-preference"]')) {

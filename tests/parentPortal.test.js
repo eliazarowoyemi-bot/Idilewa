@@ -62,44 +62,55 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /let parentDashboardRequest = 0;/);
   assert.match(appSource, /function synchronizeParentDashboardCache\(userId\)/);
   assert.match(appSource, /parentDashboardDataUserId !== user\.id/);
-  assert.match(appSource, /\$\{brandLogo\(\)\}<\/a>\s*<nav class="family-sidebar-nav"/);
+  assert.match(appSource, /const sidebarBrand = isReferenceDashboard/);
+  assert.match(appSource, /\$\{sidebarBrand\}<\/a>\s*<nav class="family-sidebar-nav"/);
   assert.match(appSource, /<div class="family-workspace-main">/);
-  assert.match(appSource, /aria-labelledby="family-dashboard-children-heading"/);
-  assert.match(appSource, /class="family-dashboard-metrics"/);
+  assert.match(appSource, /aria-labelledby="family-reference-children-heading"/);
+  assert.match(appSource, /class="family-reference-metrics"/);
   assert.match(appSource, /function renderParentWeeklyActivity/);
-  assert.match(appSource, /family-dashboard-shortcut/);
+  assert.match(appSource, /family-reference-module/);
   assert.match(appSource, /const parentPortal = currentUser\?\.role === 'parent'/);
   assert.match(appSource, /route: 'parent-dashboard', label: 'Overview'/);
   assert.match(appSource, /href="\/family-tasks\.html" class="family-sidebar-link"/);
   assert.match(dashboardDataSource, /weeklyActivity/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-sidebar \{[^}]*background: #fff;/);
-  assert.match(styleSource, /@media \(min-width: 960px\) \{\s*\.family-workspace-parent-dashboard \.family-dashboard-metrics \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
+  assert.match(styleSource, /\.family-reference-metrics \{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-sidebar-nav \{ display: none; \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.mobile-nav\.mobile-bottom-navigation \{[\s\S]*?inset-inline: 10px;[\s\S]*?width: auto;[\s\S]*?transform: none;/);
   assert.match(styleSource, /@media \(max-width: 360px\) \{\s*body\[data-page\^="parent-"\] \.mobile-navigation-item \{ padding-inline: 2px; font-size: 10px; \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] #idilewa-support-assistant \.id-support-launcher[\s\S]*?bottom: calc\(88px \+ env\(safe-area-inset-bottom, 0px\)\);/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-child-card/);
+  for (const label of ['My Children', 'Learning Progress', 'Tutoring', 'Family Tasks', 'Rewards', 'Parental Controls', 'Settings']) {
+    assert.match(appSource, new RegExp(`label: '${label}'`));
+  }
 });
 
-test('Parent dashboard uses live family data without the local demo labels', () => {
+test('Parent dashboard matches the selected reference while other parent views keep live data', () => {
   const dashboardRenderer = appSource.match(/function renderParentDashboard\(\) \{([\s\S]*?)\n  function renderParentGuardianApprovals/);
   assert.ok(dashboardRenderer, 'Parent dashboard renderer should be present');
-  assert.match(dashboardRenderer[1], /Number\(child\.completedLessons\)/);
-  assert.match(dashboardRenderer[1], /parentDashboardData\?\.guardianApprovals/);
-  assert.match(dashboardRenderer[1], /if \(!hasDashboardData\) \{[\s\S]*?family-data-state/);
-  assert.match(dashboardRenderer[1], /if \(!children\.length\) \{\s*return renderParentWorkspace[\s\S]*?renderParentDashboardSetup\(\)/);
-  assert.ok(dashboardRenderer[1].indexOf('if (!children.length)') < dashboardRenderer[1].indexOf('const metrics'));
-  assert.doesNotMatch(dashboardRenderer[1], /Your family space is ready/);
-  assert.doesNotMatch(dashboardRenderer[1], /Local demo|Demo data|Rule-based demo|sample information/i);
-  const setupRenderer = appSource.match(/function renderParentDashboardSetup\(\) \{([\s\S]*?)\n  function renderParentGuardianApprovals/);
-  assert.ok(setupRenderer, 'The zero-child setup state should be present');
-  assert.match(setupRenderer[1], /family-dashboard-setup/);
-  assert.match(setupRenderer[1], /Add child profile/);
-  assert.match(setupRenderer[1], /guardianApprovals/);
-  assert.match(setupRenderer[1], /connectionRequests/);
-  assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-dashboard-setup-steps \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
-  assert.match(styleSource, /@media \(max-width: 760px\)[\s\S]*?\.family-workspace-parent-dashboard \.family-dashboard-setup-steps \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  assert.match(dashboardRenderer[1], /PARENT_DASHBOARD_SAMPLE_PERIODS/);
+  assert.match(dashboardRenderer[1], /PARENT_DASHBOARD_SAMPLE_CHILDREN/);
+  assert.match(dashboardRenderer[1], /Active learning/);
+  assert.match(dashboardRenderer[1], /Lessons completed/);
+  assert.match(dashboardRenderer[1], /Learning accuracy/);
+  assert.match(dashboardRenderer[1], /Pending approvals/);
+  assert.match(dashboardRenderer[1], /Action centre/);
+  assert.match(dashboardRenderer[1], /Review completed task/);
+  assert.match(dashboardRenderer[1], /Recent achievements/);
+  assert.match(dashboardRenderer[1], /Rule-based demo/);
+  assert.match(appSource, /Local demo/);
+  assert.match(appSource, /name: 'Adé', language: 'Yorùbá', age: '6–8', progress: 60/);
+  assert.match(appSource, /name: 'Adunni', language: 'Igbo', age: '9–11', progress: 43/);
+  assert.match(appSource, /data-parent-dashboard-filter="child"/);
+  assert.match(appSource, /data-parent-dashboard-filter="period"/);
+  assert.match(appSource, /if \(el\.matches\('\[data-parent-dashboard-filter\]'\)\)/);
+  assert.match(appSource, /getRoleDashboard\('\/api\/dashboard\/parent'\)/);
+  assert.match(appSource, /function renderParentChildren\(\) \{[\s\S]*?familyChildren\(\)/);
+  assert.match(appSource, /function renderParentProgress\(params = \{\}\) \{[\s\S]*?familyChildren\(\)/);
+  assert.match(appSource, /getCurrentUser\(\)\?\.role !== 'parent'\) return renderParentAccess\(\)/);
+  assert.doesNotMatch(appSource, /function renderParentDashboardSetup\(/);
+  assert.doesNotMatch(styleSource, /family-dashboard-setup/);
 });
 
 test('Parent views keep learner data behind guardian-approved authentication and consent', () => {
@@ -109,7 +120,7 @@ test('Parent views keep learner data behind guardian-approved authentication and
   assert.match(appSource, /withdraw-child-consent/);
   assert.match(appSource, /renderParentBilling/);
   assert.match(appSource, /\/api\/payments\/cancel/);
-  assert.match(appSource, /href="\/family-tasks\.html">Family Tasks/);
+  assert.match(appSource, /href: '\/family-tasks\.html', label: 'Family Tasks'/);
   assert.match(appSource, /Direct messages aren’t enabled yet/);
   assert.match(appSource, /PARENT_PORTAL_LINKS/);
 });
