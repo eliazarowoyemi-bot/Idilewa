@@ -5,6 +5,7 @@ import test from 'node:test';
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const authDialogSource = await readFile(new URL('../src/authDialog.js', import.meta.url), 'utf8');
 const parentDashboardSource = await readFile(new URL('../src/server/dashboardParent.js', import.meta.url), 'utf8');
+const dashboardDataSource = await readFile(new URL('../src/server/dashboardData.js', import.meta.url), 'utf8');
 const styleSource = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
 const clientSource = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
 const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
@@ -53,7 +54,19 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /\$\{brandLogo\(\)\}<\/a>\s*<nav class="family-sidebar-nav"/);
   assert.match(appSource, /<div class="family-workspace-main">/);
   assert.match(appSource, /aria-labelledby="family-dashboard-children-heading"/);
+  assert.match(appSource, /class="family-dashboard-metrics"/);
+  assert.match(appSource, /function renderParentWeeklyActivity/);
+  assert.match(appSource, /family-dashboard-shortcut/);
+  assert.match(dashboardDataSource, /weeklyActivity/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-child-card/);
+});
+
+test('Parent dashboard uses live family data without the local demo labels', () => {
+  const dashboardRenderer = appSource.match(/function renderParentDashboard\(\) \{([\s\S]*?)\n  function renderParentGuardianApprovals/);
+  assert.ok(dashboardRenderer, 'Parent dashboard renderer should be present');
+  assert.match(dashboardRenderer[1], /Number\(child\.completedLessons\)/);
+  assert.match(dashboardRenderer[1], /parentDashboardData\?\.guardianApprovals/);
+  assert.doesNotMatch(dashboardRenderer[1], /Local demo|Demo data|Rule-based demo|sample information/i);
 });
 
 test('Parent views keep learner data behind guardian-approved authentication and consent', () => {

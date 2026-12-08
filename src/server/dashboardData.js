@@ -21,12 +21,21 @@ function averageByUser(rows, field) {
   ]));
 }
 
-export function buildLearnerAnalytics({ learners, progress, codeSubmissions, voiceSubmissions }) {
+export function buildLearnerAnalytics({ learners, progress, codeSubmissions, voiceSubmissions, now = new Date() }) {
   const progressCounts = countByUser(progress);
   const codingCounts = countByUser(codeSubmissions);
   const voiceCounts = countByUser(voiceSubmissions);
   const voiceAverages = averageByUser(voiceSubmissions, 'audio_score');
   const recentByUser = {};
+  const today = new Date(now);
+  today.setUTCHours(0, 0, 0, 0);
+  const weeklyDates = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today);
+    date.setUTCDate(today.getUTCDate() - 6 + index);
+    return date.toISOString().slice(0, 10);
+  });
+  const weeklyDateSet = new Set(weeklyDates);
+  const weeklyByUser = {};
 
   for (const item of progress) {
     const recent = recentByUser[item.user_id] || [];
@@ -38,6 +47,14 @@ export function buildLearnerAnalytics({ learners, progress, codeSubmissions, voi
       });
       recentByUser[item.user_id] = recent;
     }
+
+    const timestamp = Date.parse(item.completed_at);
+    if (!Number.isFinite(timestamp)) continue;
+    const date = new Date(timestamp).toISOString().slice(0, 10);
+    if (!weeklyDateSet.has(date)) continue;
+    const daily = weeklyByUser[item.user_id] || {};
+    daily[date] = (daily[date] || 0) + 1;
+    weeklyByUser[item.user_id] = daily;
   }
 
   return learners.map((learner) => ({
@@ -51,5 +68,9 @@ export function buildLearnerAnalytics({ learners, progress, codeSubmissions, voi
     voicePractices: voiceCounts[learner.id] || 0,
     averageVoiceScore: voiceAverages[learner.id] ?? null,
     recentActivity: recentByUser[learner.id] || [],
+    weeklyActivity: weeklyDates.map((date) => ({
+      date,
+      completedLessons: weeklyByUser[learner.id]?.[date] || 0,
+    })),
   }));
 }

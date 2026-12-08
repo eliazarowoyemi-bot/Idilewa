@@ -22,6 +22,7 @@ test('learner analytics aggregates only approved learner activity and omits subm
       { user_id: 'learner-1', audio_score: 92 },
       { user_id: 'learner-2', audio_score: null },
     ],
+    now: new Date('2026-10-18T12:00:00Z'),
   });
 
   assert.equal(result.length, 2);
@@ -39,8 +40,42 @@ test('learner analytics aggregates only approved learner activity and omits subm
       { lessonType: 'voice', lessonId: 'greetings', completedAt: '2026-10-18T09:00:00Z' },
       { lessonType: 'coding', lessonId: 'sequence', completedAt: '2026-10-18T10:00:00Z' },
     ],
+    weeklyActivity: [
+      { date: '2026-10-12', completedLessons: 0 },
+      { date: '2026-10-13', completedLessons: 0 },
+      { date: '2026-10-14', completedLessons: 0 },
+      { date: '2026-10-15', completedLessons: 0 },
+      { date: '2026-10-16', completedLessons: 0 },
+      { date: '2026-10-17', completedLessons: 0 },
+      { date: '2026-10-18', completedLessons: 2 },
+    ],
   });
   assert.equal(result[1].averageVoiceScore, null);
   assert.equal('email' in result[0], false);
   assert.equal('code' in result[0], false);
+});
+
+test('weekly learner activity counts only valid completions in the latest seven UTC days', () => {
+  const [learner] = buildLearnerAnalytics({
+    learners: [{ id: 'learner-1' }],
+    progress: [
+      { user_id: 'learner-1', completed_at: '2026-10-12T23:59:59Z' },
+      { user_id: 'learner-1', completed_at: '2026-10-18T00:00:00Z' },
+      { user_id: 'learner-1', completed_at: '2026-10-11T23:59:59Z' },
+      { user_id: 'learner-1', completed_at: 'not-a-date' },
+    ],
+    codeSubmissions: [],
+    voiceSubmissions: [],
+    now: new Date('2026-10-18T12:00:00Z'),
+  });
+
+  assert.deepEqual(learner.weeklyActivity, [
+    { date: '2026-10-12', completedLessons: 1 },
+    { date: '2026-10-13', completedLessons: 0 },
+    { date: '2026-10-14', completedLessons: 0 },
+    { date: '2026-10-15', completedLessons: 0 },
+    { date: '2026-10-16', completedLessons: 0 },
+    { date: '2026-10-17', completedLessons: 0 },
+    { date: '2026-10-18', completedLessons: 1 },
+  ]);
 });

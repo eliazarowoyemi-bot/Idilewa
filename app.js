@@ -5086,8 +5086,63 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <div class="family-child-card-footer">${footer}</div></article>`;
   }
 
+  function renderParentWeeklyActivity(children, hasDashboardData) {
+    if (!hasDashboardData) {
+      return '<p class="family-empty-inline">Weekly learning activity will appear after your dashboard loads.</p>';
+    }
+    const learners = children.filter((child) => child.managedProfile !== true);
+    if (!learners.length) {
+      return '<p class="family-empty-inline">Daily lesson activity appears here after an approved learner starts learning.</p>';
+    }
+    if (learners.some((child) => !Array.isArray(child.weeklyActivity))) {
+      return '<p class="family-empty-inline" role="status">Weekly lesson activity is not available for this account yet.</p>';
+    }
+
+    const dailyTotals = new Map();
+    for (const child of learners) {
+      for (const item of child.weeklyActivity) {
+        if (!item || typeof item.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
+        const completedLessons = Number(item.completedLessons);
+        if (!Number.isFinite(completedLessons) || completedLessons < 0) continue;
+        dailyTotals.set(item.date, (dailyTotals.get(item.date) || 0) + Math.floor(completedLessons));
+      }
+    }
+    const days = [...dailyTotals.entries()].sort(([first], [second]) => first.localeCompare(second));
+    if (!days.length) {
+      return '<p class="family-empty-inline">Daily lesson activity is not available yet.</p>';
+    }
+
+    const maximum = Math.max(1, ...days.map(([, completedLessons]) => completedLessons));
+    const total = days.reduce((sum, [, completedLessons]) => sum + completedLessons, 0);
+    const summary = days.map(([date, completedLessons]) => {
+      const weekday = new Date(`${date}T00:00:00.000Z`).toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' });
+      return `${weekday}: ${completedLessons}`;
+    }).join('; ');
+    const chart = days.map(([date, completedLessons]) => {
+      const weekday = new Date(`${date}T00:00:00.000Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' });
+      const height = completedLessons ? Math.max(5, Math.round(completedLessons / maximum * 100)) : 0;
+      return `<div class="family-dashboard-chart-day"><strong>${completedLessons}</strong><span class="family-dashboard-chart-track"><i style="height:${height}%"></i></span><small>${weekday}</small></div>`;
+    }).join('');
+    return `<div class="family-dashboard-weekly-chart" role="img" aria-label="Lesson completions over the past seven days: ${esc(summary)}"><div class="family-dashboard-chart-days" aria-hidden="true">${chart}</div><p>${total ? `${total} lesson${total === 1 ? '' : 's'} completed in the past seven days.` : 'No lesson completions recorded in the past seven days.'}</p></div>`;
+  }
+
+  function renderParentRecentActivity(children, hasDashboardData) {
+    if (!hasDashboardData) return '<p class="family-empty-inline">Recent learning activity will appear after your dashboard loads.</p>';
+    const activity = children
+      .filter((child) => child.managedProfile !== true)
+      .flatMap((child) => (Array.isArray(child.recentActivity) ? child.recentActivity : [])
+        .filter((item) => Number.isFinite(Date.parse(item.completedAt)))
+        .map((item) => ({ childName: child.name || 'Learner', item })))
+      .sort((first, second) => Date.parse(second.item.completedAt) - Date.parse(first.item.completedAt))
+      .slice(0, 4);
+    if (!activity.length) return '<p class="family-empty-inline">Recent lesson activity will appear here as approved learners progress.</p>';
+    return `<ol class="family-dashboard-recent-activity">${activity.map(({ childName, item }) => `<li><span class="family-activity-dot">${icon('check', 12)}</span><div><strong>${esc(childName)} · ${esc(item.lessonType || 'Learning activity')}</strong><small>${esc(item.lessonId || 'Practice')} · ${formatDashboardDate(item.completedAt)}</small></div></li>`).join('')}</ol>`;
+  }
+
   function renderParentDashboard() {
     const children = familyChildren();
+    const connectedLearners = children.filter((child) => child.managedProfile !== true);
+    const hasDashboardData = parentDashboardData !== null;
     const name = getCurrentUser()?.name?.trim().split(/\s+/)[0] || 'Parent';
     const childSection = children.length
       ? `<div class="family-child-grid">${children.slice(0, 4).map(renderParentChildCard).join('')}</div>`
@@ -5099,10 +5154,29 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    return renderParentWorkspace('parent-dashboard', `${renderParentHeading('', `Welcome back, ${name}.`, 'See your children’s learning progress and family connection requests.', `<a class="family-button family-button-primary" href="/kids-signup.html">Add child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="/family-tasks.html">Family Tasks</a><a class="family-heading-link" href="#/parent-progress" data-route="parent-progress">View learning progress ${icon('arrow', 14)}</a>`)}
-      <section class="family-dashboard-section" aria-labelledby="family-dashboard-children-heading"><div class="family-section-heading"><h2 id="family-dashboard-children-heading">My Children</h2><a class="family-text-link" href="#/parent-children" data-route="parent-children">View all ${icon('arrow', 13)}</a></div>${loading}${childSection}</section>
-      ${renderParentGuardianApprovals()}
-      <section class="family-dashboard-lower"><aside class="family-insight-card"><span class="family-insight-icon">${icon('lock', 20)}</span><div><h2>Child progress stays private.</h2><p>Only learning activity shared through guardian-approved family connections appears here.</p><a class="family-text-link" href="#/consent" data-route="consent">How family approval works ${icon('arrow', 13)}</a></div></aside><section class="family-activity-panel" aria-labelledby="family-dashboard-requests-heading"><div class="family-section-heading"><h2 id="family-dashboard-requests-heading">Connection requests</h2><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}</section></section>`);
+    const metrics = [
+      ['people', 'Child profiles', children.length, 'Parent-managed and linked learners'],
+      ['chart', 'Lessons completed', connectedLearners.reduce((total, child) => total + Math.max(0, Number(child.completedLessons) || 0), 0), 'Shared by approved learners'],
+      ['school', 'Voice practices', connectedLearners.reduce((total, child) => total + Math.max(0, Number(child.voicePractices) || 0), 0), 'Recorded practice sessions'],
+      ['lock', 'Pending approvals', Array.isArray(parentDashboardData?.guardianApprovals) ? parentDashboardData.guardianApprovals.length : 0, 'Child account requests to review'],
+    ];
+    const shortcuts = [
+      ...PARENT_PORTAL_LINKS.filter((item) => item.route !== 'parent-dashboard').map((item) => `<a class="family-dashboard-shortcut" href="#/${item.route}" data-route="${item.route}">${icon(item.icon, 17)}<span>${item.label}</span>${icon('arrow', 13)}</a>`),
+      `<a class="family-dashboard-shortcut" href="/family-tasks.html">${icon('check', 17)}<span>Family Tasks</span>${icon('arrow', 13)}</a>`,
+    ].join('');
+    return renderParentWorkspace('parent-dashboard', `${renderParentHeading('', 'Your family’s learning', `Welcome back, ${name}. Monitor progress, support learning and manage your children’s experience.`, `<a class="family-button family-button-primary" href="/kids-signup.html">Add child profile ${icon('arrow', 14)}</a><a class="family-button family-button-outline" href="/family-tasks.html">Family Tasks</a><a class="family-heading-link" href="#/parent-progress" data-route="parent-progress">View learning progress ${icon('arrow', 14)}</a>`)}
+      ${loading}
+      <section class="family-dashboard-metrics" aria-label="Family learning summary">${metrics.map(([symbol, label, value, hint]) => `<article class="family-dashboard-metric"><span>${icon(symbol, 18)}${label}</span><strong>${hasDashboardData ? value : '—'}</strong><small>${hasDashboardData ? hint : parentDashboardError ? 'Data could not be loaded' : 'Loading family data'}</small></article>`).join('')}</section>
+      <div class="family-dashboard-primary-grid">
+        <section class="family-dashboard-section" aria-labelledby="family-dashboard-children-heading"><div class="family-section-heading"><h2 id="family-dashboard-children-heading">My Children</h2><a class="family-text-link" href="#/parent-children" data-route="parent-children">View all ${icon('arrow', 13)}</a></div>${childSection}</section>
+        <section class="family-panel family-dashboard-activity-panel" aria-labelledby="family-dashboard-activity-heading"><div class="family-section-heading"><div><h2 id="family-dashboard-activity-heading">Learning activity</h2><small>Lessons completed over the past seven days</small></div></div>${renderParentWeeklyActivity(children, hasDashboardData)}</section>
+      </div>
+      <section class="family-dashboard-section" aria-labelledby="family-dashboard-actions-heading"><div class="family-section-heading"><h2 id="family-dashboard-actions-heading">Action centre</h2><a class="family-text-link" href="/family-tasks.html">Open Family Tasks ${icon('arrow', 13)}</a></div><div class="family-dashboard-action-grid">${renderParentGuardianApprovals()}<section class="family-activity-panel" aria-labelledby="family-dashboard-requests-heading"><div class="family-section-heading"><h2 id="family-dashboard-requests-heading">Connection requests</h2><a class="family-text-link" href="#/parent-messages" data-route="parent-messages">View all ${icon('arrow', 13)}</a></div>${renderParentRequestSummary()}</section></div></section>
+      <div class="family-dashboard-bottom-grid">
+        <section class="family-panel family-dashboard-explore" aria-labelledby="family-dashboard-explore-heading"><div class="family-section-heading"><h2 id="family-dashboard-explore-heading">Explore your family space</h2></div><div class="family-dashboard-shortcuts">${shortcuts}</div></section>
+        <aside class="family-insight-card family-dashboard-guidance"><span class="family-insight-icon">${icon('lock', 20)}</span><div><h2>A little guidance</h2><p>Short, consistent practice can help children build confidence. Review what learners have shared, then choose a manageable next step together.</p><a class="family-text-link" href="#/consent" data-route="consent">How family approval works ${icon('arrow', 13)}</a></div></aside>
+      </div>
+      <section class="family-dashboard-section family-panel" aria-labelledby="family-dashboard-recent-heading"><div class="family-section-heading"><h2 id="family-dashboard-recent-heading">Recent learning</h2><a class="family-text-link" href="#/parent-progress" data-route="parent-progress">View learning progress ${icon('arrow', 13)}</a></div>${renderParentRecentActivity(children, hasDashboardData)}</section>`);
   }
 
   function renderParentGuardianApprovals() {
