@@ -15,6 +15,12 @@ test('account navigation exposes role-specific destinations and local sign-out',
   assert.match(navigationSource, /id-account__mobile-sign-out/);
 });
 
+test('drawer hides My Progress for guests and refreshes it with account state', () => {
+  assert.match(navigationSource, /function renderNavigationLinks\(drawer, user = null\)/);
+  assert.match(navigationSource, /user \? links : links\.filter\(\(\[href\]\) => href !== '\/profile\.html'\)/);
+  assert.match(navigationSource, /renderNavigationLinks\(drawer, user\)/);
+});
+
 test('account sign-out controls retain visible keyboard focus', () => {
   assert.match(navigationStyles, /\.id-account__trigger:focus-visible,[\s\S]*?\.id-account__mobile-sign-out:focus-visible/);
   assert.match(navigationStyles, /\.id-account__sign-out::after \{ display: none; \}/);

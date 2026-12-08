@@ -129,11 +129,17 @@ function updateCurrentNavigation() {
   });
 }
 
-function renderNavigationLinks(drawer) {
+function renderNavigationLinks(drawer, user = null) {
+  if (!drawer) return;
   const region = drawer.querySelector('.id-drawer__links');
   if (!region) return;
 
-  region.replaceChildren(...NAVIGATION_DESTINATIONS.map(([label, links]) => {
+  const destinations = NAVIGATION_DESTINATIONS.map(([label, links]) => [
+    label,
+    user ? links : links.filter(([href]) => href !== '/profile.html'),
+  ]).filter(([, links]) => links.length > 0);
+
+  region.replaceChildren(...destinations.map(([label, links]) => {
     const group = document.createElement('div');
     group.className = 'id-popover__group';
 
@@ -559,6 +565,7 @@ function setupAccountMenu(root) {
 function setupAccountNavigation() {
   const desktopAuth = document.querySelector('.id-nav__auth');
   const menuButton = desktopAuth?.querySelector('[data-id-menu-open]');
+  const drawer = document.getElementById('idDrawer');
   const drawerFoot = document.querySelector('.id-drawer__foot');
   if (!desktopAuth || !menuButton || !drawerFoot) return;
 
@@ -604,6 +611,7 @@ function setupAccountNavigation() {
       console.error('Could not read the saved account profile for homepage navigation.', error);
       return;
     }
+    renderNavigationLinks(drawer, user);
     const accountRoot = user ? createAccountMenu(user) : null;
     const desktopActions = accountRoot
       ? [accountRoot]

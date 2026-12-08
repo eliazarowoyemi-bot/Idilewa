@@ -78,7 +78,7 @@ test('homepage header keeps Home, Voice Lessons, and Code visible with grouped l
   assert.match(transformed, /data-id-primary="home" href="\/">Home/);
   assert.match(transformed, /data-id-primary="voiceLessons" href="\/voice_lessons\.html">Voice Lessons/);
   assert.match(transformed, /data-id-primary="code" href="\/development-center\.html">Code/);
-  assert.match(transformed, /<a class="id-btn id-btn--primary id-nav__cta" href="\/\?view=academy">/);
+  assert.match(transformed, /<a class="id-btn id-btn--primary id-nav__cta" href="\/parents\.html#\/parent-signup">Get Started/);
   assert.doesNotMatch(header, /<sakuga-button[^>]*class="sakuga-nav-cta"/);
   assert.match(transformed, /id="idHomeMenu"[\s\S]*?href="\/about\.html">About Ìdíléwa/);
   assert.match(transformed, /id="idHomeMenu"[\s\S]*?href="\/faq\.html">FAQ/);
@@ -101,6 +101,7 @@ test('homepage drawer keeps unique destinations without repeating the primary na
   assert.match(homepageMarkup, /<nav aria-labelledby="idDrawerTitle" class="id-drawer id-popover"[^>]*id="idDrawer" popover/);
   assert.doesNotMatch(homepageMarkup, /<dialog[^>]*id="idDrawer"/);
   assert.match(homepageMarkup, /class="id-drawer__foot"><a[^>]*>Sign in<\/a><sakuga-button[^>]*>Get Started<\/sakuga-button><\/div>/);
+  assert.match(transformEntry('index.html', homepageMarkup), /class="id-drawer__foot"><a[^>]*>Sign in<\/a><a class="id-btn id-btn--primary id-nav__cta" href="\/parents\.html#\/parent-signup">Get Started<\/a><\/div>/);
   for (const destination of [
     "['/profile.html', 'My Progress']",
     "['/heritage-library', 'Heritage Library']",

@@ -629,7 +629,10 @@ function transformAppHtml(html) {
   }
   const withNavigationCta = html.replace(
     navigationCtaPattern,
-    '<a class="id-btn id-btn--primary id-nav__cta" href="/?view=academy">$1</a>',
+    '<a class="id-btn id-btn--primary id-nav__cta" href="/parents.html#/parent-signup">$1</a>',
+  ).replace(
+    '<sakuga-button type="button" class="sakuga-nav-cta" onclick="go(\'academy\')">Get Started</sakuga-button>',
+    '<a class="id-btn id-btn--primary id-nav__cta" href="/parents.html#/parent-signup">Get Started</a>',
   );
   const transformed = replaceHomepagePrimaryNavigation(withNavigationCta)
     .replace(codeLabHeader, codeLabHeaderWithStudio)
