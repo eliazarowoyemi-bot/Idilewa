@@ -3881,17 +3881,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return '<a class="tutor-home-link" href="/" aria-label="Go to Idilewa home">Home</a>';
   }
 
-  function renderTutorLanding() {
-    return `<div class="tutor-public-page">
-      <header class="tutor-public-header">${renderTutorBrand()}<nav aria-label="Tutor portal navigation">${renderTutorHomeLink()}<a href="#/tutor-login" data-route="tutor-login">Sign in</a><a class="tutor-button tutor-button-primary tutor-button-small" href="#/tutor-signup" data-route="tutor-signup">Create tutor account</a></nav></header>
-      <main class="tutor-public-main">
-        <section class="tutor-public-hero"><div class="tutor-public-copy"><span class="tutor-eyebrow"><i></i> For language educators</span><h1>Make a difference.<br />Teach the world.</h1><p>Connect with children from around the world, help them learn new languages, and be part of their global journey.</p><div class="tutor-public-actions"><a class="tutor-button tutor-button-primary" href="#/tutor-signup" data-route="tutor-signup">Create Tutor Account ${icon('arrow', 15)}</a><a class="tutor-button tutor-button-outline" href="#/tutor-login" data-route="tutor-login">Sign in</a></div><div class="tutor-public-values"><span>${icon('check', 15)} Trusted connections</span><span>${icon('shield', 15)} Safe & secure</span><span>${icon('people', 15)} Global impact</span></div></div><div class="tutor-public-art"><img src="/assets/yoruba-educator-woman.jpg" alt="Language tutor preparing a lesson at her laptop" /><span class="tutor-art-message">Teach<br />Inspire<br />Empower</span></div></section>
-        <section class="tutor-public-steps" aria-label="How the tutor portal works"><article><span>01</span><strong>Create your account</strong><p>Use your one-time educator invitation to sign up securely.</p></article><article><span>02</span><strong>Connect with care</strong><p>Families approve each learner connection before any details are shared.</p></article><article><span>03</span><strong>Help learners grow</strong><p>See approved learning progress and prepare thoughtful lessons.</p></article></section>
-        <p class="tutor-public-note">${icon('lock', 14)} Learner information is only available after a parent or guardian approves your specific connection request.</p>
-      </main>
-      <footer class="tutor-public-footer">${renderTutorBrand()}<a href="#/privacy" data-route="privacy">Privacy</a></footer>
-    </div>`;
-  }
 
   function renderTutorAuthFallback(page) {
     const isSignup = page === 'tutor-signup';
@@ -3899,7 +3888,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const description = isSignup
       ? 'Create an educator account to begin your teaching journey with Idilewa.'
       : 'Your educator workspace is available after you sign in.';
-    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>${title}</h1><p>${description}</p><a class="tutor-button tutor-button-primary" href="#/tutor" data-route="tutor">Tutor portal home ${icon('arrow', 15)}</a></section></div>`;
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>${title}</h1><p>${description}</p><a class="tutor-button tutor-button-primary" href="#/tutor-login" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
   }
 
   function renderTutorWorkspace(page, title, content) {
@@ -4218,7 +4207,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderTutorPortal(page) {
-    if (page === 'tutor') return renderTutorLanding();
+    if (page === 'tutor') return renderTutorAuthFallback('tutor-login');
     if (page === 'tutor-login' || page === 'tutor-signup') return renderTutorAuthFallback(page);
     if (page === 'tutor-dashboard') return renderTutorDashboard();
     if (page === 'tutor-find-child') return renderTutorFindChild();
