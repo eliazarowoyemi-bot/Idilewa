@@ -1,4 +1,3 @@
-import '../../src/server/requirePaymentWebhookEnvironment.js';
 import {
   bookingOptionsHandler,
   cancelSubscriptionHandler,
