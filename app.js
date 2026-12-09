@@ -5502,7 +5502,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const profilePhotoStatus = mediaState.loading
       ? 'Loading your private profile picture…'
       : mediaState.error || mediaState.cleanupWarning;
-    const toggler = (key, title, description) => `<div class="family-setting-row"><div><strong>${title}</strong><p>${description}</p></div><sakuga-toggle class="sakuga-setting-toggle" label="${esc(title)}" data-sakuga-toggle="parent-preference" data-setting="${key}"${preferences[key] ? ' checked' : ''}></sakuga-toggle></div>`;
+    const toggler = (key, title, description) => `<div class="family-setting-row"><div><strong>${title}</strong><p>${description}</p></div><button type="button" class="family-toggle ${preferences[key] ? 'is-on' : ''}" role="switch" aria-checked="${preferences[key] ? 'true' : 'false'}" aria-label="${esc(title)}" data-action="parent-toggle-preference" data-setting="${key}"><span></span></button></div>`;
     const connectionRows = parentDashboardLoading && !parentDashboardData
       ? '<p class="family-empty-inline">Loading your connections…</p>'
       : requests.length
