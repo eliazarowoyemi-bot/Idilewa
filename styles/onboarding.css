@@ -7,7 +7,7 @@
   --ink: #173126;
   --muted: #52665a;
   --cream: #fbfaf2;
-  --surface: #fffefa;
+  --surface: #FFFFFF;
   --line: #e6e1d3;
   --gold: #f0ad28;
   --blue: #4052d6;
@@ -207,7 +207,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   text-align: left;
   box-shadow: 0 2px 3px #4f3d1712;
 }
-.role-card:hover, .role-card.selected { border-color: var(--leaf); background: #f6fff4; }
+.role-card:hover, .role-card.selected { border-color: var(--leaf); background: #F3F4F6; }
 .role-card img { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 14px; object-fit: cover; background: #e4f4e3; }
 .role-card img[data-avatar-kind="boy"] { background: transparent; }
 .role-card strong { display: block; margin-bottom: 5px; font-size: 18px; line-height: 1.2; }
@@ -234,7 +234,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-height: 48px;
   border: 1px solid #c8d0c8;
   border-radius: 12px;
-  background: #fffefa;
+  background: #FFFFFF;
   color: var(--ink);
   padding: 11px 12px;
   font-size: max(1rem, 1em);
@@ -258,7 +258,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .home-greeting h1 { font-size: clamp(23px, 5vw, 30px); }
 .home-greeting p { margin: 5px 0 0; color: var(--muted); }
 .home-progress { min-height: 68px; margin-bottom: 14px; }
-.stat-card { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #ede2ca; border-radius: 16px; background: #fff3df; padding: 12px 16px; }
+.stat-card { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 16px; background: #F3F4F6; padding: 12px 16px; }
 .stat-card small { display: block; color: #46564a; }
 .stat-card strong { display: block; margin-top: 2px; color: var(--forest-900); font-size: 23px; }
 .stat-card svg { width: 24px; height: 24px; color: var(--forest-700); }
@@ -273,7 +273,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .home-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .home-section-heading a { color: var(--forest-900); font-weight: 750; }
 .category-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
-.category-card { min-width: 0; min-height: 92px; display: grid; place-items: center; align-content: center; gap: 8px; border: 1px solid #e8e4d7; border-radius: 16px; background: #fffefa; color: var(--ink); text-decoration: none; }
+.category-card { min-width: 0; min-height: 92px; display: grid; place-items: center; align-content: center; gap: 8px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 16px; background: #FFFFFF; color: var(--ink); text-decoration: none; }
 .category-card span { color: var(--forest-700); }
 .category-card svg { width: 29px; height: 29px; }
 .category-card strong { font-size: 13px; }
@@ -307,7 +307,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .lesson-banner img { width: 100%; height: 120px; border-radius: 13px; object-fit: cover; object-position: center top; }
 .learn-progress, .lesson-empty, .profile-progress-card, .plan-card, .menu-card {
   margin-top: 14px;
-  border: 1px solid #e8e4d7;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 17px;
   background: var(--surface);
   padding: 16px;
@@ -342,7 +342,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .profile-progress-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #eef8eb; }
 .profile-progress-card svg { width: 32px; height: 32px; flex: 0 0 auto; color: var(--forest-700); }
 .profile-progress-card p { color: #384b3d; }
-.plan-card { background: #fff3df; border-color: #efddbc; }
+.plan-card { background: #F3F4F6; border-color: rgba(15, 23, 42, 0.08); }
 .menu-card { display: grid; gap: 0; padding: 4px 14px; }
 .menu-card a { min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ebe8de; color: var(--ink); text-decoration: none; }
 .menu-card a:last-child { border-bottom: 0; }
