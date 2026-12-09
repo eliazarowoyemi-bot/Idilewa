@@ -1,6 +1,6 @@
 # Branded authentication email setup
 
-Supabase Auth creates accounts and sends email-confirmation links to the callback page. The Vercel `/api/auth/welcome?action=email-code` endpoint sends child sign-in passcodes and password-recovery codes through Resend. Welcome and guardian-consent messages also use the Idilewa Resend integration. Supabase-generated confirmation and other Auth emails use the branded templates declared in `supabase/config.toml`.
+Supabase Auth creates accounts and sends email-confirmation links to the callback page. Password-recovery requests from the Vercel `/api/auth/welcome?action=email-code` endpoint are sent by Supabase Auth itself, so the branded recovery email with its one-time code uses the project's SMTP settings below. The endpoint only adds rate limits; it does not use the Brevo REST client. Supabase-generated confirmation and other Auth emails use the branded templates declared in `supabase/config.toml`.
 
 ## Database deployment order
 
@@ -23,4 +23,4 @@ To have authentication messages arrive from Idilewa rather than the default Supa
 5. Keep email confirmation enabled. The sign-up screen handles both confirmation-required accounts and projects configured to return an immediate session; production should require email confirmation.
 6. Send a test sign-up, email-code sign-in, and password-reset message to confirm sender authentication, branding, and delivery.
 
-The SMTP and template settings live in the Supabase Auth project configuration; Vercel environment variables alone do not change them. Ordinary password sign-in does not send an email notification. Child sign-in and password-recovery codes use the configured Resend API sender and are subject to Supabase Auth code expiration and the `auth_email_code` rate limits. Email/password sign-up confirmation is delivered by Supabase SMTP and can be resent from the sign-in page.
+The SMTP and template settings live in the Supabase Auth project configuration; Vercel environment variables alone do not change them. Ordinary password sign-in does not send an email notification. Password-recovery codes use the Supabase SMTP sender configured above and are subject to Supabase Auth code expiration and the `auth_email_code` rate limits. Email/password sign-up confirmation is delivered by Supabase SMTP and can be resent from the sign-in page.
