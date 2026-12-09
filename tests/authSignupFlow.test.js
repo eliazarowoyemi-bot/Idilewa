@@ -78,6 +78,8 @@ test('successful role sign-ins route to the matching profile or dashboard', () =
   assert.match(authDialogSource, /setAccountReady\('child', user, 'Welcome back\. Your child account is ready\.'\);\s*continueToDashboard\('child-dashboard'\)/);
   assert.match(authDialogSource, /continueToDashboard\(user\?\.role === 'educator'[\s\S]*?'parent-dashboard'\)/);
   assert.match(authDialogSource, /span: !signup/);
+  assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
+  assert.match(authDialogSource, /role: 'child',[\s\S]*?redirectRoute: 'profile'/);
 });
 
 test('auth callback exchanges confirmation sessions and safely routes recovery', async () => {
