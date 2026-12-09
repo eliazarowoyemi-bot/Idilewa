@@ -10016,6 +10016,7 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-settings-subsection > .family-text-link { margin-top: 8px; }
 .family-consent-row { margin-top: 8px; display: flex; align-items: center; gap: 7px; }
 .family-account-security { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.family-account-security > .family-button { flex: 0 0 auto; white-space: nowrap; }
 .family-welcome-page, .family-access-page { min-height: 100vh; padding: 20px; display: grid; place-items: center; background: radial-gradient(ellipse at 12% 10%,#e9f5ec,transparent 34%),#f4f8f6; }
 .family-welcome-card, .family-access-card { width: min(440px,100%); padding: 27px; display: grid; justify-items: center; border: 1px solid #e3ece6; border-radius: 15px; background: #fff; box-shadow: 0 15px 40px rgba(23,55,43,.08); text-align: center; }
 .family-welcome-card .family-brand { margin-bottom: 22px; }
