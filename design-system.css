@@ -1988,3 +1988,14 @@ body {
   .id-translation__row { grid-template-columns: minmax(0, 1fr); }
 }
 
+
+/* ==========================================================================
+   Consistency pass — moderate, uniform type and control sizes
+   ========================================================================== */
+html { font-size: 16px; }
+body { font-size: 1rem; line-height: 1.55; }
+input, select, textarea, button { font-size: 1rem; line-height: 1.4; }
+.id-nav__link, .id-popover__item, .id-drawer__links .id-popover__item { font-size: 15px; }
+.id-btn { font-size: 14px; min-height: 44px; }
+.id-icon-btn { width: 40px; height: 40px; }
+.id-footer, .idFooter :is(a, button, p) { font-size: 14px; }

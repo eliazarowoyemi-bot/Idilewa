@@ -14914,10 +14914,10 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
   .family-workspace-parent-dashboard-reference .family-dashboard-welcome strong { font-size: 12px; }
   .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { font-size: 10px; }
   .family-reference-demo-pill { padding: 4px 7px; font-size: 10px; }
-  .family-reference-notifications { width: 35px; height: 35px; }
+  .family-reference-notifications { width: 32px; height: 32px; }
   .family-workspace-parent-dashboard-reference .family-topbar-profile { gap: 0; }
   .family-workspace-parent-dashboard-reference .family-topbar-profile > span:last-child { display: none; }
-  .family-workspace-parent-dashboard-reference .family-topbar-avatar { width: 33px; height: 33px; }
+  .family-workspace-parent-dashboard-reference .family-topbar-avatar { width: 25px; height: 25px; font-size: 10px; }
   .family-workspace-parent-dashboard-reference .family-workspace-content { padding: 20px 15px 32px; }
   .family-reference-page-heading h1 { font-size: 25px; }
   .family-reference-page-heading p { font-size: 12px; }
@@ -14940,8 +14940,9 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
 }
 @media (pointer: coarse) {
   .family-workspace-parent-dashboard-reference .family-sidebar-link { min-height: 44px; }
-  .family-reference-notifications { width: 44px; height: 44px; }
-  .family-workspace-parent-dashboard-reference .family-topbar-profile { min-height: 44px; min-width: 44px; }
+  .family-reference-notifications { width: 32px; height: 32px; }
+  .family-workspace-parent-dashboard-reference .family-topbar-profile { min-height: 32px; min-width: 32px; }
+  .family-workspace-parent-dashboard-reference .family-topbar-avatar { width: 25px; height: 25px; font-size: 10px; }
   .family-reference-icon-link { width: 44px; height: 44px; flex-basis: 44px; }
   .family-reference-panel-heading > a,
   .family-reference-guidance > a,
