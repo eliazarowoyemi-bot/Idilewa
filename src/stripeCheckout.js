@@ -7,7 +7,9 @@ import {
   useCheckoutElements,
 } from '@stripe/react-stripe-js/checkout';
 
-const buildTimeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+const buildTimeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
+  || import.meta.env.VITE_STRIPE_PUBLISHABLE
+  || import.meta.env.STRIPE_PUBLISHABLE_KEY;
 const PUBLISHABLE_KEY_PATTERN = /^pk_(test|live)_[A-Za-z0-9]+$/;
 let publishableKeyRequest;
 let stripePromise;

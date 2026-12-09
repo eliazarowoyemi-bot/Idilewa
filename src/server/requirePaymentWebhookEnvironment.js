@@ -9,8 +9,19 @@ export const REQUIRED_PAYMENT_WEBHOOK_VARIABLES = Object.freeze([
   'STRIPE_WEBHOOK_SECRET',
 ]);
 
+// A variable passes when any of its accepted names is set.
+const PAYMENT_WEBHOOK_ALIASES = Object.freeze({
+  STRIPE_SECRET_KEY: ['STRIPE_SECRET_KEY', 'STRIPE_LIVE_SECRET_KEY'],
+  STRIPE_WEBHOOK_SECRET: ['STRIPE_WEBHOOK_SECRET', 'STRIPE_LIVE_WEBHOOK_SECRET'],
+});
+
+function isSet(env, name) {
+  const names = PAYMENT_WEBHOOK_ALIASES[name] || [name];
+  return names.some((candidate) => env[candidate]?.trim());
+}
+
 export function missingPaymentWebhookVariables(env = process.env) {
-  return REQUIRED_PAYMENT_WEBHOOK_VARIABLES.filter((name) => !env[name]?.trim());
+  return REQUIRED_PAYMENT_WEBHOOK_VARIABLES.filter((name) => !isSet(env, name));
 }
 
 /**

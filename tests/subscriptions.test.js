@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatMoney, formatUsd, getPlanQuote } from '../src/billingCatalog.js';
 import { validateChildRegistration } from '../src/server/childRegistration.js';
-import {
-  readStripePublishableKey,
+import { readStripePublishableKey, readStripeSecretKey,
   validatePaidPlan,
   buildStripeCheckoutSessionParams,
   validateCheckoutContact,
@@ -61,6 +60,14 @@ test('the public stripe key comes from either publishable key name', () => {
   assert.equal(readStripePublishableKey({ STRIPE_PUBLISHABLE_KEY: 'sk_live_bad' }), '');
   assert.equal(readStripePublishableKey({}), '');
   assert.equal(readStripePublishableKey({ VITE_STRIPE_PUBLISHABLE_KEY: ' "pk_live_spaces123" ' }), 'pk_live_spaces123');
+  assert.equal(readStripePublishableKey({ VITE_STRIPE_PUBLISHABLE: 'pk_live_nokeyname123' }), 'pk_live_nokeyname123');
+  assert.equal(readStripePublishableKey({ STRIPE_LIVE_PUBLISHABLE_KEY: 'pk_live_alt123' }), 'pk_live_alt123');
+});
+
+test('the stripe secret key comes from either secret key name', () => {
+  assert.equal(readStripeSecretKey({ STRIPE_SECRET_KEY: 'sk_live_main123' }), 'sk_live_main123');
+  assert.equal(readStripeSecretKey({ STRIPE_LIVE_SECRET_KEY: ' sk_live_alt123 ' }), 'sk_live_alt123');
+  assert.equal(readStripeSecretKey({}), '');
 });
 
 test('child registration requires matching parent identity and valid consent choices', () => {

@@ -31,8 +31,20 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ASYNC_PAYMENT_RESERVATION_MS = 7 * 24 * 60 * 60 * 1_000;
 
+/**
+ * Accepts the two names used for the Stripe secret key. Vercel projects
+ * sometimes save the live key as STRIPE_LIVE_SECRET_KEY.
+ */
+export function readStripeSecretKey(env = process.env) {
+  for (const name of ['STRIPE_SECRET_KEY', 'STRIPE_LIVE_SECRET_KEY', 'STRIPE_SECRET']) {
+    const value = typeof env[name] === 'string' ? env[name].trim() : '';
+    if (value) return value;
+  }
+  return '';
+}
+
 export function createStripeClient() {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const secretKey = readStripeSecretKey();
   if (!secretKey || !STRIPE_SECRET_KEY_PATTERN.test(secretKey)) {
     throw new GuardianConsentError(503, 'Secure checkout is not configured. Please try again later.');
   }
@@ -62,6 +74,8 @@ export function readStripePublishableKey(env = process.env) {
   for (const name of [
     'STRIPE_PUBLISHABLE_KEY',
     'VITE_STRIPE_PUBLISHABLE_KEY',
+    'VITE_STRIPE_PUBLISHABLE',
+    'STRIPE_LIVE_PUBLISHABLE_KEY',
     'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
   ]) {
     const key = normalizeStripePublishableKey(env[name]);
@@ -793,7 +807,7 @@ async function readRawBody(req) {
 }
 
 function stripeWebhookSecret() {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secret = process.env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_LIVE_WEBHOOK_SECRET;
   if (!secret || !secret.startsWith('whsec_')) {
     throw new GuardianConsentError(503, 'Stripe webhook verification is not configured.');
   }
