@@ -666,7 +666,7 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 }
 
 .payment-page .payment-hero .greenText {
-  color: #078744;
+  color: var(--id-brand-primary);
 }
 
 .payment-page .payment-hero p {
@@ -729,7 +729,7 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
   width: 27px;
   height: 27px;
   flex: 0 0 auto;
-  color: #078744;
+  color: var(--id-brand-primary);
 }
 
 .payment-page .order-controls {
@@ -773,7 +773,7 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
   padding: 6px;
   border-radius: 50%;
   background: #dff3e5;
-  color: #078744;
+  color: var(--id-brand-primary);
 }
 
 .payment-page .summary-details {
@@ -1003,7 +1003,7 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
   height: 23px;
   margin-top: 14px;
   background-color: #087a3d;
-  background-image: conic-gradient(from 45deg, #f4c738 0 25%, #078744 0 50%, #174832 0 75%, #f4c738 0);
+  background-image: conic-gradient(from 45deg, #f4c738 0 25%, var(--id-brand-primary) 0 50%, #174832 0 75%, #f4c738 0);
   background-size: 26px 26px;
 }
 

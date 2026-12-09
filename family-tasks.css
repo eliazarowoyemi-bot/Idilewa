@@ -156,7 +156,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   color: #FFFFFF;
-  background: #136443;
+  background: var(--id-brand-primary);
   font: inherit;
   font-size: 13px;
   font-weight: 720;
@@ -264,9 +264,9 @@
 }
 
 .ft-filter[aria-pressed="true"] {
-  border-color: #136443;
+  border-color: var(--id-brand-primary);
   color: #FFFFFF;
-  background: #136443;
+  background: var(--id-brand-primary);
 }
 
 .ft-task-list,
@@ -488,9 +488,9 @@
 }
 
 .ft-auth-links a:first-child {
-  border-color: #136443;
+  border-color: var(--id-brand-primary);
   color: #FFFFFF;
-  background: #136443;
+  background: var(--id-brand-primary);
 }
 
 .ft-loading {

@@ -39,3 +39,33 @@ All future changes must follow these rules. The design system lives in `design-s
 ## Microcopy
 
 - Warm, parent-friendly language. No cold technical jargon.
+
+## Wiring (mandatory for every page)
+
+Every page loads the layers in this order:
+
+```html
+<link rel="stylesheet" href="styles/tokens.css">      <!-- tokens only -->
+... existing page stylesheet(s) ...
+<link rel="stylesheet" href="styles/primitives.css">  <!-- components, last -->
+```
+
+`/pricing` and `/payment` also load `styles/subscription-polish.css`.
+
+- `styles/tokens.css` - the only place colour, radius, elevation, spacing and motion are defined.
+- `styles/primitives.css` - `.id-btn` (`--primary/--secondary/--ghost/--destructive`), `.id-card`, `.id-input`, `.id-select`, `.id-badge`, plus the compatibility upgrade for legacy `.btn / .card / .panel / .field / .toggle / .site-header`.
+- Retired brand greens `#0E4D34 #136443 #078647 #078744 #029A5B #22C55E` are remapped to `var(--id-brand-primary)` site-wide. Reintroducing one fails this rule.
+
+### Contrast budget (measured)
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| ink `#0F172A` on canvas `#FAFAF9` | 17.09 | AA |
+| secondary `#475569` on card `#FFFFFF` | 7.58 | AA |
+| white on brand `#1B4332` | 11.08 | AA |
+| ink on clay `#B08968` | 5.63 | AA |
+| white on clay `#B08968` | 3.17 | never - clay is a fill behind ink only |
+
+### Motion + interaction
+
+`150ms cubic-bezier(.2,0,0,1)` for state, `220ms cubic-bezier(.22,1,.36,1)` for entrances. `active:scale(.98)` on every control. `.is-loading` keeps button text in flow so width never collapses. Every control keeps a visible `:focus-visible` ring.
