@@ -4978,30 +4978,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<a class="family-brand ${className}" href="#/families" data-route="families" aria-label="Ìdíléwa home">${brandLogo()}</a>`;
   }
 
-  function renderFamiliesLanding() {
-    return `<div class="family-public-page">
-      <header class="family-public-header">${renderParentBrand()}<nav aria-label="Family portal navigation">
-        <a href="#/index" data-route="index">Home</a><a href="#/families" data-route="families" aria-current="page">For Parents</a><a href="#/tutor" data-route="tutor">For Teachers</a><a href="#/about" data-route="about">About</a>
-        <a class="family-login-link" href="#/parent-login" data-route="parent-login">Log in</a><a class="family-button family-button-primary family-button-small" href="#/parent-signup" data-route="parent-signup">Get Started</a>
-      </nav></header>
-      <main class="family-public-main">
-        <section class="family-hero">
-          <div class="family-hero-copy"><span class="family-eyebrow"><i></i> Language · Culture · Future</span><h1>Every child deserves a <em>global voice.</em></h1>
-            <p>Idilewa helps children learn languages, explore cultures, and build confidence for a brighter future.</p>
-            <div class="family-hero-actions"><a class="family-button family-button-primary" href="#/parent-signup" data-route="parent-signup">Get Started ${icon('arrow', 15)}</a><a class="family-button family-button-light" href="#/about" data-route="about">Learn More</a></div>
-            <div class="family-hero-points"><span>${icon('book', 15)} Language learning</span><span>${icon('globe', 15)} Cultural exploration</span><span>${icon('sparkles', 15)} Confidence building</span></div>
-          </div>
-          <div class="family-hero-image"><img src="./assets/home-family-learning.jpg" alt="A parent and children learning together at home" /><span class="family-image-note">Small steps. Big dreams. <span aria-hidden="true">♡</span></span></div>
-        </section>
-        <section class="family-public-benefits" id="family-how-it-works" aria-label="Family learning benefits">
-          <article><span>${icon('book', 17)}</span><div><strong>Language learning</strong><small>Learn words, sounds and everyday phrases.</small></div></article>
-          <article><span>${icon('globe', 17)}</span><div><strong>Cultural exploration</strong><small>Discover stories and living traditions.</small></div></article>
-          <article><span>${icon('heart', 17)}</span><div><strong>Confidence building</strong><small>Grow with a safe, family-first learning space.</small></div></article>
-        </section>
-      </main>
-      <footer class="family-public-footer">${renderParentBrand()}<a href="#/privacy" data-route="privacy">Privacy</a></footer>
-    </div>`;
-  }
 
   function renderParentAccess() {
     return `<div class="family-access-page"><section class="family-access-card"><span class="family-access-icon">${icon('lock', 22)}</span><span class="family-eyebrow">Family portal</span><h1>Sign in to continue</h1><p>Your child’s learning information is only available to their verified parent or guardian.</p><div><a class="family-button family-button-primary" href="#/parent-login" data-route="parent-login">Parent Login</a><a class="family-access-link" href="#/parent-signup" data-route="parent-signup">Create a parent account</a></div></section></div>`;
@@ -5531,7 +5507,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderParentPortal(page, params = {}) {
-    if (page === 'families') return renderFamiliesLanding();
+    if (page === 'families') return renderParentAccess();
     if (page === 'parent-login' || page === 'parent-signup') return renderParentAccess();
     if (getCurrentUser()?.role !== 'parent') return renderParentAccess();
     if (page === 'parent-dashboard') return renderParentDashboard();
