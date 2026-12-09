@@ -69,3 +69,15 @@
   border: 1px solid var(--id-border-hairline); border-radius: var(--id-radius-card);
   box-shadow: var(--id-shadow-raised); padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }body .pricing-menu a{ min-height: 44px; display: flex; align-items: center; }body .pricing-menu:not([hidden]){ animation: id-menu-in var(--id-dur) var(--id-ease-ios) both; }@keyframes id-menu-in{ from{ opacity: 0; transform: translateY(-6px) } to{ opacity: 1; transform: none } }body .card, body .panel, body .summary, body .total, body .checkout, body .plans{ min-width: 0; }body p, body li, body h1, body h2, body h3, body .panel-title{ overflow-wrap: break-word; }
+
+/* ==========================================================================
+   Page-level overrides that would otherwise beat the layer.
+   ========================================================================== */
+html body{ background: var(--id-surface-canvas); }
+body .site-header{ flex-wrap: nowrap; min-width: 0; }
+body .navright{ gap: 6px; flex-wrap: nowrap; }
+body .navright a{ padding: 0 10px; }
+body .checkout .panel, body .checkout .card, body .plans .card{ border-radius: var(--id-radius-card); }
+@media (max-width: 640px){
+  body .site-header{ flex-wrap: wrap; }
+}
