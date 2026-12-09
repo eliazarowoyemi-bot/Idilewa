@@ -21,6 +21,12 @@ test('drawer hides My Progress for guests and refreshes it with account state', 
   assert.match(navigationSource, /renderNavigationLinks\(drawer, user\)/);
 });
 
+test('account navigation verifies the live Supabase session on each page load', () => {
+  assert.match(navigationSource, /import \{ restoreAuthSession, signOut as signOutAccount \} from '\.\/supabaseClient\.js'/);
+  assert.match(navigationSource, /void restoreAuthSession\(\)\.catch\(/);
+  assert.match(navigationSource, /window\.addEventListener\(AUTH_STATE_CHANGED_EVENT, render\)/);
+});
+
 test('account sign-out controls retain visible keyboard focus', () => {
   assert.match(navigationStyles, /\.id-account__trigger:focus-visible,[\s\S]*?\.id-account__mobile-sign-out:focus-visible/);
   assert.match(navigationStyles, /\.id-account__sign-out::after \{ display: none; \}/);

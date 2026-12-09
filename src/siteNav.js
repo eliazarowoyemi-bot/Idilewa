@@ -4,7 +4,7 @@ import landingFeatureCodeUrl from '../assets/landing-feature-code.webp';
 import landingFeatureAiUrl from '../assets/landing-feature-ai.webp';
 import landingFeatureHeritageUrl from '../assets/landing-feature-heritage.webp';
 import { AUTH_STATE_CHANGED_EVENT, AUTH_USER_STORAGE_KEY, getCachedAuthUser } from './authState.js';
-import { signOut as signOutAccount } from './supabaseClient.js';
+import { restoreAuthSession, signOut as signOutAccount } from './supabaseClient.js';
 
 /**
  * Ìdíléwa site chrome: navigation popovers, contextual "More" popover
@@ -646,6 +646,9 @@ function setupAccountNavigation() {
 
   render();
   window.addEventListener(AUTH_STATE_CHANGED_EVENT, render);
+  void restoreAuthSession().catch((error) => {
+    console.warn('Could not verify the current account session for homepage navigation.', error);
+  });
   window.addEventListener('storage', (event) => {
     if (event.key === AUTH_USER_STORAGE_KEY) render();
   });

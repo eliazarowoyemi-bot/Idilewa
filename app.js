@@ -5138,18 +5138,21 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? `<div class="family-dashboard-welcome"><strong>Welcome back, ${esc(firstName)}</strong><small>Your family’s learning, in one place.</small></div>`
       : `<div><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
     const topbarActions = page === 'parent-dashboard'
-      ? `<span class="family-reference-demo-pill">Local demo</span><a href="#/parent-messages" data-route="parent-messages" class="family-reference-notifications" aria-label="Notifications, 2 unread">${icon('bell', 18)}<span>2</span></a><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a>`
+      ? `<div class="family-topbar-actions family-reference-actions"><a href="#/parent-messages" data-route="parent-messages" class="family-reference-notifications" aria-label="Notifications, 2 unread">${icon('bell', 18)}<span>2</span></a><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`
       : `<div class="family-topbar-actions"><span class="family-secure-status"><i></i> Family space</span><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-avatar" aria-label="Open settings">${renderParentAvatarContent(name)}</a></div>`;
     const sidebarBrand = isReferenceDashboard
-      ? `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard <span>v1.0 · Demo</span></small>`
+      ? `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard</small>`
       : brandLogo();
+    const mobileDashboardBrand = isReferenceDashboard
+      ? `<a class="family-topbar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home"><span class="family-reference-wordmark">Ìdílé<span>wa</span></span></a>`
+      : '';
     return `<div class="family-workspace ${isReferenceDashboard ? 'family-workspace-parent-dashboard family-workspace-parent-dashboard-reference' : ''}">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
         <nav class="family-sidebar-nav" aria-label="Family portal">${links}</nav>
         <aside class="family-sidebar-note"><span>${icon('shield', 18)}</span><strong>Learning, together</strong><p>A safer, smarter learning journey for every family.</p></aside>
         <button type="button" class="family-sidebar-user" aria-label="Sign out of parent account" data-action="profile-sign-out"><span class="family-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Parent · Sign out</small></span>${icon('arrow', 14)}</button>
       </aside>
-      <div class="family-workspace-main"><header class="family-topbar">${topbarTitle}${topbarActions}</header>
+      <div class="family-workspace-main"><header class="family-topbar">${mobileDashboardBrand}${topbarTitle}${topbarActions}</header>
         <div class="family-workspace-content">${content}</div>
       </div>
     </div>`;
