@@ -1,4 +1,20 @@
 /* ==========================================================================
+   Idilewa design tokens (60-30-10) — semantic aliases
+   ========================================================================== */
+:root {
+  --id-surface-canvas: #FAFAF9;
+  --id-surface-card: #FFFFFF;
+  --id-surface-well: #F3F4F6;
+  --id-ink-primary: #0F172A;
+  --id-ink-secondary: #475569;
+  --id-border-hairline: rgba(15, 23, 42, 0.08);
+  --id-brand-primary: #1b4332;
+  --id-brand-secondary: #b08968;
+  --id-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --id-ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
    Ìdíléwa Design System 2.0
    Loaded after the page's inline styles so these rules win without !important.
    Standards: AWESOME_DESIGN.md (UI/UX Pro Max · Impeccable · Taste Skill).
