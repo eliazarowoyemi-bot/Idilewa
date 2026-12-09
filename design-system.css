@@ -15,6 +15,70 @@
 }
 
 /* ==========================================================================
+   Global normalization: apply design tokens to high-traffic surfaces
+   ========================================================================== */
+html { font-size: 16px; }
+body {
+  background: var(--id-surface-canvas);
+  color: var(--id-ink-primary);
+  font-family: var(--id-font-sans, "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif);
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, h4 { letter-spacing: -0.02em; color: var(--id-ink-primary); }
+p { color: var(--id-ink-secondary); line-height: 1.5; }
+
+.card, .family-card, .tutor-card, .family-panel, .tutor-panel, .family-access-card, .tutor-access-card {
+  background: var(--id-surface-card);
+  border: 1px solid var(--id-border-hairline);
+  border-radius: 16px;
+  box-shadow: var(--id-shadow-soft);
+  padding: 20px;
+}
+
+button, .button, .btn, .id-btn, .family-button, .tutor-button {
+  min-height: 44px;
+  border-radius: 12px;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+              border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+              color 150ms cubic-bezier(0.2, 0, 0, 1),
+              transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+button:active, .button:active, .btn:active, .family-button:active, .tutor-button:active {
+  transform: scale(0.98);
+}
+
+input, select, textarea {
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--id-border-hairline);
+  border-radius: 12px;
+  background: var(--id-surface-card);
+  color: var(--id-ink-primary);
+  font-size: 16px;
+  font-family: inherit;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  border-color: var(--id-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--id-brand-primary) 20%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--id-brand-primary);
+  outline-offset: 2px;
+}
+
+img, svg { max-width: 100%; height: auto; }
+
+.tabular, .price, [data-tabular] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prevent horizontal overflow on mobile */
+html, body { overflow-x: hidden; }
+
+/* ==========================================================================
    Ìdíléwa Design System 2.0
    Loaded after the page's inline styles so these rules win without !important.
    Standards: AWESOME_DESIGN.md (UI/UX Pro Max · Impeccable · Taste Skill).
