@@ -9965,8 +9965,8 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-activity-list li > div { display: grid; gap: 3px; }
 .family-activity-list strong { color: #405f50; font-size: 8px; }
 .family-activity-list small { color: #839088; font-size: 7px; }
-.family-privacy-note { margin: 12px 0 0; display: flex; align-items: flex-start; gap: 6px; color: #7e8d84; font-size: 7px; line-height: 1.5; }
-.family-privacy-note .icon { flex: 0 0 auto; color: #168260; }
+.family-privacy-note { margin: 14px 0 0; display: block; color: #7e8d84; font-size: 11px; line-height: 1.55; }
+.family-privacy-note .icon { display: inline-block; margin-right: 6px; vertical-align: -2px; color: #168260; }
 .family-message-layout { display: grid; grid-template-columns: 1.25fr .75fr; align-items: start; gap: 10px; }
 .family-message-requests { display: grid; gap: 8px; }
 .family-message-requests > article { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #edf2ee; }
