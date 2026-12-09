@@ -81,3 +81,33 @@ body .checkout .panel, body .checkout .card, body .plans .card{ border-radius: v
 @media (max-width: 640px){
   body .site-header{ flex-wrap: wrap; }
 }
+
+/* ---------- settle the page canvas against page-level backgrounds ---------- */
+html body{ background: var(--id-surface-canvas) !important; }
+
+/* ---------- one header row on desktop, stacked only on phones ---------- */
+@media (min-width: 700px){
+  body.payment-page .site-header{
+    display: flex !important;
+    grid-template-columns: none !important;
+    grid-template-areas: none !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  body.payment-page .site-header nav{ grid-area: auto !important; margin-left: auto; }
+  body.payment-page .navright{ grid-area: auto !important; gap: 10px; }
+}
+
+/* ---------- payment surfaces share the card geometry ---------- */
+body.payment-page .panel,
+body.payment-page .card,
+body.payment-page .checkout-loading,
+body.payment-page .checkout-error{ border-radius: var(--id-radius-card) !important; }
+
+/* ---------- .art is a vector plate, never emoji ---------- */
+.hero .art{ color: var(--id-brand-primary); }
+.hero .art svg{ display: block; width: 100%; max-width: 260px; height: auto; }
+.plans .card .emoji{ display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 12px; background: var(--id-surface-wash); color: var(--id-brand-primary); }
+.plans .card .emoji svg{ width: 24px; height: 24px; display: block; }
