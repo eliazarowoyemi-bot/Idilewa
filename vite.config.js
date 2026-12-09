@@ -30,6 +30,22 @@ const appSharedModules = new Set([
   'yorubaCodeEngine.js',
 ]);
 
+function vercelAnalyticsPlugin() {
+  return {
+    name: 'vercel-analytics',
+    transformIndexHtml: {
+      order: 'post',
+      handler() {
+        return [{
+          tag: 'script',
+          attrs: { type: 'module', src: '/src/vercelAnalytics.js' },
+          injectTo: 'head',
+        }];
+      },
+    },
+  };
+}
+
 function sakugaVfxPlugin() {
   const scripts = ['button.js', 'toggle.js', 'slider.js'];
   return {
@@ -56,7 +72,7 @@ export default defineConfig({
   server: {
     allowedHosts: ['sb-3da5tp7nkvm7.vercel.run'],
   },
-  plugins: [react(), tailwindcss(), createStandaloneAppPlugin(__dirname), sakugaVfxPlugin()],
+  plugins: [react(), tailwindcss(), createStandaloneAppPlugin(__dirname), vercelAnalyticsPlugin(), sakugaVfxPlugin()],
   envPrefix: [
     'VITE_PLOTWEAVER_API_BASE_URL',
     'VITE_CONVEX_URL',
