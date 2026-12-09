@@ -98,8 +98,12 @@ test('Parent dashboard matches the selected reference while other parent views k
   assert.match(dashboardRenderer[1], /Action centre/);
   assert.match(dashboardRenderer[1], /Review completed task/);
   assert.match(dashboardRenderer[1], /Recent achievements/);
-  assert.match(dashboardRenderer[1], /Rule-based demo/);
-  assert.match(appSource, /Local demo/);
+  assert.doesNotMatch(appSource, /Rule-based demo/);
+  assert.doesNotMatch(appSource, /Local demo/);
+  assert.match(appSource, /class="family-topbar-home" href="#\/parent-dashboard"/);
+  assert.match(appSource, /class="family-topbar-actions family-topbar-actions-dashboard"/);
+  assert.match(styleSource, /body\[data-page="parent-dashboard"\] \.family-workspace-parent-dashboard-reference \.family-sidebar \{ display: none; \}/);
+  assert.match(styleSource, /\.family-workspace-parent-dashboard-reference \.family-topbar-actions-dashboard \{\s*grid-area: 1 \/ 2;/);
   assert.match(appSource, /name: 'Adé', language: 'Yorùbá', age: '6–8', progress: 60/);
   assert.match(appSource, /name: 'Adunni', language: 'Igbo', age: '9–11', progress: 43/);
   assert.match(appSource, /data-parent-dashboard-filter="child"/);

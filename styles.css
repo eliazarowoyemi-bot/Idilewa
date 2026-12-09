@@ -14413,6 +14413,7 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
   white-space: normal;
 }
 .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { color: var(--reference-muted); font-size: 11px; }
+.family-topbar-home { display: none; }
 .family-reference-demo-pill {
   padding: 5px 10px;
   border-radius: 20px;
@@ -14804,6 +14805,34 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
 }
 @media (max-width: 959px) {
   body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference { grid-template-columns: minmax(0, 1fr); }
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar { display: none; }
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-topbar {
+    min-height: 0;
+    padding: 8px 16px 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 12px;
+  }
+  .family-workspace-parent-dashboard-reference .family-topbar-home {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+  }
+  .family-workspace-parent-dashboard-reference .family-topbar-home .family-reference-wordmark { font-size: 21px; line-height: 1; }
+  .family-workspace-parent-dashboard-reference .family-topbar-actions-dashboard {
+    grid-area: 1 / 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .family-workspace-parent-dashboard-reference .family-dashboard-welcome { grid-area: 2 / 1 / 3 / -1; gap: 2px; }
+  .family-workspace-parent-dashboard-reference .family-dashboard-welcome strong { font-size: 13px; }
+  .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { font-size: 11px; }
   body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar {
     min-height: 58px;
     padding: 0 16px;

@@ -5138,10 +5138,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? `<div class="family-dashboard-welcome"><strong>Welcome back, ${esc(firstName)}</strong><small>Your family’s learning, in one place.</small></div>`
       : `<div><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
     const topbarActions = page === 'parent-dashboard'
-      ? `<span class="family-reference-demo-pill">Local demo</span><a href="#/parent-messages" data-route="parent-messages" class="family-reference-notifications" aria-label="Notifications, 2 unread">${icon('bell', 18)}<span>2</span></a><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a>`
+      ? `<div class="family-topbar-actions family-topbar-actions-dashboard"><a href="#/parent-messages" data-route="parent-messages" class="family-reference-notifications" aria-label="Notifications, 2 unread">${icon('bell', 18)}<span>2</span></a><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`
       : `<div class="family-topbar-actions"><span class="family-secure-status"><i></i> Family space</span><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-avatar" aria-label="Open settings">${renderParentAvatarContent(name)}</a></div>`;
+    const topbarHome = isReferenceDashboard
+      ? `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard"><span class="family-reference-wordmark">Ìdílé<span>wa</span></span></a>`
+      : '';
     const sidebarBrand = isReferenceDashboard
-      ? `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard <span>v1.0 · Demo</span></small>`
+      ? `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard</small>`
       : brandLogo();
     return `<div class="family-workspace ${isReferenceDashboard ? 'family-workspace-parent-dashboard family-workspace-parent-dashboard-reference' : ''}">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
@@ -5149,7 +5152,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <aside class="family-sidebar-note"><span>${icon('shield', 18)}</span><strong>Learning, together</strong><p>A safer, smarter learning journey for every family.</p></aside>
         <button type="button" class="family-sidebar-user" aria-label="Sign out of parent account" data-action="profile-sign-out"><span class="family-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Parent · Sign out</small></span>${icon('arrow', 14)}</button>
       </aside>
-      <div class="family-workspace-main"><header class="family-topbar">${topbarTitle}${topbarActions}</header>
+      <div class="family-workspace-main"><header class="family-topbar">${topbarHome}${topbarTitle}${topbarActions}</header>
         <div class="family-workspace-content">${content}</div>
       </div>
     </div>`;
@@ -5322,7 +5325,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <header class="family-reference-panel-heading"><h2 id="family-reference-action-heading">Action centre <span class="family-reference-count">${metrics.pending}</span></h2><a href="/family-tasks.html">View all</a></header>
           <article class="family-reference-action-row"><span class="family-reference-action-icon">${icon('check', 17)}</span><div><h3>Review completed task</h3><p>Adunni · Complete 10 minutes of reading</p></div><a href="/family-tasks.html" aria-label="Review completed task">Review ${icon('arrow', 13)}</a></article>
           <article class="family-reference-action-row"><span class="family-reference-action-icon">${icon('star', 17)}</span><div><h3>Reward request</h3><p>Adé · Choose a storybook</p></div><a href="/milestone-achievement.html">Review ${icon('arrow', 13)}</a></article>
-          <div class="family-reference-upcoming"><small>Upcoming tutor lesson · demonstration</small><strong>Adé · Yorùbá with Ms. Amina</strong><span>Tomorrow · 4:00 PM</span><a href="#/parent-messages" data-route="parent-messages">View tutoring ${icon('arrow', 13)}</a></div>
+          <div class="family-reference-upcoming"><small>Upcoming tutor lesson</small><strong>Adé · Yorùbá with Ms. Amina</strong><span>Tomorrow · 4:00 PM</span><a href="#/parent-messages" data-route="parent-messages">View tutoring ${icon('arrow', 13)}</a></div>
         </section>
         <section class="family-reference-panel family-reference-explore-panel" aria-labelledby="family-reference-modules-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-modules-heading">Explore Ìdíléwa Learning</h2><a href="/?view=academy">All modules ${icon('arrow', 13)}</a></header>
@@ -5331,7 +5334,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       </div>
       <div class="family-reference-grid family-reference-insights-grid">
         <section class="family-reference-panel family-reference-guidance" aria-labelledby="family-reference-guidance-heading">
-          <header class="family-reference-panel-heading"><h2 id="family-reference-guidance-heading">A little guidance</h2><span class="family-reference-demo-tag">Rule-based demo</span></header>
+          <header class="family-reference-panel-heading"><h2 id="family-reference-guidance-heading">A little guidance</h2></header>
           <p>Adé can build confidence with short, steady language practice. Celebrate effort and choose a manageable next step together.</p>
           <a href="/?view=academy">Explore Idilewa Learning ${icon('arrow', 13)}</a>
         </section>
