@@ -52,16 +52,20 @@ export function validatePaidPlan(planId, billingPeriod, currency = 'USD') {
  * when the key is saved in Vercel after the build (for example as
  * STRIPE_PUBLISHABLE_KEY instead of VITE_STRIPE_PUBLISHABLE_KEY).
  */
+export function normalizeStripePublishableKey(value) {
+  if (typeof value !== 'string') return '';
+  const cleaned = value.trim().replace(/^["'`]+|["'`;]+$/g, '').trim();
+  return STRIPE_PUBLISHABLE_KEY_PATTERN.test(cleaned) ? cleaned : '';
+}
+
 export function readStripePublishableKey(env = process.env) {
   for (const name of [
     'STRIPE_PUBLISHABLE_KEY',
     'VITE_STRIPE_PUBLISHABLE_KEY',
     'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
   ]) {
-    const value = env[name];
-    if (typeof value === 'string' && STRIPE_PUBLISHABLE_KEY_PATTERN.test(value.trim())) {
-      return value.trim();
-    }
+    const key = normalizeStripePublishableKey(env[name]);
+    if (key) return key;
   }
   return '';
 }

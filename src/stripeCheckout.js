@@ -13,7 +13,9 @@ let publishableKeyRequest;
 let stripePromise;
 
 function readKey(value) {
-  return typeof value === 'string' && PUBLISHABLE_KEY_PATTERN.test(value.trim()) ? value.trim() : '';
+  if (typeof value !== 'string') return '';
+  const cleaned = value.trim().replace(/^["'`]+|["'`;]+$/g, '').trim();
+  return PUBLISHABLE_KEY_PATTERN.test(cleaned) ? cleaned : '';
 }
 
 /**

@@ -60,6 +60,7 @@ test('the public stripe key comes from either publishable key name', () => {
   assert.equal(readStripePublishableKey({ VITE_STRIPE_PUBLISHABLE_KEY: 'pk_live_example123' }), 'pk_live_example123');
   assert.equal(readStripePublishableKey({ STRIPE_PUBLISHABLE_KEY: 'sk_live_bad' }), '');
   assert.equal(readStripePublishableKey({}), '');
+  assert.equal(readStripePublishableKey({ VITE_STRIPE_PUBLISHABLE_KEY: ' "pk_live_spaces123" ' }), 'pk_live_spaces123');
 });
 
 test('child registration requires matching parent identity and valid consent choices', () => {
