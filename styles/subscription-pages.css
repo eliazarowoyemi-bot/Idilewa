@@ -2,13 +2,13 @@
 
 :root {
   color-scheme: light;
-  --g: #07863a;
-  --gd: #075b32;
-  --mint: #e7f7ec;
-  --ink: #10251b;
-  --muted: #526459;
-  --line: #dce9df;
-  --shadow: 0 10px 28px #174c2b12;
+  --g: #1b4332;
+  --gd: #122e22;
+  --mint: #F3F4F6;
+  --ink: #0F172A;
+  --muted: #475569;
+  --line: rgba(15, 23, 42, 0.08);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
   font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -21,9 +21,9 @@ html { min-width: 320px; scroll-behavior: smooth; }
 body {
   min-width: 320px;
   margin: 0;
-  background: #f5fbf6;
+  background: #FAFAF9;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -32,7 +32,7 @@ body {
 button, input, select { font: inherit; }
 a { color: inherit; text-decoration: none; text-underline-offset: 0.18em; }
 a:hover { text-decoration: underline; }
-:focus-visible { outline: 3px solid #075b32; outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--g); outline-offset: 2px; }
 
 .site-header {
   width: min(1200px, calc(100% - 32px));
@@ -62,15 +62,16 @@ a:hover { text-decoration: underline; }
   align-items: center;
   justify-content: center;
   border: 1px solid var(--g);
-  border-radius: 999px;
-  background: #fff;
+  border-radius: 12px;
+  background: #FFFFFF;
   color: var(--gd);
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 .btn:hover { background: #eff8f1; text-decoration: none; }
+.btn:active { transform: scale(0.98); }
 .btn.green { background: var(--g); color: #fff; }
 .btn.green:hover { background: var(--gd); }
 .btn:disabled { border-color: #9eaea3; background: #e8eee9; color: #526459; cursor: not-allowed; transform: none; }
@@ -124,7 +125,7 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 .toggle .active { background: var(--gd); color: #fff; }
 
 .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
-.card, .panel { padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: var(--shadow); }
+.card, .panel { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: #FFFFFF; box-shadow: var(--shadow); }
 .card { position: relative; display: flex; flex-direction: column; }
 .card.pop { border: 2px solid var(--g); }
 .ribbon {
@@ -160,7 +161,7 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 }
 .strip p, .banner p { margin: 2px 0; color: var(--muted); font-size: 13px; }
 .benefits { margin-top: 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.benefit { padding: 16px; border: 1px solid var(--line); border-radius: 15px; background: #fff; text-align: center; }
+.benefit { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #FFFFFF; text-align: center; }
 .benefit strong { display: block; font-size: 13px; }
 .benefit span { color: var(--muted); font-size: 12px; }
 
@@ -257,10 +258,10 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 .field input, .field select {
   width: 100%;
   min-height: 46px;
-  padding: 10px 11px;
-  border: 1px solid #aebdb2;
-  border-radius: 9px;
-  background: #fff;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #FFFFFF;
   color: var(--ink);
   font-size: 16px;
 }
@@ -920,9 +921,9 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 .payment-page .field input,
 .payment-page .field select {
   min-height: 46px;
-  border-color: #cbd4df;
-  border-radius: 9px;
-  background-color: #fff;
+  border-color: var(--line);
+  border-radius: 12px;
+  background-color: #FFFFFF;
 }
 
 .payment-page .field input::placeholder {
@@ -1145,9 +1146,9 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 
   .payment-page .field input,
   .payment-page .field select {
-    min-height: 45px;
-    padding-inline: 9px;
-    font-size: 15px;
+    min-height: 46px;
+    padding-inline: 10px;
+    font-size: 16px;
   }
 
   .payment-page .checkout-privacy {
