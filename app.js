@@ -5497,7 +5497,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderParentPortal(page, params = {}) {
     if (page === 'families') return renderParentAccess();
-    if (page === 'parent-login' || page === 'parent-signup') return renderParentAccess();
+    if (page === 'parent-login' || page === 'parent-signup') return '';
     if (getCurrentUser()?.role !== 'parent') return renderParentAccess();
     if (page === 'parent-dashboard') return renderParentDashboard();
     if (page === 'parent-children') return renderParentChildren();
@@ -8212,7 +8212,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'profile-sign-out':
         const authStorageError = clearPendingAuthFlow();
         void signOutAccount().then((result) => {
-          navigate(parseLocation().page.startsWith('tutor') ? 'tutor-login' : 'parent-login', {}, true);
+          navigate(parseLocation().page.startsWith('tutor') ? 'tutor-login' : 'parent-login', {}, false);
           parentDashboardData = null;
           parentDashboardError = '';
           parentDashboardLoading = false;
@@ -8224,7 +8224,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
               : 'You have signed out.';
           showToast(notice, authStorageError || result.activityEmailError ? 'error' : 'success');
         }).catch((error) => {
-          navigate(parseLocation().page.startsWith('tutor') ? 'tutor-login' : 'parent-login', {}, true);
+          navigate(parseLocation().page.startsWith('tutor') ? 'tutor-login' : 'parent-login', {}, false);
           parentDashboardData = null;
           parentDashboardError = '';
           parentDashboardLoading = false;

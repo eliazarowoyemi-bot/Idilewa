@@ -140,7 +140,7 @@ test('legacy login routes redirect to the family auth screens', () => {
   assert.match(appSource, /page = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /if \(route === 'login'\) route = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return renderParentAccess\(\);/);
+  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
   assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return renderTutorAuthFallback\(page\);/);
   assert.doesNotMatch(appSource, /renderAuthRoutePlaceholder/);
   assert.doesNotMatch(appSource, /case 'login':/);
@@ -175,7 +175,7 @@ test('sign-in and sign-out activity emails are sent without blocking local logou
 test('sign-out clears pending verification and recovery steps before returning to family sign-in', () => {
   assert.match(appSource, /function clearPendingAuthFlow\(\) \{[\s\S]*?idilewa-pending-signup-email[\s\S]*?idilewa-pending-signin-otp[\s\S]*?idilewa-password-reset-verified[\s\S]*?idilewa-guardian-signup/);
   assert.match(appSource, /case 'account-sign-out':\s*case 'profile-sign-out':\s*const authStorageError = clearPendingAuthFlow\(\);\s*void signOutAccount\(\)\.then/);
-  assert.match(appSource, /navigate\(parseLocation\(\)\.page\.startsWith\('tutor'\) \? 'tutor-login' : 'parent-login', \{\}, true\);/);
+  assert.match(appSource, /navigate\(parseLocation\(\)\.page\.startsWith\('tutor'\) \? 'tutor-login' : 'parent-login', \{\}, false\);/);
 });
 
 test('sign-out clears the current device session without relying on global logout', () => {

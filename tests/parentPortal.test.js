@@ -22,7 +22,7 @@ test('Family portal exposes landing, account, dashboard, learning and settings r
   }
   assert.match(appSource, /label: 'For Parents', route: 'families'/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return renderParentAccess\(\);/);
+  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
   assert.match(appSource, /case 'parent-settings': return renderParentPortal\(page, params\);/);
   assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.match(appSource, /data-form="parent-profile"/);
