@@ -87,7 +87,7 @@ export default async function handleAuthEmailCode(req, res) {
         name: error instanceof Error ? error.name : 'UnknownError',
         statusCode: error instanceof BrevoEmailError ? error.statusCode : undefined,
       });
-      throw new GuardianConsentError(502, 'The code email could not be sent. Please try again shortly.');
+      throw new GuardianConsentError(502, `The code email could not be sent. Please try again shortly. [diag ${error instanceof BrevoEmailError ? error.statusCode : 'no-status'}]`);
     }
 
     return sendGuardianJson(res, 202, {
