@@ -1010,6 +1010,12 @@ async function handleDialogSubmit(event) {
           setConfirmation('Your child account was created. Confirm the account email before signing in.', email);
           return;
         }
+        void sendAuthActivityEmail('sign-up').catch((error) => {
+          console.warn('[auth] Sign-up activity email failed.', {
+            code: error?.cause?.code || error?.code,
+            status: error?.cause?.status || error?.status,
+          });
+        });
         setAccountReady('child', user, welcomeEmailError
           ? `Your child account is ready. ${welcomeEmailError}`
           : 'Your child account is ready.');
@@ -1101,6 +1107,12 @@ async function handleDialogSubmit(event) {
         renderPanel();
         return;
       }
+      void sendAuthActivityEmail('sign-up').catch((error) => {
+        console.warn('[auth] Sign-up activity email failed.', {
+          code: error?.cause?.code || error?.code,
+          status: error?.cause?.status || error?.status,
+        });
+      });
       let message = 'Your parent account is ready.';
       if (welcomeEmailError) message += ` ${welcomeEmailError}`;
       setAccountReady('parent', user, message);
@@ -1129,6 +1141,12 @@ async function handleDialogSubmit(event) {
         setConfirmation('Account created. Confirm your email to finish setting up your tutor account, then sign in.', email);
         return;
       }
+      void sendAuthActivityEmail('sign-up').catch((error) => {
+        console.warn('[auth] Sign-up activity email failed.', {
+          code: error?.cause?.code || error?.code,
+          status: error?.cause?.status || error?.status,
+        });
+      });
       setAccountReady('tutor', user, welcomeEmailError
         ? `Your tutor account is ready. ${welcomeEmailError}`
         : 'Your tutor account is ready.');
