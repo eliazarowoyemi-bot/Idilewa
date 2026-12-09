@@ -235,12 +235,16 @@ function childForm() {
   if (!signup) {
     return `<form class="id-auth-form" data-auth-form="child" data-mode="signin" aria-labelledby="id-auth-form-title" autocomplete="on">
       <h3 id="id-auth-form-title">Sign in to your child account</h3>
-      <p class="id-auth-form-copy">Use the email and password created with guardian approval. No guardian passcode is required.</p>
+      <p class="id-auth-form-copy">Use the email and password created with guardian approval. Enter the guardian passcode sent to your parent.</p>
       <div class="id-auth-fields">
         <label class="id-auth-field id-auth-span" for="id-auth-child-email">Child email address
           <input id="id-auth-child-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
         </label>
         ${passwordField({ id: 'id-auth-child-password', name: 'password', label: 'Password', autocomplete: 'current-password', minlength: '1', confirm: true })}
+        <label class="id-auth-field id-auth-span" for="id-auth-child-approval-code">Guardian approval code
+          <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" required />
+          <small>The code is emailed to your parent or guardian after approval.</small>
+        </label>
       </div>
       ${feedbackMarkup()}
       <button class="id-auth-secondary" type="button" data-auth-action="forgot-password">Forgot password?</button>
@@ -249,7 +253,7 @@ function childForm() {
   }
   return `<form class="id-auth-form" data-auth-form="child" data-mode="signup" aria-labelledby="id-auth-form-title" autocomplete="on">
     <h3 id="id-auth-form-title">Create a child account</h3>
-    <p class="id-auth-form-copy">A parent or guardian must approve the account. No guardian passcode is needed after approval.</p>
+    <p class="id-auth-form-copy">A parent or guardian must approve the account. No guardian passcode is required to create it.</p>
     <div class="id-auth-fields">
       <label class="id-auth-field" for="id-auth-child-name">Child name
         <input id="id-auth-child-name" name="name" autocomplete="name" maxlength="80" required />
@@ -259,10 +263,6 @@ function childForm() {
       </label>
       ${passwordField({ id: 'id-auth-child-password', name: 'password', label: 'Password', autocomplete: 'new-password', minlength: '12' })}
       ${passwordField({ id: 'id-auth-child-confirm-password', name: 'confirmPassword', label: 'Confirm password', autocomplete: 'new-password', minlength: '12', confirm: true })}
-      <label class="id-auth-field id-auth-span" for="id-auth-child-approval-code">Guardian approval code
-        <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" required />
-        <small>The code is emailed to the child after the parent or guardian approves.</small>
-      </label>
     </div>
     ${feedbackMarkup()}
     <button class="id-auth-submit" type="submit">Verify approval and create account</button>
@@ -983,27 +983,11 @@ async function handleDialogSubmit(event) {
           form.querySelector('[name="password"]')?.focus();
           return;
         }
-        const approvalCode = String(formData.get('approvalCode') || '').trim();
-        if (!/^\d{6}$/.test(approvalCode)) {
-          setFeedback('Enter the six-digit guardian approval code.');
-          form.querySelector('[name="approvalCode"]')?.focus();
-          return;
-        }
-        const approvalResponse = await fetch('/api/guardian/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ email, code: approvalCode }),
-        });
-        const approvalResult = await approvalResponse.json().catch(() => null);
-        if (!approvalResponse.ok || !approvalResult?.approvalId) {
-          throw new Error(approvalResult?.error || 'The guardian approval code is invalid or expired.');
-        }
         const { session, user, welcomeEmailError } = await signUp({
           email,
           password,
           name: String(formData.get('name') || '').trim(),
           role: 'child',
-          guardianAccessRequestId: approvalResult.approvalId,
           redirectRoute: 'profile',
         });
         if (!session) {

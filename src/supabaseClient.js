@@ -339,7 +339,7 @@ export async function signUp({
   if (!isSignupPasswordValid(password)) {
     throw new Error('Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.');
   }
-  if (role === 'child' && !/^[0-9a-f-]{36}$/i.test(guardianAccessRequestId || '')) {
+  if (role === 'child' && guardianAccessRequestId && !/^[0-9a-f-]{36}$/i.test(guardianAccessRequestId)) {
     throw new Error('A verified guardian approval is required before creating a child account.');
   }
   const normalizedEducatorProfile = role === 'educator'
@@ -359,7 +359,7 @@ export async function signUp({
         name: userName,
         role,
         ...(role === 'parent' && phone ? { phone: phone.trim().slice(0, 24) } : {}),
-        ...(role === 'child' ? { guardian_access_request_id: guardianAccessRequestId } : {}),
+        ...(role === 'child' && guardianAccessRequestId ? { guardian_access_request_id: guardianAccessRequestId } : {}),
         ...(role === 'educator' ? {
           country: normalizedEducatorProfile.country,
           time_zone: normalizedEducatorProfile.timeZone,
