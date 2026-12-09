@@ -4,7 +4,7 @@
   padding: clamp(28px, 5vw, 52px);
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 22px;
-  background: #fff;
+  background: #FFFFFF;
   color: #0F172A;
   box-shadow: 0 18px 48px rgba(27, 67, 50, .1);
 }
@@ -27,7 +27,7 @@
   align-items: center;
   padding: 0 22px;
   border-radius: 9999px;
-  color: #fff;
+  color: #FFFFFF;
   background: #1b4332;
   font-weight: 700;
   text-decoration: none;
@@ -44,9 +44,9 @@
   border: 1px solid #dfe8e1;
   border-radius: 26px;
   color: #0F172A;
-  background: #fff;
+  background: #FFFFFF;
   box-shadow: 0 28px 90px rgba(15, 42, 30, .3);
-  scrollbar-color: #9caf9f #f3f7f3;
+  scrollbar-color: #9caf9f #F3F4F6;
   scrollbar-width: thin;
   opacity: 0;
   transform: translateY(12px) scale(.99);
@@ -268,7 +268,7 @@
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 50%;
   color: #1b4332;
-  background: #f7faf7;
+  background: #FAFAF9;
   font: inherit;
   line-height: 1;
   cursor: pointer;
@@ -301,7 +301,7 @@
   border: 1px solid #dfe8e1;
   border-radius: 12px;
   color: #274836;
-  background: #fff;
+  background: #FFFFFF;
   text-align: left;
   cursor: pointer;
   transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
@@ -331,7 +331,7 @@
   padding: 4px;
   border: 1px solid #e3ebe5;
   border-radius: 9999px;
-  background: #f1f5f1;
+  background: #FAFAF9;
 }
 
 .id-auth-mode {
@@ -348,7 +348,7 @@
 }
 
 .id-auth-mode[aria-pressed="true"] {
-  color: #fff;
+  color: #FFFFFF;
   background: #1b4332;
   box-shadow: 0 3px 8px rgba(27, 67, 50, .18);
 }
@@ -420,7 +420,7 @@
   border: 1px solid #7d8f82;
   border-radius: 9px;
   color: #0F172A;
-  background: #fff;
+  background: #FFFFFF;
   font: inherit;
   font-size: max(1rem, 1em);
   line-height: 1.35;
@@ -437,7 +437,7 @@
 
 .id-auth-field input[readonly] {
   color: #385c48;
-  background: #f3f7f3;
+  background: #F3F4F6;
 }
 
 .id-auth-password {
@@ -506,7 +506,7 @@
   padding: 11px 18px;
   border: 1px solid #1b4332;
   border-radius: 9999px;
-  color: #fff;
+  color: #FFFFFF;
   background: #1b4332;
   font: inherit;
   font-size: 14px;
@@ -531,7 +531,7 @@
 
 .id-auth-secondary {
   color: #1b4332;
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .id-auth-secondary:hover:not(:disabled) {
@@ -602,7 +602,7 @@
   border: 1px solid #b8c5bb;
   border-radius: 9999px;
   color: #1b4332;
-  background: #fff;
+  background: #FFFFFF;
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -680,7 +680,7 @@
   border: 1px solid #c5d2c8;
   border-radius: 9999px;
   color: #284736;
-  background: #fff;
+  background: #FFFFFF;
   font-size: 13px;
   cursor: pointer;
 }
@@ -748,7 +748,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
+  color: #FFFFFF;
   background: #2d8a4e;
 }
 

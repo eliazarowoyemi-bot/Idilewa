@@ -1,10 +1,10 @@
 :root {
-  --sk-card: #ffffff;
-  --sk-ink: #112a20;
-  --sk-dim: #4a5d54;
+  --sk-card: #FFFFFF;
+  --sk-ink: #0F172A;
+  --sk-dim: #475569;
   --sk-soft: #dce8dc;
   --sk-pri: #1b4332;
-  --sk-pri-ink: #ffffff;
+  --sk-pri-ink: #FFFFFF;
   --sk-acc: #2d8a4e;
   --sk-track: #dce8dc;
   --sk-r: 999px;
@@ -16,7 +16,7 @@
   --sk-alt-line: var(--sk-ink);
   --sk-tick: var(--sk-ink);
   --sk-fill: var(--sk-acc);
-  --sk-on-pri: #ffffff;
+  --sk-on-pri: #FFFFFF;
   --sk-font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --sk-btn-font: 700 14px/1.1 var(--sk-font-family);
   --sk-slider-width: min(100%, 22rem);

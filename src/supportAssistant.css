@@ -40,7 +40,7 @@
   border-radius: 999px;
   background: var(--support-forest);
   box-shadow: 0 8px 24px rgba(19, 42, 31, 0.25);
-  color: #fff;
+  color: #FFFFFF;
   cursor: pointer;
   font-size: 15px;
   font-weight: 700;
@@ -165,7 +165,7 @@
 #idilewa-support-assistant .id-support-message--user {
   align-self: flex-end;
   background: var(--support-forest);
-  color: #fff;
+  color: #FFFFFF;
   overflow-wrap: anywhere;
 }
 
@@ -179,7 +179,7 @@
   padding: 11px 12px 12px;
   border: 1px solid var(--support-line);
   border-radius: 13px;
-  background: #fff;
+  background: #FFFFFF;
 }
 
 #idilewa-support-assistant .id-support-result h3 {
@@ -233,7 +233,7 @@
   padding: 5px 9px;
   border: 1px solid #d5e0d5;
   border-radius: 999px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--support-forest);
   font-size: 12px;
   font-weight: 700;
@@ -266,7 +266,7 @@
   padding: 6px 10px;
   border: 1px solid #d5e0d5;
   border-radius: 999px;
-  background: #fff;
+  background: #FFFFFF;
   color: #214832;
   cursor: pointer;
   font-size: 12px;
@@ -311,7 +311,7 @@
   padding: 10px 12px;
   border: 1px solid #aebdaf;
   border-radius: 11px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--support-ink);
   font-size: 14px;
   line-height: 1.4;
@@ -332,7 +332,7 @@
   border: 0;
   border-radius: 11px;
   background: var(--support-forest);
-  color: #fff;
+  color: #FFFFFF;
   cursor: pointer;
 }
 
