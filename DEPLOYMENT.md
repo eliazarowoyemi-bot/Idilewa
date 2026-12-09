@@ -159,7 +159,7 @@ securely in Vercel Production:
 | :--- | :--- |
 | `STRIPE_SECRET_KEY` | Server-side Stripe API access (`sk_test_…` for sandbox first; use a live key only after sandbox verification). |
 | `STRIPE_WEBHOOK_SECRET` | Signature verification for Stripe events delivered to `/api/payments/webhook`. |
-| `VITE_STRIPE_PUBLISHABLE_KEY` | Public Stripe.js key used by the browser Payment Element (`pk_test_…` in development). |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | Public Stripe.js key used by the browser Payment Element (`pk_test_…` in development). The server also accepts `STRIPE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` at run time through `GET /api/payments/config`, so a key added after a build is picked up on the next page load. |
 | `BREVO_API_KEY` | Server-side Brevo API access for transactional emails; required when email API modules start. |
 | `BREVO_SENDER_EMAIL` | Sender email address verified in Brevo. |
 | `BREVO_SENDER_NAME` | Optional sender display name; defaults to `Idilewa`. |
@@ -189,6 +189,11 @@ Stripe account, currency, customer-country, and payment-method eligibility.
 Asynchronous bank payments do not activate the subscription or schedule Zoom
 until Stripe confirms the payment; the reserved session is held for up to
 seven days while the bank payment settles.
+
+Plans show in US dollars, British pounds, euros, Japanese yen, Canadian dollars,
+Australian dollars and Nigerian naira. Stripe charges the selected currency,
+except naira: Stripe cannot charge NGN, so a naira price is charged in USD at
+the matching USD price and the payment page says so before payment.
 
 Set `VITE_STRIPE_PUBLISHABLE_KEY` in local and Vercel environments. Keep
 `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` server-side; never add a `VITE_`

@@ -7,11 +7,46 @@ import {
   useCheckoutElements,
 } from '@stripe/react-stripe-js/checkout';
 
-const publishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
+const buildTimeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+const PUBLISHABLE_KEY_PATTERN = /^pk_(test|live)_[A-Za-z0-9]+$/;
+let publishableKeyRequest;
+let stripePromise;
 
-export function isStripeCheckoutConfigured() {
-  return Boolean(publishableKey && stripePromise);
+function readKey(value) {
+  return typeof value === 'string' && PUBLISHABLE_KEY_PATTERN.test(value.trim()) ? value.trim() : '';
+}
+
+/**
+ * Finds the public Stripe key. The build can embed it, but the key also comes
+ * from /api/payments/config so a key saved in Vercel after the build still works.
+ */
+export function resolveStripePublishableKey() {
+  const embedded = readKey(buildTimeKey);
+  if (embedded) return Promise.resolve(embedded);
+  if (!publishableKeyRequest) {
+    publishableKeyRequest = fetch('/api/payments/config', {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        if (!response.ok) return '';
+        const result = await response.json().catch(() => null);
+        return readKey(result?.publishableKey);
+      })
+      .catch(() => '');
+  }
+  return publishableKeyRequest;
+}
+
+export async function isStripeCheckoutConfigured() {
+  return Boolean(await resolveStripePublishableKey());
+}
+
+async function getStripe() {
+  const key = await resolveStripePublishableKey();
+  if (!key) return null;
+  stripePromise ||= loadStripe(key);
+  return stripePromise;
 }
 
 function CheckoutForm({ amount, returnUrl, onComplete, onError }) {
@@ -66,7 +101,7 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError }) {
     role: 'alert',
   }, errorMessage) : null,
   React.createElement('button', {
-    className: 'btn green wide',
+    className: 'btn green wide pay-secure',
     type: 'submit',
     disabled: submitting,
   },
@@ -78,18 +113,26 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError }) {
     d: 'M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm0 5a2 2 0 0 1 2 2v2h1v5H9v-5h1V9a2 2 0 0 1 2-2Zm0 2a1 1 0 0 0-1 1v1h2V10a1 1 0 0 0-1-1Z',
     fill: 'currentColor',
   })),
-  React.createElement('span', null, submitting ? 'Confirming payment…' : `Pay Now ${amount}`)));
+  React.createElement('span', null, submitting ? 'Confirming payment…' : `Pay Securely · ${amount}`)),
+  React.createElement('p', { className: 'card-security' },
+    React.createElement('svg', { 'aria-hidden': 'true', viewBox: '0 0 24 24' },
+      React.createElement('path', {
+        d: 'M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z',
+        fill: 'currentColor',
+      })),
+    React.createElement('span', null, 'Your payment is secure and protected by Stripe')));
 }
 
-export function mountStripeCheckout(container, {
+export async function mountStripeCheckout(container, {
   clientSecret,
   amount,
   sessionId,
   onComplete,
   onError,
 }) {
-  if (!isStripeCheckoutConfigured()) {
-    throw new Error('Stripe checkout is not configured. Add VITE_STRIPE_PUBLISHABLE_KEY to the local and Vercel environment.');
+  const stripe = await getStripe();
+  if (!stripe) {
+    throw new Error('Secure card entry is not set up yet. Please try again in a moment or contact support.');
   }
   if (!container || typeof clientSecret !== 'string' || typeof sessionId !== 'string') {
     throw new Error('The secure payment form could not be initialized. Please restart checkout.');
@@ -100,18 +143,35 @@ export function mountStripeCheckout(container, {
   returnUrl.searchParams.set('session_id', sessionId);
   const root = createRoot(container);
   root.render(React.createElement(CheckoutElementsProvider, {
-    stripe: stripePromise,
+    stripe,
     options: {
       clientSecret,
       elementsOptions: {
         appearance: {
           theme: 'stripe',
           variables: {
-            colorPrimary: '#2f7650',
-            colorText: '#1e3024',
+            colorPrimary: '#07863a',
+            colorText: '#10251b',
             colorDanger: '#9b3d2c',
-            borderRadius: '10px',
-            fontFamily: 'system-ui, sans-serif',
+            borderRadius: '11px',
+            fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+            fontSizeBase: '16px',
+          },
+          rules: {
+            '.Input': {
+              border: '1px solid #cbd4df',
+              boxShadow: 'none',
+              padding: '12px 14px',
+            },
+            '.Input:focus': {
+              border: '1px solid #07863a',
+              boxShadow: '0 0 0 3px rgba(7, 134, 58, 0.15)',
+            },
+            '.Label': {
+              fontSize: '13px',
+              fontWeight: '700',
+              color: '#10251b',
+            },
           },
         },
       },

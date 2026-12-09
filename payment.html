@@ -67,6 +67,10 @@
                     <option value="yearly">Yearly</option>
                   </select>
                 </div>
+                <div class="field">
+                  <label for="currencySelect">Currency</label>
+                  <select id="currencySelect" name="currency" autocomplete="off"></select>
+                </div>
               </div>
             </details>
           <div class="summary">
@@ -81,6 +85,7 @@
               </div>
           </div>
             <div class="total"><span>Total to pay today</span><strong id="total"></strong></div>
+            <p class="charge-note" id="chargeNote" hidden></p>
             <p class="renewal-note">Next billing date: <span id="nextDate">Confirmed by Stripe after payment</span></p>
         </section>
         <section class="panel payment-panel" aria-labelledby="paymentMethodTitle">
@@ -88,18 +93,25 @@
               <div class="payment-heading-copy">
                 <h2 class="panel-title" id="paymentMethodTitle">
                   <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 10h20M6 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                  <span>Payment Details</span>
+                  <span>Checkout</span>
                 </h2>
-                <p>Enter your card details below to complete your payment securely.</p>
+                <p>Review your plan and securely make your payment to continue.</p>
             </div>
               <span class="secure-mark">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm0 5a2 2 0 0 1 2 2v1h1v5H9v-5h1V9a2 2 0 0 1 2-2Zm0 2a1 1 0 0 0-1 1v1h2v-1a1 1 0 0 0-1-1Z" fill="currentColor"/></svg>
-                <span>Your payment is<br>secure and encrypted</span>
+                <span>Secure &amp;<br>encrypted</span>
               </span>
           </div>
-            <section class="stripe-checkout" id="stripeCheckout" hidden aria-labelledby="stripeCheckoutTitle">
-              <h3 id="stripeCheckoutTitle" class="visually-hidden">Secure payment method</h3>
-              <p>Choose card, bank account, or digital wallet in Stripe’s secure payment form.</p>
+            <section class="stripe-checkout card-details" id="stripeCheckout" hidden aria-labelledby="stripeCheckoutTitle">
+              <div class="card-details-head">
+                <h3 id="stripeCheckoutTitle">Card Details</h3>
+                <span class="card-brands" aria-label="Visa, Mastercard and American Express accepted">
+                  <span class="card-brand card-brand-visa" aria-hidden="true">VISA</span>
+                  <span class="card-brand card-brand-mastercard" aria-hidden="true"><i></i><i></i></span>
+                  <span class="card-brand card-brand-amex" aria-hidden="true">AMEX</span>
+                </span>
+              </div>
+              <p class="card-details-help">Enter your card number, expiry date and CVV below. Choose the Bank tab in the same form to pay by bank transfer.</p>
               <div id="stripePaymentMount"></div>
             </section>
           <form id="payForm" aria-labelledby="paymentMethodTitle" aria-describedby="sessionBookingHelp">

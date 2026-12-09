@@ -1,11 +1,21 @@
-import { formatUsd } from './billingCatalog.js';
+import { CURRENCIES, formatMoney, getCurrency } from './billingCatalog.js';
 import './authDialogLoader.js';
 import { getCurrentUser, getSessionAccessToken, restoreAuthSession } from './supabaseClient.js';
 import { isStripeCheckoutConfigured, mountStripeCheckout } from './stripeCheckout.js';
 
 const initialParams = new URLSearchParams(window.location.search);
+const CURRENCY_STORAGE_KEY = 'idilewa-currency';
 let plan = initialParams.get('plan') || '';
 let billingPeriod = initialParams.get('billing') || '';
+let currency = (initialParams.get('currency') || '').toUpperCase();
+if (!getCurrency(currency)) {
+  try {
+    const stored = getCurrency(window.localStorage.getItem(CURRENCY_STORAGE_KEY) || '');
+    currency = stored ? stored.code : 'USD';
+  } catch {
+    currency = 'USD';
+  }
+}
 const form = document.getElementById('payForm');
 const payButton = document.getElementById('payBtn');
 const status = document.getElementById('payStatus');
@@ -20,6 +30,8 @@ const headerAuthLinks = document.getElementById('authLinks');
 const parentAuthLinks = document.getElementById('parentAuthLinks');
 const planSelect = document.getElementById('planSelect');
 const billingSelect = document.getElementById('billingSelect');
+const currencySelect = document.getElementById('currencySelect');
+const chargeNote = document.getElementById('chargeNote');
 const parentNameInput = document.getElementById('parentName');
 const parentEmailInput = document.getElementById('parentEmail');
 const parentPhoneInput = document.getElementById('parentPhone');
@@ -42,6 +54,14 @@ let paymentSessionId = '';
 let linkedLearnerCount;
 let unmountStripeCheckout;
 let slotsByDate = new Map();
+
+if (currencySelect) {
+  currencySelect.replaceChildren(...CURRENCIES.map((item) => {
+    const option = new Option(`${item.code} · ${item.name}`, item.code);
+    option.selected = item.code === currency;
+    return option;
+  }));
+}
 const localDateFormatter = new Intl.DateTimeFormat('en-CA', {
   year: 'numeric',
   month: '2-digit',
@@ -98,7 +118,8 @@ async function loadQuote() {
   if (!['premium', 'family'].includes(plan) || !['monthly', 'yearly'].includes(billingPeriod)) {
     throw new Error('Choose a valid paid plan and billing cycle from the pricing page.');
   }
-  const response = await fetch(`/api/payments/quote?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}`, {
+  if (!getCurrency(currency)) currency = 'USD';
+  const response = await fetch(`/api/payments/quote?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}&currency=${encodeURIComponent(currency)}`, {
     headers: { Accept: 'application/json' },
     cache: 'no-store',
   });
@@ -106,36 +127,57 @@ async function loadQuote() {
   if (!response.ok) throw new Error(result?.error || 'The selected plan could not be confirmed.');
   if (result?.planId !== plan || result?.billingPeriod !== billingPeriod
     || !Number.isSafeInteger(result?.amountMinorUnits) || result.amountMinorUnits <= 0
-    || result.currency !== 'USD') {
+    || !getCurrency(result.currency)
+    || !getCurrency(result.chargeCurrency)
+    || !Number.isSafeInteger(result?.chargeAmountMinorUnits) || result.chargeAmountMinorUnits <= 0) {
     throw new Error('The server returned an invalid subscription quote.');
   }
 
   quote = result;
+  currency = result.currency;
   planSelect.value = plan;
   billingSelect.value = billingPeriod;
+  if (currencySelect) currencySelect.value = currency;
+  try {
+    window.localStorage.setItem(CURRENCY_STORAGE_KEY, currency);
+  } catch {
+    // Storage can be blocked; the URL still keeps the choice.
+  }
+  const price = formatMoney(result.amountMinorUnits, result.currency);
   document.getElementById('planName').textContent = result.planName;
   document.getElementById('billingText').textContent = billingPeriod === 'yearly' ? '/ year' : '/ month';
   document.getElementById('profiles').textContent = linkedLearnerCount === undefined
     ? `Up to ${result.profileLimit} child profiles`
     : `${linkedLearnerCount} linked; up to ${result.profileLimit} included`;
-  document.getElementById('summaryPrice').textContent = formatUsd(result.amountMinorUnits);
-  document.getElementById('total').textContent = formatUsd(result.amountMinorUnits);
+  document.getElementById('summaryPrice').textContent = price;
+  document.getElementById('total').textContent = price;
+  if (chargeNote) {
+    const chargedAmount = formatMoney(result.chargeAmountMinorUnits, result.chargeCurrency);
+    chargeNote.hidden = result.chargeCurrency === result.currency;
+    chargeNote.textContent = result.chargeCurrency === result.currency
+      ? ''
+      : `Stripe charges your card in ${result.chargeCurrency}: ${chargedAmount}. Naira payments are converted at checkout.`;
+  }
 }
 
 function updateCheckoutUrl() {
   const url = new URL(window.location.href);
   url.searchParams.set('plan', plan);
   url.searchParams.set('billing', billingPeriod);
+  url.searchParams.set('currency', currency);
   window.history.replaceState(null, '', url);
 }
 
 async function refreshQuote() {
   const previousPlan = plan;
   const previousBillingPeriod = billingPeriod;
+  const previousCurrency = currency;
   plan = planSelect.value;
   billingPeriod = billingSelect.value;
+  if (currencySelect) currency = currencySelect.value;
   planSelect.disabled = true;
   billingSelect.disabled = true;
+  if (currencySelect) currencySelect.disabled = true;
   payButton.disabled = true;
   try {
     await loadQuote();
@@ -144,12 +186,15 @@ async function refreshQuote() {
   } catch (error) {
     plan = previousPlan;
     billingPeriod = previousBillingPeriod;
+    currency = previousCurrency;
     planSelect.value = previousPlan;
     billingSelect.value = previousBillingPeriod;
+    if (currencySelect) currencySelect.value = previousCurrency;
     showStatus(error instanceof Error ? error.message : 'The selected price could not be refreshed.', 'error');
   } finally {
     planSelect.disabled = checkoutCreated || checkoutComplete;
     billingSelect.disabled = checkoutCreated || checkoutComplete;
+    if (currencySelect) currencySelect.disabled = checkoutCreated || checkoutComplete;
     updatePayButton();
   }
 }
@@ -308,8 +353,8 @@ async function initialize() {
   updatePayButton();
 
   try {
-    if (!isStripeCheckoutConfigured() && !(checkoutState === 'success' && sessionId)) {
-      throw new Error('Secure card entry is unavailable. Add the Stripe publishable key and retry.');
+    if (!(await isStripeCheckoutConfigured()) && !(checkoutState === 'success' && sessionId)) {
+      throw new Error('Secure card entry is not ready yet. Please try again in a moment or contact support.');
     }
     await loadQuote();
     const restoredUser = await restoreAuthSession();
@@ -373,6 +418,7 @@ for (const input of [parentNameInput, parentEmailInput, parentPhoneInput]) {
 }
 planSelect.addEventListener('change', () => void refreshQuote());
 billingSelect.addEventListener('change', () => void refreshQuote());
+currencySelect?.addEventListener('change', () => void refreshQuote());
 retryCheckoutButton.addEventListener('click', () => void initialize());
 
 retryBookingButton.addEventListener('click', async () => {
@@ -435,6 +481,7 @@ form.addEventListener('submit', async (event) => {
       body: JSON.stringify({
         plan,
         billingPeriod,
+        currency,
         childProfileId: learnerSelect.value,
         startAt: sessionTimeSelect.value,
         customerName: parentNameInput.value.trim(),
@@ -452,16 +499,17 @@ form.addEventListener('submit', async (event) => {
     paymentSessionId = result.sessionId;
     planSelect.disabled = true;
     billingSelect.disabled = true;
+    if (currencySelect) currencySelect.disabled = true;
     stripeCheckout.hidden = false;
     contactFields.disabled = true;
     sessionBooking.hidden = true;
     payButton.hidden = true;
-    showStatus('Your session is reserved. Complete payment using Stripe’s secure card and payment-method fields.');
+    showStatus('Your session is reserved. Enter your card details in the secure form.');
     unmountStripeCheckout?.();
-    unmountStripeCheckout = mountStripeCheckout(stripePaymentMount, {
+    unmountStripeCheckout = await mountStripeCheckout(stripePaymentMount, {
       clientSecret: result.clientSecret,
       sessionId: result.sessionId,
-      amount: formatUsd(quote.amountMinorUnits),
+      amount: formatMoney(quote.chargeAmountMinorUnits, quote.chargeCurrency),
       onComplete: () => verifyReturn(result.sessionId),
       onError: (message) => showStatus(message, 'error', 'verify'),
     });
@@ -471,6 +519,7 @@ form.addEventListener('submit', async (event) => {
     checkoutCreated = false;
     planSelect.disabled = false;
     billingSelect.disabled = false;
+    if (currencySelect) currencySelect.disabled = false;
     form.hidden = false;
     contactFields.disabled = false;
     sessionBooking.hidden = false;

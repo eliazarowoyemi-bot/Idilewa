@@ -25,6 +25,7 @@ import {
 } from './zoomScheduling.js';
 
 const STRIPE_SECRET_KEY_PATTERN = /^sk_(test|live)_[A-Za-z0-9]+$/;
+const STRIPE_PUBLISHABLE_KEY_PATTERN = /^pk_(test|live)_[A-Za-z0-9]+$/;
 const STRIPE_SESSION_ID_PATTERN = /^cs_(test_|live_)?[A-Za-z0-9]+$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -38,12 +39,41 @@ export function createStripeClient() {
   return new Stripe(secretKey, { timeout: 10_000, maxNetworkRetries: 1 });
 }
 
-export function validatePaidPlan(planId, billingPeriod) {
-  const quote = getPlanQuote(planId, billingPeriod);
+export function validatePaidPlan(planId, billingPeriod, currency = 'USD') {
+  const quote = getPlanQuote(planId, billingPeriod, currency);
   if (!quote || planId === 'free' || quote.amountMinorUnits <= 0) {
-    throw new GuardianConsentError(400, 'Choose a valid paid plan and billing cycle.');
+    throw new GuardianConsentError(400, 'Choose a valid paid plan, billing cycle and currency.');
   }
   return quote;
+}
+
+/**
+ * The publishable key is public. It is read at run time so checkout works even
+ * when the key is saved in Vercel after the build (for example as
+ * STRIPE_PUBLISHABLE_KEY instead of VITE_STRIPE_PUBLISHABLE_KEY).
+ */
+export function readStripePublishableKey(env = process.env) {
+  for (const name of [
+    'STRIPE_PUBLISHABLE_KEY',
+    'VITE_STRIPE_PUBLISHABLE_KEY',
+    'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
+  ]) {
+    const value = env[name];
+    if (typeof value === 'string' && STRIPE_PUBLISHABLE_KEY_PATTERN.test(value.trim())) {
+      return value.trim();
+    }
+  }
+  return '';
+}
+
+export async function configHandler(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return sendApiJson(res, 405, { error: 'Method not allowed.' });
+  }
+  const publishableKey = readStripePublishableKey();
+  res.setHeader('Cache-Control', 'no-store');
+  return sendApiJson(res, 200, { publishableKey: publishableKey || null });
 }
 
 export function validateCheckoutContact(input = {}, profile = {}) {
@@ -223,7 +253,9 @@ export function buildStripeCheckoutSessionParams({ attempt, quote, origin, strip
     parent_user_id: attempt.parent_user_id,
     plan_id: quote.planId,
     billing_period: quote.billingPeriod,
-    amount_minor_units: String(quote.amountMinorUnits),
+    amount_minor_units: String(quote.chargeAmountMinorUnits),
+    display_currency: quote.currency,
+    display_amount_minor_units: String(quote.amountMinorUnits),
     zoom_session_id: attempt.zoom_session_id,
   };
   return {
@@ -233,8 +265,8 @@ export function buildStripeCheckoutSessionParams({ attempt, quote, origin, strip
     line_items: [{
       quantity: 1,
       price_data: {
-        currency: 'usd',
-        unit_amount: quote.amountMinorUnits,
+        currency: quote.chargeCurrency.toLowerCase(),
+        unit_amount: quote.chargeAmountMinorUnits,
         recurring: { interval: quote.billingPeriod === 'yearly' ? 'year' : 'month' },
         product_data: { name: quote.planName },
       },
@@ -246,7 +278,7 @@ export function buildStripeCheckoutSessionParams({ attempt, quote, origin, strip
     subscription_data: { metadata },
     allow_promotion_codes: false,
     expires_at: expiresAt,
-    return_url: `${origin}/payment.html?plan=${quote.planId}&billing=${quote.billingPeriod}&checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+    return_url: `${origin}/payment.html?plan=${quote.planId}&billing=${quote.billingPeriod}&currency=${quote.currency}&checkout=success&session_id={CHECKOUT_SESSION_ID}`,
   };
 }
 
@@ -272,7 +304,7 @@ async function createStripeCheckout(stripe, attempt, quote, origin, contact) {
   const { error } = await attempt.admin.from('payments')
     .update({
       stripe_checkout_session_id: session.id,
-      currency: 'usd',
+      currency: quote.chargeCurrency.toLowerCase(),
       status: 'pending',
       updated_at: new Date().toISOString(),
     })
@@ -297,7 +329,7 @@ export async function checkoutHandler(req, res) {
 
   try {
     const body = readJsonBody(req);
-    const quote = validatePaidPlan(body.plan, body.billingPeriod);
+    const quote = validatePaidPlan(body.plan, body.billingPeriod, body.currency);
     const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
     const contact = validateCheckoutContact(body, profile);
     if (typeof body.childProfileId !== 'string' || !UUID_PATTERN.test(body.childProfileId)) {
@@ -326,9 +358,9 @@ export async function checkoutHandler(req, res) {
         .maybeSingle();
       if (bookingError) throw new GuardianConsentError(503, 'Your session reservation could not be checked.');
       attemptBooking = data;
-      const hasCurrentUsdPrice = paymentAttemptCurrency(attempt) === 'usd'
-        && paymentAttemptAmount(attempt) === quote.amountMinorUnits;
-      if (!hasCurrentUsdPrice) {
+      const hasCurrentPrice = paymentAttemptCurrency(attempt) === quote.chargeCurrency.toLowerCase()
+        && paymentAttemptAmount(attempt) === quote.chargeAmountMinorUnits;
+      if (!hasCurrentPrice) {
         if (attempt.status !== 'pending' || !attempt.stripe_checkout_session_id) {
           throw new GuardianConsentError(409, 'Your earlier checkout is still being prepared. Try again shortly.');
         }
@@ -412,8 +444,10 @@ export async function checkoutHandler(req, res) {
         parent_user_id: profile.id,
         plan: quote.planId,
         billing_period: quote.billingPeriod,
-        amount_minor_units: quote.amountMinorUnits,
-        currency: 'usd',
+        amount_minor_units: quote.chargeAmountMinorUnits,
+        currency: quote.chargeCurrency.toLowerCase(),
+        display_currency: quote.currency,
+        display_amount_minor_units: quote.amountMinorUnits,
         zoom_session_id: reservation.zoom_session_id,
         admin,
       };
@@ -444,7 +478,7 @@ export async function quoteHandler(req, res) {
   }
 
   try {
-    const quote = validatePaidPlan(readQuery(req, 'plan'), readQuery(req, 'billing'));
+    const quote = validatePaidPlan(readQuery(req, 'plan'), readQuery(req, 'billing'), readQuery(req, 'currency') || 'USD');
     return sendApiJson(res, 200, quote);
   } catch (error) {
     return sendApiFailure(res, error, 'payments/quote');

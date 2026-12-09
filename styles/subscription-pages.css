@@ -1180,3 +1180,178 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
     margin-top: -3px;
   }
 }
+
+/* Currency switches on the pricing page and payment page. */
+.currency-bar {
+  margin: 4px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.currency-bar label {
+  color: #43594a;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.currency-bar select {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #aebdb2;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.currency-charge-note {
+  max-width: 48ch;
+  margin: 10px auto 0;
+  padding: 0 16px;
+  color: #43594a;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.currency-charge-note[hidden] { display: none; }
+
+/* Card Details box on the payment page. */
+.payment-page .card-details {
+  margin: 0;
+  padding: 15px 16px 16px;
+  border: 1px solid #cbe7d5;
+  border-radius: 18px;
+  background: #eefaf2;
+}
+
+.payment-page .card-details-head {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.payment-page .card-details-head h3 {
+  margin: 0;
+  color: var(--gd);
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+
+.payment-page .card-details-help {
+  margin: 0 0 12px;
+  color: #3b5645;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.card-brands {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.card-brand {
+  height: 22px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  background: #fff;
+  color: #1a1f71;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+
+.card-brand-visa { font-size: 11px; font-style: italic; }
+
+.card-brand-mastercard { width: 36px; gap: 0; }
+
+.card-brand-mastercard i {
+  width: 13px;
+  height: 13px;
+  display: block;
+  border-radius: 50%;
+  background: #eb001b;
+}
+
+.card-brand-mastercard i:last-child {
+  margin-left: -5px;
+  background: #f79e1b;
+  opacity: 0.92;
+}
+
+.card-brand-amex {
+  border-color: #2e77bc;
+  background: #2e77bc;
+  color: #fff;
+  font-size: 9px;
+}
+
+.payment-page .stripe-payment-form .pay-secure {
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 16px;
+}
+
+.card-security {
+  margin: 12px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #1f5134;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.card-security svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: #0a7a3f;
+}
+
+.charge-note {
+  margin: 10px 0 0;
+  color: #43594a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.charge-note[hidden] { display: none; }
+
+@media (max-width: 580px) {
+  .currency-bar {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .currency-bar select {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .payment-page .card-details-head h3 {
+    font-size: 16px;
+  }
+
+  .card-brand {
+    height: 20px;
+    font-size: 9px;
+  }
+
+  .payment-page .stripe-payment-form .pay-secure {
+    min-height: 50px;
+    font-size: 15px;
+  }
+}
