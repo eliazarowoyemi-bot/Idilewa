@@ -10372,7 +10372,7 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
   body[data-page^="parent-"] .family-sidebar {
     min-height: 58px;
     padding: 0 16px;
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
