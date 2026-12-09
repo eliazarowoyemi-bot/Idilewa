@@ -786,7 +786,7 @@ export async function signOut({ notify = true } = {}) {
 }
 
 export async function sendAuthActivityEmail(event) {
-  if (!['sign-in'].includes(event)) {
+  if (!['sign-in', 'sign-out', 'sign-up', 'password-reset'].includes(event)) {
     throw new Error('The authentication activity is not supported.');
   }
   const accessToken = await getSessionAccessToken();

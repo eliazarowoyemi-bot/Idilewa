@@ -6,6 +6,7 @@ import {
   getPendingEducatorGoogleSignup,
   isSignupPasswordValid,
   restoreAuthSession,
+  sendAuthActivityEmail,
   signOut as signOutAccount,
   updateAccountPassword,
 } from './supabaseClient.js';
@@ -88,6 +89,9 @@ async function initializeAuthCallback() {
     status.textContent = 'Your email is verified. Choose a new password to finish recovery.';
     recoveryForm.hidden = false;
   } else if (callback) {
+    if (callback.session?.access_token) {
+      void sendAuthActivityEmail('sign-in').catch(() => {});
+    }
     const callbackParams = new URLSearchParams(window.location.search);
     const next = callbackParams.get('next');
     const returnToHomepage = callbackParams.get('returnTo') === 'index';
@@ -306,6 +310,7 @@ recoveryForm.addEventListener('submit', async (event) => {
   submitButton.disabled = true;
   try {
     await updateAccountPassword(password);
+    void sendAuthActivityEmail('password-reset').catch(() => {});
     status.textContent = 'Your password has been updated. Returning to Idilewa…';
     window.location.replace('/#/index');
   } catch (error) {

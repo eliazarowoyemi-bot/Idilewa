@@ -830,6 +830,12 @@ async function handlePasswordRecoverySubmit(form) {
     passwordUpdated = true;
     const user = await restoreAuthSession();
     if (!user) throw new Error('Your account session could not be restored.');
+    void sendAuthActivityEmail('password-reset').catch((error) => {
+      console.warn('[auth] Password reset activity email failed.', {
+        code: error?.cause?.code || error?.code,
+        status: error?.cause?.status || error?.status,
+      });
+    });
     setAccountReady(user.role, user, 'Your password has been updated. You can continue to your account.');
   } catch (error) {
     if (passwordUpdated) {
@@ -1012,6 +1018,12 @@ async function handleDialogSubmit(event) {
       }
 
       const user = await signIn({ email, password, expectedRole: 'child' });
+      void sendAuthActivityEmail('sign-in').catch((error) => {
+        console.warn('[auth] Sign-in activity email failed.', {
+          code: error?.cause?.code || error?.code,
+          status: error?.cause?.status || error?.status,
+        });
+      });
       setAccountReady('child', user, 'Welcome back. Your child account is ready.');
       continueToDashboard('child-dashboard');
       return;
