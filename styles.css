@@ -14399,6 +14399,7 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
   padding-inline: clamp(22px, 3vw, 36px);
   gap: 16px;
 }
+.family-workspace-parent-dashboard-reference .family-topbar-brand { display: none; }
 .family-workspace-parent-dashboard-reference .family-dashboard-welcome {
   min-width: 0;
   display: grid;
@@ -14413,15 +14414,6 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
   white-space: normal;
 }
 .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { color: var(--reference-muted); font-size: 11px; }
-.family-reference-demo-pill {
-  padding: 5px 10px;
-  border-radius: 20px;
-  color: #078647;
-  background: var(--reference-pale);
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-}
 .family-reference-notifications {
   position: relative;
   width: 40px;
@@ -14804,39 +14796,44 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
 }
 @media (max-width: 959px) {
   body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference { grid-template-columns: minmax(0, 1fr); }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar {
-    min-height: 58px;
-    padding: 0 16px;
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar { display: none; }
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-topbar {
+    min-height: 0;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "welcome welcome";
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 10px 16px;
   }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-brand {
-    width: auto;
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-topbar-brand {
     min-width: 0;
-    min-height: 58px;
-    padding: 0;
     display: flex;
     align-items: center;
-    flex: 0 1 auto;
-    border: 0;
+    grid-area: brand;
+    color: var(--reference-deep);
+    text-decoration: none;
   }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-brand small,
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-nav,
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-note { display: none; }
   body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-reference-wordmark { font-size: 24px; }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-user {
-    width: auto;
-    min-height: 44px;
-    margin: 0;
-    padding: 6px;
-    flex: 0 0 auto;
-    border: 0;
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-dashboard-welcome {
+    min-width: 0;
+    grid-area: welcome;
+    overflow: visible;
   }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-user strong,
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-user small,
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-user > .icon { display: none; }
-  .family-workspace-parent-dashboard-reference .family-topbar { min-height: 72px; }
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-dashboard-welcome strong {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-dashboard-welcome small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-reference-actions {
+    grid-area: actions;
+    justify-self: end;
+    gap: 8px;
+  }
   .family-reference-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
@@ -14853,10 +14850,10 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
 }
 @media (max-width: 520px) {
   .family-workspace-parent-dashboard-reference .family-topbar { min-height: 64px; padding-inline: 15px; gap: 8px; }
-  .family-workspace-parent-dashboard-reference .family-dashboard-welcome strong { font-size: 12px; }
-  .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { font-size: 10px; }
-  .family-reference-demo-pill { padding: 4px 7px; font-size: 10px; }
-  .family-reference-notifications { width: 35px; height: 35px; }
+  .family-workspace-parent-dashboard-reference .family-dashboard-welcome strong { font-size: 14px; }
+  .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { font-size: 12px; }
+  .family-reference-notifications { width: 44px; height: 44px; }
+  .family-workspace-parent-dashboard-reference .family-topbar-profile { min-width: 44px; min-height: 44px; justify-content: center; }
   .family-workspace-parent-dashboard-reference .family-topbar-profile { gap: 0; }
   .family-workspace-parent-dashboard-reference .family-topbar-profile > span:last-child { display: none; }
   .family-workspace-parent-dashboard-reference .family-topbar-avatar { width: 33px; height: 33px; }
@@ -14875,7 +14872,7 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
 }
 @media (max-width: 360px) {
   .family-workspace-parent-dashboard-reference .family-topbar { padding-inline: 10px; }
-  .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { display: none; }
+  .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { display: block; font-size: 12px; }
   .family-workspace-parent-dashboard-reference .family-workspace-content { padding-inline: 12px; }
   .family-reference-metric { padding: 11px; }
   .family-reference-module > span { width: 36px; height: 36px; }
