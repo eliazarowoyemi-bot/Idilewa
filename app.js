@@ -887,19 +887,22 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ? routeLink(item.route, contents, `academy-home-feature academy-home-feature-${item.tone}`, `aria-label="${esc(`Open ${item.title}`)}"`)
         : `<a class="academy-home-feature academy-home-feature-${item.tone}" href="${item.href}" aria-label="${esc(`Open ${item.title}`)}">${contents}</a>`;
     }).join('');
-    return `<div class="academy-reference-page academy-home-page">
-      <section class="academy-hero" aria-labelledby="academy-home-title">
-        <div class="academy-hero-copy">
-          <h1 id="academy-home-title">Our Language.<br /><span>Our Future.</span></h1>
-          <p>Learn. Speak. Connect.</p>
-          <div class="academy-home-actions">
-            ${routeLink('voice_lessons', `Start Learning ${icon('arrow', 17)}`, 'button button-primary academy-start-button')}
-            <a href="./creative-studio.html" class="academy-code-button">${icon('code', 17)} Code</a>
+    return `<div class="home-mobile-app-page">
+      <section class="hero-section home-ribbon-section">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-dot"></span>African roots <span class="eyebrow-separator">·</span> brighter futures</div>
+            <h1>Our Language.<br /><span>Our Future.</span></h1>
+            <p class="hero-mantra">Learn. Speak. Connect.</p>
+            <p class="hero-lede">A joyful place to learn a language, hear the stories behind it and imagine what you can create next.</p>
+            <div class="hero-actions">
+              ${routeLink('voice_lessons', `Start Learning ${icon('arrow', 17)}`, 'button button-primary academy-start-button')}
+              <a href="./creative-studio.html" class="academy-code-button">${icon('code', 17)} Code</a>
+            </div>
           </div>
-        </div>
-        <div class="academy-hero-art">
-          <img src="${landingHomeHeroUrl}" alt="Illustrated African children exploring language learning with a phone" width="1446" height="463" fetchpriority="high" />
-          <p class="academy-art-caption">Discover <strong>African languages</strong> together</p>
+          <div class="hero-visual home-hero-art">
+            <img src="${landingHomeHeroUrl}" alt="Illustrated African children exploring language learning with a phone" width="1446" height="463" fetchpriority="high" />
+          </div>
         </div>
       </section>
       <section class="academy-home-languages" aria-labelledby="academy-home-languages-title">
@@ -907,6 +910,27 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ${renderAcademyLanguageChoices()}
       </section>
       <nav class="academy-home-feature-grid" aria-label="Explore Idilewa learning experiences">${experienceCards}</nav>
+      <section class="playstore-listing" aria-labelledby="playstore-listing-title">
+        <div class="container">
+          <div class="playstore-listing-card">
+            <div class="playstore-listing-head">
+              <img class="playstore-app-icon" src="./assets/idilewa-mobile-app-template.jpg" alt="Idilewa mobile app preview" loading="lazy" />
+              <div class="playstore-app-meta">
+                <h2 id="playstore-listing-title">Idilewa</h2>
+                <p class="playstore-developer">Idilewa Learning</p>
+                <p class="playstore-rating">${icon('star', 14)} 4.8 · Education · In-app purchases</p>
+              </div>
+              <a class="playstore-install-button" href="#" aria-label="Install Idilewa">${icon('download', 16)} Install</a>
+            </div>
+            <p class="playstore-about">Learn African languages, hear living heritage and practise speaking with a warm, family-first mobile app experience.</p>
+            <div class="playstore-bottom-nav" aria-label="App navigation">
+              <span>${icon('home', 14)} Home</span>
+              <span>${icon('book', 14)} Learn</span>
+              <span>${icon('user', 14)} Profile</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>`;
   }
 
