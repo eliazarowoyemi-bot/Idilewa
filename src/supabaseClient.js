@@ -925,6 +925,60 @@ export async function withdrawEducatorConnection(connectionRequestId) {
   return result;
 }
 
+export async function decideEducatorTeachingRequest(requestId, decision) {
+  const token = await getSessionAccessToken();
+  const response = await fetch('/api/dashboard/educator', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ action: 'decide-teaching-request', requestId, decision }),
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The teaching request returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The teaching request could not be updated.');
+  }
+  return result;
+}
+
+export async function acceptEducatorTeachingRequest(requestId) {
+  return decideEducatorTeachingRequest(requestId, 'accept');
+}
+
+export async function rejectEducatorTeachingRequest(requestId) {
+  return decideEducatorTeachingRequest(requestId, 'reject');
+}
+
+export async function createEducatorZoomMeeting(options = {}) {
+  const token = await getSessionAccessToken();
+  const response = await fetch('/api/dashboard/educator', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ action: 'create-zoom-meeting', ...options }),
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The Zoom meeting returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Zoom meeting could not be created.');
+  }
+  return result;
+}
+
 export async function approveGuardianAccessRequest(guardianRequestId, consent) {
   const token = await getSessionAccessToken();
   const response = await fetch('/api/dashboard/parent', {

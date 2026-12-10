@@ -66,6 +66,10 @@ import {
   getAdultLearningSummary,
   submitEducatorConnectionRequest,
   withdrawEducatorConnection,
+  decideEducatorTeachingRequest,
+  acceptEducatorTeachingRequest,
+  rejectEducatorTeachingRequest,
+  createEducatorZoomMeeting,
   approveGuardianAccessRequest,
   updateEducatorProfile,
   updateUserProfile,
@@ -3962,7 +3966,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             <div class="id-tutor-zoom-illustration" role="img" aria-label="Laptop ready for a Zoom lesson">
               <div class="id-tutor-laptop"><span>${icon('video', 30)}</span><b>ZOOM</b></div>
             </div>
-            <div class="id-tutor-zoom-copy"><h3>Manage your Zoom lessons</h3><p>Schedule, start and manage your live lessons with students.</p><a class="id-tutor-primary" href="#/tutor-lesson" data-route="tutor-lesson"><span class="id-tutor-video-mini">${icon('video', 18)}</span> Start or Schedule Lesson <span aria-hidden="true">→</span></a></div>
+            <div class="id-tutor-zoom-copy"><h3>Manage your Zoom lessons</h3><p>Schedule, start and manage your live lessons with students.</p><a class="id-tutor-primary" href="#/tutor-lesson" data-route="tutor-lesson"><span class="id-tutor-video-mini">${icon('video', 18)}</span> Start or Schedule Lesson <span aria-hidden="true">→</span></a><button type="button" class="id-tutor-primary" data-action="create-zoom-meeting">${icon('video', 18)} Create Zoom meeting</button></div>
           </div>
         </section>
         <section class="id-tutor-detail-grid" data-learner-privacy="No learner information is shared before consent">
@@ -3979,6 +3983,24 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           </aside>
         </section>
       </main>
+      <section class="id-tutor-teaching-requests" aria-label="Teaching requests" data-teaching-requests>
+        <header><h2>Teaching requests</h2><small>Accept or reject learners who want you to teach them</small></header>
+        <div class="id-tutor-teaching-requests-list">
+          ${(() => {
+            const requests = Array.isArray(data.requests) ? data.requests : [];
+            const pendingRequests = requests.filter((request) => request.status === 'pending');
+            if (!pendingRequests.length) return '<p class="id-tutor-history-empty">No pending teaching requests.</p>';
+            return pendingRequests.map((request) => `<article class="id-tutor-history-row" data-teaching-request-id="${esc(request.id)}">
+              <span class="id-tutor-history-avatar">${esc((request.learner || 'L').trim().charAt(0).toUpperCase())}</span>
+              <div><strong>${esc(request.learner || 'Learner')}</strong><small>Requested ${esc(formatDashboardDate(request.requestedAt))}</small></div>
+              <span class="id-tutor-teaching-request-actions">
+                <button type="button" class="id-tutor-primary" data-action="accept-teaching-request" data-request-id="${esc(request.id)}">Accept</button>
+                <button type="button" class="id-tutor-secondary" data-action="reject-teaching-request" data-request-id="${esc(request.id)}">Reject</button>
+              </span>
+            </article>`).join('');
+          })()}
+        </div>
+      </section>
       <section class="id-tutor-history" aria-label="Students you have taught">
         <header><h2>Student history</h2><small>Newest and recently added learners</small></header>
         <div class="id-tutor-history-list">
@@ -7530,7 +7552,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       });
   }
 
-  function handleAction(action, el) {
+  async function handleAction(action, el) {
     const lang = el.dataset.lang;
     if (action.startsWith('aichat-')) { handleAiConversationAction(action, el); return; }
     if (action.startsWith('heritage-')) {
@@ -7581,6 +7603,55 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           render();
         } catch (error) {
           showToast(error instanceof Error ? error.message : 'Your preference could not be saved.', 'error');
+        }
+        break;
+      }
+      case 'accept-teaching-request':
+      case 'reject-teaching-request':
+      case 'accept-request':
+      case 'reject-request':
+      case 'accept-connection':
+      case 'reject-connection': {
+        const requestId = el.dataset.requestId || el.dataset.id;
+        const accept = action.startsWith('accept');
+        try {
+          const result = accept
+            ? await acceptEducatorTeachingRequest(requestId)
+            : await rejectEducatorTeachingRequest(requestId);
+          tutorDashboardData = null;
+          tutorDashboardDataUserId = '';
+          await loadTutorPortalData();
+          render();
+          showToast(result?.message || (accept ? 'Teaching request accepted.' : 'Teaching request rejected.'), 'success');
+          if (result?.zoomMeeting?.join_url) {
+            showToast(`Zoom meeting created: ${result.zoomMeeting.join_url}`, 'success');
+          }
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : 'The teaching request could not be updated.', 'error');
+        }
+        break;
+      }
+      case 'decide-teaching-request': {
+        const requestId = el.dataset.requestId || el.dataset.id;
+        const decision = el.dataset.decision;
+        try {
+          const result = await decideEducatorTeachingRequest(requestId, decision);
+          tutorDashboardData = null;
+          tutorDashboardDataUserId = '';
+          await loadTutorPortalData();
+          render();
+          showToast(result?.message || 'Teaching request updated.', 'success');
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : 'The teaching request could not be updated.', 'error');
+        }
+        break;
+      }
+      case 'create-zoom-meeting': {
+        try {
+          const result = await createEducatorZoomMeeting({});
+          showToast(result?.zoomMeeting?.join_url ? `Zoom meeting created: ${result.zoomMeeting.join_url}` : 'Zoom meeting created.', 'success');
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : 'The Zoom meeting could not be created.', 'error');
         }
         break;
       }
