@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import handler from '../src/server/dashboardEducator.js';
+
+const educatorId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const requestId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+function createResponse() {
+  return {
+    headers: {},
+    statusCode: null,
+    body: null,
+    setHeader(name, value) { this.headers[name] = value; },
+    status(statusCode) { this.statusCode = statusCode; return this; },
+    json(body) { this.body = body; return this; },
+  };
+}
+
+function jsonResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function mockBackendFetch({ connection = null } = {}) {
+  const previousFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(input);
+    calls.push({ url, init });
+    if (url.pathname === '/auth/v1/user') {
+      return jsonResponse({ id: educatorId, email: 'tutor@example.com', email_confirmed_at: '2026-01-01T00:00:00.000Z' });
+    }
+    if (url.pathname === '/rest/v1/profiles') {
+      return jsonResponse({ id: educatorId, email: 'tutor@example.com', name: 'Tutor', role: 'educator', points: 0, streak: 0, parent_consent_request_id: null });
+    }
+    if (url.pathname === '/rest/v1/educator_connection_requests') {
+      if (init.method === 'GET') {
+        if (connection) return jsonResponse([connection]);
+        return jsonResponse([]);
+      }
+      // Track any mutation attempts; tests assert none happen.
+      return jsonResponse(connection ? [connection] : []);
+    }
+    if (url.pathname === '/rest/v1/guardian_access_requests') {
+      return jsonResponse([]);
+    }
+    throw new Error(`Unexpected mocked request: ${url.pathname} ${init.method || 'GET'}`);
+  };
+  return { calls, restore() { globalThis.fetch = previousFetch; } };
+}
+
+function withTestSecrets() {
+  const names = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY'];
+  const previous = new Map(names.map((name) => [name, process.env[name]]));
+  process.env.SUPABASE_URL = 'https://supabase.test';
+  process.env.SUPABASE_SECRET_KEY = 'test-service-role-key';
+  return () => {
+    for (const [name, value] of previous) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  };
+}
+
+test('educator dashboard rejects unsupported methods', async () => {
+  const response = createResponse();
+  await handler({ method: 'DELETE', url: '/api/dashboard/educator', headers: {} }, response);
+  assert.equal(response.statusCode, 405);
+  assert.equal(response.headers.Allow, 'GET, POST');
+});
+
+test('educator dashboard requires authentication', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch();
+  const response = createResponse();
+  try {
+    await handler({ method: 'GET', url: '/api/dashboard/educator', headers: {} }, response);
+    assert.equal(response.statusCode, 401);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('educator dashboard GET returns educator data for authenticated tutor', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch();
+  const response = createResponse();
+  try {
+    await handler({ method: 'GET', headers: { authorization: 'Bearer test.session.token' }, url: '/api/dashboard/educator' }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.educator.name, 'Tutor');
+    assert.deepEqual(response.body.learners, []);
+    assert.deepEqual(response.body.requests, []);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('accepting a teaching request does not mutate the guardian connection', async () => {
+  const restoreSecrets = withTestSecrets();
+  const connection = {
+    id: requestId,
+    child_id: 'child-id',
+    educator_id: educatorId,
+    guardian_request_id: 'guardian-id',
+    status: 'pending',
+    created_at: new Date().toISOString(),
+  };
+  const backend = mockBackendFetch({ connection });
+  const response = createResponse();
+  try {
+    await handler({
+      method: 'POST',
+      headers: { authorization: 'Bearer test.session.token' },
+      url: '/api/dashboard/educator',
+      body: { action: 'accept-teaching-request', requestId },
+    }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.message, 'Teaching request accepted.');
+    // No mutation (PATCH/PUT/DELETE) should have been issued against connections.
+    const mutations = backend.calls.filter(({ url, init }) =>
+      url.pathname === '/rest/v1/educator_connection_requests' && init.method && init.method !== 'GET');
+    assert.equal(mutations.length, 0);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('rejecting a teaching request does not mutate the guardian connection', async () => {
+  const restoreSecrets = withTestSecrets();
+  const connection = {
+    id: requestId,
+    child_id: 'child-id',
+    educator_id: educatorId,
+    guardian_request_id: 'guardian-id',
+    status: 'pending',
+    created_at: new Date().toISOString(),
+  };
+  const backend = mockBackendFetch({ connection });
+  const response = createResponse();
+  try {
+    await handler({
+      method: 'POST',
+      headers: { authorization: 'Bearer test.session.token' },
+      url: '/api/dashboard/educator',
+      body: { action: 'reject-teaching-request', requestId },
+    }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.message, 'Teaching request rejected.');
+    const mutations = backend.calls.filter(({ url, init }) =>
+      url.pathname === '/rest/v1/educator_connection_requests' && init.method && init.method !== 'GET');
+    assert.equal(mutations.length, 0);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('POST with unsupported action returns 400', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch();
+  const response = createResponse();
+  try {
+    await handler({
+      method: 'POST',
+      headers: { authorization: 'Bearer test.session.token' },
+      url: '/api/dashboard/educator',
+      body: { action: 'do-something-else' },
+    }, response);
+    assert.equal(response.statusCode, 400);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});

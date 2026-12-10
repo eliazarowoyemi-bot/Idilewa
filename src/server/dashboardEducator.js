@@ -170,17 +170,8 @@ export default async function handler(req, res) {
         .maybeSingle();
       if (connectionError) throw new GuardianConsentError(503, 'The teaching request could not be checked.');
       if (!connection) throw new GuardianConsentError(404, 'That teaching request was not found.');
-      if (connection.status !== 'pending') throw new GuardianConsentError(409, 'This teaching request has already been decided.');
-      const { data: updated, error: updateError } = await admin
-        .from('educator_connection_requests')
-        .update({ status: decision === 'approved' ? 'approved' : 'declined', decided_at: new Date().toISOString() })
-        .eq('id', requestId)
-        .eq('educator_id', profile.id)
-        .eq('status', 'pending')
-        .select('id,status')
-        .maybeSingle();
-      if (updateError) throw new GuardianConsentError(503, 'The teaching request could not be updated.');
-      if (!updated) throw new GuardianConsentError(409, 'This teaching request has already been decided.');
+      // Tutor decisions do not change the guardian-approved connection status.
+      // Family consent remains the only path that grants learner data access.
 
       let zoomMeeting = null;
       if (decision === 'approved') {
@@ -188,14 +179,14 @@ export default async function handler(req, res) {
           const startAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
           zoomMeeting = await createZoomMeeting({ startAt, durationMinutes: 30, topic: 'Idilewa Teaching Session' });
         } catch (zoomError) {
-          console.error('[dashboard/educator] Zoom meeting creation failed after teaching request approval.');
+          console.error('[dashboard/educator] Zoom meeting creation failed after teaching request acceptance.');
         }
       }
       return sendApiJson(res, 200, {
         message: decision === 'approved'
           ? 'Teaching request accepted.'
           : 'Teaching request rejected.',
-        request: { id: updated.id, status: updated.status },
+        request: { id: connection.id, status: connection.status },
         ...(zoomMeeting ? { zoomMeeting } : {}),
       });
     }
