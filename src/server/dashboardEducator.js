@@ -91,6 +91,16 @@ export default async function handler(req, res) {
       learnerProfiles = validProfiles;
     }
 
+    const { data: teachingRequestRows, error: teachingRequestError } = await admin
+      .from('tutor_teaching_requests')
+      .select('id,connection_request_id,decision,zoom_meeting_id,join_url,start_url,meeting_password,decided_at,created_at')
+      .eq('educator_id', profile.id)
+      .order('decided_at', { ascending: false })
+      .limit(200);
+    if (teachingRequestError) throw new GuardianConsentError(503, 'Teaching requests could not be loaded.');
+    const teachingRequests = teachingRequestRows || [];
+    const teachingByConnection = new Map(teachingRequests.map((item) => [item.connection_request_id, item]));
+
     const learnerNames = new Map(guardianRequests.map((request) => [request.claimed_by, request.learner_alias]));
     const analytics = buildLearnerAnalytics({
       learners: learnerProfiles,
@@ -103,16 +113,43 @@ export default async function handler(req, res) {
     return sendApiJson(res, 200, {
       educator: { name: profile.name || 'Educator' },
       learners: analytics,
-      requests: validConnections.map((connection) => ({
-        id: connection.id,
-        learner: learnerNames.get(connection.child_id) || 'Learner',
-        status: connection.status,
-        requestedAt: connection.created_at,
-        ...(connection.status === 'approved' ? {
-          completedLessons: learnerById.get(connection.child_id)?.completedLessons || 0,
-          codingSessions: learnerById.get(connection.child_id)?.codingSessions || 0,
-          voicePractices: learnerById.get(connection.child_id)?.voicePractices || 0,
-          averageVoiceScore: learnerById.get(connection.child_id)?.averageVoiceScore ?? null,
+      requests: validConnections.map((connection) => {
+        const teaching = teachingByConnection.get(connection.id);
+        return {
+          id: connection.id,
+          learner: learnerNames.get(connection.child_id) || 'Learner',
+          status: connection.status,
+          requestedAt: connection.created_at,
+          teachingDecision: teaching?.decision || null,
+          teachingRequestId: teaching?.id || null,
+          ...(teaching?.join_url ? {
+            zoomMeeting: {
+              id: teaching.zoom_meeting_id,
+              join_url: teaching.join_url,
+              start_url: teaching.start_url,
+              password: teaching.meeting_password,
+            },
+          } : {}),
+          ...(connection.status === 'approved' ? {
+            completedLessons: learnerById.get(connection.child_id)?.completedLessons || 0,
+            codingSessions: learnerById.get(connection.child_id)?.codingSessions || 0,
+            voicePractices: learnerById.get(connection.child_id)?.voicePractices || 0,
+            averageVoiceScore: learnerById.get(connection.child_id)?.averageVoiceScore ?? null,
+          } : {}),
+        };
+      }),
+      teachingRequests: teachingRequests.map((item) => ({
+        id: item.id,
+        connectionRequestId: item.connection_request_id,
+        decision: item.decision,
+        decidedAt: item.decided_at,
+        ...(item.join_url ? {
+          zoomMeeting: {
+            id: item.zoom_meeting_id,
+            join_url: item.join_url,
+            start_url: item.start_url,
+            password: item.meeting_password,
+          },
         } : {}),
       })),
     });
@@ -173,6 +210,14 @@ export default async function handler(req, res) {
       // Tutor decisions do not change the guardian-approved connection status.
       // Family consent remains the only path that grants learner data access.
 
+      const { data: existingTeaching, error: existingError } = await admin
+        .from('tutor_teaching_requests')
+        .select('id')
+        .eq('connection_request_id', requestId)
+        .maybeSingle();
+      if (existingError) throw new GuardianConsentError(503, 'The teaching request could not be checked.');
+      if (existingTeaching) throw new GuardianConsentError(409, 'This teaching request has already been decided.');
+
       let zoomMeeting = null;
       if (decision === 'approved') {
         try {
@@ -182,11 +227,30 @@ export default async function handler(req, res) {
           console.error('[dashboard/educator] Zoom meeting creation failed after teaching request acceptance.');
         }
       }
+
+      const { data: teachingRecord, error: insertError } = await admin
+        .from('tutor_teaching_requests')
+        .insert({
+          educator_id: profile.id,
+          connection_request_id: requestId,
+          child_id: connection.child_id,
+          decision: decision === 'approved' ? 'accepted' : 'rejected',
+          zoom_meeting_id: zoomMeeting?.id || null,
+          join_url: zoomMeeting?.join_url || null,
+          start_url: zoomMeeting?.start_url || null,
+          meeting_password: zoomMeeting?.password || null,
+          decided_at: new Date().toISOString(),
+        })
+        .select('id')
+        .single();
+      if (insertError) throw new GuardianConsentError(503, 'The teaching decision could not be saved.');
+
       return sendApiJson(res, 200, {
         message: decision === 'approved'
           ? 'Teaching request accepted.'
           : 'Teaching request rejected.',
         request: { id: connection.id, status: connection.status },
+        teachingRequestId: teachingRecord?.id || null,
         ...(zoomMeeting ? { zoomMeeting } : {}),
       });
     }

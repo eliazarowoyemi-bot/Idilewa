@@ -40,8 +40,12 @@ function mockBackendFetch({ connection = null } = {}) {
         if (connection) return jsonResponse([connection]);
         return jsonResponse([]);
       }
-      // Track any mutation attempts; tests assert none happen.
       return jsonResponse(connection ? [connection] : []);
+    }
+    if (url.pathname === '/rest/v1/tutor_teaching_requests') {
+      if (init.method === 'GET') return jsonResponse([]);
+      if (init.method === 'POST') return jsonResponse([{ id: 'teaching-request-id' }], 201);
+      return jsonResponse([]);
     }
     if (url.pathname === '/rest/v1/guardian_access_requests') {
       return jsonResponse([]);

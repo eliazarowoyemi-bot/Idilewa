@@ -3988,7 +3988,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <div class="id-tutor-teaching-requests-list">
           ${(() => {
             const requests = Array.isArray(data.requests) ? data.requests : [];
-            const pendingRequests = requests.filter((request) => request.status === 'pending');
+            const pendingRequests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
             if (!pendingRequests.length) return '<p class="id-tutor-history-empty">No pending teaching requests.</p>';
             return pendingRequests.map((request) => `<article class="id-tutor-history-row" data-teaching-request-id="${esc(request.id)}">
               <span class="id-tutor-history-avatar">${esc((request.learner || 'L').trim().charAt(0).toUpperCase())}</span>
@@ -4001,6 +4001,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           })()}
         </div>
       </section>
+      ${Array.isArray(data.teachingRequests) && data.teachingRequests.length ? `<section class="id-tutor-teaching-decisions" aria-label="Decided teaching requests"><header><h2>Teaching decisions</h2><small>Accepted and rejected teaching requests</small></header><div class="id-tutor-teaching-requests-list">${data.teachingRequests.map((item) => `<article class="id-tutor-history-row"><span class="id-tutor-history-avatar">${item.decision === 'accepted' ? '✓' : '×'}</span><div><strong>${item.decision === 'accepted' ? 'Accepted' : 'Rejected'} request</strong><small>${esc(formatDashboardDate(item.decidedAt))}</small>${item.zoomMeeting?.join_url ? `<small><a href="${esc(item.zoomMeeting.join_url)}" target="_blank" rel="noopener noreferrer">Join Zoom</a></small>` : ''}</div></article>`).join('')}</div></section>` : ''}
       <section class="id-tutor-history" aria-label="Students you have taught">
         <header><h2>Student history</h2><small>Newest and recently added learners</small></header>
         <div class="id-tutor-history-list">
