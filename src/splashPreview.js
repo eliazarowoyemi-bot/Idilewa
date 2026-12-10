@@ -4,6 +4,7 @@ const SPLASH_IMAGE = '/assets/idilewa-splash-preview.png';
 const SPLASH_DURATION = 2500;
 
 export async function mountIdilewaSplashPreview() {
+  if (typeof document === 'undefined') return;
   if (document.querySelector('[data-idilewa-splash-preview]')) return;
 
   let session = null;

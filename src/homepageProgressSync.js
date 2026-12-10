@@ -1,8 +1,12 @@
+import { mountIdilewaSplashPreview } from './splashPreview.js';
 import {
   getUserProgress,
   restoreAuthSession,
   saveProgress,
 } from './supabaseClient.js';
+
+// Show the splash preview first for existing signed-in users opening the homepage.
+void mountIdilewaSplashPreview();
 import { installHomepageLearningView } from './homepageLearningView.js';
 
 const LESSON_TYPE = 'homepage-academy-stage';
