@@ -91,6 +91,7 @@ async function ensureMfaForSession(session) {
       return false;
     }
     await verifyTotpCode(verifiedFactorId, code.trim());
+    await restoreAuthSession().catch(() => {});
     return true;
   } catch (error) {
     try { await signOutAccount({ notify: false }); } catch {}

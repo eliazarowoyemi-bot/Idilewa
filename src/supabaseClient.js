@@ -1487,6 +1487,12 @@ export async function verifyTotpCode(factorId, code) {
   if (error) {
     throw new Error('That code did not work. Enter the newest code from your authenticator app.', { cause: error });
   }
+  if (data?.session?.access_token && data.session.refresh_token) {
+    await client.auth.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    });
+  }
   return data;
 }
 

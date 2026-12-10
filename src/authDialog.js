@@ -1347,8 +1347,13 @@ async function handleMfaSubmit(form) {
     }
     const pending = state.pendingAccount || {};
     if (!pending.user) throw new Error('Your account session could not be restored. Sign in again.');
+    const restoredUser = await restoreAuthSession().catch(() => null);
+    const accountUser = restoredUser || pending.user;
     const prefix = state.mfa?.mode === 'enroll' ? 'Two-step verification is on. ' : '';
-    finishAccount(pending.role, pending.user, `${prefix}${pending.message}`, pending.dashboard);
+    const dashboard = pending.role === 'tutor' && accountUser?.role === 'educator'
+      ? 'tutor-profile'
+      : pending.dashboard;
+    finishAccount(pending.role, accountUser, `${prefix}${pending.message}`, dashboard);
   } catch (error) {
     setFeedback(error instanceof Error ? error.message : 'The code could not be checked.');
     if (submitButton.isConnected) {
