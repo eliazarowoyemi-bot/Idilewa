@@ -13733,7 +13733,13 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
 }
 
 @media (max-width: 760px) {
-  #site-header .header-inner { width: calc(100% - 26px); }
+  #site-header .header-inner {
+    width: calc(100% - 26px);
+    grid-template-areas: "brand actions";
+  }
+  /* The Menu drawer lists the same destinations. A second header row only
+     added height and wrapped "Voice Lessons" onto two lines. */
+  #site-header .desktop-nav { display: none; }
 }
 
 @media (max-width: 1080px) {
@@ -14261,6 +14267,9 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
     z-index: 100;
     inset-inline: 0;
     inset-block-end: 0;
+    /* The narrow-screen pill sets left:50% + translateX(-50%). This full-width
+       bar must clear that transform or half of it sits off-screen. */
+    transform: none;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;

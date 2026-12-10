@@ -513,7 +513,11 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 
 @media (max-width: 580px) {
   .site-header { gap: 6px 8px; }
-  .site-header .site-primary-nav { display: grid !important; }
+  /* One row on phones: brand and Menu. The nav links would collide with the
+     logo at this width, and the Menu panel already lists them. */
+  .site-header .site-primary-nav { display: none !important; }
+  .site-header > .logo { font-size: 17px; }
+  .site-header > .logo small { display: none; }
   .pricing-header-actions .navright { display: none; }
 }
 
