@@ -3828,8 +3828,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         image.src = media.backgroundUrl;
         cover.classList.add('has-background');
       } else {
-        image?.remove();
-        cover.classList.remove('has-background');
+        if (!image) {
+          image = document.createElement('img');
+          image.dataset.tutorCoverImage = '';
+          image.alt = '';
+          image.setAttribute('aria-hidden', 'true');
+          cover.prepend(image);
+        }
+        image.src = '/assets/yoruba-educator-man.jpg';
+        cover.classList.add('has-background');
       }
     });
   }
