@@ -106,8 +106,9 @@
   inline-size: 100%;
   aspect-ratio: 16 / 9;
   border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
+  background: #F3F4F6;
 }
 
 .heritage-age-range {
@@ -512,9 +513,11 @@
 .heritage-collection-card img {
   display: block;
   inline-size: 100%;
-  aspect-ratio: 1.8;
+  aspect-ratio: 300 / 88;
   border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: #F3F4F6;
 }
 
 .heritage-collection-copy {
@@ -650,9 +653,11 @@
 .heritage-entry-card > img {
   display: block;
   inline-size: 100%;
-  aspect-ratio: 1.5;
+  aspect-ratio: 600 / 350;
   border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: #F3F4F6;
 }
 
 .heritage-entry-copy {
