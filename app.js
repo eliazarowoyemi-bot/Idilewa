@@ -3910,7 +3910,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const learners = Array.isArray(data.learners) ? data.learners : [];
     const approvedCount = learners.length;
     const lessons = learners.reduce((sum, learner) => sum + (Number(learner.completedLessons) || 0), 0);
-    const pending = requests.filter((request) => request.status === 'pending').length;
+    const pending = requests.filter((request) => request.status === 'pending' && !request.teachingDecision).length;
     const availability = getTutorAvailability();
     const isAvailable = availability.days.length > 0;
     const hasDashboardData = tutorDashboardDataUserId === user.id && Boolean(tutorDashboardData);
@@ -3920,7 +3920,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const profileLanguage = esc(LANGUAGES.find((language) => language.id === teachingLanguage)?.name || 'Yorùbá');
     const teachingFocus = profileDetails.teachingFocus || 'Add your teaching focus';
     const initial = tutorName.charAt(0).toUpperCase() || 'T';
-    const pendingRequests = requests.filter((request) => request.status === 'pending');
+    const pendingRequests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
     const tutorNotification = pendingRequests.length
       ? `<div class="id-tutor-notification" role="alert" aria-live="assertive" data-tutor-notification>
           <span class="id-tutor-notification-icon">${icon('bell', 18)}</span>
@@ -4039,7 +4039,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const learners = Array.isArray(data.learners) ? data.learners : [];
     const requests = Array.isArray(data.requests) ? data.requests : [];
     const cards = learners.map((learner) => `<article class="tutor-student-card"><div class="tutor-student-card-head"><span class="tutor-student-avatar">${esc((learner.name || 'L').trim().charAt(0).toUpperCase())}</span><div><span class="tutor-eyebrow">Parent-approved learner</span><h2>${esc(learner.name || 'Learner')}</h2></div><span class="tutor-status tutor-status-approved">Approved</span></div><div class="tutor-student-metrics"><span><strong>${Number(learner.completedLessons) || 0}</strong><small>Lessons</small></span><span><strong>${Number(learner.codingSessions) || 0}</strong><small>Coding</small></span><span><strong>${Number(learner.voicePractices) || 0}</strong><small>Voice practice</small></span></div><p>${Number(learner.streak) > 0 ? `${Number(learner.streak)}-day learning streak` : 'Learning at their own pace'}</p><a class="tutor-text-link" href="#/tutor-lesson" data-route="tutor-lesson">Prepare a lesson ${icon('arrow', 14)}</a></article>`).join('');
-    const pending = requests.filter((request) => request.status !== 'approved').map((request) => `<article class="tutor-request-row"><span class="tutor-student-avatar">${icon('lock', 16)}</span><div><strong>${esc(request.learner || 'Learner')}</strong><small>Requested ${formatDashboardDate(request.requestedAt)} · learner details are not available</small></div><span class="tutor-status tutor-status-${esc(request.status)}">${esc(consentStatusLabel(request.status))}</span></article>`).join('');
+    const pending = requests.filter((request) => request.status !== 'approved' && !request.teachingDecision).map((request) => `<article class="tutor-request-row"><span class="tutor-student-avatar">${icon('lock', 16)}</span><div><strong>${esc(request.learner || 'Learner')}</strong><small>Requested ${formatDashboardDate(request.requestedAt)} · learner details are not available</small></div><span class="tutor-status tutor-status-${esc(request.status)}">${esc(consentStatusLabel(request.status))}</span></article>`).join('');
     return renderTutorWorkspace('tutor-students', 'My Students', `${renderTutorHeading('Manage your connections', 'My Students', 'See learning progress only for children whose families approved your connection.', `<a class="tutor-button tutor-button-primary" href="#/tutor-find-child" data-route="tutor-find-child">${icon('plus', 15)} Find a Child</a>`)}
       <section class="tutor-student-toolbar"><span>${learners.length} approved ${learners.length === 1 ? 'student' : 'students'}</span><a href="#/tutor-availability" data-route="tutor-availability" class="tutor-text-link">${icon('calendar', 14)} Manage availability</a></section>
       <div class="tutor-student-grid">${cards || '<section class="tutor-empty-state"><span class="tutor-empty-icon">' + icon('people', 23) + '</span><h2>No approved students yet</h2><p>When a family approves a connection request, that learner will appear here.</p><a class="tutor-button tutor-button-primary" href="#/tutor-find-child" data-route="tutor-find-child">Find a Child</a></section>'}</div>
