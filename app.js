@@ -7367,6 +7367,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     window.setTimeout(() => { toast.classList.add('toast-out'); window.setTimeout(() => toast.remove(), 240); }, 3200);
   }
 
+  function showZoomMeetingLink(url) {
+    const root = document.getElementById('modal-root');
+    if (!root || !url) return;
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="zoomHostTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button><div class="modal-icon">${icon('video', 22)}</div><h2 id="zoomHostTitle">Zoom meeting ready</h2><p>Start the meeting as host. The link opens in a new tab.</p><a class="button button-primary modal-done" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-action="close-modal">Start Zoom meeting ${icon('arrow', 15)}</a></section></div>`;
+  }
+
   async function syncAccountLessonProgress() {
     const user = getCurrentUser();
     if (!user?.id) return;
@@ -7597,7 +7603,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           if (result?.zoomMeeting?.start_url || result?.zoomMeeting?.join_url) {
             const zoomLink = result.zoomMeeting.start_url || result.zoomMeeting.join_url;
             showToast(`Zoom meeting created. Host link: ${zoomLink}`, 'success');
-            if (result.zoomMeeting.start_url) window.open(result.zoomMeeting.start_url, '_blank', 'noopener,noreferrer');
+            if (result.zoomMeeting.start_url) showZoomMeetingLink(result.zoomMeeting.start_url);
           }
         } catch (error) {
           showToast(error instanceof Error ? error.message : 'The teaching request could not be updated.', 'error');
@@ -7624,7 +7630,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           const result = await createEducatorZoomMeeting({});
           const zoomLink = result?.zoomMeeting?.start_url || result?.zoomMeeting?.join_url;
           showToast(zoomLink ? `Zoom meeting created. Host link: ${zoomLink}` : 'Zoom meeting created.', 'success');
-          if (result?.zoomMeeting?.start_url) window.open(result.zoomMeeting.start_url, '_blank', 'noopener,noreferrer');
+          if (result?.zoomMeeting?.start_url) showZoomMeetingLink(result.zoomMeeting.start_url);
         } catch (error) {
           showToast(error instanceof Error ? error.message : 'The Zoom meeting could not be created.', 'error');
         }
