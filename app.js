@@ -98,6 +98,7 @@ import {
 } from './src/heritageLibrary.js';
 import './src/heritageLibrary.css';
 import { mountIdilewaIntroMotion } from './src/introMotion.js';
+import { mountIdilewaSplashPreview } from './src/splashPreview.js';
 
 /* Idilewa app shell — dependency-free client-side router and renderers. */
 (async () => {
@@ -105,7 +106,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   const isHomepageEntry = window.location.pathname === '/'
     && !window.location.search.includes('view=');
-  if (isHomepageEntry) void mountIdilewaIntroMotion();
+  if (isHomepageEntry) {
+    void mountIdilewaSplashPreview();
+    void mountIdilewaIntroMotion();
+  }
 
   const canonicalHost = 'www.idilewa.com';
   const redirectHosts = new Set([
