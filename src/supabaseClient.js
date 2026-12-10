@@ -746,19 +746,7 @@ export async function signOut({ notify = true } = {}) {
         const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (sessionData.session?.access_token) {
-          const response = await fetch('/api/auth/welcome?action=activity', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${sessionData.session.access_token}`,
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-            },
-            body: JSON.stringify({ event: 'sign-out' }),
-          });
-          if (!response.ok) {
-            const result = await response.json().catch(() => null);
-            throw new Error(result?.error || 'The sign-out notification could not be sent.');
-          }
+          await postAuthActivity('sign-out', sessionData.session.access_token);
         }
       } catch (error) {
         activityEmailError = error;
@@ -788,11 +776,44 @@ export async function signOut({ notify = true } = {}) {
   };
 }
 
-export async function sendAuthActivityEmail(event) {
-  if (!['sign-in', 'sign-out', 'sign-up', 'password-reset'].includes(event)) {
-    throw new Error('The authentication activity is not supported.');
+const AUTH_ACTIVITY_FUNCTION_PATH = '/functions/v1/auth-activity';
+let authActivityFunctionAvailable = true;
+
+/**
+ * Sends an account activity email through the Supabase Edge Function
+ * `auth-activity` (Brevo). If that function is not deployed yet, the request
+ * falls back to the existing Vercel endpoint so email never regresses to silence.
+ */
+async function postAuthActivity(event, accessToken) {
+  if (authActivityFunctionAvailable) {
+    try {
+      const response = await fetch(`${supabaseUrl}${AUTH_ACTIVITY_FUNCTION_PATH}`, {
+        method: 'POST',
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ event }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const result = await response.json().catch(() => null);
+      if (response.ok) return;
+      if (![404, 501, 503].includes(response.status)) {
+        throw new Error(typeof result?.error === 'string'
+          ? result.error
+          : 'The Idilewa account activity email could not be sent.');
+      }
+      authActivityFunctionAvailable = false;
+    } catch (error) {
+      const networkFailure = error instanceof TypeError
+        || /failed to fetch|networkerror|timed out|aborted/i.test(error?.message || '');
+      if (!networkFailure) throw error;
+      authActivityFunctionAvailable = false;
+    }
   }
-  const accessToken = await getSessionAccessToken();
+
   const response = await fetch('/api/auth/welcome?action=activity', {
     method: 'POST',
     headers: {
@@ -807,6 +828,14 @@ export async function sendAuthActivityEmail(event) {
   if (!response.ok) {
     throw new Error(typeof result?.error === 'string' ? result.error : 'The Idilewa sign-in email could not be sent.');
   }
+}
+
+export async function sendAuthActivityEmail(event) {
+  if (!['sign-in', 'sign-out', 'sign-up', 'password-reset'].includes(event)) {
+    throw new Error('The authentication activity is not supported.');
+  }
+  const accessToken = await getSessionAccessToken();
+  await postAuthActivity(event, accessToken);
 }
 
 export function getCurrentUser() {

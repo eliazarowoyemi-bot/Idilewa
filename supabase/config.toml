@@ -3,6 +3,9 @@ project_id = "idilewa-com"
 [auth.email]
 enable_confirmations = true
 
+[functions.auth-activity]
+verify_jwt = true
+
 [auth.email.template.confirmation]
 subject = "Welcome to Idilewa"
 content_path = "./supabase/templates/confirmation.html"

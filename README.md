@@ -242,6 +242,18 @@ The server loads local environment values with `dotenv` and fails fast if `BREVO
 
 After Supabase creates an account, the app requests a welcome email from `/api/auth/welcome`. The server verifies the new account through Supabase and sends the message through Brevo to the email address on that account; it does not depend on the user remaining signed in. The responsive welcome message introduces Idilewa and four ways to begin: language learning, voice practice, stories and culture, and coding/STEM. Its sign-in link returns the user to the canonical production login page. A failed welcome-email delivery is reported without discarding the newly created account.
 
+Account activity emails (sign-up, sign-in, sign-out, password reset) are sent by the Supabase Edge Function `supabase/functions/auth-activity`. The app calls it with the signed-in user's access token; the function checks the user with Supabase and sends the message through Brevo. If the function is not deployed, the app falls back to `/api/auth/welcome?action=activity` on Vercel.
+
+Set these Edge Function secrets in the Supabase dashboard (Edge Functions -> Secrets):
+
+```dotenv
+BREVO_SECRET_API=your_brevo_api_key_here
+BREVO_SENDER_EMAIL=no-reply@your-verified-domain.example
+BREVO_SENDER_NAME=Idilewa
+```
+
+Deploy the function with `npx supabase functions deploy auth-activity --project-ref jimiykxrjetomvpeoaeu` after `npx supabase login`. `verify_jwt` is enabled in `supabase/config.toml`.
+
 Supabase Auth's own sign-up confirmation and password-reset messages are managed by Supabase, not the app's Brevo API client. To send those messages through Brevo too, configure a Brevo SMTP credential in Supabase Auth's SMTP settings and keep the existing branded email templates. The REST `BREVO_API_KEY` is not an SMTP credential.
 
 Never expose `SUPABASE_SERVICE_ROLE_KEY`, `GUARDIAN_TOKEN_SECRET` or the Brevo API key in a `VITE_` variable. Verify the sender domain and rate-limit policies before launch. Set `APP_BASE_URL` to the canonical HTTPS site origin. With `GUARDIAN_TOKEN_SECRET` set to the same secret in your shell, run `node scripts/create-educator-invite.mjs`; provide the printed SQL to a trusted Supabase operator, then share the code with the intended educator once. The database consumes it atomically during account creation.

@@ -166,7 +166,7 @@ test('family sign-in errors render inline above the submit button', () => {
 
 test('sign-in and sign-out activity emails are sent without blocking local logout', () => {
   assert.match(authDialogSource, /void sendAuthActivityEmail\('sign-in'\)\.catch/);
-  assert.match(supabaseClientSource, /body: JSON\.stringify\(\{ event: 'sign-out' \}\)/);
+  assert.match(supabaseClientSource, /await postAuthActivity\('sign-out', sessionData\.session\.access_token\)/);
   assert.match(supabaseClientSource, /supabase\.auth\.signOut\(\{ scope: 'local' \}\)/);
   assert.match(supabaseClientSource, /return \{\s*signedOut: true,\s*activityEmailError:/);
   assert.doesNotMatch(supabaseClientSource, /if \(activityEmailError\) \{\s*throw new Error\('You are signed out/);
