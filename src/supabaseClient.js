@@ -1383,3 +1383,55 @@ export async function getAdultLearningSummary(userId) {
     recentActivity: recentActivity || [],
   };
 }
+
+/**
+ * Multi-factor authentication (Supabase TOTP).
+ *
+ * The Idilewa Supabase project has TOTP enrolment and verification switched
+ * on. These helpers let the sign-in dialog ask for a 6-digit code, and let a
+ * new or existing account add an authenticator app.
+ */
+export async function getMfaFactorState() {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.mfa.listFactors();
+  if (error) throw new Error('Your two-step verification settings could not be loaded.', { cause: error });
+  const factors = Array.isArray(data?.all) ? data.all : [...(data?.totp || [])];
+  const verified = factors.find((factor) => factor.status === 'verified');
+  return { verifiedFactorId: verified?.id || '', factors };
+}
+
+export async function startTotpEnrollment(friendlyName = 'Idilewa authenticator') {
+  const client = requireSupabase();
+  const current = await getMfaFactorState();
+  for (const factor of current.factors.filter((item) => item.status !== 'verified')) {
+    await client.auth.mfa.unenroll({ factorId: factor.id });
+  }
+  const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName });
+  if (error) throw new Error('Two-step verification could not start. Try again.', { cause: error });
+  return {
+    factorId: data.id,
+    qrCode: data.totp?.qr_code || '',
+    secret: data.totp?.secret || '',
+  };
+}
+
+export async function verifyTotpCode(factorId, code) {
+  const client = requireSupabase();
+  if (!factorId) throw new Error('Two-step verification is not set up for this account.');
+  if (!/^[0-9]{6}$/.test(String(code || '').trim())) {
+    throw new Error('Enter the 6-digit code from your authenticator app.');
+  }
+  const challenge = await client.auth.mfa.challenge({ factorId });
+  if (challenge.error) {
+    throw new Error('The security code could not be checked. Try again.', { cause: challenge.error });
+  }
+  const { data, error } = await client.auth.mfa.verify({
+    factorId,
+    challengeId: challenge.data.id,
+    code: String(code).trim(),
+  });
+  if (error) {
+    throw new Error('That code did not work. Enter the newest code from your authenticator app.', { cause: error });
+  }
+  return data;
+}

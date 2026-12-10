@@ -956,3 +956,33 @@
     border-top-color: #1b4332;
   }
 }
+
+/* Two-step verification (TOTP) */
+.id-auth-mfa {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px;
+  margin: 0 0 12px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  background: #f3f4f6;
+  text-align: center;
+}
+.id-auth-mfa img {
+  width: 184px;
+  height: 184px;
+  border-radius: 12px;
+  background: #fff;
+}
+.id-auth-mfa p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.id-auth-mfa code {
+  color: #0f172a;
+  font-weight: 700;
+  letter-spacing: 1px;
+}

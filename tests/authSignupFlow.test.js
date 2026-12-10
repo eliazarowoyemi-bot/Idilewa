@@ -62,11 +62,11 @@ test('signup handles both immediate sessions and confirmation-required accounts'
 test('successful sign-ups send each role to its intended destination', async () => {
   const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
   assert.match(authDialogSource, /redirectRoute: 'tutor-profile'/);
-  assert.match(authDialogSource, /continueToDashboard\('tutor-profile'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-profile'\)/);
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
-  assert.match(authDialogSource, /continueToDashboard\('parent-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('parent', user, message, 'parent-dashboard'\)/);
   assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
-  assert.match(authDialogSource, /continueToDashboard\('child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
   assert.match(callbackSource, /destination === 'tutor-profile'[\s\S]*?\/educator-portal\.html#\/tutor-profile/);
   assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
@@ -75,8 +75,8 @@ test('successful sign-ups send each role to its intended destination', async () 
 });
 
 test('successful role sign-ins route to the matching profile or dashboard', () => {
-  assert.match(authDialogSource, /setAccountReady\('child', user, 'Welcome back\. Your child account is ready\.'\);\s*continueToDashboard\('child-dashboard'\)/);
-  assert.match(authDialogSource, /continueToDashboard\(user\?\.role === 'educator'[\s\S]*?'parent-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\(role, user,[\s\S]*?'parent-dashboard'\)/);
   assert.match(authDialogSource, /span: !signup/);
 });
 
