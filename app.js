@@ -3967,6 +3967,24 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           </aside>
         </section>
       </main>
+      <section class="id-tutor-history" aria-label="Students you have taught">
+        <header><h2>Student history</h2><small>Newest and recently added learners</small></header>
+        <div class="id-tutor-history-list">
+          ${(() => {
+            const requests = Array.isArray(data.requests) ? data.requests : [];
+            const history = requests
+              .filter((request) => request.status === 'approved')
+              .slice()
+              .sort((a, b) => new Date(b.requestedAt || 0) - new Date(a.requestedAt || 0));
+            if (!history.length) return '<p class="id-tutor-history-empty">No students yet. Approved learners will appear here with the date they were added.</p>';
+            return history.map((request) => `<article class="id-tutor-history-row">
+              <span class="id-tutor-history-avatar">${esc((request.learner || 'L').trim().charAt(0).toUpperCase())}</span>
+              <div><strong>${esc(request.learner || 'Learner')}</strong><small>Added ${esc(formatDashboardDate(request.requestedAt))}</small></div>
+              <span class="id-tutor-history-badge">Taught</span>
+            </article>`).join('');
+          })()}
+        </div>
+      </section>
       <nav class="id-tutor-bottom-nav" aria-label="Tutor dashboard navigation">
         <a href="#/tutor-lesson" data-route="tutor-lesson">${icon('message', 21)}<span>Learn</span></a>
         <a class="is-active" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-current="page">${icon('leaf', 21)}<span>Explore</span></a>

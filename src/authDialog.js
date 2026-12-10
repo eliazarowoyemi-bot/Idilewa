@@ -5,6 +5,7 @@ import {
   beginEducatorGoogleSignup,
   getCurrentUser,
   getMfaFactorState,
+  sendMfaEmailCode,
   getSessionAccessToken,
   isGoogleAuthEnabled,
   isSignupPasswordValid,
@@ -18,6 +19,7 @@ import {
   signOut,
   signUp,
   startTotpEnrollment,
+  verifyMfaEmailCode,
   updateAccountPassword,
   verifyPasswordRecoveryCode,
   verifyTotpCode,
@@ -349,13 +351,37 @@ function mfaCodeField(submitLabel) {
   <button class="id-auth-submit" type="submit">${submitLabel}</button>`;
 }
 
+function mfaMethodButtons() {
+  const mfa = state.mfa;
+  if (!mfa) return '';
+  return `<div class="id-auth-mfa-methods" role="tablist" aria-label="Choose a verification method">
+    <button type="button" class="id-auth-mfa-method${mfa.method === 'totp' ? ' is-active' : ''}" data-auth-action="mfa-method" data-mfa-method="totp" aria-pressed="${mfa.method === 'totp'}">Authenticator app</button>
+    <button type="button" class="id-auth-mfa-method${mfa.method === 'email' ? ' is-active' : ''}" data-auth-action="mfa-method" data-mfa-method="email" aria-pressed="${mfa.method === 'email'}">Email code</button>
+  </div>`;
+}
+
 function mfaPanel() {
   const mfa = state.mfa;
   if (!mfa) return '';
+  const email = mfa.email || state.pendingAccount?.user?.email || '';
+  if (mfa.method === 'email') {
+    return `<form class="id-auth-form" data-auth-form="mfa" data-mode="email" aria-labelledby="id-auth-form-title" autocomplete="off">
+      <h3 id="id-auth-form-title">Enter your security code</h3>
+      <p class="id-auth-form-copy">We can send a 6-digit code to ${escapeHtml(email)}. Enter it here to verify your sign-in.</p>
+      ${mfaMethodButtons()}
+      ${mfa.emailSent
+        ? `<p class="id-auth-hint">A code was sent to ${escapeHtml(email)}. It expires shortly.</p>`
+        : `<button class="id-auth-secondary" type="button" data-auth-action="mfa-send-email">Send code to my email</button>`}
+      ${mfa.emailSent ? mfaCodeField('Verify and continue') : ''}
+      ${mfa.emailSent ? '<button class="id-auth-secondary" type="button" data-auth-action="mfa-send-email">Send a new code</button>' : ''}
+      <button class="id-auth-secondary" type="button" data-auth-action="skip-mfa">Do this later</button>
+    </form>`;
+  }
   if (mfa.mode === 'enroll') {
     return `<form class="id-auth-form" data-auth-form="mfa" data-mode="enroll" aria-labelledby="id-auth-form-title" autocomplete="off">
       <h3 id="id-auth-form-title">Two-step verification</h3>
-      <p class="id-auth-form-copy">Scan this code with an authenticator app. Then enter the 6-digit code the app shows.</p>
+      <p class="id-auth-form-copy">Scan this code with an authenticator app such as Google Authenticator, Authy, 1Password, Microsoft Authenticator, or Apple Passwords. A phone camera alone cannot create codes. Then enter the 6-digit code the app shows.</p>
+      ${mfaMethodButtons()}
       <div class="id-auth-mfa">
         ${mfa.qrCode ? `<img src="${escapeAttribute(mfa.qrCode)}" alt="QR code for your authenticator app" width="184" height="184" />` : ''}
         <p>Manual setup code: <code>${escapeHtml(mfa.secret)}</code></p>
@@ -367,6 +393,7 @@ function mfaPanel() {
   return `<form class="id-auth-form" data-auth-form="mfa" data-mode="challenge" aria-labelledby="id-auth-form-title" autocomplete="off">
     <h3 id="id-auth-form-title">Enter your security code</h3>
     <p class="id-auth-form-copy">Open your authenticator app and enter the 6-digit code for Idilewa.</p>
+    ${mfaMethodButtons()}
     ${mfaCodeField('Verify and continue')}
   </form>`;
 }
@@ -379,13 +406,13 @@ function finishAccount(role, user, message, dashboard) {
 }
 
 async function beginMfaCheck(role, user, message, dashboard) {
+  const email = user?.email || '';
   try {
     const { verifiedFactorId } = await getMfaFactorState();
     if (verifiedFactorId) {
-      state.mfa = { mode: 'challenge', factorId: verifiedFactorId, qrCode: '', secret: '' };
+      state.mfa = { method: 'totp', mode: 'challenge', factorId: verifiedFactorId, qrCode: '', secret: '', email, emailSent: false };
     } else {
-      const enrollment = await startTotpEnrollment();
-      state.mfa = { mode: 'enroll', ...enrollment };
+      state.mfa = { method: 'email', mode: 'verify', factorId: '', qrCode: '', secret: '', email, emailSent: false };
     }
   } catch (error) {
     console.warn('[auth] Two-step verification could not start.', error);
@@ -396,6 +423,37 @@ async function beginMfaCheck(role, user, message, dashboard) {
   state.screen = 'mfa';
   state.feedback = null;
   state.result = null;
+  renderPanel();
+  dialog?.querySelector('#id-auth-mfa-code')?.focus();
+}
+
+async function startTotpEnrollmentForMfa() {
+  try {
+    const enrollment = await startTotpEnrollment();
+    state.mfa = { ...state.mfa, method: 'totp', mode: 'enroll', ...enrollment };
+  } catch (error) {
+    setFeedback(error instanceof Error ? error.message : 'Two-step verification could not start. Try again.');
+  }
+  renderPanel();
+}
+
+async function sendMfaEmailCodeNow() {
+  const email = state.mfa?.email || state.pendingAccount?.user?.email || '';
+  if (!email) {
+    setFeedback('Your account email is missing. Sign in again.');
+    return;
+  }
+  const button = dialog?.querySelector('[data-auth-action="mfa-send-email"]');
+  if (button instanceof HTMLButtonElement) button.disabled = true;
+  try {
+    await sendMfaEmailCode(email);
+    state.mfa = { ...state.mfa, method: 'email', emailSent: true };
+    setFeedback('A 6-digit code was sent to your email.', 'success');
+  } catch (error) {
+    setFeedback(error instanceof Error ? error.message : 'The code could not be sent.');
+  } finally {
+    if (button instanceof HTMLButtonElement && button.isConnected) button.disabled = false;
+  }
   renderPanel();
   dialog?.querySelector('#id-auth-mfa-code')?.focus();
 }
@@ -532,7 +590,7 @@ function ensureDialog() {
       return;
     }
     // A closed security-code screen must not leave a half-verified session open.
-    if (state.mfa?.mode === 'challenge') {
+    if (state.mfa?.mode === 'challenge' || state.mfa?.mode === 'verify' || state.mfa?.mode === 'email') {
       void signOut().catch(() => {});
     }
     dialog.returnValue = '';
@@ -785,6 +843,23 @@ function handleDialogClick(event) {
 
   const actionButton = event.target.closest('[data-auth-action]');
   if (!actionButton) return;
+  if (actionButton.dataset.authAction === 'mfa-method') {
+    const method = actionButton.dataset.mfaMethod;
+    if (method && state.mfa && method !== state.mfa.method) {
+      state.mfa = { ...state.mfa, method };
+      if (method === 'totp' && !state.mfa.factorId && !state.mfa.qrCode) {
+        // Enroll an authenticator on demand.
+        void startTotpEnrollmentForMfa();
+      }
+      renderPanel();
+      dialog?.querySelector('#id-auth-mfa-code')?.focus();
+    }
+    return;
+  }
+  if (actionButton.dataset.authAction === 'mfa-send-email') {
+    void sendMfaEmailCodeNow();
+    return;
+  }
   switch (actionButton.dataset.authAction) {
     case 'child-parent-signin':
       setRole('parent', { pendingChild: true, mode: 'signin' });
@@ -1263,7 +1338,13 @@ async function handleMfaSubmit(form) {
   submitButton.disabled = true;
   submitButton.textContent = 'Checking code…';
   try {
-    await verifyTotpCode(state.mfa?.factorId, code);
+    const mfa = state.mfa || {};
+    if (mfa.method === 'email') {
+      const email = mfa.email || state.pendingAccount?.user?.email || '';
+      await verifyMfaEmailCode(email, code);
+    } else {
+      await verifyTotpCode(state.mfa?.factorId, code);
+    }
     const pending = state.pendingAccount || {};
     if (!pending.user) throw new Error('Your account session could not be restored. Sign in again.');
     const prefix = state.mfa?.mode === 'enroll' ? 'Two-step verification is on. ' : '';

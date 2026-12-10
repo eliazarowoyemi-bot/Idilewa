@@ -1435,3 +1435,42 @@ export async function verifyTotpCode(factorId, code) {
   }
   return data;
 }
+
+/**
+ * Email-based second factor.
+ *
+ * Supabase sends a 6-digit code to the user's own email address. This gives
+ * users who do not want an authenticator app a second way to verify sign-in.
+ */
+export async function sendMfaEmailCode(email) {
+  const client = requireSupabase();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Enter a valid account email address.');
+  }
+  const { error } = await client.auth.signInWithOtp({
+    email: normalizedEmail,
+    options: { shouldCreateUser: false },
+  });
+  if (error) throw new Error('The security code could not be sent to your email. Try again.', { cause: error });
+}
+
+export async function verifyMfaEmailCode(email, code) {
+  const client = requireSupabase();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedCode = String(code || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Enter a valid account email address.');
+  }
+  if (!/^[0-9]{6}$/.test(normalizedCode)) {
+    throw new Error('Enter the 6-digit code from your email.');
+  }
+  const { data, error } = await client.auth.verifyOtp({
+    email: normalizedEmail,
+    token: normalizedCode,
+    type: 'email',
+  });
+  if (error) throw new Error('That code did not work. Enter the newest code from your email.', { cause: error });
+  if (!data?.user) throw new Error('The security code could not be verified. Try again.');
+  return data;
+}
