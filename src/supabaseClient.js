@@ -717,8 +717,12 @@ export async function signIn({ email, password, expectedRole }) {
     // expectation accepts the family and educator roles. Without this, an
     // adult account had no sign-in path at all because the dialog offers no
     // adult option.
+    // One email can hold a family account and a tutor account. A parent email
+    // may sign in through the tutor form, and a tutor email through the family
+    // form, without being locked out by the account-type check.
     const roleMatches = userRecord.role === expectedRole
-      || (expectedRole === 'parent' && userRecord.role === 'adult')
+      || (expectedRole === 'parent' && ['adult', 'educator'].includes(userRecord.role))
+      || (expectedRole === 'educator' && ['parent', 'adult'].includes(userRecord.role))
       || (expectedRole === 'adult' && ['parent', 'educator'].includes(userRecord.role));
     if (expectedRole && !roleMatches) {
       const article = ['adult', 'educator'].includes(userRecord.role) ? 'an' : 'a';

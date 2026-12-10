@@ -38,6 +38,8 @@ function replaceHeaderBranding() {
 }
 
 function mountFooter() {
+  const sharedFooters = [...document.querySelectorAll('footer.idilewa-site-footer, footer.site-footer, #about-footer')];
+  sharedFooters.slice(1).forEach((sharedFooter) => sharedFooter.remove());
   const existingFooter = footerSelectors
     .map((selector) => document.querySelector(selector))
     .find(Boolean);
@@ -57,7 +59,7 @@ function mountFooter() {
   }
 
   const oldFooters = document.querySelectorAll(
-    'footer.site-footer, #about-footer, footer.faq-footer, footer.academy-footer, footer.tutor-public-footer, footer.family-public-footer, body > footer, footer:not([class])',
+    'footer.idilewa-site-footer, footer.site-footer, #about-footer, footer.faq-footer, footer.academy-footer, footer.tutor-public-footer, footer.family-public-footer, body > footer, footer:not([class])',
   );
   oldFooters.forEach((oldFooter) => {
     if (oldFooter !== existingFooter) oldFooter.remove();

@@ -120,7 +120,9 @@ test('parent sign-in is password-based on the family auth screen', () => {
   assert.match(authDialogSource, /await signIn\(\{ email, password, expectedRole \}\)/);
   assert.match(supabaseClientSource, /\(expectedRole === 'adult' && \['parent', 'educator'\]\.includes\(userRecord\.role\)\)/);
   // Adult learner accounts sign in through the family form instead of being locked out.
-  assert.match(supabaseClientSource, /\(expectedRole === 'parent' && userRecord\.role === 'adult'\)/);
+  assert.match(supabaseClientSource, /\(expectedRole === 'parent' && \['adult', 'educator'\]\.includes\(userRecord\.role\)\)/);
+  // A parent email can also sign in through the tutor form.
+  assert.match(supabaseClientSource, /\(expectedRole === 'educator' && \['parent', 'adult'\]\.includes\(userRecord\.role\)\)/);
   assert.match(supabaseClientSource, /if \(expectedRole && !roleMatches\)/);
   assert.match(supabaseClientSource, /startsWith\('This email belongs to '\)/);
   assert.match(authDialogSource, /accountRole === 'adult'/);

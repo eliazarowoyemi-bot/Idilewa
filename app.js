@@ -7174,10 +7174,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function ensureSingleSharedFooter() {
-    const main = document.getElementById('main');
-    if (!main) return;
-    const footers = main.querySelectorAll('footer.site-footer');
-    for (let index = 0; index < footers.length - 1; index += 1) {
+    const footers = [...document.querySelectorAll('footer.idilewa-site-footer, footer.site-footer, #about-footer')];
+    for (let index = 1; index < footers.length; index += 1) {
       footers[index].remove();
     }
   }
