@@ -21,8 +21,8 @@ test('parent, tutor, and child flows share the popup while child profiles remain
   assert.match(authDialogSource, /data-auth-form="tutor"/);
   assert.match(authDialogSource, /function childForm\(\)/);
   assert.match(authDialogSource, /Sign in to your child account/);
-  assert.match(authDialogSource, /No guardian passcode is required/);
-  assert.match(authDialogSource, /Verify approval and create account/);
+  assert.match(authDialogSource, /Children can’t sign up on their own/);
+  assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
   assert.match(authDialogSource, /role === 'child'/);
   assert.match(authDialogSource, /A verified parent account manages the profile and confirms consent/);
   assert.match(authDialogSource, /\/api\/guardian\/children/);
@@ -65,7 +65,7 @@ test('successful sign-ups send each role to its intended destination', async () 
   assert.match(authDialogSource, /continueToDashboard\('tutor-profile'\)/);
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /continueToDashboard\('parent-dashboard'\)/);
-  assert.match(authDialogSource, /redirectRoute: 'profile'/);
+  assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
   assert.match(authDialogSource, /continueToDashboard\('child-dashboard'\)/);
   assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
   assert.match(callbackSource, /destination === 'tutor-profile'[\s\S]*?\/educator-portal\.html#\/tutor-profile/);

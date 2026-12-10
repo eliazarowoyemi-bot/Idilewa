@@ -14,7 +14,8 @@ test('parent sign-in and signup offer Google while child profiles remain parent-
   assert.match(authDialogSource, /signInWithGoogle\(\{\s*redirectRoute: 'parent-signup'/);
   const childForm = authDialogSource.match(/function childForm\(\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.doesNotMatch(childForm, /data-auth-google-action/);
-  assert.match(childForm, /A parent or guardian must approve the account/);
+  assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
+  assert.match(authDialogSource, /A parent or guardian must approve the account/);
 });
 
 test('parent Google callback verifies provider and confirms the parent role before routing', () => {

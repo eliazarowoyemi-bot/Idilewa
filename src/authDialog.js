@@ -220,13 +220,24 @@ function childGate() {
     ? `<p class="id-auth-feedback is-error" role="alert" aria-live="polite">${escapeHtml(state.parentCheckError)}</p>
        <button class="id-auth-secondary" type="button" data-auth-action="retry-parent-check">Try again</button>`
     : '';
-  return `<section class="id-auth-gate"><h3>Children’s profiles need a parent or guardian</h3>
-    <p>A verified parent account manages the profile and confirms consent. Children can’t create accounts independently.</p>
+  return `<section class="id-auth-gate"><h3>Children can’t sign up on their own</h3>
+    <p>A parent or guardian must approve the account. A verified parent account manages the profile and confirms consent, so only a parent can create a child account.</p>
     ${extra}
     <div class="id-auth-gate-actions">
       <button class="id-auth-submit" type="button" data-auth-action="child-parent-signin">Sign in as a parent</button>
       <button class="id-auth-secondary" type="button" data-auth-action="child-parent-signup">Create a parent account</button>
     </div>
+    <p class="id-auth-switch">Child account already set up? <button type="button" data-auth-mode="signin">Sign in</button></p>
+  </section>`;
+}
+
+function childManagedNotice() {
+  return `<section class="id-auth-gate"><h3>Add your child from your family dashboard</h3>
+    <p>You’re signed in as a parent. Create your child’s account in My Children, then your child can sign in here with the email and password you set.</p>
+    <div class="id-auth-gate-actions">
+      <button class="id-auth-submit" type="button" data-auth-action="child-dashboard">Go to My Children</button>
+    </div>
+    <p class="id-auth-switch">Child account already set up? <button type="button" data-auth-mode="signin">Sign in</button></p>
   </section>`;
 }
 
@@ -242,7 +253,7 @@ function childForm() {
         </label>
         ${passwordField({ id: 'id-auth-child-password', name: 'password', label: 'Password', autocomplete: 'current-password', minlength: '1', confirm: true })}
         <label class="id-auth-field id-auth-span" for="id-auth-child-approval-code">Guardian approval code
-          <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" required />
+          <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" />
           <small>The code is emailed to your parent or guardian after approval.</small>
         </label>
       </div>
@@ -251,22 +262,8 @@ function childForm() {
       <button class="id-auth-submit" type="submit">Sign in</button>
     </form>`;
   }
-  return `<form class="id-auth-form" data-auth-form="child" data-mode="signup" aria-labelledby="id-auth-form-title" autocomplete="on">
-    <h3 id="id-auth-form-title">Create a child account</h3>
-    <p class="id-auth-form-copy">A parent or guardian must approve the account. No guardian passcode is required to create it.</p>
-    <div class="id-auth-fields">
-      <label class="id-auth-field" for="id-auth-child-name">Child name
-        <input id="id-auth-child-name" name="name" autocomplete="name" maxlength="80" required />
-      </label>
-      <label class="id-auth-field" for="id-auth-child-email">Child email address
-        <input id="id-auth-child-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
-      </label>
-      ${passwordField({ id: 'id-auth-child-password', name: 'password', label: 'Password', autocomplete: 'new-password', minlength: '12' })}
-      ${passwordField({ id: 'id-auth-child-confirm-password', name: 'confirmPassword', label: 'Confirm password', autocomplete: 'new-password', minlength: '12', confirm: true })}
-    </div>
-    ${feedbackMarkup()}
-    <button class="id-auth-submit" type="submit">Verify approval and create account</button>
-  </form>`;
+  if (state.parentCheck === 'ready' && state.parent?.role === 'parent') return childManagedNotice();
+  return childGate();
 }
 
 function passwordRecoveryForm() {
@@ -721,6 +718,10 @@ function handleDialogClick(event) {
     case 'retry-parent-check':
       void checkParentAccount();
       break;
+    case 'child-dashboard':
+      dialog.close('continue');
+      window.location.assign('/parents.html#/parent-children');
+      break;
     case 'continue': {
       const route = actionButton.dataset.dashboard;
       if (route) continueToDashboard(route);
@@ -969,44 +970,13 @@ async function handleDialogSubmit(event) {
   if (!(submitButton instanceof HTMLButtonElement)) return;
 
   if (role === 'child') {
+    if (mode !== 'signin') {
+      setFeedback('Children can’t sign up on their own. Ask a parent or guardian to create your account, then sign in here.');
+      return;
+    }
     submitButton.disabled = true;
-    submitButton.textContent = mode === 'signup' ? 'Creating child account…' : 'Signing in…';
+    submitButton.textContent = 'Signing in…';
     try {
-      if (mode === 'signup') {
-        if (password !== String(formData.get('confirmPassword') || '')) {
-          setFeedback('The passwords do not match.');
-          form.querySelector('[name="confirmPassword"]')?.focus();
-          return;
-        }
-        if (!isSignupPasswordValid(password)) {
-          setFeedback('Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.');
-          form.querySelector('[name="password"]')?.focus();
-          return;
-        }
-        const { session, user, welcomeEmailError } = await signUp({
-          email,
-          password,
-          name: String(formData.get('name') || '').trim(),
-          role: 'child',
-          redirectRoute: 'profile',
-        });
-        if (!session) {
-          setConfirmation('Your child account was created. Confirm the account email before signing in.', email);
-          return;
-        }
-        void sendAuthActivityEmail('sign-up').catch((error) => {
-          console.warn('[auth] Sign-up activity email failed.', {
-            code: error?.cause?.code || error?.code,
-            status: error?.cause?.status || error?.status,
-          });
-        });
-        setAccountReady('child', user, welcomeEmailError
-          ? `Your child account is ready. ${welcomeEmailError}`
-          : 'Your child account is ready.');
-        continueToDashboard('child-dashboard');
-        return;
-      }
-
       const user = await signIn({ email, password, expectedRole: 'child' });
       void sendAuthActivityEmail('sign-in').catch((error) => {
         console.warn('[auth] Sign-in activity email failed.', {
@@ -1023,7 +993,7 @@ async function handleDialogSubmit(event) {
     } finally {
       if (submitButton.isConnected && state.screen === 'form') {
         submitButton.disabled = false;
-        submitButton.textContent = mode === 'signup' ? 'Verify approval and create account' : 'Sign in';
+        submitButton.textContent = 'Sign in';
       }
     }
   }
