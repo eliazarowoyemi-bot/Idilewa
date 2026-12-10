@@ -3,12 +3,14 @@ import {
   completeEducatorGoogleSignup,
   completeParentGoogleSignup,
   completeAuthCallback,
+  getMfaFactorState,
   getPendingEducatorGoogleSignup,
   isSignupPasswordValid,
   restoreAuthSession,
   sendAuthActivityEmail,
   signOut as signOutAccount,
   updateAccountPassword,
+  verifyTotpCode,
 } from './supabaseClient.js';
 
 const status = document.getElementById('authCallbackStatus');
@@ -77,6 +79,26 @@ function showParentSignup(message) {
   loginLink.hidden = false;
 }
 
+async function ensureMfaForSession(session) {
+  if (!session?.access_token) return true;
+  try {
+    const { verifiedFactorId } = await getMfaFactorState();
+    if (!verifiedFactorId) return true;
+    const code = window.prompt('Enter the 6-digit code from your authenticator app to finish signing in.');
+    if (!code) {
+      await signOutAccount({ notify: false }).catch(() => {});
+      showError('Two-step verification is required to sign in with this account.');
+      return false;
+    }
+    await verifyTotpCode(verifiedFactorId, code.trim());
+    return true;
+  } catch (error) {
+    try { await signOutAccount({ notify: false }); } catch {}
+    showError(error instanceof Error ? error.message : 'Two-step verification could not be completed.');
+    return false;
+  }
+}
+
 async function initializeAuthCallback() {
   let callback;
   try {
@@ -90,6 +112,8 @@ async function initializeAuthCallback() {
     recoveryForm.hidden = false;
   } else if (callback) {
     if (callback.session?.access_token) {
+      const mfaOk = await ensureMfaForSession(callback.session);
+      if (!mfaOk) return;
       void sendAuthActivityEmail('sign-in').catch(() => {});
     }
     const callbackParams = new URLSearchParams(window.location.search);
