@@ -3995,7 +3995,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           })()}
         </div>
       </section>
-      ${Array.isArray(data.teachingRequests) && data.teachingRequests.length ? `<section class="id-tutor-teaching-decisions" aria-label="Decided teaching requests"><header><h2>Teaching decisions</h2><small>Accepted and rejected teaching requests</small></header><div class="id-tutor-teaching-requests-list">${data.teachingRequests.map((item) => `<article class="id-tutor-history-row"><span class="id-tutor-history-avatar">${item.decision === 'accepted' ? '✓' : '×'}</span><div><strong>${item.decision === 'accepted' ? 'Accepted' : 'Rejected'} request</strong><small>${esc(formatDashboardDate(item.decidedAt))}</small>${item.zoomMeeting?.join_url ? `<small><a href="${esc(item.zoomMeeting.join_url)}" target="_blank" rel="noopener noreferrer">Join Zoom</a></small>` : ''}</div></article>`).join('')}</div></section>` : ''}
+      ${Array.isArray(data.teachingRequests) && data.teachingRequests.length ? `<section class="id-tutor-teaching-decisions" aria-label="Decided teaching requests"><header><h2>Teaching decisions</h2><small>Accepted and rejected teaching requests</small></header><div class="id-tutor-teaching-requests-list">${data.teachingRequests.map((item) => `<article class="id-tutor-history-row"><span class="id-tutor-history-avatar">${item.decision === 'accepted' ? '✓' : '×'}</span><div><strong>${item.decision === 'accepted' ? 'Accepted' : 'Rejected'} request</strong><small>${esc(formatDashboardDate(item.decidedAt))}</small>${item.zoomMeeting?.start_url ? `<small><a href="${esc(item.zoomMeeting.start_url)}" target="_blank" rel="noopener noreferrer">Start Zoom meeting</a></small>` : item.zoomMeeting?.join_url ? `<small><a href="${esc(item.zoomMeeting.join_url)}" target="_blank" rel="noopener noreferrer">Join Zoom</a></small>` : ''}</div></article>`).join('')}</div></section>` : ''}
       <section class="id-tutor-history" aria-label="Students you have taught">
         <header><h2>Student history</h2><small>Newest and recently added learners</small></header>
         <div class="id-tutor-history-list">
@@ -7594,8 +7594,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           await loadTutorPortalData();
           render();
           showToast(result?.message || (accept ? 'Teaching request accepted.' : 'Teaching request rejected.'), 'success');
-          if (result?.zoomMeeting?.join_url) {
-            showToast(`Zoom meeting created: ${result.zoomMeeting.join_url}`, 'success');
+          if (result?.zoomMeeting?.start_url || result?.zoomMeeting?.join_url) {
+            const zoomLink = result.zoomMeeting.start_url || result.zoomMeeting.join_url;
+            showToast(`Zoom meeting created. Host link: ${zoomLink}`, 'success');
+            if (result.zoomMeeting.start_url) window.open(result.zoomMeeting.start_url, '_blank', 'noopener,noreferrer');
           }
         } catch (error) {
           showToast(error instanceof Error ? error.message : 'The teaching request could not be updated.', 'error');
@@ -7620,7 +7622,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'create-zoom-meeting': {
         try {
           const result = await createEducatorZoomMeeting({});
-          showToast(result?.zoomMeeting?.join_url ? `Zoom meeting created: ${result.zoomMeeting.join_url}` : 'Zoom meeting created.', 'success');
+          const zoomLink = result?.zoomMeeting?.start_url || result?.zoomMeeting?.join_url;
+          showToast(zoomLink ? `Zoom meeting created. Host link: ${zoomLink}` : 'Zoom meeting created.', 'success');
+          if (result?.zoomMeeting?.start_url) window.open(result.zoomMeeting.start_url, '_blank', 'noopener,noreferrer');
         } catch (error) {
           showToast(error instanceof Error ? error.message : 'The Zoom meeting could not be created.', 'error');
         }
