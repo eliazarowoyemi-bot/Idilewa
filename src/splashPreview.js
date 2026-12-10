@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient.js';
 
-const SPLASH_IMAGE = '/assets/idilewa-splash-preview.png';
+const SPLASH_IMAGE = '/assets/idilewa-splash-preview-HD.png';
 const SPLASH_DURATION = 2500;
 
 export async function mountIdilewaSplashPreview() {
