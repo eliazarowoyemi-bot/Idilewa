@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { admin, profile } = await requireAuthenticatedProfile(req, ['educator']);
+    const { admin, profile } = await requireAuthenticatedProfile(req, ['educator', 'tutor']);
     const body = readJsonBody(req);
     const childEmail = normalizeEmail(body.childEmail);
     const origin = getProductionOrigin();

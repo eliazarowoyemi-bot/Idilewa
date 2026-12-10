@@ -1304,9 +1304,9 @@ async function handleDialogSubmit(event) {
       renderPanel();
       return;
     }
-    await beginMfaCheck(role, user, role === 'tutor'
+    await beginMfaCheck(role === 'tutor' || user?.role === 'educator' || user?.role === 'tutor' ? 'tutor' : role, user, role === 'tutor' || user?.role === 'educator' || user?.role === 'tutor'
       ? 'Welcome to your tutor portal.'
-      : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.', role === 'tutor'
+      : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.', role === 'tutor' || user?.role === 'educator' || user?.role === 'tutor'
       ? 'tutor-dashboard'
       : user?.role === 'adult' ? 'learner-dashboard' : 'parent-dashboard');
   } catch (error) {

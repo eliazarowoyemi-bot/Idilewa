@@ -16,7 +16,8 @@ function decodeJwtPayload(token) {
   }
 }
 
-export async function requireAuthenticatedProfile(req, allowedRoles) {
+export async function requireAuthenticatedProfile(req, allowedRoles, options = {}) {
+  const requireAal2 = options?.requireAal2 !== false;
   const authorization = req.headers?.authorization || req.headers?.Authorization || '';
   const match = typeof authorization === 'string'
     ? authorization.match(/^Bearer ([A-Za-z0-9._~-]+)$/)
@@ -44,7 +45,7 @@ export async function requireAuthenticatedProfile(req, allowedRoles) {
       hasVerifiedMfaFactor = false;
     }
   }
-  if (hasVerifiedMfaFactor) {
+  if (requireAal2 && hasVerifiedMfaFactor) {
     const tokenPayload = decodeJwtPayload(match[1]);
     if (tokenPayload?.aal !== 'aal2') {
       throw new GuardianConsentError(403, 'Complete two-step verification before continuing.');

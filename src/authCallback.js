@@ -203,7 +203,7 @@ async function initializeAuthCallback() {
           });
           signupCompleted = true;
           const user = await restoreAuthSession();
-          if (user?.role !== 'educator') {
+          if (user?.role !== 'educator' && user?.role !== 'tutor') {
             throw new Error('Google sign-in succeeded, but the educator role could not be confirmed.');
           }
           window.location.replace(returnToHomepage ? '/' : '/educator-portal.html#/tutor-profile');
@@ -224,7 +224,7 @@ async function initializeAuthCallback() {
         return;
       }
 
-      if (callback.user.role === 'educator') {
+      if (callback.user.role === 'educator' || callback.user.role === 'tutor') {
         window.location.replace(returnToHomepage
           ? '/'
           : '/educator-portal.html#/tutor-dashboard');
@@ -289,7 +289,7 @@ tutorSignupForm.addEventListener('submit', async (event) => {
     });
     signupCompleted = true;
     const user = await restoreAuthSession();
-    if (user?.role !== 'educator') {
+    if (user?.role !== 'educator' && user?.role !== 'tutor') {
       throw new Error('Your tutor account is ready, but your educator profile could not be confirmed.');
     }
     window.location.replace(tutorSignupReturnToHomepage

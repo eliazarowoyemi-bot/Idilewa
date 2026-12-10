@@ -3848,7 +3848,7 @@ import { mountIdilewaSplashPreview } from './src/splashPreview.js';
 
   async function loadTutorProfileMedia(force = false) {
     const user = getCurrentUser();
-    if (!user?.id || user.role !== 'educator') return;
+    if (!user?.id || (user.role !== 'educator' && user.role !== 'tutor')) return;
     if (tutorProfileMediaState.userId !== user.id) synchronizeTutorAccountCaches(user.id);
     if (tutorProfileMediaState.loading) return;
     if (!force && tutorProfileMediaState.loadedAt && Date.now() - tutorProfileMediaState.loadedAt < 50 * 60 * 1000) return;
@@ -4153,8 +4153,8 @@ import { mountIdilewaSplashPreview } from './src/splashPreview.js';
   async function saveTutorProfileImage(file, kind, input) {
     const user = getCurrentUser();
     const status = document.querySelector('[data-tutor-profile-media-status]');
-    if (!user?.id || user.role !== 'educator') {
-      showToast('Sign in with your tutor account before changing profile pictures.', 'error');
+          if (!user?.id || (user.role !== 'educator' && user.role !== 'tutor')) {
+        showToast('Sign in with your tutor account before changing profile pictures.', 'error');
       return;
     }
     if (input) input.disabled = true;
@@ -9016,7 +9016,7 @@ import { mountIdilewaSplashPreview } from './src/splashPreview.js';
       const user = getCurrentUser();
       const submitButton = form.querySelector('button[type="submit"]');
       const originalMarkup = submitButton?.innerHTML || '';
-      if (!user?.id || user.role !== 'educator') {
+      if (!user?.id || (user.role !== 'educator' && user.role !== 'tutor')) {
         showToast('Sign in with your tutor account before updating this profile.', 'error');
         return;
       }

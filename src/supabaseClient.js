@@ -569,7 +569,7 @@ export async function completeEducatorGoogleSignup({ accessToken, educatorProfil
   if (!response.ok) {
     throw new Error(typeof result?.error === 'string' ? result.error : 'Your Google tutor signup could not be completed.');
   }
-  if (result?.role !== 'educator') {
+  if (result?.role !== 'educator' && result?.role !== 'tutor') {
     throw new Error('The tutor signup service did not confirm your educator account.');
   }
 }

@@ -11,7 +11,7 @@ import { createZoomMeeting } from './zoom.js';
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
-      const { admin, profile } = await requireAuthenticatedProfile(req, ['educator']);
+      const { admin, profile } = await requireAuthenticatedProfile(req, ['educator', 'tutor'], { requireAal2: false });
     const now = new Date().toISOString();
     const { error: expiryError } = await admin
       .from('educator_connection_requests')
@@ -164,7 +164,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { admin, profile } = await requireAuthenticatedProfile(req, ['educator']);
+    const { admin, profile } = await requireAuthenticatedProfile(req, ['educator', 'tutor']);
     const body = readJsonBody(req);
     const action = typeof body.action === 'string' ? body.action.trim() : '';
     const decideActions = new Set([

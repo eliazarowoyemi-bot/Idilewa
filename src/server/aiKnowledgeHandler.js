@@ -64,7 +64,7 @@ async function getEducator(req, database) {
     .eq('id', data.user.id)
     .maybeSingle();
   if (profileError) throw new AiServiceError('Your educator permissions could not be checked.', 503);
-  if (profile?.role !== 'educator') {
+  if (profile?.role !== 'educator' && profile?.role !== 'tutor') {
     throw new AiServiceError('Only verified educators can manage language notes.', 403);
   }
   return data.user;
