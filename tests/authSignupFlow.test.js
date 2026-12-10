@@ -62,7 +62,7 @@ test('signup handles both immediate sessions and confirmation-required accounts'
 test('successful sign-ups send each role to its intended destination', async () => {
   const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
   assert.match(authDialogSource, /redirectRoute: 'tutor-profile'/);
-  assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-profile'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-dashboard'\)/);
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /beginMfaCheck\('parent', user, message, 'parent-dashboard'\)/);
   assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);

@@ -1266,7 +1266,7 @@ async function handleDialogSubmit(event) {
           });
         });
         await beginMfaCheck('tutor', existingUser, 'This email already has an Idilewa account. You are signed in.', existingUser?.role === 'educator'
-          ? 'tutor-profile'
+          ? 'tutor-dashboard'
           : existingUser?.role === 'adult' ? 'learner-dashboard' : 'parent-dashboard');
         return;
       }
@@ -1283,7 +1283,7 @@ async function handleDialogSubmit(event) {
       });
       await beginMfaCheck('tutor', user, welcomeEmailError
         ? `Your tutor account is ready. ${welcomeEmailError}`
-        : 'Your tutor account is ready.', 'tutor-profile');
+        : 'Your tutor account is ready.', 'tutor-dashboard');
       return;
     }
 
@@ -1309,7 +1309,7 @@ async function handleDialogSubmit(event) {
     await beginMfaCheck(role, user, role === 'tutor'
       ? 'Welcome to your tutor portal.'
       : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.', user?.role === 'educator'
-      ? 'tutor-profile'
+      ? 'tutor-dashboard'
       : user?.role === 'adult' ? 'learner-dashboard' : 'parent-dashboard');
   } catch (error) {
     setFeedback(error instanceof Error
@@ -1351,7 +1351,7 @@ async function handleMfaSubmit(form) {
     const accountUser = restoredUser || pending.user;
     const prefix = state.mfa?.mode === 'enroll' ? 'Two-step verification is on. ' : '';
     const dashboard = pending.role === 'tutor' && accountUser?.role === 'educator'
-      ? 'tutor-profile'
+      ? 'tutor-dashboard'
       : pending.dashboard;
     finishAccount(pending.role, accountUser, `${prefix}${pending.message}`, dashboard);
   } catch (error) {

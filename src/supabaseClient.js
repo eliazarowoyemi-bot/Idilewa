@@ -861,7 +861,34 @@ export async function getOptionalSessionAccessToken() {
   return data.session?.access_token || '';
 }
 
+export async function getSessionAal() {
+  const token = await getSessionAccessToken();
+  try {
+    const payload = token.split('.')[1];
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = JSON.parse(atob(normalized));
+    return decoded?.aal || 'aal1';
+  } catch {
+    return 'aal1';
+  }
+}
+
+export async function ensureAal2Session() {
+  let aal = await getSessionAal();
+  if (aal === 'aal2') return true;
+  const client = requireSupabase();
+  await client.auth.refreshSession();
+  aal = await getSessionAal();
+  if (aal !== 'aal2') {
+    throw new Error('Complete two-step verification to use the tutor dashboard.');
+  }
+  return true;
+}
+
 export async function getRoleDashboard(endpoint) {
+  if (String(endpoint || '').includes('/api/dashboard/educator')) {
+    await ensureAal2Session();
+  }
   const token = await getSessionAccessToken();
   const response = await fetch(endpoint, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
@@ -880,6 +907,7 @@ export async function getRoleDashboard(endpoint) {
 }
 
 export async function submitEducatorConnectionRequest(childEmail) {
+  await ensureAal2Session();
   const token = await getSessionAccessToken();
   const response = await fetch('/api/educator/connection-request', {
     method: 'POST',
@@ -926,6 +954,7 @@ export async function withdrawEducatorConnection(connectionRequestId) {
 }
 
 export async function decideEducatorTeachingRequest(requestId, decision) {
+  await ensureAal2Session();
   const token = await getSessionAccessToken();
   const response = await fetch('/api/dashboard/educator', {
     method: 'POST',
@@ -957,6 +986,7 @@ export async function rejectEducatorTeachingRequest(requestId) {
 }
 
 export async function createEducatorZoomMeeting(options = {}) {
+  await ensureAal2Session();
   const token = await getSessionAccessToken();
   const response = await fetch('/api/dashboard/educator', {
     method: 'POST',
