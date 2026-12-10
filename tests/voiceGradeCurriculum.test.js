@@ -49,7 +49,7 @@ test('Voice Lessons uses the supplied learner artwork and links to working learn
 test('voice progress shows an open-ended completion count without a lesson cap', () => {
   const progress = appSource.slice(
     appSource.indexOf('function renderVoiceProgress()'),
-    appSource.indexOf('function renderOral()')
+    appSource.indexOf('function renderOralGenre()')
   );
   assert.match(progress, /Object\.keys\(state\.trainer\.completed \|\| \{\}\)\.length/);
   assert.match(progress, /completedCount === 1 \? 'lesson' : 'lessons'/);

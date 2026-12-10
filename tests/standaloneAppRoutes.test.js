@@ -131,13 +131,9 @@ test('legacy Heritage paths redirect to the live Heritage Library route', async 
   assert.equal(oldQueryPath?.destination, '/heritage-library');
 });
 
-test('legacy learning and heritage URLs open their matching standalone views', async () => {
-  const oral = transformEntry('oral.html', await readFile(resolve(rootDirectory, 'oral.html'), 'utf8'));
+test('legacy learning URLs open their matching standalone views', async () => {
   const languages = transformEntry('languages.html');
 
-  assert.match(oral, /data-default-route="oral"/);
-  assert.match(oral, /src="\.\/app\.js"/);
-  assert.doesNotMatch(oral, /location\.replace\(/);
   assert.ok(languages.includes('location.replace("/?view=academy")'));
   assert.ok(languages.includes('<a href="/?view=academy">'));
 });
@@ -229,7 +225,7 @@ test('standalone demo pages preserve their supplied HTML without app transforms'
 });
 
 test('oral tradition routes open the app renderers instead of redirecting to the homepage preview', async () => {
-  for (const route of ['oral', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection']) {
+  for (const route of ['oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection']) {
     const source = await readFile(resolve(rootDirectory, `${route}.html`), 'utf8');
     const transformed = transformEntry(`${route}.html`, source);
 
@@ -344,7 +340,6 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'onboarding.html',
     'payment.html',
     'pricing.html',
-    'oral.html',
     'oral_genre.html',
     'oriki.html',
     'owe.html',

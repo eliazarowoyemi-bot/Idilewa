@@ -334,7 +334,7 @@ function childHome(user, progress, progressError) {
       <div class="home-culture-grid">
         <a href="/onboarding.html#/explore" data-route="/explore"><img src="${asset('home-culture.png')}" alt=""><strong>Our Culture</strong></a>
         <a href="/owe.html"><img src="${asset('home-proverbs.png')}" alt=""><strong>Proverbs</strong></a>
-        <a href="/oral.html"><img src="${asset('home-ifa.png')}" alt=""><strong>Ifá &amp; Games</strong></a>
+        <a href="/heritage-library.html"><img src="${asset('home-ifa.png')}" alt=""><strong>Ifá &amp; Games</strong></a>
       </div>
     </section>
   </div>`;
@@ -412,7 +412,7 @@ function exploreScreen() {
   const cards = [
     ['Proverbs', 'culture-proverbs.png', '/owe.html'],
     ['Oral Traditions', 'culture-traditions.png', '/heritage-library.html'],
-    ['Ifá & Games', 'culture-ifa.png', '/oral.html'],
+    ['Ifá & Games', 'culture-ifa.png', '/heritage-library.html'],
     ['Native Voices', 'culture-voices.png', '/voice_lessons.html'],
   ];
   document.title = 'Explore African culture';
@@ -420,7 +420,7 @@ function exploreScreen() {
     <div class="explore-heading"><h1>Explore Culture</h1><button class="icon-button" type="button" data-culture-search aria-label="Search cultural collections" aria-expanded="false" aria-controls="culture-search">${icons.search}</button></div>
     <label class="culture-search hidden" id="culture-search"><span class="sr-only">Filter collections</span><input type="search" placeholder="Search collections" autocomplete="off"></label>
     <div class="culture-tabs" role="group" aria-label="Featured collections">
-      <a href="/oriki.html">Oríkì</a><a href="/owe.html">Proverbs</a><a href="/heritage-library.html">Traditions</a><a href="/oral.html">Ifá</a>
+      <a href="/oriki.html">Oríkì</a><a href="/owe.html">Proverbs</a><a href="/heritage-library.html">Traditions</a><a href="/heritage-library.html">Ifá</a>
     </div>
     <a class="culture-feature" href="/oriki.html" data-culture-card><img src="${asset('culture-oriki.png')}" alt="Elder sharing an Oríkì"><span><strong>Oríkì</strong><small>Celebrate our heritage through powerful oríkì.</small><span class="listen-label">Explore Oríkì <span aria-hidden="true">→</span></span></span></a>
     <div class="culture-grid">${cards.map(([title, image, href]) => `<a class="culture-card" href="${href}" data-culture-card><img src="${asset(image)}" alt=""><strong>${title}</strong></a>`).join('')}</div>
