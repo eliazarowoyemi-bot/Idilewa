@@ -3916,7 +3916,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const profileLanguage = esc(LANGUAGES.find((language) => language.id === teachingLanguage)?.name || 'Yorùbá');
     const teachingFocus = profileDetails.teachingFocus || 'Add your teaching focus';
     const initial = tutorName.charAt(0).toUpperCase() || 'T';
+    const pendingRequests = requests.filter((request) => request.status === 'pending');
+    const tutorNotification = pendingRequests.length
+      ? `<div class="id-tutor-notification" role="alert" aria-live="assertive" data-tutor-notification>
+          <span class="id-tutor-notification-icon">${icon('bell', 18)}</span>
+          <div>
+            <strong>A child has selected you as a tutor.</strong>
+            <p>${pendingRequests.length} pending connection request${pendingRequests.length === 1 ? '' : 's'} needs your review.</p>
+          </div>
+          <a class="id-tutor-notification-action" href="#/tutor-consent" data-route="tutor-consent">Review now</a>
+        </div>`
+      : '';
     return `<div class="id-tutor-dashboard">
+      ${tutorNotification}
       <header class="id-tutor-header">
         <a class="id-tutor-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Idilewa tutor dashboard">${brandLogo()}</a>
         <div class="id-tutor-header-actions">

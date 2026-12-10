@@ -261,7 +261,7 @@ function childForm() {
         </label>
         ${passwordField({ id: 'id-auth-child-password', name: 'password', label: 'Password', autocomplete: 'current-password', minlength: '1', confirm: true })}
         <label class="id-auth-field id-auth-span" for="id-auth-child-approval-code">Guardian approval code
-          <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" />
+          <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" required />
           <small>The code is emailed to your parent or guardian after approval.</small>
         </label>
       </div>

@@ -11310,6 +11310,11 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .tutor-workspace { min-height: 100vh; display: grid; grid-template-columns: 195px minmax(0, 1fr); background: var(--tutor-canvas); }
 /* Exact tutor dashboard reference */
 .id-tutor-dashboard { min-height: 100vh; background: #f7faf8; color: #18322a; font-family: "Plus Jakarta Sans Variable", Inter, system-ui, sans-serif; }
+.id-tutor-notification { display: flex; align-items: center; gap: 12px; margin: 12px auto; width: min(896px, calc(100% - 32px)); padding: 14px 18px; border-radius: 16px; background: #fff3cd; border: 1px solid #f0d98a; color: #5a4a12; }
+.id-tutor-notification-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #f5e6a8; color: #7a6318; flex-shrink: 0; }
+.id-tutor-notification strong { display: block; font-size: 15px; }
+.id-tutor-notification p { margin: 2px 0 0; font-size: 13px; }
+.id-tutor-notification-action { margin-left: auto; padding: 8px 14px; border-radius: 999px; background: #1b4332; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; }
 .id-tutor-header { height: 69px; padding: 0 clamp(18px, 3.2vw, 48px); display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-bottom: 1px solid #edf2ef; }
 .id-tutor-brand { display: inline-flex; align-items: center; text-decoration: none; }
 .id-tutor-brand .brand-logo { width: 170px; max-width: 42vw; height: auto; }
