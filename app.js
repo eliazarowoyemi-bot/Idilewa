@@ -267,7 +267,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       title: 'Culture is not a chapter. It is the whole story.',
       eyebrow: 'About Idilewa',
       desc: 'A welcoming digital home where African languages, living heritage and future-facing skills grow together.',
-      icon: 'leaf', image: 'story', imageAlt: 'A grandmother sharing a story with children',
+      icon: 'leaf', image: 'hero', imageAlt: 'A reader exploring an African language story',
       active: 2, flow: ['Belong', 'Discover', 'Learn', 'Pass it on'],
       cta: 'Explore our approach', ctaRoute: 'about',
       cards: [
@@ -292,7 +292,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       title: 'Listen first. Credit the people behind the knowledge.',
       eyebrow: 'Language & culture keepers',
       desc: 'Idilewa is designed to centre the people who teach, record and care for language and cultural knowledge.',
-      icon: 'heart', image: 'story', imageAlt: 'A cultural elder sharing a story',
+      icon: 'heart', image: 'hero', imageAlt: 'A reader exploring cultural knowledge',
       active: 2, flow: ['Listen well', 'Understand context', 'Give credit', 'Share with care'],
       cta: 'Explore our approach', ctaRoute: 'about',
       cards: [
@@ -1178,7 +1178,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
                 </div>
                 <div class="landing-phone-search">${icon('search', 14)}<span>Search stories, topics or children</span></div>
                 <div class="landing-phone-story">
-                  <img src="/assets/story-grandmother.jpg" alt="" />
+                  <img src="/assets/stories-culture.jpg" alt="" />
                   <span class="landing-phone-popular">POPULAR TODAY</span>
                   <strong>A steady pace can carry you further.</strong>
                   <span class="landing-phone-read">Read the story ${icon('arrow', 12)}</span>
@@ -1225,7 +1225,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           </section>
 
           <section class="landing-story-card">
-            <img src="/assets/story-grandmother.jpg" alt="A grandmother sharing cultural knowledge with children" loading="lazy" />
+            <img src="/assets/stories-culture.jpg" alt="A family sharing cultural stories together" loading="lazy" />
             <div><span class="section-kicker">Culture that carries us</span><h2>Learn from the voices around you.</h2><p>Explore sayings and traditions passed from one generation to the next.</p>${routeLink('heritage-library', `Explore oral traditions ${icon('arrow', 14)}`, 'text-link')}</div>
           </section>
         </main>
@@ -3515,7 +3515,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderGeneric(key) {
     const meta = PAGE_META[key];
     if (!meta) return renderHome();
-    const imageSrc = meta.image === 'story' ? './assets/story-grandmother.jpg' : meta.image === 'code' ? './assets/code-kids.jpg' : meta.image === 'kids' ? './assets/yoruba-kids-culture.jpg' : meta.image === 'hero' ? './assets/hero-reader.jpg' : '';
+    const imageSrc = meta.image === 'code' ? './assets/code-kids.jpg' : meta.image === 'kids' ? './assets/yoruba-kids-culture.jpg' : meta.image === 'hero' ? './assets/hero-reader.jpg' : '';
     const cards = meta.cards.map((card) => `<a class="editorial-card tone-${card.tone || 'mint'}" href="#/${card.route}" data-route="${card.route}"><span class="editorial-card-icon">${icon(card.icon, 20)}</span><span class="editorial-card-overline">Explore</span><h3>${card.title}</h3><p>${card.text}</p><span class="editorial-card-go">Learn more ${icon('arrow', 14)}</span></a>`).join('');
     const interestForm = meta.form ? `<div class="interest-form"><span class="form-label">${meta.form === 'school' ? 'Get school updates' : 'Ask about guided learning'}</span><div><a class="button button-primary" href="mailto:idilewa2026@gmail.com?subject=${meta.form === 'school' ? 'Idilewa%20school%20updates' : 'Idilewa%20guided%20learning'}">${icon('send', 16)}<span>Email the Idilewa team</span></a></div><small>Write to idilewa2026@gmail.com and we will reply.</small></div>` : '';
     return `<div class="container route-page editorial-page page-${key}">
@@ -6751,7 +6751,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'page-oriki-1.jpg', 'page-profile-1.jpg',
     'page-pricing-1.jpg',
     'african-kids-friends.jpg', 'code-kids.jpg', 'hero-reader.jpg', 'listening-reader.jpg',
-    'story-grandmother.jpg', 'yoruba-educator-man.jpg', 'yoruba-educator-woman.jpg', 'yoruba-kids-culture.jpg'
+    'yoruba-educator-man.jpg', 'yoruba-educator-woman.jpg', 'yoruba-kids-culture.jpg'
   ]);
   const ROUTE_IMAGE_ALTS = {
     index: 'Children in beautiful Yorùbá attire learning together at home',
@@ -6813,7 +6813,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'profile-1': 'A Nigerian girl celebrating a learning milestone in her home study'
   };
   const ROUTE_IMAGE_OVERRIDES = {
-    'keepers-1': 'story-grandmother.jpg',
+    'keepers-1': 'stories-culture.jpg',
     'login-1': 'hero-reader.jpg',
     'tutor-1': 'yoruba-educator-man.jpg',
     'voices-1': 'listening-reader.jpg',

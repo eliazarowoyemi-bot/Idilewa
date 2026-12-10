@@ -102,7 +102,6 @@ test('homepage remains public when account progress cannot be verified', async (
 test('homepage hero and language cards use their supplied images in language order', async () => {
   assert.match(appSource, /src="\/assets\/home-family-learning\.jpg"/);
   assert.match(appSource, /src="\/assets\/\$\{language\.image\}"/);
-  assert.match(appSource, /src="\/assets\/story-grandmother\.jpg"/);
   assert.doesNotMatch(appSource, /home-hero-illustration\.svg|home-hero-art-label/);
   assert.match(appSource, /id: 'yoruba', name: 'Yorùbá'[^\\n]*image: 'child-language-yoruba\.jpg'/);
   assert.match(appSource, /id: 'igbo', name: 'Igbo'[^\\n]*image: 'child-language-igbo\.jpg'/);
