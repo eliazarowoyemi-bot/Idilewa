@@ -2082,3 +2082,71 @@ input, select, textarea, button { font-size: 1rem; line-height: 1.4; }
 .id-btn { font-size: 14px; min-height: 44px; }
 .id-icon-btn { width: 40px; height: 40px; }
 .id-footer, .idFooter :is(a, button, p) { font-size: 14px; }
+
+/* ==========================================================================
+   Play Store mobile app polish — applied globally to all pages
+   ========================================================================== */
+:root {
+  --id-radius-card: 20px;
+  --id-radius-nested: 12px;
+  --id-radius-control: 12px;
+  --id-shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06);
+  --id-shadow-lift: 0 4px 16px rgba(0,0,0,0.08);
+}
+
+.card, .family-card, .tutor-card, .family-panel, .tutor-panel,
+.family-access-card, .tutor-access-card, .route-page > section,
+.playstore-listing-card {
+  border-radius: var(--id-radius-card);
+  box-shadow: var(--id-shadow-card);
+  transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1),
+              transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.card:hover, .family-card:hover, .tutor-card:hover {
+  box-shadow: var(--id-shadow-lift);
+  transform: translateY(-2px);
+}
+
+button, .button, .btn, .id-btn, .family-button, .tutor-button,
+.playstore-install-button {
+  min-height: 48px;
+  border-radius: var(--id-radius-control);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+button:active, .button:active, .btn:active,
+.family-button:active, .tutor-button:active,
+.playstore-install-button:active {
+  transform: scale(0.97);
+}
+
+input, select, textarea {
+  min-height: 48px;
+  border-radius: var(--id-radius-control);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--id-brand-primary) 18%, transparent);
+}
+
+.route-page, .container {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+
+.app-bottom-nav, .playstore-bottom-nav, .android-bottom-nav {
+  position: sticky;
+  bottom: 0;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--id-border-hairline);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+}
+
+h1 { font-size: clamp(28px, 5vw, 44px); }
+h2 { font-size: clamp(22px, 3.5vw, 32px); }
+h3 { font-size: clamp(18px, 2.5vw, 24px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover, .family-card:hover, .tutor-card:hover { transform: none; }
+}
