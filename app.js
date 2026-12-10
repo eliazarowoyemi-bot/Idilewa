@@ -3835,7 +3835,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           image.setAttribute('aria-hidden', 'true');
           cover.prepend(image);
         }
-        image.src = '/assets/yoruba-educator-man.jpg';
+        image.src = '/assets/idilewa-tutor-dashboard-reference.png';
         cover.classList.add('has-background');
       }
     });
