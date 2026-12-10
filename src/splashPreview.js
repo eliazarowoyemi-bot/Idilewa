@@ -1,7 +1,7 @@
 import { supabase } from './supabaseClient.js';
 
-const SPLASH_IMAGE = '/assets/idilewa-splash-preview.png';
-const SPLASH_DURATION = 2500;
+const SPLASH_IMAGE = 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/file_0000000059d48243b7b3ad464c31723f-RNOg1fTa9z4tcLSJLqGFnsbCTXkbs5.png';
+const SPLASH_DURATION = 5000;
 
 export async function mountIdilewaSplashPreview() {
   if (typeof document === 'undefined') return;
@@ -21,11 +21,9 @@ export async function mountIdilewaSplashPreview() {
   const overlay = document.createElement('div');
   overlay.dataset.idilewaSplashPreview = 'true';
   overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', 'Idilewa splash preview');
-  overlay.innerHTML = `
-    <img src="${SPLASH_IMAGE}" alt="Idilewa splash preview" />
-    <button type="button" class="idilewa-splash-preview-skip">Skip →</button>
-  `;
+  overlay.innerHTML = `<img src="${SPLASH_IMAGE}" alt="Ìdíléwa — Preserving and Promoting African Voice" />`;
   overlay.style.cssText = `
     position:fixed;inset:0;z-index:10000;background:#031b12;
     display:flex;align-items:center;justify-content:center;
@@ -33,14 +31,9 @@ export async function mountIdilewaSplashPreview() {
   `;
   const style = document.createElement('style');
   style.textContent = `
-    [data-idilewa-splash-preview] img { width:100%; height:100%; object-fit:contain; }
-    [data-idilewa-splash-preview] .idilewa-splash-preview-skip {
-      position:fixed; bottom:24px; right:24px; background:transparent;
-      border:1px solid rgba(255,255,255,.35); color:#fff; font-size:.78rem;
-      font-weight:600; padding:6px 14px; border-radius:999px; cursor:pointer;
-    }
+    [data-idilewa-splash-preview] img { width:100%; height:100%; object-fit:cover; }
     @media (prefers-reduced-motion: reduce) {
-      [data-idilewa-splash-preview] * { animation:none!important; transition:none!important; }
+      [data-idilewa-splash-preview] { scroll-behavior:auto; }
     }
   `;
   document.head.append(style);
@@ -55,12 +48,12 @@ export async function mountIdilewaSplashPreview() {
     overlay.remove();
     style.remove();
   };
-  overlay.querySelector('.idilewa-splash-preview-skip')?.addEventListener('click', finish);
-
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    finish();
-    return;
+  const image = overlay.querySelector('img');
+  const startDuration = () => window.setTimeout(finish, SPLASH_DURATION);
+  if (image?.complete && image.naturalWidth > 0) {
+    startDuration();
+  } else {
+    image?.addEventListener('load', startDuration, { once: true });
+    image?.addEventListener('error', startDuration, { once: true });
   }
-
-  window.setTimeout(finish, SPLASH_DURATION);
 }
