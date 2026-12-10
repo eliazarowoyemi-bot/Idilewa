@@ -135,7 +135,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-progress', 'parent-messages', 'parent-settings', 'parent-welcome',
     'tutor', 'tutor-login', 'tutor-signup', 'tutor-dashboard', 'tutor-find-child', 'tutor-students',
     'tutor-consent', 'tutor-lesson', 'tutor-messages', 'tutor-profile', 'tutor-availability', 'tutor-settings',
-    'mentors',
     'index', 'about', 'connect_students', 'connect_teachers', 'consent', 'contact', 'privacy', 'course',
     'keepers',
     'kids', 'languages', 'lesson', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
@@ -145,7 +144,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   const REMOVED_ROUTES = new Set([
     'adult', 'parent_dashboard', 'educator_dashboard', 'world', 'explore', 'undefined',
     'coding', 'coding-studio', 'method', 'base', 'human', 'guides', 'game', 'library',
-    'individuals', 'schools', 'ifa', 'ifa_odu', 'curriculum', 'learn', 'payment', 'oral'
+    'individuals', 'schools', 'ifa', 'ifa_odu', 'curriculum', 'learn', 'payment', 'oral', 'mentors'
   ]);
   const OWE_ROUTE_SECTIONS = {
     owe_detail: 'meaning',
@@ -265,7 +264,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       cta: 'Start a language path', ctaRoute: 'languages',
       cards: [
         { title: 'Learn a language', text: 'Practice real-world listening and speaking in supported African language paths.', icon: 'volume', route: 'languages', tone: 'mint' },
-        { title: 'Practice with a mentor', text: 'Meet heritage scholars for guided speaking and cultural context.', icon: 'people', route: 'mentors', tone: 'blue' },
         { title: 'Read and listen', text: 'Explore proverbs, oral history and cultural notes at your own pace.', icon: 'headphones', route: 'heritage-library', tone: 'peach' }
       ]
     },
@@ -319,7 +317,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { label: 'Heritage Library', route: 'heritage-library', href: '/heritage-library', group: 'read' },
     { label: 'Moral Champions', route: 'milestones', href: '/milestone-achievement.html', group: 'read' },
     { label: 'For Tutors', route: 'tutor', href: '/tutor.html', group: 'tutor' },
-    { label: 'Mentors', route: 'mentors', group: 'mentors' },
     { label: 'For Parents', route: 'families', group: 'families' },
     { label: 'Family tasks', route: 'family-tasks', href: '/family-tasks.html', group: 'families' },
   ];
@@ -334,7 +331,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-messages': 'families',
     'parent-settings': 'families',
     tutor: 'tutor',
-    mentors: 'mentors',
     'tutor-login': 'tutor',
     'tutor-signup': 'tutor',
     'tutor-dashboard': 'tutor',
@@ -707,7 +703,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         : item.group === 'trainer' || item.group === 'conversation' ? 'mic'
           : item.group === 'read' ? 'headphones'
             : item.group === 'code' ? 'code'
-              : item.group === 'tutor' || item.group === 'mentors' || item.group === 'families' ? 'people'
+              : item.group === 'tutor' || item.group === 'families' ? 'people'
                 : 'sparkles';
       const active = currentGroup === item.group ? 'active' : '';
       return item.href
@@ -716,7 +712,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     };
     const menu = [
       { id: 'mobile-menu-explore', label: 'Explore', groups: ['conversation', 'read'] },
-      { id: 'mobile-menu-family', label: 'Family', groups: ['tutor', 'mentors', 'families'] }
+      { id: 'mobile-menu-family', label: 'Family', groups: ['tutor', 'families'] }
     ].map(({ id, label, groups }) => {
       const links = MENU_NAV.filter((item) => groups.includes(item.group)).map(renderMenuLink).join('');
       return `<section class="mobile-menu-group" aria-labelledby="${id}"><h3 id="${id}">${label}</h3>${links}</section>`;
@@ -813,7 +809,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     const items = [
       { route: 'voice_lessons', label: 'Learn', ico: 'book', active: page === 'index' || page === 'voice_lessons' || page.startsWith('voice-') || ['languages', 'course', 'lesson', 'kids'].includes(page) },
-      { route: 'heritage-library', label: 'Explore', ico: 'quote', active: ['heritage-library', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'keepers', 'about', 'mentors'].includes(page) },
+      { route: 'heritage-library', label: 'Explore', ico: 'quote', active: ['heritage-library', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'keepers', 'about'].includes(page) },
       { route: 'profile', label: 'Progress', ico: 'user', active: ['profile', 'voice-progress', 'parent-progress'].includes(page) },
       { route: 'families', label: 'Family', ico: 'people', active: NAV_GROUPS[page] === 'families' }
     ];
@@ -3533,42 +3529,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderPricing() {
     return `<div class="container route-page pricing-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Plans</strong></div><section class="pricing-hero page-depth-reveal"><span class="section-kicker">Free to start · no checkout</span><h1>More language.<br /><em>More belonging.</em></h1><p>All current learning plans are free. No payment details are collected and no subscription is started.</p><div class="pricing-free-note">${icon('check', 16)} Family: $0 USD/month <span aria-hidden="true">·</span> School: $0 USD/month</div></section>${renderStepper(['Explore plans', 'Choose learning paths', 'Review as a family', 'Begin together'], 0)}<div class="pricing-grid"><article class="pricing-card"><span class="pricing-label">Begin here</span><h2>Explorer</h2><p>For learners ready to try a first path.</p><div class="pricing-cost"><strong>Free</strong><small>to get started</small></div><ul><li>${icon('check', 15)} Explore available languages</li><li>${icon('check', 15)} Try lessons & stories</li><li>${icon('check', 15)} Follow a personal learning path</li></ul>${routeLink('languages', 'Start exploring ' + icon('arrow', 15), 'button button-outline')}</article><article class="pricing-card pricing-featured"><span class="popular-pill">Made for together</span><span class="pricing-label">For home</span><h2>Family</h2><p>Free access to the current language, culture and story learning previews.</p><div class="pricing-cost"><strong>$0</strong><small>USD · per month</small></div><ul><li>${icon('check', 15)} Explore available family learning paths</li><li>${icon('check', 15)} Try stories and activities</li><li>${icon('check', 15)} Learn without a card</li></ul>${routeLink('parent-signup', `Create a free account ${icon('arrow', 15)}`, 'button button-primary')}</article><article class="pricing-card"><span class="pricing-label">For educators</span><h2>School</h2><p>Free preview of classroom learning paths; no school service or student roster is active.</p><div class="pricing-cost"><strong>$0</strong><small>USD · per month</small></div><ul><li>${icon('check', 15)} Explore language modules</li><li>${icon('check', 15)} Preview culture and coding activities</li><li>${icon('lock', 15)} Student connections are not available</li></ul>${routeLink('curriculum', 'Explore curriculum ' + icon('arrow', 15), 'button button-outline')}</article></div><p class="pricing-footnote">Current plan prices are $0. No Paystack checkout is started for free plans. ${routeLink('payment', 'View payment information ' + icon('arrow', 14), 'text-link')}. If prices change, confirm the new amount and billing terms before enabling payments.</p></div>`;
-  }
-
-  const MENTOR_PREVIEWS = [
-    { id: 'folake', name: 'Dr. Folake Adeyemi', initials: 'FA', detail: 'Ph.D. African Linguistics & Computational Dialectology', price: 7500, rating: '4.98', count: '142', expertise: 'Yorùbá phonetics · Heritage', next: 'Today, 10:00 AM', photo: 'yoruba-educator-woman.jpg' },
-    { id: 'chidiebere', name: 'Chidiebere Okafor', initials: 'CO', detail: 'Igbo Language Immersion & Cultural Stories', price: 6800, rating: '4.95', count: '86', expertise: 'Proverbs & STEM', next: 'Today, 4:00 PM' },
-    { id: 'amina', name: 'Amina Bello', initials: 'AB', detail: 'Hausa Conversation & Young Makers', price: 6500, rating: '4.92', count: '74', expertise: 'Robotics & Code', next: 'Tomorrow, 11:30 AM' },
-    { id: 'tunde', name: 'Tunde Bakare', initials: 'TB', detail: 'Talking Drum & Yorùbá Tone Coach', price: 8000, rating: '5.0', count: '59', expertise: 'Acoustics & Tone', next: 'Saturday, 1:00 PM' },
-  ];
-  let selectedMentorBooking = { mentorId: 'folake', day: 'Today', time: 'Morning 10:00 AM' };
-  function renderMentors() {
-    const featured = MENTOR_PREVIEWS[0];
-    const selected = MENTOR_PREVIEWS.find((mentor) => mentor.id === selectedMentorBooking.mentorId) || featured;
-    const days = ['Today', 'Tomorrow', 'Saturday'];
-    const times = ['Morning 10:00 AM', 'Afternoon 2:30 PM'];
-    const dayChoices = days.map((day) => `<button type="button" class="mentor-slot-choice ${selectedMentorBooking.day === day ? 'is-selected' : ''}" data-action="mentor-select-slot" data-day="${day}" aria-pressed="${selectedMentorBooking.day === day}">${day}</button>`).join('');
-    const timeChoices = times.map((time) => `<button type="button" class="mentor-time-choice ${selectedMentorBooking.time === time ? 'is-selected' : ''}" data-action="mentor-select-slot" data-time="${time}" aria-pressed="${selectedMentorBooking.time === time}">${icon(time.startsWith('Morning') ? 'sun' : 'clock', 14)} ${time}</button>`).join('');
-    const previewCards = MENTOR_PREVIEWS.slice(1).map((mentor) => `<article class="mentor-list-card">
-      <div class="mentor-list-avatar" aria-hidden="true">${mentor.initials}</div>
-      <div class="mentor-list-copy"><strong>${mentor.name}</strong><span>${mentor.detail}</span><small>${mentor.next}</small></div>
-      <div class="mentor-list-meta"><strong>${icon('star', 13)} ${mentor.rating}</strong><span>₦${mentor.price.toLocaleString('en-NG')} / hr</span><em>${mentor.expertise}</em><button type="button" class="mentor-select-button" data-action="mentor-select-preview" data-mentor="${mentor.id}">Select slot</button></div>
-    </article>`).join('');
-    return `<div class="container route-page mentors-page">
-      <div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Mentors</strong></div>
-      <header class="mentor-page-heading"><div><span class="section-kicker">Heritage scholars · Language & culture mentors</span><h1>Learn with people who carry the story.</h1><p>Explore language, culture and storytelling with educators whose experience connects generations.</p></div><span class="mentor-preview-badge">${icon('info', 14)} Mentor directory preview</span></header>
-      <article class="mentor-feature-card">
-        <div class="mentor-feature-photo"><img src="${imageUrl(featured.photo)}" alt="Mentor profile preview for ${featured.name}" loading="lazy" /><span>${icon('sparkles', 14)} Profile preview</span></div>
-        <div class="mentor-feature-content"><div class="mentor-feature-badges"><span>${icon('shield', 13)} Family-first learning</span><span>${icon('star', 13)} ${featured.rating} <small>(${featured.count})</small></span></div>
-          <div class="mentor-feature-title"><div><h2>${featured.name}</h2><p>${featured.detail}</p></div><strong>₦${featured.price.toLocaleString('en-NG')}<small> / hr</small></strong></div>
-          <section class="mentor-availability" aria-label="Choose a mentor session time"><div class="mentor-availability-heading"><strong>${icon('calendar', 15)} Available slots</strong><span>West Africa Time (WAT)</span></div><div class="mentor-day-options">${dayChoices}</div><div class="mentor-time-options">${timeChoices}<button type="button" class="mentor-time-choice mentor-night-choice" data-action="mentor-select-slot" data-time="Evening 7:00 PM" aria-pressed="${selectedMentorBooking.time === 'Evening 7:00 PM'}">${icon('moon', 14)} Evening 7:00 PM</button></div></section>
-          <button type="button" class="mentor-book-button" data-action="mentor-book" data-mentor="${featured.id}">${icon('lock', 16)} Review session via KoraPay <span>₦${featured.price.toLocaleString('en-NG')}</span></button>
-          <p class="mentor-checkout-note">Preview only. No session is reserved and no payment is taken until secure booking is enabled.</p>
-        </div>
-      </article>
-      <section class="mentor-safeguarding" aria-label="Ancestral Safeguard Protocol"><span class="mentor-safety-icon">${icon('shield', 21)}</span><div><h2>Ancestral Safeguard Protocol</h2><p>Family-first learning sanctuary</p></div><ul><li>${icon('check', 14)} Parent-approved connections</li><li>${icon('lock', 14)} Private learning sessions</li><li>${icon('shield', 14)} Child safety comes first</li></ul></section>
-      <section class="mentor-list-section"><div class="mentor-list-heading"><div><span class="section-kicker">Explore the community</span><h2>Language & culture mentors</h2></div><span>${MENTOR_PREVIEWS.length} profile previews</span></div><div class="mentor-list">${previewCards}</div></section>
-    </div>`;
   }
 
   let profilePhoto = (() => {
@@ -6735,7 +6695,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'tutor-profile':
       case 'tutor-availability':
       case 'tutor-settings': return renderTutorPortal(page);
-      case 'mentors': return renderMentors();
       case 'voice_lessons': return renderVoiceLessonsHome();
       case 'voice-progress': return renderVoiceProgress();
       case 'ai-conversation': return renderAiConversation();
@@ -7581,29 +7540,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     switch (action) {
-      case 'mentor-select-slot':
-        selectedMentorBooking = {
-          ...selectedMentorBooking,
-          ...(el.dataset.day ? { day: el.dataset.day } : {}),
-          ...(el.dataset.time ? { time: el.dataset.time } : {}),
-        };
-        render();
-        break;
-      case 'mentor-select-preview':
-        if (MENTOR_PREVIEWS.some((mentor) => mentor.id === el.dataset.mentor)) {
-          selectedMentorBooking = { mentorId: el.dataset.mentor, day: 'Today', time: 'Afternoon 2:30 PM' };
-          render();
-          document.querySelector('.mentor-feature-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          showToast('Mentor selected. Review the preview slot before continuing.');
-        }
-        break;
-      case 'mentor-book':
-        if (el.dataset.mentor && MENTOR_PREVIEWS.some((mentor) => mentor.id === el.dataset.mentor)) {
-          selectedMentorBooking = { ...selectedMentorBooking, mentorId: el.dataset.mentor };
-          navigate('contact', { topic: 'mentor-booking', mentorId: el.dataset.mentor, day: selectedMentorBooking.day, time: selectedMentorBooking.time });
-          showToast('Booking requests open once secure checkout is enabled. Tell us your preferred slot.');
-        }
-        break;
       case 'tutor-toggle-preference': {
         const key = el.dataset.setting;
         if (!['emailUpdates', 'lessonReminders'].includes(key)) break;
