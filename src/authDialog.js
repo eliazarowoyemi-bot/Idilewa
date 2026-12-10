@@ -1265,9 +1265,7 @@ async function handleDialogSubmit(event) {
             status: activityError?.cause?.status || activityError?.status,
           });
         });
-        await beginMfaCheck('tutor', existingUser, 'This email already has an Idilewa account. You are signed in.', existingUser?.role === 'educator'
-          ? 'tutor-dashboard'
-          : existingUser?.role === 'adult' ? 'learner-dashboard' : 'parent-dashboard');
+        await beginMfaCheck('tutor', existingUser, 'This email already has an Idilewa account. You are signed in.', 'tutor-dashboard');
         return;
       }
       const { session, user, welcomeEmailError } = signupResult;
@@ -1308,7 +1306,7 @@ async function handleDialogSubmit(event) {
     }
     await beginMfaCheck(role, user, role === 'tutor'
       ? 'Welcome to your tutor portal.'
-      : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.', user?.role === 'educator'
+      : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.', role === 'tutor'
       ? 'tutor-dashboard'
       : user?.role === 'adult' ? 'learner-dashboard' : 'parent-dashboard');
   } catch (error) {
@@ -1350,7 +1348,7 @@ async function handleMfaSubmit(form) {
     const restoredUser = await restoreAuthSession().catch(() => null);
     const accountUser = restoredUser || pending.user;
     const prefix = state.mfa?.mode === 'enroll' ? 'Two-step verification is on. ' : '';
-    const dashboard = pending.role === 'tutor' && accountUser?.role === 'educator'
+    const dashboard = pending.role === 'tutor'
       ? 'tutor-dashboard'
       : pending.dashboard;
     finishAccount(pending.role, accountUser, `${prefix}${pending.message}`, dashboard);

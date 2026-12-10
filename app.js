@@ -658,7 +658,7 @@ import { mountIdilewaSplashPreview } from './src/splashPreview.js';
 
   function roleHomeRoute(role) {
     if (role === 'parent') return 'parent-dashboard';
-    if (role === 'educator') return 'tutor-dashboard';
+    if (role === 'educator' || role === 'tutor') return 'tutor-dashboard';
     return 'index';
   }
 
@@ -3770,7 +3770,8 @@ import { mountIdilewaSplashPreview } from './src/splashPreview.js';
   let tutorProfileMediaLoadSequence = 0;
 
   function isTutorAccount() {
-    return getCurrentUser()?.role === 'educator';
+    const role = getCurrentUser()?.role;
+    return role === 'educator' || role === 'tutor';
   }
 
   function synchronizeTutorAccountCaches(userId) {
@@ -4218,7 +4219,7 @@ import { mountIdilewaSplashPreview } from './src/splashPreview.js';
   async function loadTutorPortalData() {
     const page = parseLocation().page;
     const user = getCurrentUser();
-    if (!['tutor-dashboard', 'tutor-students', 'tutor-find-child', 'tutor-consent'].includes(page) || user?.role !== 'educator') return;
+    if (!['tutor-dashboard', 'tutor-students', 'tutor-find-child', 'tutor-consent'].includes(page) || (user?.role !== 'educator' && user?.role !== 'tutor')) return;
     if (tutorDashboardDataUserId !== user.id) synchronizeTutorAccountCaches(user.id);
     if (tutorDashboardData && tutorDashboardDataUserId === user.id) {
       tutorDashboardDataPage = page;

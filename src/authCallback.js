@@ -145,7 +145,7 @@ async function initializeAuthCallback() {
       return;
     }
     if (destination === 'tutor-dashboard') {
-      if (callback.user.role !== 'educator') {
+      if (callback.user.role !== 'educator' && callback.user.role !== 'tutor') {
         showTutorLogin('Your email is confirmed, but this account is not registered as a tutor.');
         return;
       }
@@ -153,7 +153,7 @@ async function initializeAuthCallback() {
       return;
     }
     if (destination === 'tutor-profile') {
-      if (callback.user.role !== 'educator') {
+      if (callback.user.role !== 'educator' && callback.user.role !== 'tutor') {
         showTutorLogin('Your email is confirmed, but this account is not registered as a tutor.');
         return;
       }

@@ -886,9 +886,6 @@ export async function ensureAal2Session() {
 }
 
 export async function getRoleDashboard(endpoint) {
-  if (String(endpoint || '').includes('/api/dashboard/educator')) {
-    await ensureAal2Session();
-  }
   const token = await getSessionAccessToken();
   const response = await fetch(endpoint, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
