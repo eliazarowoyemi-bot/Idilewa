@@ -1,8 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { normalizeEducatorProfile } from './educatorProfile.js';
 import { AUTH_USER_STORAGE_KEY, notifyAuthStateChanged } from './authState.js';
+import { createSessionExpiredError, hasVerifiedMfaFactor, isSessionGoneError } from './tutorSession.js';
 
 export { normalizeEducatorProfile } from './educatorProfile.js';
+export { SESSION_EXPIRED_CODE, isSessionExpiredError } from './tutorSession.js';
 
 function readEnvValue(...names) {
   const clientEnv = {
@@ -846,12 +848,28 @@ export function getCurrentUser() {
   return getLocalItem(LOCAL_STORAGE_KEY_USER, null);
 }
 
+function clearStaleAuthUser() {
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY_USER);
+    notifyAuthStateChanged();
+  } catch (error) {
+    console.error('The expired sign-in cache could not be cleared.', error);
+  }
+}
+
 export async function getSessionAccessToken() {
   const client = requireSupabase();
   const { data, error } = await client.auth.getSession();
   if (error) throw new Error('Your sign-in session could not be checked.', { cause: error });
-  if (!data.session?.access_token) throw new Error('Sign in again to open this dashboard.');
-  return data.session.access_token;
+  if (data.session?.access_token) return data.session.access_token;
+
+  // The browser can keep a signed-in tutor profile after the access token has
+  // gone. Try one silent refresh before asking the tutor to sign in again.
+  const { data: refreshed, error: refreshError } = await client.auth.refreshSession();
+  if (refreshed?.session?.access_token) return refreshed.session.access_token;
+
+  if (isSessionGoneError(refreshError)) clearStaleAuthUser();
+  throw createSessionExpiredError(refreshError);
 }
 
 export async function getOptionalSessionAccessToken() {
@@ -874,9 +892,19 @@ export async function getSessionAal() {
 }
 
 export async function ensureAal2Session() {
+  const client = requireSupabase();
+  let hasVerifiedFactor = false;
+  try {
+    const { data } = await client.auth.mfa.listFactors();
+    hasVerifiedFactor = hasVerifiedMfaFactor(data);
+  } catch (error) {
+    // The server checks two-step verification again, so a failed factor lookup
+    // must not block a tutor who can otherwise use the dashboard.
+    console.warn('[auth] The two-step verification factors could not be checked.', error);
+  }
+  if (!hasVerifiedFactor) return true;
   let aal = await getSessionAal();
   if (aal === 'aal2') return true;
-  const client = requireSupabase();
   await client.auth.refreshSession();
   aal = await getSessionAal();
   if (aal !== 'aal2') {
@@ -885,10 +913,32 @@ export async function ensureAal2Session() {
   return true;
 }
 
+/**
+ * Send an authenticated tutor request. If the server reports an expired
+ * session, refresh once and retry before asking the tutor to sign in again.
+ */
+async function fetchWithSession(url, init = {}) {
+  const send = async (token) => fetch(url, {
+    ...init,
+    headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` },
+  });
+
+  let response = await send(await getSessionAccessToken());
+  if (response.status !== 401) return response;
+
+  const client = requireSupabase();
+  const { data } = await client.auth.refreshSession();
+  if (data?.session?.access_token) {
+    response = await send(data.session.access_token);
+    if (response.status !== 401) return response;
+  }
+  clearStaleAuthUser();
+  throw createSessionExpiredError();
+}
+
 export async function getRoleDashboard(endpoint) {
-  const token = await getSessionAccessToken();
-  const response = await fetch(endpoint, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  const response = await fetchWithSession(endpoint, {
+    headers: { Accept: 'application/json' },
     cache: 'no-store',
   });
   let result;
@@ -952,11 +1002,9 @@ export async function withdrawEducatorConnection(connectionRequestId) {
 
 export async function decideEducatorTeachingRequest(requestId, decision) {
   await ensureAal2Session();
-  const token = await getSessionAccessToken();
-  const response = await fetch('/api/dashboard/educator', {
+  const response = await fetchWithSession('/api/dashboard/educator', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
@@ -984,11 +1032,9 @@ export async function rejectEducatorTeachingRequest(requestId) {
 
 export async function createEducatorZoomMeeting(options = {}) {
   await ensureAal2Session();
-  const token = await getSessionAccessToken();
-  const response = await fetch('/api/dashboard/educator', {
+  const response = await fetchWithSession('/api/dashboard/educator', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },

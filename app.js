@@ -78,6 +78,7 @@ import {
   uploadParentProfileAvatar,
   signOut as signOutAccount,
   restoreAuthSession,
+  isSessionExpiredError,
   sendAuthActivityEmail,
   saveProgress,
   getUserProgress,
@@ -3869,6 +3870,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
 
+  function renderTutorAccessGate(page) {
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>Sign in to your tutor portal.</h1><p>Only verified educator accounts can view their dashboard and parent-approved student connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
+  }
+
   function renderTutorAuthFallback(page) {
     const isSignup = page === 'tutor-signup';
     const title = isSignup ? 'Create a tutor account.' : 'Sign in to your tutor portal.';
@@ -4226,7 +4231,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const feedback = currentPage === 'tutor-find-child' ? document.querySelector('[data-tutor-connection-feedback]') : null;
       const message = error instanceof Error ? error.message : 'Your educator data could not be loaded.';
       if (feedback) feedback.textContent = message;
-      else showToast(message, 'error');
+      else if (isSessionExpiredError(error)) {
+        render();
+        void promptTutorSignIn('Your session ended. Sign in again to open your tutor dashboard.');
+      } else showToast(message, 'error');
     } finally {
       if (sequence === tutorDashboardLoadSequence) {
         tutorDashboardLoadPending = false;
@@ -4245,6 +4253,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderTutorPortal(page) {
     if (page === 'tutor') return renderTutorAuthFallback('tutor-login');
     if (page === 'tutor-login' || page === 'tutor-signup') return renderTutorAuthFallback(page);
+    if (!isTutorAccount()) return renderTutorAccessGate(page);
     if (page === 'tutor-dashboard') return renderTutorDashboard();
     if (page === 'tutor-find-child') return renderTutorFindChild();
     if (page === 'tutor-students') return renderTutorStudents();
@@ -7370,7 +7379,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function showZoomMeetingLink(url) {
     const root = document.getElementById('modal-root');
     if (!root || !url) return;
-    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="zoomHostTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button><div class="modal-icon">${icon('video', 22)}</div><h2 id="zoomHostTitle">Zoom meeting ready</h2><p>Start the meeting as host. The link opens in a new tab.</p><a class="button button-primary modal-done" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-action="close-modal">Start Zoom meeting ${icon('arrow', 15)}</a></section></div>`;
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="zoomHostTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button><div class="modal-icon">${icon('video', 22)}</div><h2 id="zoomHostTitle">Zoom meeting ready</h2><p>Start the meeting as host. The link opens in a new tab.</p><a class="button button-primary modal-done" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-zoom-start>Start Zoom meeting ${icon('arrow', 15)}</a></section></div>`;
+  }
+
+  async function promptTutorSignIn(message) {
+    showToast(message, 'error');
+    try {
+      const { openAuthDialog } = await import('./src/authDialog.js');
+      openAuthDialog({ role: 'tutor', mode: 'signin' });
+    } catch (error) {
+      console.error('The tutor sign-in dialog could not be opened.', error);
+      window.location.href = '/educator-portal.html#/tutor-login';
+    }
   }
 
   async function syncAccountLessonProgress() {
@@ -7606,7 +7626,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             if (result.zoomMeeting.start_url) showZoomMeetingLink(result.zoomMeeting.start_url);
           }
         } catch (error) {
-          showToast(error instanceof Error ? error.message : 'The teaching request could not be updated.', 'error');
+          if (isSessionExpiredError(error)) {
+            render();
+            void promptTutorSignIn('Your session ended. Sign in again to accept this request.');
+          } else showToast(error instanceof Error ? error.message : 'The teaching request could not be updated.', 'error');
         }
         break;
       }
@@ -7632,7 +7655,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           showToast(zoomLink ? `Zoom meeting created. Host link: ${zoomLink}` : 'Zoom meeting created.', 'success');
           if (result?.zoomMeeting?.start_url) showZoomMeetingLink(result.zoomMeeting.start_url);
         } catch (error) {
-          showToast(error instanceof Error ? error.message : 'The Zoom meeting could not be created.', 'error');
+          if (isSessionExpiredError(error)) {
+            render();
+            void promptTutorSignIn('Your session ended. Sign in again to create your Zoom meeting.');
+          } else showToast(error instanceof Error ? error.message : 'The Zoom meeting could not be created.', 'error');
         }
         break;
       }
@@ -8512,6 +8538,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         saveState();
       }
       navigate(route, params);
+      return;
+    }
+    const zoomStartLink = event.target.closest('[data-zoom-start]');
+    if (zoomStartLink) {
+      closeModal();
       return;
     }
     const actionEl = event.target.closest('[data-action]');
