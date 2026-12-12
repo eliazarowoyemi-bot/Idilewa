@@ -199,6 +199,12 @@ export function normalizeAuthError(error, operation) {
     : 'Authentication failed. Please try again.');
 }
 
+export function accountRoleMatches(expectedRole, accountRole) {
+  return !expectedRole
+    || accountRole === expectedRole
+    || (expectedRole === 'parent' && accountRole === 'adult');
+}
+
 export function isSignupPasswordValid(password) {
   return typeof password === 'string'
     && password.length >= 12
@@ -354,6 +360,9 @@ export async function signUp({
     throw new Error('Choose a supported destination for the account confirmation link.');
   }
   const normalizedEmail = email.toLowerCase().trim();
+  const duplicateEmailMessage = role === 'educator'
+    ? 'This email already has an Idilewa account. To keep family and tutor accounts separate, use a different email address for tutor registration. If you already created a tutor account with this email, choose Tutor sign in.'
+    : 'Could not create an account with this email. If you already registered, sign in or use Forgot password.';
   const userName = (typeof name === 'string' ? name.trim().slice(0, 80) : '')
     || normalizedEmail.split('@')[0];
   const { data, error } = await client.auth.signUp({
@@ -377,10 +386,16 @@ export async function signUp({
       emailRedirectTo: new URL(`/auth-callback.html?next=${encodeURIComponent(redirectRoute)}`, window.location.origin).toString(),
     },
   });
-  if (error) throw new Error(normalizeAuthError(error, 'signup'), { cause: error });
+  if (error) {
+    const message = normalizeAuthError(error, 'signup');
+    if (role === 'educator' && message.startsWith('An account may already use this email.')) {
+      throw new Error(duplicateEmailMessage, { cause: error });
+    }
+    throw new Error(message, { cause: error });
+  }
   if (!data?.user) throw new Error('The authentication service did not return an account.');
   if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    throw new Error('Could not create an account with this email. If you already registered, sign in or use Forgot password.');
+    throw new Error(duplicateEmailMessage);
   }
 
   let welcomeEmailError = '';
@@ -715,23 +730,13 @@ export async function signIn({ email, password, expectedRole }) {
   let userRecord;
   try {
     userRecord = await loadAccountProfile(client, data.user);
-    // Adult learner accounts share the family sign-in form. Without this, an
-    // adult account had no sign-in path at all because the dialog offers no
-    // adult option. Family and tutor accounts stay separate: a parent never
-    // enters the tutor portal with family sign-in details.
-    const familyRoles = ['parent', 'adult'];
-    const roleMatches = userRecord.role === expectedRole
-      || (expectedRole === 'parent' && userRecord.role === 'adult')
-      || (expectedRole === 'adult' && familyRoles.includes(userRecord.role));
+    const roleMatches = accountRoleMatches(expectedRole, userRecord.role);
     if (expectedRole && !roleMatches) {
-      if (expectedRole === 'educator') {
-        throw new Error('This email belongs to a family account. Tutor access needs its own tutor account. Use the family sign-in, or create a tutor account with a different email.');
-      }
-      if (familyRoles.includes(expectedRole)) {
-        throw new Error('This email belongs to an educator account. Use the tutor sign-in for this account.');
-      }
       const article = ['adult', 'educator'].includes(userRecord.role) ? 'an' : 'a';
-      throw new Error(`This email belongs to ${article} ${userRecord.role} account. Select the matching account type.`);
+      const message = expectedRole === 'educator' && ['parent', 'adult'].includes(userRecord.role)
+        ? `This email belongs to ${userRecord.role === 'adult' ? 'an adult learner' : 'a parent'} account. Use a different email address to create a separate tutor account.`
+        : `This email belongs to ${article} ${userRecord.role} account. Select the matching account type.`;
+      throw new Error(message);
     }
   } catch (profileError) {
     const { error: signOutError } = await client.auth.signOut();

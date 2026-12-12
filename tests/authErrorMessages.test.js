@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { normalizeAuthError } from '../src/supabaseClient.js';
+import { accountRoleMatches, normalizeAuthError } from '../src/supabaseClient.js';
+
+test('family and tutor accounts require separate emails while adult learners use family sign-in', () => {
+  assert.equal(accountRoleMatches('educator', 'educator'), true);
+  assert.equal(accountRoleMatches('educator', 'parent'), false);
+  assert.equal(accountRoleMatches('educator', 'adult'), false);
+  assert.equal(accountRoleMatches('parent', 'adult'), true);
+  assert.equal(accountRoleMatches('parent', 'educator'), false);
+});
 
 test('authentication errors explain the next step for invalid credentials and unconfirmed email', () => {
   assert.match(

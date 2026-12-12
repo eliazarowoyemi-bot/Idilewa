@@ -5,6 +5,7 @@ import test from 'node:test';
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const supabaseClientSource = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
 const authDialogSource = await readFile(new URL('../src/authDialog.js', import.meta.url), 'utf8');
+const authDialogStylesSource = await readFile(new URL('../src/authDialog.css', import.meta.url), 'utf8');
 const authDialogLoaderSource = await readFile(new URL('../src/authDialogLoader.js', import.meta.url), 'utf8');
 const childSignupSource = await readFile(new URL('../kids-signup.html', import.meta.url), 'utf8');
 
@@ -61,7 +62,8 @@ test('signup handles both immediate sessions and confirmation-required accounts'
 
 test('successful sign-ups send each role to its intended destination', async () => {
   const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
-  assert.match(authDialogSource, /redirectRoute: 'tutor-profile'/);
+  assert.match(authDialogSource, /redirectRoute: 'tutor-dashboard'/);
+  assert.match(authDialogSource, /After confirmation, you’ll go straight to your tutor dashboard/);
   assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-dashboard'\)/);
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /beginMfaCheck\('parent', user, message, 'parent-dashboard'\)/);
@@ -72,6 +74,14 @@ test('successful sign-ups send each role to its intended destination', async () 
   assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
   assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);
   assert.match(callbackSource, /destination === 'profile'[\s\S]*?\/profile\.html/);
+});
+
+test('forgot-password action remains compact and matches the auth field shape', () => {
+  assert.equal(
+    authDialogSource.match(/class="id-auth-secondary id-auth-forgot"[^>]*data-auth-action="forgot-password"/g)?.length,
+    3,
+  );
+  assert.match(authDialogStylesSource, /\.id-auth-forgot\s*\{[^}]*align-self:\s*start;[^}]*border-radius:\s*9px;/);
 });
 
 test('successful role sign-ins route to the matching profile or dashboard', () => {
@@ -118,17 +128,11 @@ test('homepage hero and language cards use their supplied images in language ord
 test('parent sign-in is password-based on the family auth screen', () => {
   assert.doesNotMatch(appSource, /request-signin-otp|resend-signup-otp|signup-otp|request-child-signin-code/);
   assert.match(authDialogSource, /await signIn\(\{ email, password, expectedRole \}\)/);
-  // Adult learner accounts sign in through the family form instead of being locked out.
-  assert.match(supabaseClientSource, /\(expectedRole === 'adult' && familyRoles\.includes\(userRecord\.role\)\)/);
-  assert.match(supabaseClientSource, /\(expectedRole === 'parent' && userRecord\.role === 'adult'\)/);
-  // Family and tutor accounts stay separate: a parent email cannot enter the tutor portal.
-  assert.doesNotMatch(supabaseClientSource, /expectedRole === 'educator' && \['parent'/);
-  assert.match(supabaseClientSource, /This email belongs to a family account\. Tutor access needs its own tutor account\./);
-  assert.match(supabaseClientSource, /This email belongs to an educator account\. Use the tutor sign-in for this account\./);
+  assert.match(supabaseClientSource, /accountRoleMatches\(expectedRole, userRecord\.role\)/);
+  assert.match(supabaseClientSource, /use a different email address to create a separate tutor account/i);
+  assert.doesNotMatch(authDialogSource, /const existingUser = await signIn\(\{ email, password, expectedRole: 'educator' \}\)/);
   assert.match(supabaseClientSource, /if \(expectedRole && !roleMatches\)/);
   assert.match(supabaseClientSource, /startsWith\('This email belongs to '\)/);
-  assert.match(authDialogSource, /This email already has an Idilewa account\. A tutor account needs its own email address\./);
-  assert.doesNotMatch(authDialogSource, /A parent email can be used for tutor access/);
   assert.match(authDialogSource, /accountRole === 'adult'/);
   assert.match(authDialogSource, /: '\/profile\.html'\);/);
   assert.match(supabaseClientSource, /Email codes are only available for password recovery/);

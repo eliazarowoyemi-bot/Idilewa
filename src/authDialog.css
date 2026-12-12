@@ -534,6 +534,12 @@
   background: #FFFFFF;
 }
 
+.id-auth-forgot {
+  align-self: start;
+  border-color: #7d8f82;
+  border-radius: 9px;
+}
+
 .id-auth-secondary:hover:not(:disabled) {
   background: #edf4ed;
 }

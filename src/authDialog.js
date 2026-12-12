@@ -122,7 +122,7 @@ function parentForm() {
     </div>
     ${signup ? '<p class="id-auth-hint id-auth-span">Use 12–128 characters, including uppercase and lowercase letters, a number, and a symbol.</p>' : ''}
     ${feedbackMarkup()}
-    ${signup ? '' : '<button class="id-auth-secondary" type="button" data-auth-action="forgot-password">Forgot password?</button>'}
+    ${signup ? '' : '<button class="id-auth-secondary id-auth-forgot" type="button" data-auth-action="forgot-password">Forgot password?</button>'}
     <button class="id-auth-submit" type="submit">${signup ? 'Create parent account' : 'Sign in'}</button>
     <p class="id-auth-switch">${signup ? 'Already have a parent account?' : 'New to Idilewa?'}
       <button type="button" data-auth-mode="${signup ? 'signin' : 'signup'}">${signup ? 'Sign in' : 'Create an account'}</button>
@@ -203,7 +203,7 @@ function tutorForm() {
       })}
     </div>`}
     ${feedbackMarkup()}
-    ${signup ? '' : '<button class="id-auth-secondary" type="button" data-auth-action="forgot-password">Forgot password?</button>'}
+    ${signup ? '' : '<button class="id-auth-secondary id-auth-forgot" type="button" data-auth-action="forgot-password">Forgot password?</button>'}
     <button class="id-auth-submit" type="submit">${signup ? 'Create tutor account' : 'Sign in'}</button>
     <p class="id-auth-switch">${signup ? 'Already have a tutor account?' : 'New to the tutor portal?'}
       <button type="button" data-auth-mode="${signup ? 'signin' : 'signup'}">${signup ? 'Sign in' : 'Create an account'}</button>
@@ -266,7 +266,7 @@ function childForm() {
         </label>
       </div>
       ${feedbackMarkup()}
-      <button class="id-auth-secondary" type="button" data-auth-action="forgot-password">Forgot password?</button>
+      <button class="id-auth-secondary id-auth-forgot" type="button" data-auth-action="forgot-password">Forgot password?</button>
       <button class="id-auth-submit" type="submit">Sign in</button>
     </form>`;
   }
@@ -1236,33 +1236,23 @@ async function handleDialogSubmit(event) {
     if (role === 'tutor' && mode === 'signup') {
       const firstName = String(formData.get('firstName') || '').trim();
       const lastName = String(formData.get('lastName') || '').trim();
-      let signupResult;
-      try {
-        signupResult = await signUp({
-          email,
-          password,
-          name: `${firstName} ${lastName}`.trim(),
-          role: 'educator',
-          educatorProfile: {
-            country: String(formData.get('country') || '').trim(),
-            timeZone: String(formData.get('timeZone') || '').trim(),
-            teachingSubject: String(formData.get('teachingSubject') || '').trim(),
-            teachingExperience: String(formData.get('teachingExperience') || '').trim(),
-            qualifications: String(formData.get('qualifications') || '').trim(),
-          },
-          redirectRoute: 'tutor-profile',
-        });
-      } catch (error) {
-        const alreadyRegistered = error instanceof Error
-          && /Could not create an account with this email/i.test(error.message);
-        if (!alreadyRegistered) throw error;
-        // Family and tutor accounts stay separate. Never sign a parent in as a
-        // tutor because the email already exists.
-        throw new Error('This email already has an Idilewa account. A tutor account needs its own email address. Sign in to your family account instead, or create the tutor account with a different email.');
-      }
+      const signupResult = await signUp({
+        email,
+        password,
+        name: `${firstName} ${lastName}`.trim(),
+        role: 'educator',
+        educatorProfile: {
+          country: String(formData.get('country') || '').trim(),
+          timeZone: String(formData.get('timeZone') || '').trim(),
+          teachingSubject: String(formData.get('teachingSubject') || '').trim(),
+          teachingExperience: String(formData.get('teachingExperience') || '').trim(),
+          qualifications: String(formData.get('qualifications') || '').trim(),
+        },
+        redirectRoute: 'tutor-dashboard',
+      });
       const { session, user, welcomeEmailError } = signupResult;
       if (!session) {
-        setConfirmation('Account created. Confirm your email to finish setting up your tutor account, then sign in.', email);
+        setConfirmation('Account created. Confirm your email to activate your tutor account. After confirmation, you’ll go straight to your tutor dashboard.', email);
         return;
       }
       void sendAuthActivityEmail('sign-up').catch((error) => {
