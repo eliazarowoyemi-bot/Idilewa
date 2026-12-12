@@ -15111,6 +15111,9 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
 .tutor-workspace .tutor-availability-fields input,
 .tutor-workspace .tutor-availability-fields select { font-size: 16px; }
 
+.id-tutor-dashboard .id-tutor-hero { height: auto; min-height: 314px; }
+.id-tutor-dashboard .id-tutor-hero-photo { min-height: 240px; }
+.id-tutor-dashboard .id-tutor-hero-copy { align-self: center; }
 .id-tutor-dashboard .id-tutor-live { font-size: 13px; }
 .id-tutor-dashboard .id-tutor-stats small { font-size: 13px; }
 .id-tutor-dashboard .id-tutor-availability-control { font-size: 13px; }
@@ -15209,7 +15212,8 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
   .family-workspace .family-page-heading p,
   .tutor-workspace .tutor-page-heading p { font-size: 14px; }
   .family-workspace .family-reference-panel-heading h2 { font-size: 19px; }
-  .id-tutor-dashboard .id-tutor-bottom-nav a { font-size: 12px; }
+  .id-tutor-dashboard .id-tutor-bottom-nav a { font-size: 13px; }
+  .id-tutor-dashboard .id-tutor-hero-copy p { font-size: 14px; }
   .id-tutor-teaching-requests,
   .id-tutor-teaching-decisions,
   .id-tutor-history { padding: 16px; }

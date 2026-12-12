@@ -3816,15 +3816,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         image.src = media.backgroundUrl;
         cover.classList.add('has-background');
       } else {
-        if (!image) {
-          image = document.createElement('img');
-          image.dataset.tutorCoverImage = '';
-          image.alt = '';
-          image.setAttribute('aria-hidden', 'true');
-          cover.prepend(image);
-        }
-        image.src = '/assets/idilewa-tutor-dashboard-reference.png';
-        cover.classList.add('has-background');
+        image?.remove();
+        cover.classList.remove('has-background');
       }
     });
   }
@@ -5348,7 +5341,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <section class="family-reference-panel family-reference-guidance" aria-labelledby="family-reference-guidance-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-guidance-heading">A little guidance</h2></header>
           <p>Adé can build confidence with short, steady language practice. Celebrate effort and choose a manageable next step together.</p>
-          <a href="/?view=academy">Explore Idilewa Learning ${icon('arrow', 13)}</a>
+          <a href="/?view=academy">Explore Ìdíléwa Learning ${icon('arrow', 13)}</a>
         </section>
         <section class="family-reference-panel" aria-labelledby="family-reference-achievements-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-achievements-heading">Recent achievements</h2><a href="/milestone-achievement.html" aria-label="View all achievements">${icon('star', 16)}</a></header>
