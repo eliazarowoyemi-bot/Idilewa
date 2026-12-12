@@ -1,4 +1,5 @@
 @import "@fontsource-variable/plus-jakarta-sans";
+@import "./readable-text.css";
 
 :root {
   color-scheme: light;
@@ -1368,11 +1369,18 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
     font-size: 15px;
   }
 }
+/* ==========================================================================
+   Readable text: payment pages
+   Shared sizes are in styles/readable-text.css. The rules below cover the
+   copy that only these pages use.
+   ========================================================================== */
 
-
-/* Readable payment text: no body text below 12px */
-body small { font-size: max(12px, 0.8em) !important; }
 .checkout-privacy, .checkout-privacy strong, .checkout-privacy span,
-.payment-back-link, .session-timezone { font-size: 13px !important; line-height: 1.5; }
+.payment-back-link, .session-timezone {
+  font-size: 13px !important;
+  line-height: 1.5;
+}
 
-.navright .btn, .navright a.btn, .site-header .navright a { font-size: 13px !important; }
+.navright .btn, .navright a.btn, .site-header .navright a {
+  font-size: 13px !important;
+}
