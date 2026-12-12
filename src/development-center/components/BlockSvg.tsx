@@ -65,7 +65,7 @@ export const BlockSvg: React.FC<BlockSvgProps> = ({
             return (
               <div
                 key={i}
-                className="h-5 min-w-[34px] px-2 flex items-center justify-center text-[11px] font-bold text-white"
+                className="h-5 min-w-[34px] px-2 flex items-center justify-center text-xs font-bold text-white"
                 style={{
                   backgroundColor: meta.tertiary,
                   clipPath: 'polygon(8px 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0% 50%)',
@@ -95,14 +95,14 @@ export const BlockSvg: React.FC<BlockSvgProps> = ({
               <div
                 key={i}
                 onClick={(e) => e.stopPropagation()}
-                className="relative inline-flex items-center rounded-full px-2 h-6 text-[11px] font-bold text-white"
+                className="relative inline-flex items-center rounded-full px-2 h-6 text-xs font-bold text-white"
                 style={{ backgroundColor: meta.secondary, border: `1px solid ${meta.tertiary}` }}
               >
                 {isInteractive ? (
                   <select
                     value={val}
                     onChange={(e) => onUpdateInput?.(block.id, seg.inputId!, e.target.value)}
-                    className="appearance-none bg-transparent text-white pr-4 focus:outline-none cursor-pointer text-[11px] font-bold"
+                    className="appearance-none bg-transparent text-white pr-4 focus:outline-none cursor-pointer text-xs font-bold"
                   >
                     {(spec.options || [val]).map((opt) => (
                       <option key={opt} value={opt} className="text-[#575E75] bg-white">
@@ -128,12 +128,12 @@ export const BlockSvg: React.FC<BlockSvgProps> = ({
               onMouseDown={(e) => e.stopPropagation()}
               onChange={(e) => onUpdateInput?.(block.id, seg.inputId!, e.target.value)}
               style={{ width: `${widthCh}ch` }}
-              className="h-6 min-w-[28px] px-2 rounded-full bg-white text-[#575E75] text-center text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-[#4C97FF]/50 shadow-inner"
+              className="h-6 min-w-[28px] px-2 rounded-full bg-white text-[#575E75] text-center text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#4C97FF]/50 shadow-inner"
             />
           ) : (
             <span
               key={i}
-              className="h-6 min-w-[28px] px-2 rounded-full bg-white text-[#575E75] inline-flex items-center justify-center text-[11px] font-bold shadow-inner whitespace-nowrap"
+              className="h-6 min-w-[28px] px-2 rounded-full bg-white text-[#575E75] inline-flex items-center justify-center text-xs font-bold shadow-inner whitespace-nowrap"
             >
               {val || '\u00A0'}
             </span>

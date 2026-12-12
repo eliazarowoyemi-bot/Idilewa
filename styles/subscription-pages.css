@@ -50,7 +50,7 @@ a:hover { text-decoration: underline; }
 
 .logo { font-size: 21px; font-weight: 900; letter-spacing: -1px; white-space: nowrap; }
 .logo b { color: var(--g); }
-.logo small { display: block; margin-top: -5px; color: #475569; font-size: 11px; letter-spacing: 0.5px; }
+.logo small { display: block; margin-top: -5px; color: #475569; font-size: 12px; letter-spacing: 0.5px; }
 .site-header nav { display: flex; gap: 24px; font-size: 13px; font-weight: 650; }
 .navright { display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .navright[hidden] { display: none; }
@@ -962,7 +962,7 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
   gap: 8px;
   border-radius: 999px;
   background: #e2f6e8;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .payment-page .checkout-privacy svg {
@@ -1368,3 +1368,11 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
     font-size: 15px;
   }
 }
+
+
+/* Readable payment text: no body text below 12px */
+body small { font-size: max(12px, 0.8em) !important; }
+.checkout-privacy, .checkout-privacy strong, .checkout-privacy span,
+.payment-back-link, .session-timezone { font-size: 13px !important; line-height: 1.5; }
+
+.navright .btn, .navright a.btn, .site-header .navright a { font-size: 13px !important; }

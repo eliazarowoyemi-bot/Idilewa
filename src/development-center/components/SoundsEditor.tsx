@@ -126,7 +126,7 @@ export const SoundsEditor: React.FC<SoundsEditorProps> = ({
                   isSel ? 'border-[#16A34A] shadow-xs' : 'border-[#E6EFE8] hover:border-[#A6C9AE]'
                 }`}
               >
-                <span className="absolute top-1 left-1.5 text-[10px] font-bold text-[#6B8273] tabular-nums">
+                <span className="absolute top-1 left-1.5 text-xs font-bold text-[#6B8273] tabular-nums">
                   {idx + 1}
                 </span>
                 {isSel && sounds.length > 1 && (
@@ -145,7 +145,7 @@ export const SoundsEditor: React.FC<SoundsEditorProps> = ({
                 <div className="w-12 h-12 rounded-full bg-[#16A34A]/15 text-[#15803D] flex items-center justify-center my-1.5">
                   <Volume2 className="w-6 h-6" />
                 </div>
-                <span className="text-[11px] font-semibold text-[#1F3A2B] truncate max-w-full">
+                <span className="text-xs font-semibold text-[#1F3A2B] truncate max-w-full">
                   {s.name}
                 </span>
                 <span className="text-[9px] text-[#6B8273] tabular-nums">
@@ -230,8 +230,8 @@ export const SoundsEditor: React.FC<SoundsEditorProps> = ({
               { id: 'louder', label: 'Louder', icon: <Volume2 className="w-4 h-4" /> },
               { id: 'softer', label: 'Softer', icon: <Volume1 className="w-4 h-4" /> },
               { id: 'mute', label: active.muted ? 'Unmute' : 'Mute', icon: <VolumeX className="w-4 h-4" /> },
-              { id: 'fadeIn', label: 'Fade in', icon: <span className="text-[11px] font-extrabold">◢</span> },
-              { id: 'fadeOut', label: 'Fade out', icon: <span className="text-[11px] font-extrabold">◣</span> },
+              { id: 'fadeIn', label: 'Fade in', icon: <span className="text-xs font-extrabold">◢</span> },
+              { id: 'fadeOut', label: 'Fade out', icon: <span className="text-xs font-extrabold">◣</span> },
               { id: 'reverse', label: 'Reverse', icon: <span className="text-[12px] font-extrabold">⇄</span> },
               { id: 'robot', label: 'Robot', icon: <Bot className="w-4 h-4" /> },
             ].map((fx) => (
@@ -239,7 +239,7 @@ export const SoundsEditor: React.FC<SoundsEditorProps> = ({
                 key={fx.id}
                 type="button"
                 onClick={() => applyEffect(fx.id)}
-                className={`px-3 py-2 rounded-lg border text-[11px] font-bold flex flex-col items-center gap-1 transition-colors min-w-[60px] ${
+                className={`px-3 py-2 rounded-lg border text-xs font-bold flex flex-col items-center gap-1 transition-colors min-w-[60px] ${
                   (fx.id === 'robot' && active.robot) || (fx.id === 'mute' && active.muted)
                     ? 'bg-[#14532D] text-white border-[#14532D]'
                     : 'bg-white border-[#E6EFE8] text-[#1F3A2B] hover:bg-[#E8F3EB] hover:border-[#A6C9AE]'

@@ -15219,3 +15219,59 @@ body[data-page^="parent-"] .mobile-nav.mobile-bottom-navigation { gap: 2px; padd
   .id-tutor-history-row { flex-wrap: wrap; }
   .id-tutor-teaching-request-actions { width: 100%; margin-left: 54px; }
 }
+
+/* Readable public text: no page text below 12px */
+body small { font-size: max(12px, 0.8em) !important; }
+
+[class*="section-kicker"],
+.eyebrow, .proverb-label, .voice-row-lang, .demo-badge, .orbit-word,
+.step-count, .step-name, .footer-kicker, .heroEyebrow, .tutor-eyebrow,
+.ribbon, .sequence-number, .owe-feature-credit, .world-eyebrow,
+.world-section-kicker, .landing-eyebrow, .home-reference-eyebrow,
+.code-kids-eyebrow, .code-hero-sticker, .code-quest-key,
+.code-category-counts span, .code-progress-foot, .code-kids-trust-row,
+.code-learning-rhythm p, .aichat-tab {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+.step-description, .content-note, .proverb-bottom-note, .culture-art-caption,
+.contribution-aside-note, .voice-access-note, .editorial-footer-note p,
+.testDisclosure, .footer-bottom-inner p, .footer-bottom-link, .footer-links a,
+.footer-contact-button, .footer-email > a, .footer-links h2,
+.lesson-footer-actions .button, .translation-input-footer > small,
+#main .profile-progress-footer, #main .profile-progress-footer .text-link,
+#main .profile-activity-row .text-link, .family-learner-metrics small,
+.profile-highlights-card > .section-kicker {
+  font-size: 13px !important;
+  line-height: 1.5;
+}
+
+.listen-inline, .story-answer, .sequence-link, .tutor-button,
+.tutor-button-small, .tutor-public-footer,
+.tutor-public-header nav > a:not(.tutor-button), .world-sheet-footer > span {
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+
+.story-answer > span:first-child { font-size: 12px !important; }
+
+/* Site mobile navigation labels stay readable on public pages */
+.mobile-navigation-item { font-size: 13px !important; }
+
+/* Heritage reading pages: all body copy at 12px or more */
+body[data-default-route="voices"] :is(p, small, button, label, strong),
+body[data-default-route="oriki"] :is(p, small, button, label, strong),
+body[data-default-route="consent"] :is(p, small, button, label, strong),
+body[data-default-route^="owe"] :is(p, small, button, label, strong) {
+  font-size: 13px !important;
+  line-height: 1.55;
+}
+
+body[data-default-route="voices"] span,
+body[data-default-route="oriki"] span,
+body[data-default-route="consent"] span,
+body[data-default-route^="owe"] span {
+  font-size: 12px !important;
+}
+body[data-default-route^="owe"] a { font-size: 13px !important; }

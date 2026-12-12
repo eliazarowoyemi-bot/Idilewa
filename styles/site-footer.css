@@ -101,7 +101,7 @@ body > header nav button {
     padding: 3px 4px;
     border-radius: 12px;
     color: var(--idilewa-muted);
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
     text-decoration: none;
   }
@@ -217,7 +217,7 @@ body > header nav button {
   border-radius: 12px;
   background: #FFFFFF;
   color: #465b4d;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 650;
   line-height: 1.4;
   text-align: left;
@@ -382,7 +382,7 @@ body > header nav button {
 
 .idilewa-brand-copy small {
   color: #607066;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
 }

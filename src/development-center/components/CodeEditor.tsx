@@ -280,7 +280,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                   className="w-5 h-5 rounded-full border border-black/15 shrink-0"
                   style={{ backgroundColor: cat.color }}
                 />
-                <span className="text-[10px] font-medium text-[#1F3A2B] leading-tight text-center">
+                <span className="text-xs font-medium text-[#1F3A2B] leading-tight text-center">
                   {cat.label}
                 </span>
               </button>
@@ -561,7 +561,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                     }
                     className="relative px-3 py-2 bg-white border border-[#CFE2D3] rounded-lg hover:border-[#16A34A] cursor-pointer shrink-0 flex flex-col gap-1"
                   >
-                    <span className="text-[11px] font-bold text-[#1F3A2B]">
+                    <span className="text-xs font-bold text-[#1F3A2B]">
                       Script ({item.blocks.length} {item.blocks.length === 1 ? 'block' : 'blocks'})
                     </span>
                     <button
@@ -570,7 +570,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                         e.stopPropagation();
                         onDeleteFromBackpack(item.id);
                       }}
-                      className="text-[10px] text-[#EC5959] hover:underline self-start"
+                      className="text-xs text-[#EC5959] hover:underline self-start"
                     >
                       Remove
                     </button>
