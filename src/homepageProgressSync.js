@@ -3,6 +3,7 @@ import {
   restoreAuthSession,
   saveProgress,
 } from './supabaseClient.js';
+
 import { installHomepageLearningView } from './homepageLearningView.js';
 
 const LESSON_TYPE = 'homepage-academy-stage';

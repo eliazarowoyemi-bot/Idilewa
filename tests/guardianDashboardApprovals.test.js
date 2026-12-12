@@ -35,6 +35,7 @@ function jsonResponse(body, status = 200) {
 function mockBackendFetch({ failBrevo = false, approvalRows = [] } = {}) {
   const previousFetch = globalThis.fetch;
   const calls = [];
+  const sentEmails = [];
   let sentEmail;
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(input);
@@ -95,6 +96,7 @@ function mockBackendFetch({ failBrevo = false, approvalRows = [] } = {}) {
     }
     if (url.hostname === 'api.brevo.com' && url.pathname === '/v3/smtp/email') {
       sentEmail = JSON.parse(init.body);
+      sentEmails.push(sentEmail);
       if (failBrevo) return jsonResponse({ message: 'provider unavailable' }, 503);
       return jsonResponse({ messageId: 'test-message-id' }, 201);
     }
@@ -103,6 +105,7 @@ function mockBackendFetch({ failBrevo = false, approvalRows = [] } = {}) {
   };
   return {
     calls,
+    sentEmails,
     get sentEmail() {
       return sentEmail;
     },
@@ -145,9 +148,10 @@ test('authenticated parent approval emails the one-time code only to the request
     }, response);
 
     assert.equal(response.statusCode, 200);
-    assert.equal(response.body.message, 'Approval confirmed. A one-time sign-up code was emailed to learner@example.com.');
+    assert.equal(response.body.message, 'Approval confirmed. A one-time sign-up code was emailed to learner@example.com and your parent account.');
     assert.doesNotMatch(JSON.stringify(response.body), /\b\d{6}\b/);
-    assert.deepEqual(backend.sentEmail.to, [{ email: 'learner@example.com' }]);
+    assert.deepEqual(backend.sentEmails[0].to, [{ email: 'learner@example.com' }]);
+    assert.deepEqual(backend.sentEmails[1].to, [{ email: 'parent@example.com' }]);
     assert.match(backend.sentEmail.textContent, /\b\d{6}\b/);
     const scopedRequest = backend.calls.find(({ url }) => url.pathname === '/rest/v1/guardian_access_requests');
     assert.equal(scopedRequest.url.searchParams.get('parent_email'), 'eq.parent@example.com');

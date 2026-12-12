@@ -4,6 +4,8 @@ import { getAuthIntent } from './authIntent.js';
 import {
   beginEducatorGoogleSignup,
   getCurrentUser,
+  getMfaFactorState,
+  sendMfaEmailCode,
   getSessionAccessToken,
   isGoogleAuthEnabled,
   isSignupPasswordValid,
@@ -14,9 +16,13 @@ import {
   sendAuthActivityEmail,
   signIn,
   signInWithGoogle,
+  signOut,
   signUp,
+  startTotpEnrollment,
+  verifyMfaEmailCode,
   updateAccountPassword,
   verifyPasswordRecoveryCode,
+  verifyTotpCode,
 } from './supabaseClient.js';
 
 const state = {
@@ -36,6 +42,8 @@ const state = {
   suppressCordClick: false,
   authRequired: false,
   returnToHomepage: false,
+  mfa: null,
+  pendingAccount: null,
 };
 
 let dialog;
@@ -220,13 +228,24 @@ function childGate() {
     ? `<p class="id-auth-feedback is-error" role="alert" aria-live="polite">${escapeHtml(state.parentCheckError)}</p>
        <button class="id-auth-secondary" type="button" data-auth-action="retry-parent-check">Try again</button>`
     : '';
-  return `<section class="id-auth-gate"><h3>Children’s profiles need a parent or guardian</h3>
-    <p>A verified parent account manages the profile and confirms consent. Children can’t create accounts independently.</p>
+  return `<section class="id-auth-gate"><h3>Children can’t sign up on their own</h3>
+    <p>A parent or guardian must approve the account. A verified parent account manages the profile and confirms consent, so only a parent can create a child account.</p>
     ${extra}
     <div class="id-auth-gate-actions">
       <button class="id-auth-submit" type="button" data-auth-action="child-parent-signin">Sign in as a parent</button>
       <button class="id-auth-secondary" type="button" data-auth-action="child-parent-signup">Create a parent account</button>
     </div>
+    <p class="id-auth-switch">Child account already set up? <button type="button" data-auth-mode="signin">Sign in</button></p>
+  </section>`;
+}
+
+function childManagedNotice() {
+  return `<section class="id-auth-gate"><h3>Add your child from your family dashboard</h3>
+    <p>You’re signed in as a parent. Create your child’s account in My Children, then your child can sign in here with the email and password you set.</p>
+    <div class="id-auth-gate-actions">
+      <button class="id-auth-submit" type="button" data-auth-action="child-dashboard">Go to My Children</button>
+    </div>
+    <p class="id-auth-switch">Child account already set up? <button type="button" data-auth-mode="signin">Sign in</button></p>
   </section>`;
 }
 
@@ -235,38 +254,24 @@ function childForm() {
   if (!signup) {
     return `<form class="id-auth-form" data-auth-form="child" data-mode="signin" aria-labelledby="id-auth-form-title" autocomplete="on">
       <h3 id="id-auth-form-title">Sign in to your child account</h3>
-      <p class="id-auth-form-copy">Use the email and password created with guardian approval. No guardian passcode is required.</p>
+      <p class="id-auth-form-copy">Use the email and password created with guardian approval. Enter the guardian passcode sent to your parent.</p>
       <div class="id-auth-fields">
         <label class="id-auth-field id-auth-span" for="id-auth-child-email">Child email address
           <input id="id-auth-child-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
         </label>
         ${passwordField({ id: 'id-auth-child-password', name: 'password', label: 'Password', autocomplete: 'current-password', minlength: '1', confirm: true })}
+        <label class="id-auth-field id-auth-span" for="id-auth-child-approval-code">Guardian approval code
+          <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" required />
+          <small>The code is emailed to your parent or guardian after approval.</small>
+        </label>
       </div>
       ${feedbackMarkup()}
       <button class="id-auth-secondary" type="button" data-auth-action="forgot-password">Forgot password?</button>
       <button class="id-auth-submit" type="submit">Sign in</button>
     </form>`;
   }
-  return `<form class="id-auth-form" data-auth-form="child" data-mode="signup" aria-labelledby="id-auth-form-title" autocomplete="on">
-    <h3 id="id-auth-form-title">Create a child account</h3>
-    <p class="id-auth-form-copy">A parent or guardian must approve the account. No guardian passcode is needed after approval.</p>
-    <div class="id-auth-fields">
-      <label class="id-auth-field" for="id-auth-child-name">Child name
-        <input id="id-auth-child-name" name="name" autocomplete="name" maxlength="80" required />
-      </label>
-      <label class="id-auth-field" for="id-auth-child-email">Child email address
-        <input id="id-auth-child-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
-      </label>
-      ${passwordField({ id: 'id-auth-child-password', name: 'password', label: 'Password', autocomplete: 'new-password', minlength: '12' })}
-      ${passwordField({ id: 'id-auth-child-confirm-password', name: 'confirmPassword', label: 'Confirm password', autocomplete: 'new-password', minlength: '12', confirm: true })}
-      <label class="id-auth-field id-auth-span" for="id-auth-child-approval-code">Guardian approval code
-        <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" required />
-        <small>The code is emailed to the child after the parent or guardian approves.</small>
-      </label>
-    </div>
-    ${feedbackMarkup()}
-    <button class="id-auth-submit" type="submit">Verify approval and create account</button>
-  </form>`;
+  if (state.parentCheck === 'ready' && state.parent?.role === 'parent') return childManagedNotice();
+  return childGate();
 }
 
 function passwordRecoveryForm() {
@@ -338,8 +343,124 @@ function resultPanel() {
   </section>`;
 }
 
+function mfaCodeField(submitLabel) {
+  return `<label class="id-auth-field id-auth-span" for="id-auth-mfa-code">6-digit code
+    <input id="id-auth-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="123456" required />
+  </label>
+  ${feedbackMarkup()}
+  <button class="id-auth-submit" type="submit">${submitLabel}</button>`;
+}
+
+function mfaMethodButtons() {
+  const mfa = state.mfa;
+  if (!mfa) return '';
+  return `<div class="id-auth-mfa-methods" role="tablist" aria-label="Choose a verification method">
+    <button type="button" class="id-auth-mfa-method${mfa.method === 'totp' ? ' is-active' : ''}" data-auth-action="mfa-method" data-mfa-method="totp" aria-pressed="${mfa.method === 'totp'}">Authenticator app</button>
+    <button type="button" class="id-auth-mfa-method${mfa.method === 'email' ? ' is-active' : ''}" data-auth-action="mfa-method" data-mfa-method="email" aria-pressed="${mfa.method === 'email'}">Email code</button>
+  </div>`;
+}
+
+function mfaPanel() {
+  const mfa = state.mfa;
+  if (!mfa) return '';
+  const email = mfa.email || state.pendingAccount?.user?.email || '';
+  if (mfa.method === 'email') {
+    return `<form class="id-auth-form" data-auth-form="mfa" data-mode="email" aria-labelledby="id-auth-form-title" autocomplete="off">
+      <h3 id="id-auth-form-title">Enter your security code</h3>
+      <p class="id-auth-form-copy">We can send a 6-digit code to ${escapeHtml(email)}. Enter it here to verify your sign-in.</p>
+      ${mfaMethodButtons()}
+      ${mfa.emailSent
+        ? `<p class="id-auth-hint">A code was sent to ${escapeHtml(email)}. It expires shortly.</p>`
+        : `<button class="id-auth-secondary" type="button" data-auth-action="mfa-send-email">Send code to my email</button>`}
+      ${mfa.emailSent ? mfaCodeField('Verify and continue') : ''}
+      ${mfa.emailSent ? '<button class="id-auth-secondary" type="button" data-auth-action="mfa-send-email">Send a new code</button>' : ''}
+      <button class="id-auth-secondary" type="button" data-auth-action="skip-mfa">Do this later</button>
+    </form>`;
+  }
+  if (mfa.mode === 'enroll') {
+    return `<form class="id-auth-form" data-auth-form="mfa" data-mode="enroll" aria-labelledby="id-auth-form-title" autocomplete="off">
+      <h3 id="id-auth-form-title">Two-step verification</h3>
+      <p class="id-auth-form-copy">Scan this code with an authenticator app such as Google Authenticator, Authy, 1Password, Microsoft Authenticator, or Apple Passwords. A phone camera alone cannot create codes. Then enter the 6-digit code the app shows.</p>
+      ${mfaMethodButtons()}
+      <div class="id-auth-mfa">
+        ${mfa.qrCode ? `<img src="${escapeAttribute(mfa.qrCode)}" alt="QR code for your authenticator app" width="184" height="184" />` : ''}
+        <p>Manual setup code: <code>${escapeHtml(mfa.secret)}</code></p>
+      </div>
+      ${mfaCodeField('Turn on two-step verification')}
+      <button class="id-auth-secondary" type="button" data-auth-action="skip-mfa">Do this later</button>
+    </form>`;
+  }
+  return `<form class="id-auth-form" data-auth-form="mfa" data-mode="challenge" aria-labelledby="id-auth-form-title" autocomplete="off">
+    <h3 id="id-auth-form-title">Enter your security code</h3>
+    <p class="id-auth-form-copy">Open your authenticator app and enter the 6-digit code for Idilewa.</p>
+    ${mfaMethodButtons()}
+    ${mfaCodeField('Verify and continue')}
+  </form>`;
+}
+
+function finishAccount(role, user, message, dashboard) {
+  state.mfa = null;
+  state.pendingAccount = null;
+  setAccountReady(role, user, message);
+  continueToDashboard(dashboard);
+}
+
+async function beginMfaCheck(role, user, message, dashboard) {
+  const email = user?.email || '';
+  try {
+    const { verifiedFactorId } = await getMfaFactorState();
+    if (verifiedFactorId) {
+      state.mfa = { method: 'totp', mode: 'challenge', factorId: verifiedFactorId, qrCode: '', secret: '', email, emailSent: false };
+    } else {
+      state.mfa = { method: 'email', mode: 'verify', factorId: '', qrCode: '', secret: '', email, emailSent: false };
+    }
+  } catch (error) {
+    console.warn('[auth] Two-step verification could not start.', error);
+    finishAccount(role, user, message, dashboard);
+    return;
+  }
+  state.pendingAccount = { role, user, message, dashboard };
+  state.screen = 'mfa';
+  state.feedback = null;
+  state.result = null;
+  renderPanel();
+  dialog?.querySelector('#id-auth-mfa-code')?.focus();
+}
+
+async function startTotpEnrollmentForMfa() {
+  try {
+    const enrollment = await startTotpEnrollment();
+    state.mfa = { ...state.mfa, method: 'totp', mode: 'enroll', ...enrollment };
+  } catch (error) {
+    setFeedback(error instanceof Error ? error.message : 'Two-step verification could not start. Try again.');
+  }
+  renderPanel();
+}
+
+async function sendMfaEmailCodeNow() {
+  const email = state.mfa?.email || state.pendingAccount?.user?.email || '';
+  if (!email) {
+    setFeedback('Your account email is missing. Sign in again.');
+    return;
+  }
+  const button = dialog?.querySelector('[data-auth-action="mfa-send-email"]');
+  if (button instanceof HTMLButtonElement) button.disabled = true;
+  try {
+    await sendMfaEmailCode(email);
+    state.mfa = { ...state.mfa, method: 'email', emailSent: true };
+    setFeedback('A 6-digit code was sent to your email.', 'success');
+  } catch (error) {
+    setFeedback(error instanceof Error ? error.message : 'The code could not be sent.');
+  } finally {
+    if (button instanceof HTMLButtonElement && button.isConnected) button.disabled = false;
+  }
+  renderPanel();
+  dialog?.querySelector('#id-auth-mfa-code')?.focus();
+}
+
 function panelContent() {
   if (state.screen === 'password-recovery') return passwordRecoveryForm();
+  if (state.screen === 'mfa') return mfaPanel();
   if (state.screen !== 'form') return resultPanel();
   if (state.role === 'child') return childForm();
   return state.role === 'tutor' ? tutorForm() : parentForm();
@@ -468,6 +589,10 @@ function ensureDialog() {
       dialog.showModal();
       return;
     }
+    // A closed security-code screen must not leave a half-verified session open.
+    if (state.mfa?.mode === 'challenge' || state.mfa?.mode === 'verify' || state.mfa?.mode === 'email') {
+      void signOut().catch(() => {});
+    }
     dialog.returnValue = '';
     dialog.querySelectorAll('input[type="password"]').forEach((input) => { input.value = ''; });
     state.feedback = null;
@@ -475,6 +600,8 @@ function ensureDialog() {
     state.pendingRecoveryEmail = '';
     state.screen = 'form';
     state.returnToHomepage = false;
+    state.mfa = null;
+    state.pendingAccount = null;
   });
   attachCordInteraction(dialog);
   renderPanel();
@@ -501,6 +628,9 @@ function renderPanel() {
   });
   const modePicker = dialog.querySelector('.id-auth-mode-picker');
   modePicker.hidden = state.screen !== 'form';
+  // No account-type switch while a security code is still outstanding.
+  const rolePicker = dialog.querySelector('.id-auth-role-picker');
+  if (rolePicker) rolePicker.hidden = state.screen === 'mfa';
   dialog.querySelector('[data-auth-content]').innerHTML = panelContent();
   updateGoogleVisibility();
 }
@@ -588,6 +718,8 @@ function setRole(role, { pendingChild = false, mode = state.mode } = {}) {
   state.feedback = null;
   state.result = null;
   state.parent = null;
+  state.mfa = null;
+  state.pendingAccount = null;
   state.parentCheck = role === 'child' ? 'checking' : 'idle';
   state.parentCheckError = '';
   parentCheck += 1;
@@ -711,6 +843,23 @@ function handleDialogClick(event) {
 
   const actionButton = event.target.closest('[data-auth-action]');
   if (!actionButton) return;
+  if (actionButton.dataset.authAction === 'mfa-method') {
+    const method = actionButton.dataset.mfaMethod;
+    if (method && state.mfa && method !== state.mfa.method) {
+      state.mfa = { ...state.mfa, method };
+      if (method === 'totp' && !state.mfa.factorId && !state.mfa.qrCode) {
+        // Enroll an authenticator on demand.
+        void startTotpEnrollmentForMfa();
+      }
+      renderPanel();
+      dialog?.querySelector('#id-auth-mfa-code')?.focus();
+    }
+    return;
+  }
+  if (actionButton.dataset.authAction === 'mfa-send-email') {
+    void sendMfaEmailCodeNow();
+    return;
+  }
   switch (actionButton.dataset.authAction) {
     case 'child-parent-signin':
       setRole('parent', { pendingChild: true, mode: 'signin' });
@@ -721,6 +870,15 @@ function handleDialogClick(event) {
     case 'retry-parent-check':
       void checkParentAccount();
       break;
+    case 'child-dashboard':
+      dialog.close('continue');
+      window.location.assign('/parents.html#/parent-children');
+      break;
+    case 'skip-mfa': {
+      const pending = state.pendingAccount;
+      if (pending) finishAccount(pending.role, pending.user, pending.message, pending.dashboard);
+      break;
+    }
     case 'continue': {
       const route = actionButton.dataset.dashboard;
       if (route) continueToDashboard(route);
@@ -830,6 +988,12 @@ async function handlePasswordRecoverySubmit(form) {
     passwordUpdated = true;
     const user = await restoreAuthSession();
     if (!user) throw new Error('Your account session could not be restored.');
+    void sendAuthActivityEmail('password-reset').catch((error) => {
+      console.warn('[auth] Password reset activity email failed.', {
+        code: error?.cause?.code || error?.code,
+        status: error?.cause?.status || error?.status,
+      });
+    });
     setAccountReady(user.role, user, 'Your password has been updated. You can continue to your account.');
   } catch (error) {
     if (passwordUpdated) {
@@ -945,6 +1109,10 @@ async function handleDialogSubmit(event) {
     await handleChildProfileSubmit(form);
     return;
   }
+  if (form.matches('[data-auth-form="mfa"]')) {
+    await handleMfaSubmit(form);
+    return;
+  }
   if (!isSupabaseConfigured) {
     setFeedback('Account sign-in is not configured on this deployment. Please try again later.');
     return;
@@ -963,57 +1131,21 @@ async function handleDialogSubmit(event) {
   if (!(submitButton instanceof HTMLButtonElement)) return;
 
   if (role === 'child') {
+    if (mode !== 'signin') {
+      setFeedback('Children can’t sign up on their own. Ask a parent or guardian to create your account, then sign in here.');
+      return;
+    }
     submitButton.disabled = true;
-    submitButton.textContent = mode === 'signup' ? 'Creating child account…' : 'Signing in…';
+    submitButton.textContent = 'Signing in…';
     try {
-      if (mode === 'signup') {
-        if (password !== String(formData.get('confirmPassword') || '')) {
-          setFeedback('The passwords do not match.');
-          form.querySelector('[name="confirmPassword"]')?.focus();
-          return;
-        }
-        if (!isSignupPasswordValid(password)) {
-          setFeedback('Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.');
-          form.querySelector('[name="password"]')?.focus();
-          return;
-        }
-        const approvalCode = String(formData.get('approvalCode') || '').trim();
-        if (!/^\d{6}$/.test(approvalCode)) {
-          setFeedback('Enter the six-digit guardian approval code.');
-          form.querySelector('[name="approvalCode"]')?.focus();
-          return;
-        }
-        const approvalResponse = await fetch('/api/guardian/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ email, code: approvalCode }),
-        });
-        const approvalResult = await approvalResponse.json().catch(() => null);
-        if (!approvalResponse.ok || !approvalResult?.approvalId) {
-          throw new Error(approvalResult?.error || 'The guardian approval code is invalid or expired.');
-        }
-        const { session, user, welcomeEmailError } = await signUp({
-          email,
-          password,
-          name: String(formData.get('name') || '').trim(),
-          role: 'child',
-          guardianAccessRequestId: approvalResult.approvalId,
-          redirectRoute: 'profile',
-        });
-        if (!session) {
-          setConfirmation('Your child account was created. Confirm the account email before signing in.', email);
-          return;
-        }
-        setAccountReady('child', user, welcomeEmailError
-          ? `Your child account is ready. ${welcomeEmailError}`
-          : 'Your child account is ready.');
-        continueToDashboard('child-dashboard');
-        return;
-      }
-
       const user = await signIn({ email, password, expectedRole: 'child' });
-      setAccountReady('child', user, 'Welcome back. Your child account is ready.');
-      continueToDashboard('child-dashboard');
+      void sendAuthActivityEmail('sign-in').catch((error) => {
+        console.warn('[auth] Sign-in activity email failed.', {
+          code: error?.cause?.code || error?.code,
+          status: error?.cause?.status || error?.status,
+        });
+      });
+      await beginMfaCheck('child', user, 'Welcome back. Your child account is ready.', 'child-dashboard');
       return;
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'The child account could not be verified.');
@@ -1021,7 +1153,7 @@ async function handleDialogSubmit(event) {
     } finally {
       if (submitButton.isConnected && state.screen === 'form') {
         submitButton.disabled = false;
-        submitButton.textContent = mode === 'signup' ? 'Verify approval and create account' : 'Sign in';
+        submitButton.textContent = 'Sign in';
       }
     }
   }
@@ -1089,38 +1221,67 @@ async function handleDialogSubmit(event) {
         renderPanel();
         return;
       }
+      void sendAuthActivityEmail('sign-up').catch((error) => {
+        console.warn('[auth] Sign-up activity email failed.', {
+          code: error?.cause?.code || error?.code,
+          status: error?.cause?.status || error?.status,
+        });
+      });
       let message = 'Your parent account is ready.';
       if (welcomeEmailError) message += ` ${welcomeEmailError}`;
-      setAccountReady('parent', user, message);
-      continueToDashboard('parent-dashboard');
+      await beginMfaCheck('parent', user, message, 'parent-dashboard');
       return;
     }
 
     if (role === 'tutor' && mode === 'signup') {
       const firstName = String(formData.get('firstName') || '').trim();
       const lastName = String(formData.get('lastName') || '').trim();
-      const { session, user, welcomeEmailError } = await signUp({
-        email,
-        password,
-        name: `${firstName} ${lastName}`.trim(),
-        role: 'educator',
-        educatorProfile: {
-          country: String(formData.get('country') || '').trim(),
-          timeZone: String(formData.get('timeZone') || '').trim(),
-          teachingSubject: String(formData.get('teachingSubject') || '').trim(),
-          teachingExperience: String(formData.get('teachingExperience') || '').trim(),
-          qualifications: String(formData.get('qualifications') || '').trim(),
-        },
-        redirectRoute: 'tutor-profile',
-      });
+      let signupResult;
+      try {
+        signupResult = await signUp({
+          email,
+          password,
+          name: `${firstName} ${lastName}`.trim(),
+          role: 'educator',
+          educatorProfile: {
+            country: String(formData.get('country') || '').trim(),
+            timeZone: String(formData.get('timeZone') || '').trim(),
+            teachingSubject: String(formData.get('teachingSubject') || '').trim(),
+            teachingExperience: String(formData.get('teachingExperience') || '').trim(),
+            qualifications: String(formData.get('qualifications') || '').trim(),
+          },
+          redirectRoute: 'tutor-profile',
+        });
+      } catch (error) {
+        const alreadyRegistered = error instanceof Error
+          && /Could not create an account with this email/i.test(error.message);
+        if (!alreadyRegistered) throw error;
+        // A parent email can be used for tutor access. Sign in with the same
+        // email and password instead of failing the tutor sign-up.
+        const existingUser = await signIn({ email, password, expectedRole: 'educator' });
+        void sendAuthActivityEmail('sign-in').catch((activityError) => {
+          console.warn('[auth] Sign-in activity email failed.', {
+            code: activityError?.cause?.code || activityError?.code,
+            status: activityError?.cause?.status || activityError?.status,
+          });
+        });
+        await beginMfaCheck('tutor', existingUser, 'This email already has an Idilewa account. You are signed in.', 'tutor-dashboard');
+        return;
+      }
+      const { session, user, welcomeEmailError } = signupResult;
       if (!session) {
         setConfirmation('Account created. Confirm your email to finish setting up your tutor account, then sign in.', email);
         return;
       }
-      setAccountReady('tutor', user, welcomeEmailError
+      void sendAuthActivityEmail('sign-up').catch((error) => {
+        console.warn('[auth] Sign-up activity email failed.', {
+          code: error?.cause?.code || error?.code,
+          status: error?.cause?.status || error?.status,
+        });
+      });
+      await beginMfaCheck('tutor', user, welcomeEmailError
         ? `Your tutor account is ready. ${welcomeEmailError}`
-        : 'Your tutor account is ready.');
-      continueToDashboard('tutor-profile');
+        : 'Your tutor account is ready.', 'tutor-dashboard');
       return;
     }
 
@@ -1143,11 +1304,10 @@ async function handleDialogSubmit(event) {
       renderPanel();
       return;
     }
-    setAccountReady(role, user, role === 'tutor'
+    await beginMfaCheck(role === 'tutor' || user?.role === 'educator' || user?.role === 'tutor' ? 'tutor' : role, user, role === 'tutor' || user?.role === 'educator' || user?.role === 'tutor'
       ? 'Welcome to your tutor portal.'
-      : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.');
-    continueToDashboard(user?.role === 'educator'
-      ? 'tutor-profile'
+      : user?.role === 'adult' ? 'Welcome back. Your learner account is ready.' : 'Welcome to your family portal.', role === 'tutor' || user?.role === 'educator' || user?.role === 'tutor'
+      ? 'tutor-dashboard'
       : user?.role === 'adult' ? 'learner-dashboard' : 'parent-dashboard');
   } catch (error) {
     setFeedback(error instanceof Error
@@ -1159,6 +1319,44 @@ async function handleDialogSubmit(event) {
       submitButton.textContent = mode === 'signup'
         ? role === 'tutor' ? 'Create tutor account' : 'Create parent account'
         : 'Sign in';
+    }
+  }
+}
+
+async function handleMfaSubmit(form) {
+  const code = String(new FormData(form).get('code') || '').trim();
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (!(submitButton instanceof HTMLButtonElement)) return;
+  if (!/^[0-9]{6}$/.test(code)) {
+    setFeedback('Enter the 6-digit code from your authenticator app.');
+    form.querySelector('[name="code"]')?.focus();
+    return;
+  }
+  const previousLabel = submitButton.textContent;
+  submitButton.disabled = true;
+  submitButton.textContent = 'Checking code…';
+  try {
+    const mfa = state.mfa || {};
+    if (mfa.method === 'email') {
+      const email = mfa.email || state.pendingAccount?.user?.email || '';
+      await verifyMfaEmailCode(email, code);
+    } else {
+      await verifyTotpCode(state.mfa?.factorId, code);
+    }
+    const pending = state.pendingAccount || {};
+    if (!pending.user) throw new Error('Your account session could not be restored. Sign in again.');
+    const restoredUser = await restoreAuthSession().catch(() => null);
+    const accountUser = restoredUser || pending.user;
+    const prefix = state.mfa?.mode === 'enroll' ? 'Two-step verification is on. ' : '';
+    const dashboard = pending.role === 'tutor'
+      ? 'tutor-dashboard'
+      : pending.dashboard;
+    finishAccount(pending.role, accountUser, `${prefix}${pending.message}`, dashboard);
+  } catch (error) {
+    setFeedback(error instanceof Error ? error.message : 'The code could not be checked.');
+    if (submitButton.isConnected) {
+      submitButton.disabled = false;
+      submitButton.textContent = previousLabel;
     }
   }
 }

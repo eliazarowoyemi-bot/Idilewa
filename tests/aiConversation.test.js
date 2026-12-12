@@ -158,7 +158,7 @@ test('the AI conversation page reflows into a rail and thread workspace on wide 
   assert.match(desktop, /\.aichat-tabs-mobile \{ display: none; \}/);
   assert.match(desktop, /padding: clamp\(16px, 2\.2vw, 32px\)/);
   assert.match(desktop, /border-radius: 32px;/);
-  assert.match(desktop, /background: var\(--aichat-green-deep\);[\s\S]*?color: #fff;/);
+  assert.match(desktop, /background: var\(--aichat-green-deep\);[\s\S]*?color: #FFFFFF;/i);
   assert.match(appSource, /function aiChatScrollContainers\(\)/);
   assert.match(appSource, /const overflowY = window\.getComputedStyle\(el\)\.overflowY;/);
   assert.match(appSource, /thread\.classList\.toggle\('is-scrolled', thread\.scrollTop > 4\)/);

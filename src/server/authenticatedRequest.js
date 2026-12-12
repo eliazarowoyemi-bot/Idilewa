@@ -6,7 +6,18 @@ import {
 
 export { GuardianConsentError, readJsonBody };
 
-export async function requireAuthenticatedProfile(req, allowedRoles) {
+function decodeJwtPayload(token) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length < 2) return null;
+    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+export async function requireAuthenticatedProfile(req, allowedRoles, options = {}) {
+  const requireAal2 = options?.requireAal2 !== false;
   const authorization = req.headers?.authorization || req.headers?.Authorization || '';
   const match = typeof authorization === 'string'
     ? authorization.match(/^Bearer ([A-Za-z0-9._~-]+)$/)
@@ -19,6 +30,26 @@ export async function requireAuthenticatedProfile(req, allowedRoles) {
   if (error || !user) throw new GuardianConsentError(401, 'Your sign-in session is invalid or expired.');
   if (!user.email_confirmed_at) {
     throw new GuardianConsentError(403, 'Verify your email before opening this dashboard.');
+  }
+
+  // Enforce two-step verification on the server so browser checks cannot be bypassed.
+  let hasVerifiedMfaFactor = false;
+  if (Array.isArray(user.factors)) {
+    hasVerifiedMfaFactor = user.factors.some((factor) => factor?.status === 'verified');
+  } else {
+    try {
+      const { data: factorData } = await admin.auth.admin.mfa.listFactors({ userId: user.id });
+      hasVerifiedMfaFactor = Array.isArray(factorData?.factors)
+        && factorData.factors.some((factor) => factor?.status === 'verified');
+    } catch {
+      hasVerifiedMfaFactor = false;
+    }
+  }
+  if (requireAal2 && hasVerifiedMfaFactor) {
+    const tokenPayload = decodeJwtPayload(match[1]);
+    if (tokenPayload?.aal !== 'aal2') {
+      throw new GuardianConsentError(403, 'Complete two-step verification before continuing.');
+    }
   }
 
   const { data: profile, error: profileError } = await admin

@@ -1,4 +1,84 @@
 /* ==========================================================================
+   Idilewa design tokens (60-30-10) — semantic aliases
+   ========================================================================== */
+:root {
+  --id-surface-canvas: #FAFAF9;
+  --id-surface-card: #FFFFFF;
+  --id-surface-well: #F3F4F6;
+  --id-ink-primary: #0F172A;
+  --id-ink-secondary: #475569;
+  --id-border-hairline: rgba(15, 23, 42, 0.08);
+  --id-brand-primary: #1b4332;
+  --id-brand-secondary: #b08968;
+  --id-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --id-ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   Global normalization: apply design tokens to high-traffic surfaces
+   ========================================================================== */
+html { font-size: 16px; }
+body {
+  background: var(--id-surface-canvas);
+  color: var(--id-ink-primary);
+  font-family: var(--id-font-sans, "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif);
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, h4 { letter-spacing: -0.02em; color: var(--id-ink-primary); }
+p { color: var(--id-ink-secondary); line-height: 1.5; }
+
+.card, .family-card, .tutor-card, .family-panel, .tutor-panel, .family-access-card, .tutor-access-card {
+  background: var(--id-surface-card);
+  border: 1px solid var(--id-border-hairline);
+  border-radius: 16px;
+  box-shadow: var(--id-shadow-soft);
+  padding: 20px;
+}
+
+button, .button, .btn, .id-btn, .family-button, .tutor-button {
+  min-height: 44px;
+  border-radius: 12px;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+              border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+              color 150ms cubic-bezier(0.2, 0, 0, 1),
+              transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+button:active, .button:active, .btn:active, .family-button:active, .tutor-button:active {
+  transform: scale(0.98);
+}
+
+input, select, textarea {
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--id-border-hairline);
+  border-radius: 12px;
+  background: var(--id-surface-card);
+  color: var(--id-ink-primary);
+  font-size: 16px;
+  font-family: inherit;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  border-color: var(--id-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--id-brand-primary) 20%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--id-brand-primary);
+  outline-offset: 2px;
+}
+
+img, svg { max-width: 100%; height: auto; }
+
+.tabular, .price, [data-tabular] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prevent horizontal overflow on mobile */
+html, body { overflow-x: hidden; }
+
+/* ==========================================================================
    Ìdíléwa Design System 2.0
    Loaded after the page's inline styles so these rules win without !important.
    Standards: AWESOME_DESIGN.md (UI/UX Pro Max · Impeccable · Taste Skill).
@@ -11,15 +91,15 @@
   --id-forest: #1b4332;
   --id-forest-600: #2d8a4e;
   --id-forest-700: #122e22;
-  --id-emerald-950: #112a20;
-  --id-cream: #f9faf8;
-  --id-ivory: #ffffff;
+  --id-emerald-950: #0F172A;
+  --id-cream: #FAFAF9;
+  --id-ivory: #FFFFFF;
   --id-sand: #e5eee7;
   --id-stone-100: #f4f7f5;
-  --id-stone-200: #e2e8e4;
-  --id-stone-300: #cbd5ce;
-  --id-ink: #112a20;
-  --id-ink-soft: #4a5d54;
+  --id-stone-200: rgba(15, 23, 42, 0.08);
+  --id-stone-300: rgba(15, 23, 42, 0.08);
+  --id-ink: #0F172A;
+  --id-ink-soft: #475569;
   --id-clay: #b08968;
   --id-sage-100: #dce8dc;
   --id-sage-200: #c8dec9;
@@ -142,7 +222,7 @@ body {
   padding: 28px 20px;
   border: 1px solid var(--id-stone-200);
   border-radius: 20px;
-  background: #fff;
+  background: #FFFFFF;
   box-shadow: none;
   text-align: center;
 }
@@ -172,7 +252,7 @@ body {
   padding: 22px;
   border: 1px solid var(--id-stone-200);
   border-radius: 20px;
-  background: #fff;
+  background: #FFFFFF;
   box-shadow: none;
 }
 .tutorChat {
@@ -271,7 +351,7 @@ body {
 
 .id-btn--primary {
   background: var(--id-forest);
-  color: #fff;
+  color: #FFFFFF;
   box-shadow: var(--id-inset-highlight), 0 6px 14px -6px rgba(20, 83, 45, 0.55), 0 12px 28px -18px rgba(20, 83, 45, 0.7);
 }
 
@@ -281,7 +361,7 @@ body {
 }
 
 .id-btn--secondary {
-  background: #fff;
+  background: #FFFFFF;
   border-color: var(--id-stone-300);
   color: var(--id-forest);
 }
@@ -303,7 +383,7 @@ body {
 
 .id-btn--outline {
   border-color: rgba(20, 83, 45, 0.2);
-  background: #fff;
+  background: #FFFFFF;
   color: var(--id-forest);
   box-shadow: 0 1px 2px rgba(19, 42, 31, 0.04);
 }
@@ -311,7 +391,7 @@ body {
 .id-btn--outline:hover {
   background: var(--id-forest);
   border-color: var(--id-forest);
-  color: #fff;
+  color: #FFFFFF;
 }
 
 .id-icon-btn {
@@ -323,7 +403,7 @@ body {
   padding: 0;
   border: 1px solid rgba(19, 42, 31, 0.1);
   border-radius: 999px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--id-ink);
   cursor: pointer;
   transition: background-color var(--id-dur) var(--id-ease), border-color var(--id-dur) var(--id-ease), color var(--id-dur) var(--id-ease);
@@ -332,7 +412,7 @@ body {
 .id-icon-btn:hover {
   background: var(--id-forest);
   border-color: var(--id-forest);
-  color: #fff;
+  color: #FFFFFF;
 }
 
 .id-icon-btn:focus-visible { outline: 2px solid var(--id-forest); outline-offset: 2px; }
@@ -536,7 +616,7 @@ body {
   padding: 5px 11px 5px 6px;
   border: 1px solid color-mix(in srgb, var(--id-ink) 14%, transparent);
   border-radius: 999px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--id-ink);
   font: inherit;
   cursor: pointer;
@@ -618,7 +698,7 @@ body {
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--id-ink) 12%, transparent);
   border-radius: 15px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--id-ink);
   box-shadow: 0 14px 36px rgba(19, 42, 31, 0.16);
 }
@@ -718,7 +798,7 @@ body {
   padding: 0 12px;
   border: 1px solid rgba(19, 42, 31, 0.12);
   border-radius: 12px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--id-ink);
   cursor: pointer;
   transition: background-color var(--id-dur) var(--id-ease), color var(--id-dur) var(--id-ease);
@@ -934,7 +1014,7 @@ body {
   place-items: center;
   border-radius: 50%;
   background: var(--id-leaf);
-  color: #fff;
+  color: #FFFFFF;
   opacity: 1;
   -webkit-mask-image: none;
   mask-image: none;
@@ -948,7 +1028,7 @@ body {
   z-index: 1;
   width: 14px;
   height: 14px;
-  background: #fff;
+  background: #FFFFFF;
   -webkit-mask: var(--id-i-arrow-r) center / contain no-repeat;
   mask: var(--id-i-arrow-r) center / contain no-repeat;
   pointer-events: none;
@@ -985,7 +1065,7 @@ body {
   padding: 0 16px;
   border: 1px solid rgba(20, 83, 45, 0.2);
   border-radius: 999px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--id-forest);
   font-size: 14px;
   font-weight: 600;
@@ -1018,7 +1098,7 @@ body {
 .tutorChat:hover {
   background: var(--id-forest);
   border-color: var(--id-forest);
-  color: #fff;
+  color: #FFFFFF;
   box-shadow: 0 10px 22px -14px rgba(20, 83, 45, 0.8);
 }
 
@@ -1056,7 +1136,7 @@ body {
 .tutorFilters button:hover { background: rgba(255, 255, 255, 0.7); color: var(--id-forest); }
 
 .tutorFilters button[aria-pressed="true"] {
-  background: #fff;
+  background: #FFFFFF;
   color: var(--id-forest);
   box-shadow: 0 1px 2px rgba(19, 42, 31, 0.07), 0 8px 18px -12px rgba(19, 42, 31, 0.45);
 }
@@ -1072,7 +1152,7 @@ body {
   padding: 0;
   border: 1px solid rgba(19, 42, 31, 0.12);
   border-radius: 999px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--id-ink);
   font-size: 0;
   line-height: 0;
@@ -1103,7 +1183,7 @@ body {
   mask-image: var(--id-i-play);
 }
 
-.testPause:hover { background: var(--id-forest); border-color: var(--id-forest); color: #fff; }
+.testPause:hover { background: var(--id-forest); border-color: var(--id-forest); color: #FFFFFF; }
 .testPause:focus-visible { outline: 2px solid var(--id-forest); outline-offset: 3px; }
 
 .testDisclosure {
@@ -1166,11 +1246,14 @@ body {
   .id-nav__auth .id-btn--ghost { display: none; }
   .id-nav__auth .sakuga-nav-cta { display: none; }
   .id-brand__copy small { display: none; }
-  .id-nav__inner { min-height: 0; }
-  .id-nav__links { gap: 2px; }
+  .id-nav__inner { min-height: 56px; }
+  /* One header row on phones. The same links live in the Menu drawer. */
+  .id-nav__links { display: none; }
   .id-nav__link { font-size: clamp(12px, 3.8vw, 14px); }
   .id-nav__category-link { line-height: 1.2; }
   .id-nav__disclosure { min-width: 28px; padding-inline: 2px; }
+  .icon-button,
+  .search-button { width: 44px; height: 44px; }
   .id-hero { grid-template-columns: 1fr; }
   .id-hero .heroText { padding: 36px 28px 12px; }
   .id-hero .art { min-height: 230px; padding: 12px 24px 24px; }
@@ -1215,7 +1298,7 @@ body {
 /* Translucent app bar ----------------------------------------------------- */
 .premium-header.id-nav,
 .id-nav {
-  background: #f9faf8;
+  background: #FAFAF9;
   -webkit-backdrop-filter: saturate(180%) blur(16px);
   backdrop-filter: saturate(180%) blur(16px);
   border-bottom: 1px solid #e6ece8;
@@ -1988,3 +2071,82 @@ body {
   .id-translation__row { grid-template-columns: minmax(0, 1fr); }
 }
 
+
+/* ==========================================================================
+   Consistency pass — moderate, uniform type and control sizes
+   ========================================================================== */
+html { font-size: 16px; }
+body { font-size: 1rem; line-height: 1.55; }
+input, select, textarea, button { font-size: 1rem; line-height: 1.4; }
+.id-nav__link, .id-popover__item, .id-drawer__links .id-popover__item { font-size: 15px; }
+.id-btn { font-size: 14px; min-height: 44px; }
+.id-icon-btn { width: 40px; height: 40px; }
+.id-footer, .idFooter :is(a, button, p) { font-size: 14px; }
+
+/* ==========================================================================
+   Play Store mobile app polish — applied globally to all pages
+   ========================================================================== */
+:root {
+  --id-radius-card: 20px;
+  --id-radius-nested: 12px;
+  --id-radius-control: 12px;
+  --id-shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06);
+  --id-shadow-lift: 0 4px 16px rgba(0,0,0,0.08);
+}
+
+.card, .family-card, .tutor-card, .family-panel, .tutor-panel,
+.family-access-card, .tutor-access-card, .route-page > section,
+.playstore-listing-card {
+  border-radius: var(--id-radius-card);
+  box-shadow: var(--id-shadow-card);
+  transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1),
+              transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.card:hover, .family-card:hover, .tutor-card:hover {
+  box-shadow: var(--id-shadow-lift);
+  transform: translateY(-2px);
+}
+
+button, .button, .btn, .id-btn, .family-button, .tutor-button,
+.playstore-install-button {
+  min-height: 48px;
+  border-radius: var(--id-radius-control);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+button:active, .button:active, .btn:active,
+.family-button:active, .tutor-button:active,
+.playstore-install-button:active {
+  transform: scale(0.97);
+}
+
+input, select, textarea {
+  min-height: 48px;
+  border-radius: var(--id-radius-control);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--id-brand-primary) 18%, transparent);
+}
+
+.route-page, .container {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+
+.app-bottom-nav, .playstore-bottom-nav, .android-bottom-nav {
+  position: sticky;
+  bottom: 0;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--id-border-hairline);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+}
+
+h1 { font-size: clamp(28px, 5vw, 44px); }
+h2 { font-size: clamp(22px, 3.5vw, 32px); }
+h3 { font-size: clamp(18px, 2.5vw, 24px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover, .family-card:hover, .tutor-card:hover { transform: none; }
+}

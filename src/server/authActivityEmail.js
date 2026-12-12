@@ -11,6 +11,16 @@ const ACTIVITY_COPY = {
     heading: 'You signed out of Idilewa',
     message: 'Your Idilewa account was just signed out of on this device.',
   },
+  'sign-up': {
+    subject: 'Your Idilewa account was created',
+    heading: 'You created an Idilewa account',
+    message: 'Your Idilewa account was just created. If this was you, no action is needed.',
+  },
+  'password-reset': {
+    subject: 'Your Idilewa password was updated',
+    heading: 'Your password was updated',
+    message: 'Your Idilewa account password was just updated. If this was you, no action is needed.',
+  },
 };
 
 export function createAuthActivityEmail({ event, logoUrl, timestamp }) {

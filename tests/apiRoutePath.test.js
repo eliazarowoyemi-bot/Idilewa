@@ -27,7 +27,7 @@ test('dispatches each consolidated API path to its existing method guard', async
   const endpoints = [
     { handler: paymentsHandler, url: '/api/payments/quote', method: 'POST', allow: 'GET' },
     { handler: educatorHandler, url: '/api/educator/verify-invite', method: 'GET', allow: 'POST' },
-    { handler: dashboardHandler, url: '/api/dashboard/educator', method: 'DELETE', allow: 'GET' },
+    { handler: dashboardHandler, url: '/api/dashboard/educator', method: 'DELETE', allow: 'GET, POST' },
     { handler: aiHandler, url: '/api/ai/knowledge', method: 'DELETE', allow: 'GET, POST, PATCH' },
   ];
 

@@ -2,6 +2,7 @@ import {
   createAccessCode,
   createGuardianAdmin,
   enforceGuardianRateLimit,
+  escapeEmailHtml,
   getClientAddress,
   GuardianConsentError,
   hashGuardianValue,
@@ -23,7 +24,7 @@ function readToken(req, body = {}) {
 async function findPendingRequest(admin, tokenHash) {
   const { data, error } = await admin
     .from('guardian_access_requests')
-    .select('id, learner_alias, tutor_id, status, code_sent_at')
+    .select('id, learner_alias, tutor_id, status, code_sent_at, parent_email, child_email')
     .eq('approval_token_hash', tokenHash)
     .gt('request_expires_at', new Date().toISOString())
     .maybeSingle();
@@ -82,6 +83,19 @@ export default async function handler(req, res) {
       text: `Your parent or guardian approved your Idilewa account request. Your one-time code is ${accessCode}. Enter it during child account sign-up within 15 minutes. Do not share it with anyone else.`,
       html: `<p>Your parent or guardian approved your Idilewa account request.</p><p>Your one-time sign-up code:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${accessCode}</p><p>Enter it during child account sign-up within 15 minutes. Do not share it with anyone else.</p>`,
     });
+    const parentNotificationEmail = issued.parent_email || request.parent_email || '';
+    if (parentNotificationEmail) {
+      try {
+        await sendGuardianEmail({
+          to: parentNotificationEmail,
+          subject: 'Your child’s Idilewa sign-up passcode',
+          text: `A one-time sign-up code was issued for ${issued.child_email}. The passcode is ${accessCode}. It expires in 15 minutes. Share it only with your child when they are ready to sign in.`,
+          html: `<p>A one-time sign-up code was issued for <strong>${escapeEmailHtml(issued.child_email)}</strong>.</p><p>Your passcode:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${accessCode}</p><p>It expires in 15 minutes. Share it only with your child when they are ready to sign in.</p>`,
+        });
+      } catch {
+        console.error('[guardian/approve] Child code was sent, but the parent passcode notification could not be delivered.');
+      }
+    }
     const { data: sent, error: sentError } = await admin.rpc('mark_guardian_access_code_sent', {
       p_request_id: issued.id,
     });

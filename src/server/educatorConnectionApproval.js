@@ -50,7 +50,7 @@ async function loadRequest(admin, tokenHash) {
   ]);
   if (guardianError || educatorError) throw new GuardianConsentError(503, 'Consent details could not be loaded.');
   if (!guardian || guardian.status !== 'used' || guardian.claimed_by !== data.child_id
-    || !educator || educator.role !== 'educator') {
+    || !educator || (educator.role !== 'educator' && educator.role !== 'tutor')) {
     throw new GuardianConsentError(404, 'This consent request is no longer available.');
   }
   return {

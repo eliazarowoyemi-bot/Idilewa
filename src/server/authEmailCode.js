@@ -7,8 +7,6 @@ import {
   readJsonBody,
   sendGuardianJson,
 } from './guardianConsent.js';
-import { createAuthCodeEmail } from './authCodeEmail.js';
-import { BrevoEmailError, sendBrevoEmail } from './brevoEmail.js';
 
 const PURPOSES = new Set(['recovery']);
 
@@ -32,6 +30,52 @@ function validateRequestBody(body) {
   return { email, purpose };
 }
 
+function readSupabaseConfig() {
+  const url = process.env.SUPABASE_URL
+    || process.env.SUPABASE_PUBLIC_URL
+    || process.env.NEXT_PUBLIC_SUPABASE_URL
+    || process.env.VITE_SUPABASE_PROJECT_URL
+    || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY
+    || process.env.SUPABASE_SERVICE_ROLE_KEY
+    || process.env.SUPABASE_ANON_KEY
+    || process.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  return { url: url.replace(/\/+$/, ''), key };
+}
+
+// Supabase Auth owns the recovery message. It sends the branded email, which
+// already shows the one-time code, through the project's authenticated SMTP.
+// This keeps recovery independent of the Brevo REST sender.
+async function sendRecoveryEmail(email) {
+  const config = readSupabaseConfig();
+  if (!config) {
+    throw new GuardianConsentError(503, 'Password recovery email is not configured yet.');
+  }
+  let response;
+  try {
+    response = await fetch(`${config.url}/auth/v1/recover`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        apikey: config.key,
+        Authorization: `Bearer ${config.key}`,
+      },
+      body: JSON.stringify({ email }),
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    throw new GuardianConsentError(503, 'The password recovery service is temporarily unavailable. Please try again shortly.');
+  }
+  if (!response.ok) {
+    console.error('[auth/email-code] Supabase recovery email request failed.', {
+      status: response.status,
+    });
+    throw new GuardianConsentError(502, 'The code email could not be sent. Please try again shortly.');
+  }
+}
+
 export default async function handleAuthEmailCode(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -39,7 +83,7 @@ export default async function handleAuthEmailCode(req, res) {
   }
 
   try {
-    const { email, purpose } = validateRequestBody(readJsonBody(req));
+    const { email } = validateRequestBody(readJsonBody(req));
     const admin = createGuardianAdmin();
     await enforceEmailCodeLimit(admin, email, 'request', 4, 3_600);
     const clientAddress = getClientAddress(req);
@@ -47,48 +91,7 @@ export default async function handleAuthEmailCode(req, res) {
       await enforceEmailCodeLimit(admin, clientAddress, 'request_ip', 20, 3_600);
     }
 
-    const { data: profile, error: profileError } = await admin
-      .from('profiles')
-      .select('id, role, parent_consent_request_id')
-      .eq('email', email)
-      .maybeSingle();
-    if (profileError) {
-      throw new GuardianConsentError(503, 'Email verification is temporarily unavailable.');
-    }
-    if (!profile?.id) {
-      return sendGuardianJson(res, 202, { message: 'If the account exists and needs a code, an email will be sent.' });
-    }
-
-    const recipientEmail = email;
-
-    const { data: userData, error: userError } = await admin.auth.admin.getUserById(profile.id);
-    const user = userData?.user;
-    if (userError || !user || user.email?.toLowerCase() !== email) {
-      throw new GuardianConsentError(503, 'Email verification is temporarily unavailable.');
-    }
-    const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
-      type: purpose === 'recovery' ? 'recovery' : 'magiclink',
-      email,
-    });
-    const code = linkData?.properties?.email_otp;
-    if (linkError || !/^\d{6,8}$/.test(code || '')) {
-      console.error('[auth/email-code] Supabase did not generate a valid email code.', {
-        status: linkError?.status,
-        code: linkError?.code,
-      });
-      throw new GuardianConsentError(503, 'A code could not be generated. Please try again shortly.');
-    }
-
-    const emailContent = createAuthCodeEmail({ code, purpose });
-    try {
-      await sendBrevoEmail({ to: recipientEmail, ...emailContent });
-    } catch (error) {
-      console.error('[auth/email-code] Brevo email request failed.', {
-        name: error instanceof Error ? error.name : 'UnknownError',
-        statusCode: error instanceof BrevoEmailError ? error.statusCode : undefined,
-      });
-      throw new GuardianConsentError(502, 'The code email could not be sent. Please try again shortly.');
-    }
+    await sendRecoveryEmail(email);
 
     return sendGuardianJson(res, 202, {
       message: 'If the account exists and needs a code, an email will be sent.',
@@ -98,6 +101,7 @@ export default async function handleAuthEmailCode(req, res) {
       return sendGuardianJson(res, error.statusCode, { error: error.message });
     }
     console.error('[auth/email-code] Code email request failed.');
+
     return sendGuardianJson(res, 500, { error: 'The code email could not be sent. Please try again shortly.' });
   }
 }

@@ -4,12 +4,12 @@
   --idilewa-forest: #1b4332;
   --idilewa-forest-hover: #122e22;
   --idilewa-leaf: #2d8a4e;
-  --idilewa-ink: #112a20;
-  --idilewa-muted: #4a5d54;
-  --idilewa-page: #f9faf8;
+  --idilewa-ink: #0F172A;
+  --idilewa-muted: #475569;
+  --idilewa-page: #FAFAF9;
   --idilewa-sage-start: #dce8dc;
   --idilewa-sage-end: #c8dec9;
-  --idilewa-border: #e2e8e4;
+  --idilewa-border: rgba(15, 23, 42, 0.08);
   --idilewa-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -44,7 +44,7 @@ body > header nav button {
   border: 1px solid var(--idilewa-forest);
   border-radius: 9999px;
   background: var(--idilewa-forest);
-  color: #fff;
+  color: #FFFFFF;
   font-family: var(--idilewa-font-sans);
   font-size: 14px;
   font-weight: 700;
@@ -62,8 +62,8 @@ body > header nav button {
 .button-outline,
 .id-btn--secondary,
 .id-btn--outline {
-  border: 1.5px solid #cbd5ce;
-  background: #fff;
+  border: 1.5px solid rgba(15, 23, 42, 0.08);
+  background: #FFFFFF;
   color: var(--idilewa-forest);
 }
 
@@ -115,7 +115,7 @@ body > header nav button {
     padding: 3px;
     border-radius: 50%;
     background: var(--idilewa-forest);
-    color: #fff;
+    color: #FFFFFF;
   }
 
   .idilewa-mobile-tab[aria-current="page"] {
@@ -145,7 +145,7 @@ body > header nav button {
 .idilewa-site-footer {
   width: 100%;
   margin-top: 44px;
-  border-top: 1px solid #dce9df;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
   background: linear-gradient(160deg, #fffef9 0%, #f7fbf4 80%, #f3fbf0 100%);
   color: var(--idilewa-ink);
   text-align: left;
@@ -213,9 +213,9 @@ body > header nav button {
   gap: 9px;
   max-width: none;
   padding: 10px 8px;
-  border: 1px solid #dce9df;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 12px;
-  background: #fff;
+  background: #FFFFFF;
   color: #465b4d;
   font-size: 11px;
   font-weight: 650;
@@ -284,7 +284,7 @@ body > header nav button {
   padding: 9px;
   border: 1px solid #d7e5da;
   border-radius: 50%;
-  background: #fff;
+  background: #FFFFFF;
   color: #146d37;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -317,9 +317,9 @@ body > header nav button {
   gap: 16px;
   margin: 0 auto;
   padding: 12px clamp(18px, 3vw, 34px);
-  border-top: 1px solid #dce9df;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
   background: var(--idilewa-forest);
-  color: #fff;
+  color: #FFFFFF;
   font-size: 12px;
 }
 
@@ -332,7 +332,7 @@ body > header nav button {
   gap: 8px;
   padding: 0 15px;
   border-radius: 999px;
-  background: #fff;
+  background: #FFFFFF;
   color: #075c2e;
   font-size: 13px;
   font-weight: 700;
@@ -400,7 +400,7 @@ body.has-mobile-bottom-navigation .idilewa-site-footer {
   .idilewa-site-footer .idFootQuick,
   .idilewa-site-footer .idFootConnect {
     padding-block: 20px;
-    border-top: 1px solid #dce9df;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
   }
 
   .idilewa-site-footer .idFootAbout {

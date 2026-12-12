@@ -727,7 +727,9 @@ function setupStickyHeader() {
 }
 
 function setupReveal() {
-  const items = Array.from(document.querySelectorAll('.featureTile, .tutorCard, .id-card'));
+  // Tutor cards stay visible at all times. A missed reveal left them at
+  // opacity 0, so the homepage looked like the teacher cards were gone.
+  const items = Array.from(document.querySelectorAll('.featureTile, .id-card'));
   items.forEach((item, index) => {
     item.classList.add('id-reveal');
     if (!item.style.getPropertyValue('--id-delay')) {
@@ -752,6 +754,14 @@ function setupReveal() {
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
 
   items.forEach((item) => observer.observe(item));
+
+  // Safety net: no reveal card may stay hidden while it is on screen.
+  window.setTimeout(() => {
+    document.querySelectorAll('.id-reveal:not(.is-visible)').forEach((item) => {
+      const rect = item.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) item.classList.add('is-visible');
+    });
+  }, 1200);
 }
 
 function setupSlideshowControl() {

@@ -408,7 +408,7 @@ export function renderHeritageLibrary() {
     <span class="heritage-age-card-action">${story.age === activeAge ? 'Selected journey' : 'Open this journey'}</span>
   </button>`).join('');
   const markup = `<div class="container route-page heritage-library-page">
-    <div class="breadcrumbs"><a href="#/index" data-route="index">Home</a><span class="breadcrumb-sep" aria-hidden="true"></span><a href="#/oral" data-route="oral">Read &amp; listen</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>Heritage Library</strong></div>
+    <div class="breadcrumbs"><a href="#/index" data-route="index">Home</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>Heritage Library</strong></div>
     <header class="heritage-intro">
       <h1>Discover the beauty of good character.</h1>
       <p>Five age-adapted journeys through the Yorùbá proverb <span lang="yo">Ìwà l'ẹwà</span>. Read, reflect, learn and celebrate meaningful progress.</p>

@@ -1,8 +1,8 @@
-import '../../src/server/requirePaymentWebhookEnvironment.js';
 import {
   bookingOptionsHandler,
   cancelSubscriptionHandler,
   checkoutHandler,
+  configHandler,
   historyHandler,
   quoteHandler,
   verifyHandler,
@@ -12,6 +12,7 @@ import { sendApiJson } from '../../src/server/authenticatedRequest.js';
 
 const handlers = {
   'booking-options': bookingOptionsHandler,
+  config: configHandler,
   cancel: cancelSubscriptionHandler,
   checkout: checkoutHandler,
   history: historyHandler,

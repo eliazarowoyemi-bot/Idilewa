@@ -159,7 +159,7 @@ securely in Vercel Production:
 | :--- | :--- |
 | `STRIPE_SECRET_KEY` | Server-side Stripe API access (`sk_test_…` for sandbox first; use a live key only after sandbox verification). |
 | `STRIPE_WEBHOOK_SECRET` | Signature verification for Stripe events delivered to `/api/payments/webhook`. |
-| `VITE_STRIPE_PUBLISHABLE_KEY` | Public Stripe.js key used by the browser Payment Element (`pk_test_…` in development). |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | Public Stripe.js key used by the browser Payment Element (`pk_test_…` in development). The server also accepts `STRIPE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` at run time through `GET /api/payments/config`, so a key added after a build is picked up on the next page load. |
 | `BREVO_API_KEY` | Server-side Brevo API access for transactional emails; required when email API modules start. |
 | `BREVO_SENDER_EMAIL` | Sender email address verified in Brevo. |
 | `BREVO_SENDER_NAME` | Optional sender display name; defaults to `Idilewa`. |
@@ -170,12 +170,6 @@ securely in Vercel Production:
 
 The payment API validates all six Zoom, Brevo, and Stripe server secrets at
 startup; the publishable key is public and is not one of those secrets.
-The tutor dashboard's **Start Zoom meeting** action creates an instant meeting
-through the same server-side Zoom Server-to-Server OAuth credentials and opens
-the host link directly. The endpoint accepts only an authenticated educator
-session; it refreshes an expired access token once before returning an
-authentication error, and does not ask tutors to connect Zoom for each meeting.
-The meeting is hosted by the Zoom account configured for the deployment.
 Apply `supabase/migrations/20261202100000_zoom_session_bookings.sql` followed by
 `supabase/migrations/20261202130000_usd_embedded_checkout.sql` before enabling
 the updated checkout (`npx supabase db push` after linking the Supabase
@@ -195,6 +189,11 @@ Stripe account, currency, customer-country, and payment-method eligibility.
 Asynchronous bank payments do not activate the subscription or schedule Zoom
 until Stripe confirms the payment; the reserved session is held for up to
 seven days while the bank payment settles.
+
+Plans show in US dollars, British pounds, euros, Japanese yen, Canadian dollars,
+Australian dollars and Nigerian naira. Stripe charges the selected currency,
+except naira: Stripe cannot charge NGN, so a naira price is charged in USD at
+the matching USD price and the payment page says so before payment.
 
 Set `VITE_STRIPE_PUBLISHABLE_KEY` in local and Vercel environments. Keep
 `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` server-side; never add a `VITE_`

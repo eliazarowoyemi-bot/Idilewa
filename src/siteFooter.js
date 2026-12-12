@@ -38,6 +38,8 @@ function replaceHeaderBranding() {
 }
 
 function mountFooter() {
+  const sharedFooters = [...document.querySelectorAll('footer.idilewa-site-footer, footer.site-footer, #about-footer')];
+  sharedFooters.slice(1).forEach((sharedFooter) => sharedFooter.remove());
   const existingFooter = footerSelectors
     .map((selector) => document.querySelector(selector))
     .find(Boolean);
@@ -57,7 +59,7 @@ function mountFooter() {
   }
 
   const oldFooters = document.querySelectorAll(
-    'footer.site-footer, #about-footer, footer.faq-footer, footer.academy-footer, footer.tutor-public-footer, footer.family-public-footer, body > footer, footer:not([class])',
+    'footer.idilewa-site-footer, footer.site-footer, #about-footer, footer.faq-footer, footer.academy-footer, footer.tutor-public-footer, footer.family-public-footer, body > footer, footer:not([class])',
   );
   oldFooters.forEach((oldFooter) => {
     if (oldFooter !== existingFooter) oldFooter.remove();
@@ -102,7 +104,7 @@ function currentBottomNavigationKey() {
   if (['parents.html', 'family-tasks.html', 'connect_students.html', 'connect_teachers.html', 'educator-portal.html'].includes(pathname.slice(1))
     || hash.startsWith('#/parent')) return 'family';
   if (['profile.html', 'milestone-achievement.html'].includes(pathname.slice(1)) || view === 'progress') return 'progress';
-  if (['oral.html', 'oral_genre.html', 'oriki.html', 'owe.html', 'owe_add.html', 'owe_detail.html', 'owe_story.html', 'owe_reflection.html', 'keepers.html'].includes(pathname.slice(1))
+  if (['oral_genre.html', 'oriki.html', 'owe.html', 'owe_add.html', 'owe_detail.html', 'owe_story.html', 'owe_reflection.html', 'keepers.html'].includes(pathname.slice(1))
     || view === 'heritageLab') return 'explore';
   if (['voice_lessons.html', 'voices.html', 'trainer.html', 'languages.html', 'course.html', 'lesson.html'].includes(pathname.slice(1))
     || view === 'academy' || view === 'learning' || (pathname === '/' && (!view || view === 'home'))) return 'learn';

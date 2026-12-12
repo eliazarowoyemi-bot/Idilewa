@@ -24,7 +24,7 @@ export default async function handleAuthActivity(req, res) {
 
   try {
     const { event } = readJsonBody(req);
-    if (!['sign-in', 'sign-out'].includes(event)) {
+    if (!['sign-in', 'sign-out', 'sign-up', 'password-reset'].includes(event)) {
       throw new GuardianConsentError(400, 'Choose a valid account activity.');
     }
     const accessToken = readBearerToken(req);

@@ -8,7 +8,7 @@
   <title>Idilewa | Pricing</title>
   <link rel="stylesheet" href="/styles/subscription-pages.css">
   <script type="module" src="/src/pricingPage.js"></script>
-</head>
+<link rel="stylesheet" href="/design-system.css"></head>
 <body>
   <header class="site-header">
     <a class="logo" href="/" aria-label="Idilewa home"><b aria-hidden="true">◖</b> idìlẹ̀wà<small>OUR LANGUAGE. OUR FUTURE.</small></a>
@@ -67,6 +67,11 @@
       <button id="monthly" class="active" type="button" aria-pressed="true">Monthly</button>
       <button id="yearly" type="button" aria-pressed="false">Yearly</button>
     </div>
+    <div class="currency-bar">
+      <label for="currencySelect">Show prices in</label>
+      <select id="currencySelect" name="currency" autocomplete="off"></select>
+    </div>
+    <p class="currency-charge-note" id="currencyChargeNote" hidden></p>
     <section class="plans" id="plans" aria-label="Subscription plans">
       <article class="card">
         <div class="emoji" aria-hidden="true">🌱</div>

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatUsd, getPlanQuote } from '../src/billingCatalog.js';
+import { formatMoney, formatUsd, getPlanQuote } from '../src/billingCatalog.js';
 import { validateChildRegistration } from '../src/server/childRegistration.js';
-import {
+import { readStripePublishableKey, readStripeSecretKey,
   validatePaidPlan,
   buildStripeCheckoutSessionParams,
   validateCheckoutContact,
@@ -19,6 +19,55 @@ test('server and page billing catalog prices are expressed in USD cents', () => 
   assert.equal(getPlanQuote('family', 'monthly').currency, 'USD');
   assert.throws(() => validatePaidPlan('free', 'monthly'), GuardianConsentError);
   assert.equal(validatePaidPlan('family', 'yearly').amountMinorUnits, 29_000);
+});
+
+test('families can price plans in seven currencies', () => {
+  assert.equal(getPlanQuote('premium', 'monthly', 'GBP').currency, 'GBP');
+  assert.equal(getPlanQuote('premium', 'monthly', 'gbp').amountMinorUnits, 3_900);
+  assert.equal(formatMoney(7_500, 'JPY'), '¥7,500');
+  assert.equal(formatMoney(7_600_000, 'NGN'), '₦76,000');
+  assert.equal(formatMoney(4_900, 'USD'), '$49');
+  assert.equal(getPlanQuote('premium', 'monthly', 'ZZZ'), null);
+  assert.throws(() => validatePaidPlan('premium', 'monthly', 'ZZZ'), GuardianConsentError);
+
+  const naira = validatePaidPlan('premium', 'monthly', 'NGN');
+  assert.equal(naira.currency, 'NGN');
+  assert.equal(naira.chargeCurrency, 'USD');
+  assert.equal(naira.chargeAmountMinorUnits, 4_900);
+});
+
+test('stripe charges the currency the parent picked', () => {
+  const params = buildStripeCheckoutSessionParams({
+    attempt: {
+      id: 'attempt-eur',
+      parent_user_id: 'parent-eur',
+      zoom_session_id: 'session-eur',
+    },
+    quote: validatePaidPlan('premium', 'yearly', 'EUR'),
+    origin: 'https://idilewa.com',
+    stripeCustomerId: 'cus_test_customer',
+    expiresAt: 1_900_000_000,
+  });
+  assert.equal(params.line_items[0].price_data.currency, 'eur');
+  assert.equal(params.line_items[0].price_data.unit_amount, 45_000);
+  assert.equal(params.metadata.amount_minor_units, '45000');
+  assert.equal(params.metadata.display_currency, 'EUR');
+});
+
+test('the public stripe key comes from either publishable key name', () => {
+  assert.equal(readStripePublishableKey({ STRIPE_PUBLISHABLE_KEY: 'pk_test_example123' }), 'pk_test_example123');
+  assert.equal(readStripePublishableKey({ VITE_STRIPE_PUBLISHABLE_KEY: 'pk_live_example123' }), 'pk_live_example123');
+  assert.equal(readStripePublishableKey({ STRIPE_PUBLISHABLE_KEY: 'sk_live_bad' }), '');
+  assert.equal(readStripePublishableKey({}), '');
+  assert.equal(readStripePublishableKey({ VITE_STRIPE_PUBLISHABLE_KEY: ' "pk_live_spaces123" ' }), 'pk_live_spaces123');
+  assert.equal(readStripePublishableKey({ VITE_STRIPE_PUBLISHABLE: 'pk_live_nokeyname123' }), 'pk_live_nokeyname123');
+  assert.equal(readStripePublishableKey({ STRIPE_LIVE_PUBLISHABLE_KEY: 'pk_live_alt123' }), 'pk_live_alt123');
+});
+
+test('the stripe secret key comes from either secret key name', () => {
+  assert.equal(readStripeSecretKey({ STRIPE_SECRET_KEY: 'sk_live_main123' }), 'sk_live_main123');
+  assert.equal(readStripeSecretKey({ STRIPE_LIVE_SECRET_KEY: ' sk_live_alt123 ' }), 'sk_live_alt123');
+  assert.equal(readStripeSecretKey({}), '');
 });
 
 test('child registration requires matching parent identity and valid consent choices', () => {

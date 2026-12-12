@@ -22,7 +22,7 @@ test('Family portal exposes landing, account, dashboard, learning and settings r
   }
   assert.match(appSource, /label: 'For Parents', route: 'families'/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return renderParentAccess\(\);/);
+  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
   assert.match(appSource, /case 'parent-settings': return renderParentPortal\(page, params\);/);
   assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.match(appSource, /data-form="parent-profile"/);
@@ -37,8 +37,8 @@ test('The retired parent welcome URL resolves directly to login or the authentic
 test('Parent account registration and email confirmation return to the protected family dashboard', () => {
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /expectedRole = role === 'tutor' \? 'educator' : 'parent'/);
-  assert.match(authDialogSource, /continueToDashboard\('tutor-profile'\)/);
-  assert.match(authDialogSource, /continueToDashboard\('child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', user,[\s\S]*?'child-dashboard'\)/);
   assert.match(authDialogSource, /if \(!session\) \{\s*setConfirmation\(/);
   assert.match(clientSource, /role === 'parent' && phone/);
   assert.match(clientSource, /\['index', 'profile', 'tutor-login', 'tutor-dashboard', 'tutor-profile', 'parent-dashboard'\]\.includes\(redirectRoute\)/);
@@ -73,7 +73,7 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /route: 'parent-dashboard', label: 'Overview'/);
   assert.match(appSource, /href="\/family-tasks\.html" class="family-sidebar-link"/);
   assert.match(dashboardDataSource, /weeklyActivity/);
-  assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-sidebar \{[^}]*background: #fff;/);
+  assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-sidebar \{[^}]*background: #FFFFFF;/i);
   assert.match(styleSource, /\.family-reference-metrics \{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-sidebar-nav \{ display: none; \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
@@ -98,8 +98,12 @@ test('Parent dashboard matches the selected reference while other parent views k
   assert.match(dashboardRenderer[1], /Action centre/);
   assert.match(dashboardRenderer[1], /Review completed task/);
   assert.match(dashboardRenderer[1], /Recent achievements/);
-  assert.match(dashboardRenderer[1], /Rule-based demo/);
-  assert.match(appSource, /Local demo/);
+  assert.doesNotMatch(appSource, /Rule-based demo/);
+  assert.doesNotMatch(appSource, /Local demo/);
+  assert.match(appSource, /class="family-topbar-home" href="#\/parent-dashboard"/);
+  assert.match(appSource, /class="family-topbar-actions family-topbar-actions-dashboard"/);
+  assert.match(styleSource, /body\[data-page="parent-dashboard"\] \.family-workspace-parent-dashboard-reference \.family-sidebar \{ display: none; \}/);
+  assert.match(styleSource, /\.family-workspace-parent-dashboard-reference \.family-topbar-actions-dashboard \{\s*grid-area: 1 \/ 2;/);
   assert.match(appSource, /name: 'Adé', language: 'Yorùbá', age: '6–8', progress: 60/);
   assert.match(appSource, /name: 'Adunni', language: 'Igbo', age: '9–11', progress: 43/);
   assert.match(appSource, /data-parent-dashboard-filter="child"/);

@@ -1,8 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { normalizeEducatorProfile } from './educatorProfile.js';
 import { AUTH_USER_STORAGE_KEY, notifyAuthStateChanged } from './authState.js';
+import { createSessionExpiredError, hasVerifiedMfaFactor, isSessionGoneError } from './tutorSession.js';
 
 export { normalizeEducatorProfile } from './educatorProfile.js';
+export { SESSION_EXPIRED_CODE, isSessionExpiredError } from './tutorSession.js';
 
 function readEnvValue(...names) {
   const clientEnv = {
@@ -339,7 +341,10 @@ export async function signUp({
   if (!isSignupPasswordValid(password)) {
     throw new Error('Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.');
   }
-  if (role === 'child' && !/^[0-9a-f-]{36}$/i.test(guardianAccessRequestId || '')) {
+  if (role === 'child' && !guardianAccessRequestId) {
+    throw new Error('A child account can only be created by a parent or guardian. Ask your parent to sign you up.');
+  }
+  if (role === 'child' && !/^[0-9a-f-]{36}$/i.test(guardianAccessRequestId)) {
     throw new Error('A verified guardian approval is required before creating a child account.');
   }
   const normalizedEducatorProfile = role === 'educator'
@@ -359,7 +364,7 @@ export async function signUp({
         name: userName,
         role,
         ...(role === 'parent' && phone ? { phone: phone.trim().slice(0, 24) } : {}),
-        ...(role === 'child' ? { guardian_access_request_id: guardianAccessRequestId } : {}),
+        ...(role === 'child' && guardianAccessRequestId ? { guardian_access_request_id: guardianAccessRequestId } : {}),
         ...(role === 'educator' ? {
           country: normalizedEducatorProfile.country,
           time_zone: normalizedEducatorProfile.timeZone,
@@ -566,7 +571,7 @@ export async function completeEducatorGoogleSignup({ accessToken, educatorProfil
   if (!response.ok) {
     throw new Error(typeof result?.error === 'string' ? result.error : 'Your Google tutor signup could not be completed.');
   }
-  if (result?.role !== 'educator') {
+  if (result?.role !== 'educator' && result?.role !== 'tutor') {
     throw new Error('The tutor signup service did not confirm your educator account.');
   }
 }
@@ -714,8 +719,12 @@ export async function signIn({ email, password, expectedRole }) {
     // expectation accepts the family and educator roles. Without this, an
     // adult account had no sign-in path at all because the dialog offers no
     // adult option.
+    // One email can hold a family account and a tutor account. A parent email
+    // may sign in through the tutor form, and a tutor email through the family
+    // form, without being locked out by the account-type check.
     const roleMatches = userRecord.role === expectedRole
-      || (expectedRole === 'parent' && userRecord.role === 'adult')
+      || (expectedRole === 'parent' && ['adult', 'educator'].includes(userRecord.role))
+      || (expectedRole === 'educator' && ['parent', 'adult'].includes(userRecord.role))
       || (expectedRole === 'adult' && ['parent', 'educator'].includes(userRecord.role));
     if (expectedRole && !roleMatches) {
       const article = ['adult', 'educator'].includes(userRecord.role) ? 'an' : 'a';
@@ -743,19 +752,7 @@ export async function signOut({ notify = true } = {}) {
         const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (sessionData.session?.access_token) {
-          const response = await fetch('/api/auth/welcome?action=activity', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${sessionData.session.access_token}`,
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-            },
-            body: JSON.stringify({ event: 'sign-out' }),
-          });
-          if (!response.ok) {
-            const result = await response.json().catch(() => null);
-            throw new Error(result?.error || 'The sign-out notification could not be sent.');
-          }
+          await postAuthActivity('sign-out', sessionData.session.access_token);
         }
       } catch (error) {
         activityEmailError = error;
@@ -785,11 +782,44 @@ export async function signOut({ notify = true } = {}) {
   };
 }
 
-export async function sendAuthActivityEmail(event) {
-  if (!['sign-in'].includes(event)) {
-    throw new Error('The authentication activity is not supported.');
+const AUTH_ACTIVITY_FUNCTION_PATH = '/functions/v1/auth-activity';
+let authActivityFunctionAvailable = true;
+
+/**
+ * Sends an account activity email through the Supabase Edge Function
+ * `auth-activity` (Brevo). If that function is not deployed yet, the request
+ * falls back to the existing Vercel endpoint so email never regresses to silence.
+ */
+async function postAuthActivity(event, accessToken) {
+  if (authActivityFunctionAvailable) {
+    try {
+      const response = await fetch(`${supabaseUrl}${AUTH_ACTIVITY_FUNCTION_PATH}`, {
+        method: 'POST',
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ event }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const result = await response.json().catch(() => null);
+      if (response.ok) return;
+      if (![404, 501, 503].includes(response.status)) {
+        throw new Error(typeof result?.error === 'string'
+          ? result.error
+          : 'The Idilewa account activity email could not be sent.');
+      }
+      authActivityFunctionAvailable = false;
+    } catch (error) {
+      const networkFailure = error instanceof TypeError
+        || /failed to fetch|networkerror|timed out|aborted/i.test(error?.message || '');
+      if (!networkFailure) throw error;
+      authActivityFunctionAvailable = false;
+    }
   }
-  const accessToken = await getSessionAccessToken();
+
   const response = await fetch('/api/auth/welcome?action=activity', {
     method: 'POST',
     headers: {
@@ -806,16 +836,40 @@ export async function sendAuthActivityEmail(event) {
   }
 }
 
+export async function sendAuthActivityEmail(event) {
+  if (!['sign-in', 'sign-out', 'sign-up', 'password-reset'].includes(event)) {
+    throw new Error('The authentication activity is not supported.');
+  }
+  const accessToken = await getSessionAccessToken();
+  await postAuthActivity(event, accessToken);
+}
+
 export function getCurrentUser() {
   return getLocalItem(LOCAL_STORAGE_KEY_USER, null);
+}
+
+function clearStaleAuthUser() {
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY_USER);
+    notifyAuthStateChanged();
+  } catch (error) {
+    console.error('The expired sign-in cache could not be cleared.', error);
+  }
 }
 
 export async function getSessionAccessToken() {
   const client = requireSupabase();
   const { data, error } = await client.auth.getSession();
   if (error) throw new Error('Your sign-in session could not be checked.', { cause: error });
-  if (!data.session?.access_token) throw new Error('Sign in again to open this dashboard.');
-  return data.session.access_token;
+  if (data.session?.access_token) return data.session.access_token;
+
+  // The browser can keep a signed-in tutor profile after the access token has
+  // gone. Try one silent refresh before asking the tutor to sign in again.
+  const { data: refreshed, error: refreshError } = await client.auth.refreshSession();
+  if (refreshed?.session?.access_token) return refreshed.session.access_token;
+
+  if (isSessionGoneError(refreshError)) clearStaleAuthUser();
+  throw createSessionExpiredError(refreshError);
 }
 
 export async function getOptionalSessionAccessToken() {
@@ -825,10 +879,66 @@ export async function getOptionalSessionAccessToken() {
   return data.session?.access_token || '';
 }
 
-export async function getRoleDashboard(endpoint) {
+export async function getSessionAal() {
   const token = await getSessionAccessToken();
-  const response = await fetch(endpoint, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  try {
+    const payload = token.split('.')[1];
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = JSON.parse(atob(normalized));
+    return decoded?.aal || 'aal1';
+  } catch {
+    return 'aal1';
+  }
+}
+
+export async function ensureAal2Session() {
+  const client = requireSupabase();
+  let hasVerifiedFactor = false;
+  try {
+    const { data } = await client.auth.mfa.listFactors();
+    hasVerifiedFactor = hasVerifiedMfaFactor(data);
+  } catch (error) {
+    // The server checks two-step verification again, so a failed factor lookup
+    // must not block a tutor who can otherwise use the dashboard.
+    console.warn('[auth] The two-step verification factors could not be checked.', error);
+  }
+  if (!hasVerifiedFactor) return true;
+  let aal = await getSessionAal();
+  if (aal === 'aal2') return true;
+  await client.auth.refreshSession();
+  aal = await getSessionAal();
+  if (aal !== 'aal2') {
+    throw new Error('Complete two-step verification to use the tutor dashboard.');
+  }
+  return true;
+}
+
+/**
+ * Send an authenticated tutor request. If the server reports an expired
+ * session, refresh once and retry before asking the tutor to sign in again.
+ */
+async function fetchWithSession(url, init = {}) {
+  const send = async (token) => fetch(url, {
+    ...init,
+    headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` },
+  });
+
+  let response = await send(await getSessionAccessToken());
+  if (response.status !== 401) return response;
+
+  const client = requireSupabase();
+  const { data } = await client.auth.refreshSession();
+  if (data?.session?.access_token) {
+    response = await send(data.session.access_token);
+    if (response.status !== 401) return response;
+  }
+  clearStaleAuthUser();
+  throw createSessionExpiredError();
+}
+
+export async function getRoleDashboard(endpoint) {
+  const response = await fetchWithSession(endpoint, {
+    headers: { Accept: 'application/json' },
     cache: 'no-store',
   });
   let result;
@@ -844,6 +954,7 @@ export async function getRoleDashboard(endpoint) {
 }
 
 export async function submitEducatorConnectionRequest(childEmail) {
+  await ensureAal2Session();
   const token = await getSessionAccessToken();
   const response = await fetch('/api/educator/connection-request', {
     method: 'POST',
@@ -866,59 +977,6 @@ export async function submitEducatorConnectionRequest(childEmail) {
   return result;
 }
 
-export async function startEducatorZoomMeeting() {
-  const request = async (accessToken) => {
-    try {
-      return await fetch('/api/educator/start-zoom', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({}),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(20_000),
-      });
-    } catch (error) {
-      throw new Error('The Zoom meeting service could not be reached. Please try again.', { cause: error });
-    }
-  };
-
-  let response = await request(await getSessionAccessToken());
-  if (response.status === 401) {
-    const { data, error } = await requireSupabase().auth.refreshSession();
-    if (error) {
-      throw new Error('Your sign-in session could not be refreshed. Sign in again to start a meeting.', { cause: error });
-    }
-    if (!data.session?.access_token) {
-      throw new Error('Your sign-in session has expired. Sign in again to start a meeting.');
-    }
-    response = await request(data.session.access_token);
-  }
-
-  let result;
-  try {
-    result = await response.json();
-  } catch (error) {
-    throw new Error('The Zoom meeting service returned an invalid response.', { cause: error });
-  }
-  if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'A Zoom meeting could not be started.');
-  }
-
-  let startUrl;
-  try {
-    startUrl = new URL(result.startUrl);
-  } catch (error) {
-    throw new Error('Zoom returned an invalid host link.', { cause: error });
-  }
-  if (startUrl.protocol !== 'https:' || !/(^|\.)zoom\.(?:us|com)$/i.test(startUrl.hostname)) {
-    throw new Error('Zoom returned an invalid host link.');
-  }
-  return { startUrl: startUrl.href };
-}
-
 export async function withdrawEducatorConnection(connectionRequestId) {
   const token = await getSessionAccessToken();
   const response = await fetch('/api/dashboard/parent', {
@@ -938,6 +996,58 @@ export async function withdrawEducatorConnection(connectionRequestId) {
   }
   if (!response.ok) {
     throw new Error(typeof result?.error === 'string' ? result.error : 'Consent could not be withdrawn.');
+  }
+  return result;
+}
+
+export async function decideEducatorTeachingRequest(requestId, decision) {
+  await ensureAal2Session();
+  const response = await fetchWithSession('/api/dashboard/educator', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ action: 'decide-teaching-request', requestId, decision }),
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The teaching request returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The teaching request could not be updated.');
+  }
+  return result;
+}
+
+export async function acceptEducatorTeachingRequest(requestId) {
+  return decideEducatorTeachingRequest(requestId, 'accept');
+}
+
+export async function rejectEducatorTeachingRequest(requestId) {
+  return decideEducatorTeachingRequest(requestId, 'reject');
+}
+
+export async function createEducatorZoomMeeting(options = {}) {
+  await ensureAal2Session();
+  const response = await fetchWithSession('/api/dashboard/educator', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ action: 'create-zoom-meeting', ...options }),
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The Zoom meeting returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Zoom meeting could not be created.');
   }
   return result;
 }
@@ -1399,4 +1509,101 @@ export async function getAdultLearningSummary(userId) {
     voicePractices: voiceCount,
     recentActivity: recentActivity || [],
   };
+}
+
+/**
+ * Multi-factor authentication (Supabase TOTP).
+ *
+ * The Idilewa Supabase project has TOTP enrolment and verification switched
+ * on. These helpers let the sign-in dialog ask for a 6-digit code, and let a
+ * new or existing account add an authenticator app.
+ */
+export async function getMfaFactorState() {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.mfa.listFactors();
+  if (error) throw new Error('Your two-step verification settings could not be loaded.', { cause: error });
+  const factors = Array.isArray(data?.all) ? data.all : [...(data?.totp || [])];
+  const verified = factors.find((factor) => factor.status === 'verified');
+  return { verifiedFactorId: verified?.id || '', factors };
+}
+
+export async function startTotpEnrollment(friendlyName = 'Idilewa authenticator') {
+  const client = requireSupabase();
+  const current = await getMfaFactorState();
+  for (const factor of current.factors.filter((item) => item.status !== 'verified')) {
+    await client.auth.mfa.unenroll({ factorId: factor.id });
+  }
+  const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName });
+  if (error) throw new Error('Two-step verification could not start. Try again.', { cause: error });
+  return {
+    factorId: data.id,
+    qrCode: data.totp?.qr_code || '',
+    secret: data.totp?.secret || '',
+  };
+}
+
+export async function verifyTotpCode(factorId, code) {
+  const client = requireSupabase();
+  if (!factorId) throw new Error('Two-step verification is not set up for this account.');
+  if (!/^[0-9]{6}$/.test(String(code || '').trim())) {
+    throw new Error('Enter the 6-digit code from your authenticator app.');
+  }
+  const challenge = await client.auth.mfa.challenge({ factorId });
+  if (challenge.error) {
+    throw new Error('The security code could not be checked. Try again.', { cause: challenge.error });
+  }
+  const { data, error } = await client.auth.mfa.verify({
+    factorId,
+    challengeId: challenge.data.id,
+    code: String(code).trim(),
+  });
+  if (error) {
+    throw new Error('That code did not work. Enter the newest code from your authenticator app.', { cause: error });
+  }
+  if (data?.session?.access_token && data.session.refresh_token) {
+    await client.auth.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    });
+  }
+  return data;
+}
+
+/**
+ * Email-based second factor.
+ *
+ * Supabase sends a 6-digit code to the user's own email address. This gives
+ * users who do not want an authenticator app a second way to verify sign-in.
+ */
+export async function sendMfaEmailCode(email) {
+  const client = requireSupabase();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Enter a valid account email address.');
+  }
+  const { error } = await client.auth.signInWithOtp({
+    email: normalizedEmail,
+    options: { shouldCreateUser: false },
+  });
+  if (error) throw new Error('The security code could not be sent to your email. Try again.', { cause: error });
+}
+
+export async function verifyMfaEmailCode(email, code) {
+  const client = requireSupabase();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedCode = String(code || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Enter a valid account email address.');
+  }
+  if (!/^[0-9]{6}$/.test(normalizedCode)) {
+    throw new Error('Enter the 6-digit code from your email.');
+  }
+  const { data, error } = await client.auth.verifyOtp({
+    email: normalizedEmail,
+    token: normalizedCode,
+    type: 'email',
+  });
+  if (error) throw new Error('That code did not work. Enter the newest code from your email.', { cause: error });
+  if (!data?.user) throw new Error('The security code could not be verified. Try again.');
+  return data;
 }

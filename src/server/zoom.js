@@ -88,7 +88,7 @@ export async function getZoomAccessToken() {
   }
 }
 
-function requireZoomUrl(value, field) {
+function requireHttpsUrl(value, field) {
   if (typeof value !== 'string') throw new ZoomServiceError(`Zoom did not return a meeting ${field}.`);
   let url;
   try {
@@ -96,22 +96,16 @@ function requireZoomUrl(value, field) {
   } catch {
     throw new ZoomServiceError(`Zoom did not return a valid meeting ${field}.`);
   }
-  if (url.protocol !== 'https:' || !/(^|\.)zoom\.(?:us|com)$/i.test(url.hostname)) {
-    throw new ZoomServiceError(`Zoom did not return a secure meeting ${field}.`);
-  }
+  if (url.protocol !== 'https:') throw new ZoomServiceError(`Zoom did not return a secure meeting ${field}.`);
   return url.href;
 }
 
-async function createZoomMeetingRequest({
-  meetingType,
+export async function createZoomMeeting({
   startAt,
   durationMinutes = 60,
-  topic,
+  topic = 'Idilewa Learning Session',
 }) {
-  if (meetingType !== 1 && meetingType !== 2) {
-    throw new TypeError('Zoom meeting type must be instant or scheduled.');
-  }
-  if (meetingType === 2 && (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 60)) {
+  if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 60) {
     throw new TypeError('Zoom meeting duration must be between 15 and 60 minutes.');
   }
   if (typeof topic !== 'string' || !topic.trim() || topic.length > 200) {
@@ -119,24 +113,6 @@ async function createZoomMeetingRequest({
   }
 
   const accessToken = await getZoomAccessToken();
-  const meetingBody = {
-    topic: topic.trim(),
-    type: meetingType,
-    settings: {
-      join_before_host: false,
-      waiting_room: true,
-      mute_upon_entry: true,
-      auto_recording: 'none',
-    },
-  };
-  if (meetingType === 2) {
-    Object.assign(meetingBody, {
-      start_time: toZoomLocalStartTime(startAt),
-      duration: durationMinutes,
-      timezone: ZOOM_TIME_ZONE,
-    });
-  }
-
   let response;
   try {
     response = await fetch(ZOOM_MEETINGS_URL, {
@@ -146,7 +122,19 @@ async function createZoomMeetingRequest({
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: JSON.stringify(meetingBody),
+      body: JSON.stringify({
+        topic: topic.trim(),
+        type: 2,
+        start_time: toZoomLocalStartTime(startAt),
+        duration: durationMinutes,
+        timezone: ZOOM_TIME_ZONE,
+        settings: {
+          join_before_host: false,
+          waiting_room: true,
+          mute_upon_entry: true,
+          auto_recording: 'none',
+        },
+      }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch {
@@ -161,28 +149,8 @@ async function createZoomMeetingRequest({
 
   return {
     id: String(meeting.id),
-    join_url: requireZoomUrl(meeting.join_url, 'join link'),
-    start_url: requireZoomUrl(meeting.start_url, 'host link'),
+    join_url: requireHttpsUrl(meeting.join_url, 'join link'),
+    start_url: requireHttpsUrl(meeting.start_url, 'host link'),
     password: meeting.password,
   };
-}
-
-export function createZoomMeeting({
-  startAt,
-  durationMinutes = 60,
-  topic = 'Idilewa Learning Session',
-}) {
-  return createZoomMeetingRequest({
-    meetingType: 2,
-    startAt,
-    durationMinutes,
-    topic,
-  });
-}
-
-export function createZoomInstantMeeting({ topic = 'Idilewa Tutor Lesson' } = {}) {
-  return createZoomMeetingRequest({
-    meetingType: 1,
-    topic,
-  });
 }

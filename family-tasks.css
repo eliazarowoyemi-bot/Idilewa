@@ -1,6 +1,6 @@
 .family-task-page {
   min-height: 100vh;
-  background: #f5faf6;
+  background: #FAFAF9;
   color: #173a27;
 }
 
@@ -16,7 +16,7 @@
   display: flex;
   flex-direction: column;
   background: #073b2d;
-  color: #fff;
+  color: #FFFFFF;
 }
 
 .ft-brand {
@@ -70,12 +70,12 @@
 .ft-nav-button:hover,
 .ft-sidebar-bottom a:hover,
 .ft-sidebar-bottom button:hover {
-  color: #fff;
+  color: #FFFFFF;
   background: #155744;
 }
 
 .ft-nav-button[aria-current="page"] {
-  color: #fff;
+  color: #FFFFFF;
   background: #1b6a4d;
 }
 
@@ -96,8 +96,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  border-bottom: 1px solid #dce9df;
-  background: #fff;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  background: #FFFFFF;
 }
 
 .ft-topbar > div {
@@ -155,7 +155,7 @@
   padding: 0 15px;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: #fff;
+  color: #FFFFFF;
   background: #136443;
   font: inherit;
   font-size: 13px;
@@ -177,7 +177,7 @@
 .ft-button-quiet {
   border-color: #cddfd2;
   color: #214e37;
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .ft-button-quiet:hover:not(:disabled) {
@@ -188,7 +188,7 @@
 .ft-button-danger {
   border-color: #e5c4bd;
   color: #812f20;
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .ft-button-danger:hover:not(:disabled) {
@@ -205,9 +205,9 @@
 .ft-section {
   min-width: 0;
   padding: 20px;
-  border: 1px solid #dce9df;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 15px;
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .ft-section + .ft-section {
@@ -256,7 +256,7 @@
   border: 1px solid #d7e5da;
   border-radius: 999px;
   color: #355a43;
-  background: #fff;
+  background: #FFFFFF;
   font: inherit;
   font-size: 12px;
   font-weight: 650;
@@ -265,7 +265,7 @@
 
 .ft-filter[aria-pressed="true"] {
   border-color: #136443;
-  color: #fff;
+  color: #FFFFFF;
   background: #136443;
 }
 
@@ -376,7 +376,7 @@
   border: 1px solid #cbdccf;
   border-radius: 8px;
   color: #173a27;
-  background: #fff;
+  background: #FFFFFF;
   font: inherit;
   font-size: 14px;
 }
@@ -457,9 +457,9 @@
   max-width: 680px;
   margin: 8vh auto;
   padding: clamp(24px, 5vw, 44px);
-  border: 1px solid #dce9df;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 16px;
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .ft-auth-panel h1 {
@@ -489,7 +489,7 @@
 
 .ft-auth-links a:first-child {
   border-color: #136443;
-  color: #fff;
+  color: #FFFFFF;
   background: #136443;
 }
 

@@ -3,11 +3,14 @@ import {
   completeEducatorGoogleSignup,
   completeParentGoogleSignup,
   completeAuthCallback,
+  getMfaFactorState,
   getPendingEducatorGoogleSignup,
   isSignupPasswordValid,
   restoreAuthSession,
+  sendAuthActivityEmail,
   signOut as signOutAccount,
   updateAccountPassword,
+  verifyTotpCode,
 } from './supabaseClient.js';
 
 const status = document.getElementById('authCallbackStatus');
@@ -76,6 +79,27 @@ function showParentSignup(message) {
   loginLink.hidden = false;
 }
 
+async function ensureMfaForSession(session) {
+  if (!session?.access_token) return true;
+  try {
+    const { verifiedFactorId } = await getMfaFactorState();
+    if (!verifiedFactorId) return true;
+    const code = window.prompt('Enter the 6-digit code from your authenticator app to finish signing in.');
+    if (!code) {
+      await signOutAccount({ notify: false }).catch(() => {});
+      showError('Two-step verification is required to sign in with this account.');
+      return false;
+    }
+    await verifyTotpCode(verifiedFactorId, code.trim());
+    await restoreAuthSession().catch(() => {});
+    return true;
+  } catch (error) {
+    try { await signOutAccount({ notify: false }); } catch {}
+    showError(error instanceof Error ? error.message : 'Two-step verification could not be completed.');
+    return false;
+  }
+}
+
 async function initializeAuthCallback() {
   let callback;
   try {
@@ -88,6 +112,11 @@ async function initializeAuthCallback() {
     status.textContent = 'Your email is verified. Choose a new password to finish recovery.';
     recoveryForm.hidden = false;
   } else if (callback) {
+    if (callback.session?.access_token) {
+      const mfaOk = await ensureMfaForSession(callback.session);
+      if (!mfaOk) return;
+      void sendAuthActivityEmail('sign-in').catch(() => {});
+    }
     const callbackParams = new URLSearchParams(window.location.search);
     const next = callbackParams.get('next');
     const returnToHomepage = callbackParams.get('returnTo') === 'index';
@@ -116,7 +145,7 @@ async function initializeAuthCallback() {
       return;
     }
     if (destination === 'tutor-dashboard') {
-      if (callback.user.role !== 'educator') {
+      if (callback.user.role !== 'educator' && callback.user.role !== 'tutor') {
         showTutorLogin('Your email is confirmed, but this account is not registered as a tutor.');
         return;
       }
@@ -124,7 +153,7 @@ async function initializeAuthCallback() {
       return;
     }
     if (destination === 'tutor-profile') {
-      if (callback.user.role !== 'educator') {
+      if (callback.user.role !== 'educator' && callback.user.role !== 'tutor') {
         showTutorLogin('Your email is confirmed, but this account is not registered as a tutor.');
         return;
       }
@@ -174,7 +203,7 @@ async function initializeAuthCallback() {
           });
           signupCompleted = true;
           const user = await restoreAuthSession();
-          if (user?.role !== 'educator') {
+          if (user?.role !== 'educator' && user?.role !== 'tutor') {
             throw new Error('Google sign-in succeeded, but the educator role could not be confirmed.');
           }
           window.location.replace(returnToHomepage ? '/' : '/educator-portal.html#/tutor-profile');
@@ -195,7 +224,7 @@ async function initializeAuthCallback() {
         return;
       }
 
-      if (callback.user.role === 'educator') {
+      if (callback.user.role === 'educator' || callback.user.role === 'tutor') {
         window.location.replace(returnToHomepage
           ? '/'
           : '/educator-portal.html#/tutor-dashboard');
@@ -260,7 +289,7 @@ tutorSignupForm.addEventListener('submit', async (event) => {
     });
     signupCompleted = true;
     const user = await restoreAuthSession();
-    if (user?.role !== 'educator') {
+    if (user?.role !== 'educator' && user?.role !== 'tutor') {
       throw new Error('Your tutor account is ready, but your educator profile could not be confirmed.');
     }
     window.location.replace(tutorSignupReturnToHomepage
@@ -306,6 +335,7 @@ recoveryForm.addEventListener('submit', async (event) => {
   submitButton.disabled = true;
   try {
     await updateAccountPassword(password);
+    void sendAuthActivityEmail('password-reset').catch(() => {});
     status.textContent = 'Your password has been updated. Returning to Idilewa…';
     window.location.replace('/#/index');
   } catch (error) {

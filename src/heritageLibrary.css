@@ -15,7 +15,7 @@
 }
 
 .heritage-library-page ::selection {
-  color: #112a20;
+  color: #0F172A;
   background: #ccebd3;
 }
 
@@ -84,7 +84,7 @@
   padding: 0 0 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: #FFFFFF;
   color: var(--ink);
   text-align: start;
   cursor: pointer;
@@ -93,7 +93,7 @@
 
 .heritage-age-card:hover {
   border-color: #9cbea7;
-  background: #fcfefc;
+  background: #FFFFFF;
 }
 
 .heritage-age-card[aria-pressed="true"] {
@@ -106,8 +106,9 @@
   inline-size: 100%;
   aspect-ratio: 16 / 9;
   border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
+  background: #F3F4F6;
 }
 
 .heritage-age-range {
@@ -143,7 +144,7 @@
   padding: clamp(20px, 3vw, 34px);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: #FFFFFF;
   box-shadow: 0 12px 30px rgba(25, 57, 38, .08);
   scroll-margin-block-start: 100px;
 }
@@ -209,7 +210,7 @@
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f9faf8;
+  background: #FAFAF9;
   color: var(--green-dark);
   text-align: start;
   cursor: pointer;
@@ -228,7 +229,7 @@
   block-size: 27px;
   place-items: center;
   border-radius: 50%;
-  background: #e2e8e4;
+  background: rgba(15, 23, 42, 0.08);
   color: var(--green-dark);
   font-size: .75rem;
   font-weight: 800;
@@ -236,7 +237,7 @@
 
 .heritage-stage-nav button[aria-current="step"] .heritage-stage-number {
   background: var(--green-dark);
-  color: #fff;
+  color: #FFFFFF;
 }
 
 .heritage-progress-copy {
@@ -323,9 +324,9 @@
 .heritage-language-switch button {
   min-block-size: 44px;
   padding: 8px 16px;
-  border: 1px solid #cbd5ce;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 999px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--green-dark);
   font-weight: 700;
   cursor: pointer;
@@ -334,7 +335,7 @@
 .heritage-language-switch button[aria-pressed="true"] {
   border-color: var(--green-dark);
   background: var(--green-dark);
-  color: #fff;
+  color: #FFFFFF;
 }
 
 .heritage-language-switch button:disabled {
@@ -351,7 +352,7 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: #FFFFFF;
   cursor: pointer;
 }
 
@@ -396,7 +397,7 @@
   padding: 13px 15px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f9faf8;
+  background: #FAFAF9;
 }
 
 .heritage-vocabulary dt {
@@ -419,9 +420,9 @@
   inline-size: 100%;
   min-block-size: 120px;
   padding: 12px 14px;
-  border: 1px solid #cbd5ce;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 12px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--ink);
   caret-color: var(--green-dark);
   resize: vertical;
@@ -443,7 +444,7 @@
   padding-inline: 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #f4f7f4;
+  background: #FAFAF9;
   color: var(--green-dark);
   font-weight: 750;
 }
@@ -499,7 +500,7 @@
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: #FFFFFF;
   color: var(--ink);
   text-align: start;
   cursor: pointer;
@@ -512,9 +513,11 @@
 .heritage-collection-card img {
   display: block;
   inline-size: 100%;
-  aspect-ratio: 1.8;
+  aspect-ratio: 300 / 88;
   border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: #F3F4F6;
 }
 
 .heritage-collection-copy {
@@ -560,7 +563,7 @@
   margin-block-start: 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .heritage-catalogue-disclosure > summary {
@@ -607,9 +610,9 @@
   inline-size: 100%;
   min-block-size: 44px;
   padding: 8px 10px;
-  border: 1px solid #cbd5ce;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 10px;
-  background: #fff;
+  background: #FFFFFF;
   color: var(--ink);
   caret-color: var(--green-dark);
 }
@@ -644,15 +647,17 @@
   min-inline-size: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .heritage-entry-card > img {
   display: block;
   inline-size: 100%;
-  aspect-ratio: 1.5;
+  aspect-ratio: 600 / 350;
   border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: #F3F4F6;
 }
 
 .heritage-entry-copy {
@@ -684,7 +689,7 @@
 .heritage-draft-label {
   padding: 4px 7px;
   border-radius: 6px;
-  background: #f4f7f4;
+  background: #FAFAF9;
   color: var(--green-dark);
 }
 

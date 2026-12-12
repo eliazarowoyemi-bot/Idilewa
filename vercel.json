@@ -19,6 +19,16 @@
       "permanent": true
     },
     {
+      "source": "/oral",
+      "destination": "/heritage-library",
+      "permanent": true
+    },
+    {
+      "source": "/oral.html",
+      "destination": "/heritage-library",
+      "permanent": true
+    },
+    {
       "source": "/",
       "has": [
         {
