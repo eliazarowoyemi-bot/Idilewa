@@ -22,7 +22,6 @@ const tutorSignupEmail = document.getElementById('authTutorSignupEmail');
 const tutorSignupError = document.getElementById('authTutorSignupError');
 const title = document.getElementById('authCallbackTitle');
 let tutorSignupSession = null;
-let tutorSignupReturnToHomepage = false;
 
 function showError(message) {
   status.textContent = message;
@@ -36,7 +35,7 @@ function showTutorSignupLink(message) {
   loginLink.hidden = false;
 }
 
-function showTutorSignupForm(message, session, returnToHomepage, pendingSignup = null) {
+function showTutorSignupForm(message, session, pendingSignup = null) {
   if (!session?.access_token) {
     showTutorSignupLink('Sign in with Google to complete tutor registration.');
     return;
@@ -44,7 +43,6 @@ function showTutorSignupForm(message, session, returnToHomepage, pendingSignup =
   title.textContent = 'Complete your tutor sign-up';
   status.textContent = message;
   tutorSignupSession = session;
-  tutorSignupReturnToHomepage = returnToHomepage;
   tutorSignupEmail.textContent = session.user?.email || 'Verified Google account';
   tutorSignupForm.hidden = false;
   loginLink.href = '/';
@@ -190,7 +188,6 @@ async function initializeAuthCallback() {
           showTutorSignupForm(
             error instanceof Error ? error.message : 'Your tutor details could not be prepared for completion.',
             callback.session,
-            returnToHomepage,
             pendingSignup,
           );
           return;
@@ -206,7 +203,7 @@ async function initializeAuthCallback() {
           if (user?.role !== 'educator' && user?.role !== 'tutor') {
             throw new Error('Google sign-in succeeded, but the educator role could not be confirmed.');
           }
-          window.location.replace(returnToHomepage ? '/' : '/educator-portal.html#/tutor-profile');
+          window.location.replace('/educator-portal.html#/tutor-dashboard');
         } catch (error) {
           if (signupCompleted) {
             showTutorLogin(
@@ -216,7 +213,6 @@ async function initializeAuthCallback() {
             showTutorSignupForm(
               `${error instanceof Error ? error.message : 'Google tutor sign-up could not be completed.'} Review your details and try again.`,
               callback.session,
-              returnToHomepage,
               pendingSignup,
             );
           }
@@ -235,7 +231,6 @@ async function initializeAuthCallback() {
         showTutorSignupForm(
           'Your Google account is ready. Complete these tutor details to finish registration.',
           callback.session,
-          returnToHomepage,
         );
         return;
       }
@@ -292,9 +287,7 @@ tutorSignupForm.addEventListener('submit', async (event) => {
     if (user?.role !== 'educator' && user?.role !== 'tutor') {
       throw new Error('Your tutor account is ready, but your educator profile could not be confirmed.');
     }
-    window.location.replace(tutorSignupReturnToHomepage
-      ? '/'
-      : '/educator-portal.html#/tutor-dashboard');
+    window.location.replace('/educator-portal.html#/tutor-dashboard');
   } catch (error) {
     if (signupCompleted) {
       showTutorLogin(

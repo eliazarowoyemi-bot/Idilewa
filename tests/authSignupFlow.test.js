@@ -5,6 +5,7 @@ import test from 'node:test';
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const supabaseClientSource = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
 const authDialogSource = await readFile(new URL('../src/authDialog.js', import.meta.url), 'utf8');
+const authDialogStylesSource = await readFile(new URL('../src/authDialog.css', import.meta.url), 'utf8');
 const authDialogLoaderSource = await readFile(new URL('../src/authDialogLoader.js', import.meta.url), 'utf8');
 const childSignupSource = await readFile(new URL('../kids-signup.html', import.meta.url), 'utf8');
 
@@ -61,7 +62,8 @@ test('signup handles both immediate sessions and confirmation-required accounts'
 
 test('successful sign-ups send each role to its intended destination', async () => {
   const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
-  assert.match(authDialogSource, /redirectRoute: 'tutor-profile'/);
+  assert.match(authDialogSource, /redirectRoute: 'tutor-dashboard'/);
+  assert.match(authDialogSource, /After confirmation, you’ll go straight to your tutor dashboard/);
   assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-dashboard'\)/);
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /beginMfaCheck\('parent', user, message, 'parent-dashboard'\)/);
@@ -72,6 +74,14 @@ test('successful sign-ups send each role to its intended destination', async () 
   assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
   assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);
   assert.match(callbackSource, /destination === 'profile'[\s\S]*?\/profile\.html/);
+});
+
+test('forgot-password action remains compact and matches the auth field shape', () => {
+  assert.equal(
+    authDialogSource.match(/class="id-auth-secondary id-auth-forgot"[^>]*data-auth-action="forgot-password"/g)?.length,
+    3,
+  );
+  assert.match(authDialogStylesSource, /\.id-auth-forgot\s*\{[^}]*align-self:\s*start;[^}]*border-radius:\s*9px;/);
 });
 
 test('successful role sign-ins route to the matching profile or dashboard', () => {

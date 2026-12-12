@@ -48,6 +48,8 @@ test('Google OAuth callback completes only verified educator accounts', () => {
   assert.match(callbackSource, /user\?\.role !== 'educator'/);
   assert.match(callbackSource, /callback\.user\.role === 'educator'/);
   assert.match(callbackSource, /returnToHomepage\s*\?\s*'\/'/);
+  assert.match(callbackSource, /await completeEducatorGoogleSignup\(\{[\s\S]*?signupCompleted = true;[\s\S]*?window\.location\.replace\('\/educator-portal\.html#\/tutor-dashboard'\)/);
+  assert.match(callbackSource, /tutorSignupForm\.addEventListener\('submit'[\s\S]*?window\.location\.replace\('\/educator-portal\.html#\/tutor-dashboard'\)/);
   assert.match(callbackSource, /Your Google account is ready/);
   assert.match(apiSource, /user\.app_metadata\?\.providers/);
   assert.match(apiSource, /user\.email_confirmed_at/);
