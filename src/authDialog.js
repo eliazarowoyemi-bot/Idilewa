@@ -1236,38 +1236,20 @@ async function handleDialogSubmit(event) {
     if (role === 'tutor' && mode === 'signup') {
       const firstName = String(formData.get('firstName') || '').trim();
       const lastName = String(formData.get('lastName') || '').trim();
-      let signupResult;
-      try {
-        signupResult = await signUp({
-          email,
-          password,
-          name: `${firstName} ${lastName}`.trim(),
-          role: 'educator',
-          educatorProfile: {
-            country: String(formData.get('country') || '').trim(),
-            timeZone: String(formData.get('timeZone') || '').trim(),
-            teachingSubject: String(formData.get('teachingSubject') || '').trim(),
-            teachingExperience: String(formData.get('teachingExperience') || '').trim(),
-            qualifications: String(formData.get('qualifications') || '').trim(),
-          },
-          redirectRoute: 'tutor-profile',
-        });
-      } catch (error) {
-        const alreadyRegistered = error instanceof Error
-          && /Could not create an account with this email/i.test(error.message);
-        if (!alreadyRegistered) throw error;
-        // A parent email can be used for tutor access. Sign in with the same
-        // email and password instead of failing the tutor sign-up.
-        const existingUser = await signIn({ email, password, expectedRole: 'educator' });
-        void sendAuthActivityEmail('sign-in').catch((activityError) => {
-          console.warn('[auth] Sign-in activity email failed.', {
-            code: activityError?.cause?.code || activityError?.code,
-            status: activityError?.cause?.status || activityError?.status,
-          });
-        });
-        await beginMfaCheck('tutor', existingUser, 'This email already has an Idilewa account. You are signed in.', 'tutor-dashboard');
-        return;
-      }
+      const signupResult = await signUp({
+        email,
+        password,
+        name: `${firstName} ${lastName}`.trim(),
+        role: 'educator',
+        educatorProfile: {
+          country: String(formData.get('country') || '').trim(),
+          timeZone: String(formData.get('timeZone') || '').trim(),
+          teachingSubject: String(formData.get('teachingSubject') || '').trim(),
+          teachingExperience: String(formData.get('teachingExperience') || '').trim(),
+          qualifications: String(formData.get('qualifications') || '').trim(),
+        },
+        redirectRoute: 'tutor-profile',
+      });
       const { session, user, welcomeEmailError } = signupResult;
       if (!session) {
         setConfirmation('Account created. Confirm your email to finish setting up your tutor account, then sign in.', email);
