@@ -15280,3 +15280,62 @@ body[data-default-route^="owe"] span {
   font-size: 12px !important;
 }
 body[data-default-route^="owe"] a { font-size: 13px !important; }
+
+/* Family public, sign-in and sign-up pages: labels 12px, copy 13px */
+.family-public-page .family-eyebrow,
+.family-auth-page .family-eyebrow,
+.family-access-page .family-eyebrow,
+.family-welcome-page .family-eyebrow {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+.family-public-page .family-button,
+.family-auth-page .family-button,
+.family-access-page .family-button,
+.family-welcome-page .family-button {
+  font-size: 13px !important;
+}
+
+.family-public-page .family-button-small,
+.family-auth-page .family-button-small,
+.family-access-page .family-button-small,
+.family-welcome-page .family-button-small {
+  font-size: 12px !important;
+}
+
+.family-public-page .family-public-header nav > a:not(.family-button),
+.family-auth-page .family-auth-header > a:last-child,
+.family-auth-page .family-auth-card > p,
+.family-auth-page .family-auth-form > label,
+.family-auth-page .family-auth-options,
+.family-auth-page .family-auth-error,
+.family-auth-page .family-auth-switch,
+.family-welcome-page .family-welcome-home {
+  font-size: 13px !important;
+  line-height: 1.5;
+}
+
+.family-public-page .family-hero-copy > p,
+.family-public-page .family-public-benefits small {
+  font-size: 13px !important;
+  line-height: 1.55;
+}
+
+.family-public-page .family-hero-points > span,
+.family-public-page .family-public-benefits strong {
+  font-size: 12px !important;
+}
+
+.family-public-page .family-public-benefits strong { font-size: 13px !important; }
+
+.family-auth-page .family-password-note,
+.family-auth-page .family-auth-safe-note {
+  font-size: 12px !important;
+  line-height: 1.45;
+}
+
+.family-auth-page .family-auth-form input:not([type="checkbox"]),
+.family-auth-page .family-profile-form input {
+  font-size: 16px !important;
+}

@@ -2163,3 +2163,8 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   font-size: 13px !important;
   line-height: 1.5;
 }
+
+.id-popover__label {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
