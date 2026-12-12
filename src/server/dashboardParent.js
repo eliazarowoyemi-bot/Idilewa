@@ -14,6 +14,7 @@ import {
   sendGuardianEmail,
 } from './guardianConsent.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+import { createChildLoginCodeEmail } from './welcomeEmail.js';
 
 async function approveGuardianRequest(admin, profile, res, body) {
   const requestId = typeof body.guardianRequestId === 'string' ? body.guardianRequestId.trim() : '';
@@ -61,9 +62,7 @@ async function approveGuardianRequest(admin, profile, res, body) {
   try {
     await sendGuardianEmail({
       to: parentEmail,
-      subject: 'Your child’s Idilewa sign-up passcode',
-      text: `A one-time sign-up code was issued for ${issued.child_email}. The passcode is ${accessCode}. It expires in 15 minutes. Share it only with your child when they are ready to sign in.`,
-      html: `<p>A one-time sign-up code was issued for <strong>${escapeEmailHtml(issued.child_email)}</strong>.</p><p>Your passcode:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${accessCode}</p><p>It expires in 15 minutes. Share it only with your child when they are ready to sign in.</p>`,
+      ...createChildLoginCodeEmail({ parentName: profile.name, loginCode: accessCode }),
     });
   } catch {
     console.error('[dashboard/parent] Child code was sent, but the parent passcode notification could not be delivered.');

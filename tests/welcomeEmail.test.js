@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import welcomeHandler from '../api/auth/welcome.js';
-import { createWelcomeEmail } from '../src/server/welcomeEmail.js';
+import { createChildLoginCodeEmail, createWelcomeEmail } from '../src/server/welcomeEmail.js';
 
 function createResponse() {
   return {
@@ -167,4 +167,32 @@ test('welcome email escapes user-controlled name and URL values', () => {
   assert.doesNotMatch(email.html, /<img src=x/);
   assert.match(email.html, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.match(email.html, /&amp;b=&quot;2&quot;/);
+});
+
+test('child login-code email uses the requested template and escapes the parent name', () => {
+  const email = createChildLoginCodeEmail({
+    parentName: 'Ayo <Parent>',
+    loginCode: '004219',
+  });
+
+  assert.equal(email.subject, 'Welcome to Ìdíléwa! Your child’s login code is ready 🎉');
+  assert.equal(email.text, `Hello Ayo <Parent>,
+
+Welcome to Ìdíléwa—a place for your family to explore African languages, culture and learning together.
+
+Your child’s account is ready. Use the code below to help them sign in and begin their learning adventure:
+
+004219
+
+Please keep this code safe and share it only with your child. They’ll need it to access their account.
+
+Ready to begin? Sign in and choose the first language or activity for your child to explore.
+
+Happy learning!
+
+The Ìdíléwa team
+Èdè wa, àṣà wa, ìdílé wa.`);
+  assert.match(email.html, /Hello Ayo &lt;Parent&gt;,/);
+  assert.match(email.html, />004219</);
+  assert.throws(() => createChildLoginCodeEmail({ parentName: 'Ayo', loginCode: '12345' }));
 });

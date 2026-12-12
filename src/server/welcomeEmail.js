@@ -10,6 +10,67 @@ function escapeHtml(value) {
   })[character]);
 }
 
+export function createChildLoginCodeEmail({ parentName, loginCode }) {
+  const displayName = String(parentName ?? '').replace(/\s+/g, ' ').trim().slice(0, 100)
+    || 'Parent or guardian';
+  const code = String(loginCode ?? '');
+  if (!/^\d{6}$/.test(code)) throw new Error('A valid child login code is required.');
+
+  const safeName = escapeHtml(displayName);
+  const safeCode = escapeHtml(code);
+  const brandMarkup = createEmailBrandMarkup('https://idilewa.com/assets/idilewa-mark.png');
+  const subject = 'Welcome to Ìdíléwa! Your child’s login code is ready 🎉';
+  const text = `Hello ${displayName},
+
+Welcome to Ìdíléwa—a place for your family to explore African languages, culture and learning together.
+
+Your child’s account is ready. Use the code below to help them sign in and begin their learning adventure:
+
+${code}
+
+Please keep this code safe and share it only with your child. They’ll need it to access their account.
+
+Ready to begin? Sign in and choose the first language or activity for your child to explore.
+
+Happy learning!
+
+The Ìdíléwa team
+Èdè wa, àṣà wa, ìdílé wa.`;
+
+  return {
+    subject,
+    text,
+    html: `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;background:#f3f6f1;color:#20372b;font-family:Arial,Helvetica,sans-serif">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f6f1;padding:36px 16px">
+      <tr><td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #e4ebe2;border-radius:20px;overflow:hidden">
+          <tr><td style="padding:24px 32px;background:#173f32">${brandMarkup}</td></tr>
+          <tr><td style="padding:28px 32px;font-size:16px;line-height:1.7;color:#526358">
+            <p style="margin:0 0 16px">Hello ${safeName},</p>
+            <p style="margin:0 0 16px">Welcome to Ìdíléwa—a place for your family to explore African languages, culture and learning together.</p>
+            <p style="margin:0 0 12px">Your child’s account is ready. Use the code below to help them sign in and begin their learning adventure:</p>
+            <p style="margin:0 0 16px;padding:12px;border-radius:12px;background:#f3f4f6;text-align:center;font-size:28px;font-weight:700;letter-spacing:5px;color:#0f172a">${safeCode}</p>
+            <p style="margin:0 0 16px">Please keep this code safe and share it only with your child. They’ll need it to access their account.</p>
+            <p style="margin:0 0 16px">Ready to begin? Sign in and choose the first language or activity for your child to explore.</p>
+            <p style="margin:0 0 16px">Happy learning!</p>
+            <p style="margin:0">The Ìdíléwa team<br>Èdè wa, àṣà wa, ìdílé wa.</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`,
+  };
+}
+
 export function createWelcomeEmail({ name, loginUrl, logoUrl = 'https://idilewa.com/assets/idilewa-mark.png' }) {
   const displayName = String(name).replace(/\s+/g, ' ').trim().slice(0, 80);
   const safeName = escapeHtml(displayName);

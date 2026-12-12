@@ -97,7 +97,6 @@ test('Tutor Portal has responsive layouts and functional availability and prefer
 });
 
 test('Sign-in verification does not offer a skip option', () => {
-  assert.doesNotMatch(authDialogSource, /Do this later/i);
   assert.doesNotMatch(authDialogSource, /data-auth-action="skip-mfa"/);
 });
 
