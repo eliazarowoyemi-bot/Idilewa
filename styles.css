@@ -14936,3 +14936,283 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
   .playstore-listing-card { padding: 18px; }
   .playstore-app-icon { width: 56px; height: 56px; }
 }
+
+/* ==========================================================================
+   Dashboard readability
+   Parent portal and tutor portal copy uses the homepage voice and never
+   drops below 13px. Labels, hints and helper text stay comfortably readable.
+   ========================================================================== */
+
+.family-workspace,
+.tutor-workspace,
+.id-tutor-dashboard { font-size: 15px; }
+
+/* Parent portal */
+.family-workspace .family-eyebrow { font-size: 13px; }
+.family-workspace .family-sidebar-link { font-size: 14px; }
+.family-workspace .family-sidebar-user strong { font-size: 14px; }
+.family-workspace .family-sidebar-user small { font-size: 13px; }
+.family-workspace .family-sidebar-note strong { font-size: 15px; }
+.family-workspace .family-sidebar-note p { font-size: 14px; }
+.family-workspace .family-avatar,
+.family-workspace .family-topbar-avatar { font-size: 13px; }
+.family-workspace .family-topbar > div:first-child { font-size: 13px; }
+.family-workspace .family-dashboard-welcome strong { font-size: 16px; }
+.family-workspace .family-dashboard-welcome small { font-size: 14px; }
+.family-workspace .family-topbar-profile strong { font-size: 14px; }
+.family-workspace .family-topbar-profile small { font-size: 13px; }
+.family-workspace .family-secure-status { font-size: 13px; }
+.family-workspace .family-page-heading p { font-size: 15px; line-height: 1.6; }
+.family-workspace .family-button { font-size: 14px; }
+.family-workspace .family-heading-actions .family-button { font-size: 14px; }
+.family-workspace .family-heading-link { font-size: 14px; }
+.family-workspace .family-stat-grid article { min-height: 104px; }
+.family-workspace .family-stat-card > span { font-size: 13px; }
+.family-workspace .family-stat-card > small { font-size: 13px; }
+.family-workspace .family-stat-card > strong { font-size: 26px; }
+.family-workspace .family-section-heading h2 { font-size: 20px; }
+.family-workspace .family-text-link { font-size: 14px; }
+.family-workspace .family-child-label { font-size: 12px; }
+.family-workspace .family-child-card-head h3 { font-size: 17px; }
+.family-workspace .family-child-card-head small { font-size: 14px; }
+.family-workspace .family-child-stats strong { font-size: 18px; }
+.family-workspace .family-child-stats small { font-size: 13px; }
+.family-workspace .family-child-card-footer { font-size: 13px; }
+.family-workspace .family-child-card-footer .family-text-link { font-size: 13px; }
+.family-workspace .family-insight-card h2 { font-size: 17px; }
+.family-workspace .family-insight-card p { font-size: 14px; }
+.family-workspace .family-request-list strong,
+.family-workspace .family-message-requests strong,
+.family-workspace .family-consent-row strong { font-size: 14px; }
+.family-workspace .family-request-list small,
+.family-workspace .family-message-requests small,
+.family-workspace .family-consent-row small { font-size: 13px; }
+.family-workspace .family-status { font-size: 12px; }
+.family-workspace .family-empty-inline { font-size: 14px; }
+.family-workspace .family-empty-card p { font-size: 14px; }
+.family-workspace .family-data-state,
+.family-workspace .family-data-state button { font-size: 14px; }
+.family-workspace .family-progress-card strong { font-size: 15px; }
+.family-workspace .family-progress-card small { font-size: 13px; }
+.family-workspace .family-progress-meter > div,
+.family-workspace .family-progress-meter strong { font-size: 14px; }
+.family-workspace .family-activity-list strong { font-size: 14px; }
+.family-workspace .family-activity-list small { font-size: 13px; }
+.family-workspace .family-privacy-note { font-size: 14px; }
+.family-workspace .family-message-note p { font-size: 14px; }
+.family-workspace .family-setting-row strong { font-size: 15px; }
+.family-workspace .family-setting-row p { font-size: 14px; }
+.family-workspace .family-profile-media-controls { font-size: 14px; }
+.family-workspace .family-profile-media-controls small { font-size: 13px; }
+.family-workspace .family-profile-form > label { font-size: 14px; }
+.family-workspace .family-auth-form input:not([type="checkbox"]),
+.family-workspace .family-profile-form input,
+.family-workspace .family-profile-form select,
+.family-workspace .family-profile-form textarea { font-size: 16px; }
+.family-workspace .family-access-link { font-size: 14px; }
+.family-workspace .family-access-card p { font-size: 15px; line-height: 1.6; }
+.family-workspace .family-reference-eyebrow { font-size: 12px; }
+.family-workspace .family-reference-page-heading p { font-size: 15px; line-height: 1.55; }
+.family-workspace .family-reference-filters select { font-size: 14px; }
+.family-workspace .family-reference-metric > span { font-size: 14px; }
+.family-workspace .family-reference-metric > small { font-size: 13px; }
+.family-workspace .family-reference-panel-heading h2 { font-size: 21px; }
+.family-workspace .family-reference-panel-heading h2 > span:not(.family-reference-count) { font-size: 14px; }
+.family-workspace .family-reference-panel-heading > a,
+.family-workspace .family-reference-guidance > a { font-size: 14px; }
+.family-workspace .family-reference-child-details h3 { font-size: 16px; }
+.family-workspace .family-reference-child-details > small { font-size: 13px; }
+.family-workspace .family-reference-progress strong { font-size: 13px; }
+.family-workspace .family-reference-chart-day > strong,
+.family-workspace .family-reference-chart-day > small { font-size: 12px; }
+.family-workspace .family-reference-action-row h3 { font-size: 15px; }
+.family-workspace .family-reference-action-row p { font-size: 13px; }
+.family-workspace .family-reference-action-row > a { font-size: 13px; }
+.family-workspace .family-reference-upcoming small { font-size: 12px; }
+.family-workspace .family-reference-upcoming strong { font-size: 14px; }
+.family-workspace .family-reference-upcoming > span { font-size: 13px; }
+.family-workspace .family-reference-upcoming a { font-size: 13px; }
+.family-workspace .family-reference-module strong { font-size: 13px; }
+.family-workspace .family-reference-guidance p { font-size: 14px; }
+.family-workspace .family-reference-achievement h3 { font-size: 14px; }
+.family-workspace .family-reference-achievement p { font-size: 13px; }
+.family-workspace .family-reference-achievement small { font-size: 12px; }
+
+/* Tutor portal */
+.tutor-workspace .tutor-eyebrow { font-size: 13px; }
+.tutor-workspace .tutor-sidebar-link { font-size: 14px; }
+.tutor-workspace .tutor-sidebar-user strong { font-size: 14px; }
+.tutor-workspace .tutor-sidebar-user small { font-size: 13px; }
+.tutor-workspace .tutor-avatar { font-size: 13px; }
+.tutor-workspace .tutor-topbar > div:first-child,
+.tutor-workspace .tutor-topbar-home { font-size: 13px; }
+.tutor-workspace .tutor-secure-status { font-size: 13px; }
+.tutor-workspace .tutor-topbar-avatar { font-size: 13px; }
+.tutor-workspace .tutor-page-heading p { font-size: 15px; line-height: 1.6; }
+.tutor-workspace .tutor-button { font-size: 14px; }
+.tutor-workspace .tutor-button-small { font-size: 13px; }
+.tutor-workspace .tutor-stat-grid article { min-height: 112px; }
+.tutor-workspace .tutor-stat-grid article > span { font-size: 13px; }
+.tutor-workspace .tutor-stat-grid article > small { font-size: 13px; }
+.tutor-workspace .tutor-section-heading h2,
+.tutor-workspace .tutor-panel h2 { font-size: 17px; }
+.tutor-workspace .tutor-text-link { font-size: 13px; }
+.tutor-workspace .tutor-recent-row strong,
+.tutor-workspace .tutor-request-row strong { font-size: 14px; }
+.tutor-workspace .tutor-recent-row small,
+.tutor-workspace .tutor-request-row small { font-size: 13px; }
+.tutor-workspace .tutor-status { font-size: 12px; }
+.tutor-workspace .tutor-empty-inline { font-size: 14px; }
+.tutor-workspace .tutor-today-panel > p { font-size: 14px; }
+.tutor-workspace .tutor-lesson-progress,
+.tutor-workspace .tutor-privacy-note { font-size: 13px; }
+.tutor-workspace .tutor-search-panel > p { font-size: 14px; }
+.tutor-workspace .tutor-form-feedback { font-size: 13px; }
+.tutor-workspace .tutor-safeguarding-panel li { font-size: 14px; }
+.tutor-workspace .tutor-student-toolbar { font-size: 13px; }
+.tutor-workspace .tutor-student-card-head h2 { font-size: 17px; }
+.tutor-workspace .tutor-student-metrics small { font-size: 13px; }
+.tutor-workspace .tutor-student-card > p { font-size: 14px; }
+.tutor-workspace .tutor-empty-state p { font-size: 14px; }
+.tutor-workspace .tutor-consent-card > p { font-size: 14px; }
+.tutor-workspace .tutor-consent-steps > div > span,
+.tutor-workspace .tutor-lesson-steps > li > span { font-size: 12px; }
+.tutor-workspace .tutor-consent-steps strong { font-size: 14px; }
+.tutor-workspace .tutor-consent-steps small { font-size: 13px; }
+.tutor-workspace .tutor-consent-aside h2 { font-size: 17px; }
+.tutor-workspace .tutor-lesson-label { font-size: 12px; }
+.tutor-workspace .tutor-lesson-card > p { font-size: 14px; }
+.tutor-workspace .tutor-phrase-card small,
+.tutor-workspace .tutor-phrase-card span { font-size: 13px; }
+.tutor-workspace .tutor-lesson-steps strong { font-size: 14px; }
+.tutor-workspace .tutor-lesson-steps p { font-size: 13px; }
+.tutor-workspace .tutor-lesson-note { font-size: 13px; }
+.tutor-workspace .tutor-outline-item > span { font-size: 12px; }
+.tutor-workspace .tutor-outline-item strong { font-size: 14px; }
+.tutor-workspace .tutor-outline-item small { font-size: 13px; }
+.tutor-workspace .tutor-profile-summary p { font-size: 14px; }
+.tutor-workspace .tutor-profile-tag { font-size: 12px; }
+.tutor-workspace .tutor-profile-form > small { font-size: 13px; }
+.tutor-workspace .tutor-day-option span { font-size: 14px; }
+.tutor-workspace .tutor-setting-row strong { font-size: 15px; }
+.tutor-workspace .tutor-setting-row p { font-size: 14px; }
+.tutor-workspace .tutor-access-card p { font-size: 15px; line-height: 1.6; }
+.tutor-workspace .zoom-host-fallback { font-size: 13px; }
+.tutor-workspace .tutor-auth-form > label:not(.tutor-check-label),
+.tutor-workspace .tutor-profile-form > label,
+.tutor-workspace .tutor-profile-language label,
+.tutor-workspace .tutor-find-form > label,
+.tutor-workspace .tutor-availability-fields > label { font-size: 14px; }
+.tutor-workspace .tutor-auth-form input:not([type="checkbox"]),
+.tutor-workspace .tutor-profile-form input,
+.tutor-workspace .tutor-profile-form textarea,
+.tutor-workspace .tutor-profile-form select,
+.tutor-workspace .tutor-find-form input,
+.tutor-workspace .tutor-availability-fields input,
+.tutor-workspace .tutor-availability-fields select { font-size: 16px; }
+
+.id-tutor-dashboard .id-tutor-live { font-size: 13px; }
+.id-tutor-dashboard .id-tutor-stats small { font-size: 13px; }
+.id-tutor-dashboard .id-tutor-availability-control { font-size: 13px; }
+.id-tutor-dashboard .id-tutor-profile-card header a { font-size: 13px; }
+.id-tutor-dashboard .id-tutor-verified { font-size: 13px; }
+.id-tutor-dashboard .id-tutor-profile-main p { font-size: 14px; }
+.id-tutor-dashboard .id-tutor-profile-card h4 { font-size: 14px; }
+.id-tutor-dashboard .id-tutor-language { font-size: 14px; }
+.id-tutor-dashboard .id-tutor-preview-card p { font-size: 14px; }
+.id-tutor-dashboard .id-tutor-zoom-copy p { font-size: 14px; }
+.id-tutor-dashboard .id-tutor-primary { font-size: 14px; }
+.id-tutor-dashboard .id-tutor-bottom-nav a { font-size: 13px; }
+
+/* Tutor dashboard sections that had no layout styles */
+.id-tutor-dashboard { padding-bottom: 104px; }
+.id-tutor-teaching-requests,
+.id-tutor-teaching-decisions,
+.id-tutor-history {
+  width: min(896px, calc(100% - 32px));
+  margin: 0 auto 18px;
+  padding: 22px;
+  border: 1px solid #edf2ef;
+  border-radius: 16px;
+  background: #FFFFFF;
+}
+.id-tutor-teaching-requests > header,
+.id-tutor-teaching-decisions > header,
+.id-tutor-history > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+.id-tutor-teaching-requests > header h2,
+.id-tutor-teaching-decisions > header h2,
+.id-tutor-history > header h2 {
+  margin: 0;
+  color: #18322a;
+  font-size: 20px;
+}
+.id-tutor-teaching-requests > header small,
+.id-tutor-teaching-decisions > header small,
+.id-tutor-history > header small { color: #52645b; font-size: 14px; }
+.id-tutor-teaching-requests-list { display: grid; gap: 6px; }
+.id-tutor-history-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #edf2ef;
+}
+.id-tutor-history-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.id-tutor-history-avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #087354;
+  background: #e8f5ed;
+  font-size: 15px;
+  font-weight: 800;
+}
+.id-tutor-history-row > div { min-width: 0; display: grid; gap: 3px; }
+.id-tutor-history-row strong { color: #1d3831; font-size: 15px; }
+.id-tutor-history-row small { color: #52645b; font-size: 13px; }
+.id-tutor-history-row small a { color: #08704d; font-weight: 750; }
+.id-tutor-history-empty { margin: 0; color: #52645b; font-size: 14px; }
+.id-tutor-history-badge {
+  margin-left: auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  color: #28734d;
+  background: #edf6ef;
+  font-size: 12px;
+  font-weight: 750;
+}
+.id-tutor-teaching-request-actions { margin-left: auto; display: flex; gap: 8px; }
+.id-tutor-teaching-request-actions .id-tutor-primary,
+.id-tutor-teaching-request-actions .id-tutor-secondary { min-height: 42px; padding-inline: 16px; font-size: 13px; }
+.id-tutor-dashboard .id-tutor-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d7e3dc;
+  border-radius: 999px;
+  color: #24473a;
+  background: #FFFFFF;
+  cursor: pointer;
+}
+
+@media (max-width: 620px) {
+  .family-workspace .family-page-heading p,
+  .tutor-workspace .tutor-page-heading p { font-size: 14px; }
+  .family-workspace .family-reference-panel-heading h2 { font-size: 19px; }
+  .id-tutor-dashboard .id-tutor-bottom-nav a { font-size: 12px; }
+  .id-tutor-teaching-requests,
+  .id-tutor-teaching-decisions,
+  .id-tutor-history { padding: 16px; }
+  .id-tutor-history-row { flex-wrap: wrap; }
+  .id-tutor-teaching-request-actions { width: 100%; margin-left: 54px; }
+}

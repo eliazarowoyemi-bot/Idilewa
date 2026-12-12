@@ -81,7 +81,7 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(styleSource, /@media \(max-width: 360px\) \{\s*body\[data-page\^="parent-"\] \.mobile-navigation-item \{ padding-inline: 2px; font-size: 10px; \}/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] #idilewa-support-assistant \.id-support-launcher[\s\S]*?bottom: calc\(88px \+ env\(safe-area-inset-bottom, 0px\)\);/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-child-card/);
-  for (const label of ['My Children', 'Learning Progress', 'Tutoring', 'Family Tasks', 'Rewards', 'Parental Controls', 'Settings']) {
+  for (const label of ['My Children', 'Learning Progress', 'Tutorship', 'Family Tasks', 'Rewards', 'Parental Controls', 'Settings']) {
     assert.match(appSource, new RegExp(`label: '${label}'`));
   }
 });
