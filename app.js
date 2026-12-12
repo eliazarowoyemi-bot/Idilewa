@@ -7318,8 +7318,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     const mainElement = document.getElementById('main');
     mainElement.classList.remove('route-enter');
-    void mainElement.offsetWidth;
-    mainElement.classList.add('route-enter');
+    if (!page.startsWith('parent') && !page.startsWith('tutor')) {
+      void mainElement.offsetWidth;
+      mainElement.classList.add('route-enter');
+    }
     ensureSingleSharedFooter();
     syncBreadcrumbScroll();
     if (page === 'ai-conversation') initializeAiConversation();

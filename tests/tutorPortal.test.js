@@ -96,6 +96,11 @@ test('Tutor Portal has responsive layouts and functional availability and prefer
   assert.match(appSource, /data-action="tutor-toggle-preference"/);
 });
 
+test('Sign-in verification does not offer a skip option', () => {
+  assert.doesNotMatch(authDialogSource, /Do this later/i);
+  assert.doesNotMatch(authDialogSource, /data-auth-action="skip-mfa"/);
+});
+
 test('tutor dashboard removes the lesson route CTA and uses a wide desktop layout', () => {
   const dashboardSource = appSource.slice(appSource.indexOf('function renderTutorDashboard'), appSource.indexOf('function renderTutorFindChild'));
   assert.doesNotMatch(dashboardSource, /Start or Schedule Lesson/);

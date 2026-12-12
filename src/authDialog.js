@@ -374,7 +374,6 @@ function mfaPanel() {
         : `<button class="id-auth-secondary" type="button" data-auth-action="mfa-send-email">Send code to my email</button>`}
       ${mfa.emailSent ? mfaCodeField('Verify and continue') : ''}
       ${mfa.emailSent ? '<button class="id-auth-secondary" type="button" data-auth-action="mfa-send-email">Send a new code</button>' : ''}
-      <button class="id-auth-secondary" type="button" data-auth-action="skip-mfa">Do this later</button>
     </form>`;
   }
   if (mfa.mode === 'enroll') {
@@ -387,7 +386,6 @@ function mfaPanel() {
         <p>Manual setup code: <code>${escapeHtml(mfa.secret)}</code></p>
       </div>
       ${mfaCodeField('Turn on two-step verification')}
-      <button class="id-auth-secondary" type="button" data-auth-action="skip-mfa">Do this later</button>
     </form>`;
   }
   return `<form class="id-auth-form" data-auth-form="mfa" data-mode="challenge" aria-labelledby="id-auth-form-title" autocomplete="off">
@@ -874,11 +872,6 @@ function handleDialogClick(event) {
       dialog.close('continue');
       window.location.assign('/parents.html#/parent-children');
       break;
-    case 'skip-mfa': {
-      const pending = state.pendingAccount;
-      if (pending) finishAccount(pending.role, pending.user, pending.message, pending.dashboard);
-      break;
-    }
     case 'continue': {
       const route = actionButton.dataset.dashboard;
       if (route) continueToDashboard(route);

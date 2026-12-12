@@ -150,6 +150,11 @@ test('Family portal is responsive and reuses existing project imagery', async ()
   await access(new URL('../public/assets/home-family-learning.jpg', import.meta.url));
 });
 
+test('Parent and tutor portal rerenders stay visually stable', () => {
+  assert.match(appSource, /mainElement\.classList\.remove\('route-enter'\);\s*if \(!page\.startsWith\('parent'\) && !page\.startsWith\('tutor'\)\) \{\s*void mainElement\.offsetWidth;\s*mainElement\.classList\.add\('route-enter'\);\s*\}/);
+  assert.match(styleSource, /html \{[^}]*scrollbar-gutter:\s*stable;/);
+});
+
 test('parent profile picture uploads use private, parent-owned storage', () => {
   assert.match(appSource, /data-parent-avatar/);
   assert.match(appSource, /uploadParentProfileAvatar\(image, \{ expectedUserId: user\.id \}\)/);
