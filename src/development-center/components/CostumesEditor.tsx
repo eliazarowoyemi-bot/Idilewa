@@ -206,7 +206,7 @@ export const CostumesEditor: React.FC<CostumesEditorProps> = ({
                   isSel ? 'border-[#16A34A] shadow-xs' : 'border-[#E6EFE8] hover:border-[#A6C9AE]'
                 }`}
               >
-                <span className="absolute top-1 left-1.5 text-[10px] font-bold text-[#6B8273] tabular-nums">
+                <span className="absolute top-1 left-1.5 text-xs font-bold text-[#6B8273] tabular-nums">
                   {idx + 1}
                 </span>
                 {isSel && costumes.length > 1 && (
@@ -226,7 +226,7 @@ export const CostumesEditor: React.FC<CostumesEditorProps> = ({
                   className="w-14 h-14 flex items-center justify-center overflow-hidden my-1"
                   dangerouslySetInnerHTML={{ __html: c.svg }}
                 />
-                <span className="text-[11px] font-semibold text-[#1F3A2B] truncate max-w-full px-1">
+                <span className="text-xs font-semibold text-[#1F3A2B] truncate max-w-full px-1">
                   {c.name}
                 </span>
                 <span className="text-[9px] text-[#6B8273] tabular-nums">
@@ -320,7 +320,7 @@ export const CostumesEditor: React.FC<CostumesEditorProps> = ({
 
             {colorPickerOpen && (
               <div className="absolute top-full left-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-[#CFE2D3] p-3 z-30">
-                <div className="text-[11px] font-bold text-[#575E75] mb-2">
+                <div className="text-xs font-bold text-[#575E75] mb-2">
                   {colorPickerOpen === 'fill' ? 'Fill Color' : 'Outline Color'}
                 </div>
                 <div className="flex flex-wrap gap-1.5 mb-2.5">
@@ -471,7 +471,7 @@ export const CostumesEditor: React.FC<CostumesEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setZoom(1)}
-                className="px-2 text-[11px] font-bold text-[#575E75] tabular-nums"
+                className="px-2 text-xs font-bold text-[#575E75] tabular-nums"
               >
                 {Math.round(zoom * 100)}%
               </button>

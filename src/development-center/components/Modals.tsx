@@ -265,7 +265,7 @@ export const Modals: React.FC<ModalsProps> = ({
                   <Volume2 className="w-7 h-7" />
                 </div>
                 <span className="text-[13px] font-bold text-[#1F3A2B]">{item.name}</span>
-                <span className="text-[11px] text-[#6B8273]">{item.category}</span>
+                <span className="text-xs text-[#6B8273]">{item.category}</span>
               </div>
             );
           })}
@@ -300,7 +300,7 @@ export const Modals: React.FC<ModalsProps> = ({
                 >
                   <span>{ext.name}</span>
                   {isAdded && (
-                    <span className="absolute top-2 right-2 bg-white text-[#15803D] text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                    <span className="absolute top-2 right-2 bg-white text-[#15803D] text-xs font-extrabold px-2 py-0.5 rounded-full">
                       Added
                     </span>
                   )}
@@ -311,12 +311,12 @@ export const Modals: React.FC<ModalsProps> = ({
                     <p className="text-[12px] text-[#52665A] mt-1">{ext.description}</p>
                   </div>
                   {ext.requires && (
-                    <div className="text-[11px] font-bold text-[#6B8273] pt-2 border-t border-[#E6EFE8]">
+                    <div className="text-xs font-bold text-[#6B8273] pt-2 border-t border-[#E6EFE8]">
                       Requires: {ext.requires}
                     </div>
                   )}
                   {!ext.functional && (
-                    <div className="text-[11px] font-semibold text-[#6B8273]">
+                    <div className="text-xs font-semibold text-[#6B8273]">
                       Hardware / Cloud connector preview
                     </div>
                   )}

@@ -101,7 +101,7 @@ export const TutorialCard: React.FC<TutorialCardProps> = ({
                   <div
                     key={idx}
                     style={{ backgroundColor: hb.color }}
-                    className={`px-3 py-1.5 text-white text-[11px] font-bold shadow-sm border border-black/15 whitespace-nowrap ${
+                    className={`px-3 py-1.5 text-white text-xs font-bold shadow-sm border border-black/15 whitespace-nowrap ${
                       hb.shape === 'hat' ? 'rounded-t-2xl rounded-b-md' : 'rounded-md'
                     }`}
                   >
@@ -109,7 +109,7 @@ export const TutorialCard: React.FC<TutorialCardProps> = ({
                   </div>
                 ))
               ) : (
-                <div className="px-3 py-1.5 rounded-md bg-[#4C97FF] text-white text-[11px] font-bold shadow-sm">
+                <div className="px-3 py-1.5 rounded-md bg-[#4C97FF] text-white text-xs font-bold shadow-sm">
                   move (10) steps
                 </div>
               )}
@@ -118,7 +118,7 @@ export const TutorialCard: React.FC<TutorialCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onTryGettingStarted(stepIndex)}
-                  className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-[#F3FAF4] text-[#14532D] border border-[#16A34A]/40 text-[11px] font-bold shadow-2xs transition-colors"
+                  className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-[#F3FAF4] text-[#14532D] border border-[#16A34A]/40 text-xs font-bold shadow-2xs transition-colors"
                 >
                   <Play className="w-3 h-3 fill-[#16A34A] text-[#16A34A]" />
                   <span>Add to Workspace</span>
@@ -143,7 +143,7 @@ export const TutorialCard: React.FC<TutorialCardProps> = ({
                 dangerouslySetInnerHTML={{ __html: SCRATCH_CAT_COSTUME_1_SVG }}
               />
               {stepIndex === 3 && (
-                <div className="absolute -top-2 -left-4 bg-white border border-[#CFE2D3] rounded-xl px-2 py-0.5 text-[10px] font-bold text-[#1F3A2B] shadow-xs">
+                <div className="absolute -top-2 -left-4 bg-white border border-[#CFE2D3] rounded-xl px-2 py-0.5 text-xs font-bold text-[#1F3A2B] shadow-xs">
                   Hello!
                 </div>
               )}

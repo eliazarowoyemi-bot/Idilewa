@@ -178,7 +178,7 @@ export const SpritePane: React.FC<SpritePaneProps> = ({
                     {directionDialOpen && (
                       <div className="absolute bottom-full right-0 mb-2 w-48 bg-white rounded-xl shadow-xl border border-[#CFE2D3] p-3 z-30">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-[11px] font-bold">Direction</span>
+                          <span className="text-xs font-bold">Direction</span>
                           <button
                             type="button"
                             onClick={() => setDirectionDialOpen(false)}
@@ -214,7 +214,7 @@ export const SpritePane: React.FC<SpritePaneProps> = ({
                             [
                               { style: 'all around', icon: <RotateCw className="w-3.5 h-3.5" />, label: 'All around' },
                               { style: 'left-right', icon: <ArrowLeftRight className="w-3.5 h-3.5" />, label: 'Left/Right' },
-                              { style: "don't rotate", icon: <span className="text-[10px] font-bold">⊘</span>, label: 'Do not rotate' },
+                              { style: "don't rotate", icon: <span className="text-xs font-bold">⊘</span>, label: 'Do not rotate' },
                             ] as Array<{ style: RotationStyle; icon: React.ReactNode; label: string }>
                           ).map((item) => (
                             <button
@@ -287,7 +287,7 @@ export const SpritePane: React.FC<SpritePaneProps> = ({
                   )}
                 </div>
                 <div
-                  className={`w-full text-center py-1 px-1 text-[11px] font-bold truncate rounded-b-[10px] ${
+                  className={`w-full text-center py-1 px-1 text-xs font-bold truncate rounded-b-[10px] ${
                     isSel ? 'bg-[#16A34A] text-white' : 'text-[#1F3A2B]'
                   }`}
                 >
@@ -360,7 +360,7 @@ export const SpritePane: React.FC<SpritePaneProps> = ({
         }`}
       >
         <div className="flex flex-col items-center w-full gap-1.5">
-          <span className="text-[11px] font-bold text-[#1F3A2B]">Stage</span>
+          <span className="text-xs font-bold text-[#1F3A2B]">Stage</span>
           <div className="w-full h-11 rounded border border-[#CFE2D3] overflow-hidden bg-white">
             <div
               className="w-full h-full [&>svg]:w-full [&>svg]:h-full"
@@ -368,8 +368,8 @@ export const SpritePane: React.FC<SpritePaneProps> = ({
             />
           </div>
           <div className="text-center leading-tight">
-            <div className="text-[10px] font-bold text-[#1F3A2B]">Backdrops</div>
-            <div className="text-[11px] font-bold text-[#6B8273] tabular-nums">{backdrops.length}</div>
+            <div className="text-xs font-bold text-[#1F3A2B]">Backdrops</div>
+            <div className="text-xs font-bold text-[#6B8273] tabular-nums">{backdrops.length}</div>
           </div>
         </div>
 

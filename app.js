@@ -384,7 +384,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-dashboard': 'Family Dashboard',
     'parent-children': 'My Children',
     'parent-progress': 'Learning Progress',
-    'parent-messages': 'Messages',
+    'parent-messages': 'Tutorship',
     'parent-settings': 'Settings',
     tutor: 'Tutor Portal',
     'tutor-login': 'Tutor sign in',
@@ -792,14 +792,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
           { route: 'parent-children', label: 'Children', ico: 'people' },
           { route: 'parent-progress', label: 'Progress', ico: 'chart' },
-          { route: 'parent-messages', label: 'Tutoring', ico: 'school' },
+          { route: 'parent-messages', label: 'Tutorship', ico: 'school' },
           { route: 'parent-settings', label: 'More', ico: 'settings' },
         ]
         : [
           { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
           { route: 'parent-children', label: 'Children', ico: 'people' },
           { route: 'parent-progress', label: 'Progress', ico: 'chart' },
-          { route: 'parent-messages', label: 'Updates', ico: 'school' },
+          { route: 'parent-messages', label: 'Tutorship', ico: 'school' },
           { route: 'parent-settings', label: 'Settings', ico: 'settings' },
         ];
       mobileNav.innerHTML = items.map((item) => {
@@ -3816,15 +3816,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         image.src = media.backgroundUrl;
         cover.classList.add('has-background');
       } else {
-        if (!image) {
-          image = document.createElement('img');
-          image.dataset.tutorCoverImage = '';
-          image.alt = '';
-          image.setAttribute('aria-hidden', 'true');
-          cover.prepend(image);
-        }
-        image.src = '/assets/idilewa-tutor-dashboard-reference.png';
-        cover.classList.add('has-background');
+        image?.remove();
+        cover.classList.remove('has-background');
       }
     });
   }
@@ -3871,6 +3864,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
 
   function renderTutorAccessGate(page) {
+    const user = getCurrentUser();
+    if (user && !isTutorAccount()) {
+      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Tutor access only</span><h1>This is a family account.</h1><p>Tutor tools work only with an educator account. Parent and tutor accounts use separate sign-in details.</p><div class="tutor-access-actions"><a class="tutor-button tutor-button-primary" href="/parents.html#/parent-dashboard">Open parent dashboard ${icon('arrow', 15)}</a><button type="button" class="tutor-button tutor-button-outline" data-action="profile-sign-out">Sign out of this account</button></div></section></div>`;
+    }
     return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>Sign in to your tutor portal.</h1><p>Only verified educator accounts can view their dashboard and parent-approved student connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
   }
 
@@ -3943,9 +3940,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <main class="id-tutor-main">
         <section class="id-tutor-hero">
           <div class="id-tutor-hero-copy">
-            <span class="id-tutor-live"><i></i> Educator dashboard</span>
+            <span class="id-tutor-live"><i></i> Tutor dashboard</span>
             <h1>Welcome back,<br>${esc(firstName)}!</h1>
-            <p>Your teaching profile and approved learner connections are managed here.</p>
+            <p>Share our languages, support every learner and grow your teaching with Ìdíléwa.</p>
             <a href="#/tutor-profile" data-route="tutor-profile" class="id-tutor-profile-button">View Profile <span aria-hidden="true">→</span></a>
           </div>
           <div class="id-tutor-hero-photo" data-tutor-cover role="img" aria-label="Your profile cover photo"><span class="id-tutor-cover-placeholder">Add a cover photo from My Profile</span></div>
@@ -4020,10 +4017,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         </div>
       </section>
       <nav class="id-tutor-bottom-nav" aria-label="Tutor dashboard navigation">
-        <a href="#/tutor-lesson" data-route="tutor-lesson">${icon('message', 21)}<span>Learn</span></a>
-        <a class="is-active" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-current="page">${icon('leaf', 21)}<span>Explore</span></a>
-        <a href="#/tutor-students" data-route="tutor-students">${icon('chart', 21)}<span>Progress</span></a>
-        <a class="id-tutor-help" href="#/tutor-settings" data-route="tutor-settings">${icon('message-circle', 20)}<span>Help</span></a>
+        <a class="is-active" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-current="page">${icon('leaf', 21)}<span>Dashboard</span></a>
+        <a href="#/tutor-students" data-route="tutor-students">${icon('people', 21)}<span>My Students</span></a>
+        <a href="#/tutor-lesson" data-route="tutor-lesson">${icon('book', 21)}<span>Today’s Lesson</span></a>
+        <a class="id-tutor-help" href="#/tutor-settings" data-route="tutor-settings">${icon('settings', 20)}<span>Settings</span></a>
       </nav>
     </div>`;
   }
@@ -5021,14 +5018,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-dashboard', label: 'Overview', icon: 'home' },
     { route: 'parent-children', label: 'My Children', icon: 'people' },
     { route: 'parent-progress', label: 'Learning Progress', icon: 'chart' },
-    { route: 'parent-messages', label: 'Family Updates', icon: 'school' },
+    { route: 'parent-messages', label: 'Tutorship', icon: 'school' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
   const PARENT_DASHBOARD_NAV = [
     { route: 'parent-dashboard', label: 'Overview', icon: 'home' },
     { route: 'parent-children', label: 'My Children', icon: 'people' },
     { route: 'parent-progress', label: 'Learning Progress', icon: 'chart' },
-    { route: 'parent-messages', label: 'Tutoring', icon: 'school' },
+    { route: 'parent-messages', label: 'Tutorship', icon: 'school' },
     { href: '/family-tasks.html', label: 'Family Tasks', icon: 'check' },
     { href: '/milestone-achievement.html', label: 'Rewards', icon: 'star' },
     { route: 'parent-settings', label: 'Parental Controls', icon: 'shield' },
@@ -5064,7 +5061,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { label: 'Unified Games Hub', icon: 'sparkles', href: '/kids.html' },
     { label: 'Vocabulary Champions', icon: 'book', href: '/voice_lessons.html' },
     { label: 'Presentation Champions', icon: 'mic', href: '/voice_lessons.html' },
-    { label: 'Heritage and Stories', icon: 'quote', href: '/heritage-library' },
+    { label: 'Heritage Stories', icon: 'quote', href: '/heritage-library' },
     { label: 'Mathematics', icon: 'chart', href: '/mathematics-champions.html' },
     { label: 'World Builder', icon: 'globe', href: '/?view=academy' },
     { label: 'Life Adventures', icon: 'heart', href: '/?view=academy' },
@@ -5333,7 +5330,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <header class="family-reference-panel-heading"><h2 id="family-reference-action-heading">Action centre <span class="family-reference-count">${metrics.pending}</span></h2><a href="/family-tasks.html">View all</a></header>
           <article class="family-reference-action-row"><span class="family-reference-action-icon">${icon('check', 17)}</span><div><h3>Review completed task</h3><p>Adunni · Complete 10 minutes of reading</p></div><a href="/family-tasks.html" aria-label="Review completed task">Review ${icon('arrow', 13)}</a></article>
           <article class="family-reference-action-row"><span class="family-reference-action-icon">${icon('star', 17)}</span><div><h3>Reward request</h3><p>Adé · Choose a storybook</p></div><a href="/milestone-achievement.html">Review ${icon('arrow', 13)}</a></article>
-          <div class="family-reference-upcoming"><small>Upcoming tutor lesson</small><strong>Adé · Yorùbá with Ms. Amina</strong><span>Tomorrow · 4:00 PM</span><a href="#/parent-messages" data-route="parent-messages">View tutoring ${icon('arrow', 13)}</a></div>
+          <div class="family-reference-upcoming"><small>Upcoming tutor lesson</small><strong>Adé · Yorùbá with Ms. Amina</strong><span>Tomorrow · 4:00 PM</span><a href="#/parent-messages" data-route="parent-messages">View tutorship ${icon('arrow', 13)}</a></div>
         </section>
         <section class="family-reference-panel family-reference-explore-panel" aria-labelledby="family-reference-modules-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-modules-heading">Explore Ìdíléwa Learning</h2><a href="/?view=academy">All modules ${icon('arrow', 13)}</a></header>
@@ -5344,7 +5341,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <section class="family-reference-panel family-reference-guidance" aria-labelledby="family-reference-guidance-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-guidance-heading">A little guidance</h2></header>
           <p>Adé can build confidence with short, steady language practice. Celebrate effort and choose a manageable next step together.</p>
-          <a href="/?view=academy">Explore Idilewa Learning ${icon('arrow', 13)}</a>
+          <a href="/?view=academy">Explore Ìdíléwa Learning ${icon('arrow', 13)}</a>
         </section>
         <section class="family-reference-panel" aria-labelledby="family-reference-achievements-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-achievements-heading">Recent achievements</h2><a href="/milestone-achievement.html" aria-label="View all achievements">${icon('star', 16)}</a></header>
@@ -5445,15 +5442,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? '<p class="family-empty-inline">Loading your family updates…</p>'
       : requests.length
       ? `<div class="family-message-requests">${requests.map((request) => `<article><span class="family-message-icon">${icon('school', 17)}</span><div><strong>${esc(request.educator || 'Educator')} · ${esc(request.learner || 'Learner')}</strong><small>Requested ${formatDashboardDate(request.requestedAt)}</small></div><span class="family-status">${esc(consentStatusLabel(request.status))}</span>${request.status === 'approved' ? `<button type="button" class="family-text-link" data-action="parent-withdraw-consent" data-id="${esc(request.id)}">Withdraw consent</button>` : ''}</article>`).join('')}</div>`
-      : '<p class="family-empty-inline">No teacher connection requests yet. You’ll see requests here if a tutor asks to connect with an approved learner.</p>';
+      : '<p class="family-empty-inline">No tutor connection requests yet. You’ll see requests here if a tutor asks to connect with an approved learner.</p>';
     const loading = parentDashboardLoading
       ? '<div class="family-data-state" role="status">Loading your messages…</div>'
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Messages', 'Review family connection updates and reach the Idilewa team.', `<a class="family-button family-button-primary" href="mailto:idilewa2026@gmail.com?subject=Idilewa%20family%20support">${icon('send', 14)} Contact Idilewa</a>`)}
-      ${loading}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Teacher connection requests</h2></div></div>${requestList}</div>
-      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Teacher requests are managed here. Contact Idilewa if you need help with your family account.</p><a class="family-text-link" href="mailto:idilewa2026@gmail.com?subject=Idilewa%20family%20support">Email our team ${icon('arrow', 13)}</a></aside></section>`);
+    return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests and reach the Ìdíléwa team.', `<a class="family-button family-button-primary" href="mailto:idilewa2026@gmail.com?subject=Idilewa%20family%20support">${icon('send', 14)} Contact Idilewa</a>`)}
+      ${loading}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
+      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Tutor requests are managed here. Contact Idilewa if you need help with your family account.</p><a class="family-text-link" href="mailto:idilewa2026@gmail.com?subject=Idilewa%20family%20support">Email our team ${icon('arrow', 13)}</a></aside></section>`);
   }
 
   function renderParentBilling() {
@@ -7379,7 +7376,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function showZoomMeetingLink(url) {
     const root = document.getElementById('modal-root');
     if (!root || !url) return;
-    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="zoomHostTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button><div class="modal-icon">${icon('video', 22)}</div><h2 id="zoomHostTitle">Zoom meeting ready</h2><p>Start the meeting as host. The link opens in a new tab.</p><a class="button button-primary modal-done" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-zoom-start>Start Zoom meeting ${icon('arrow', 15)}</a></section></div>`;
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="zoomHostTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button><div class="modal-icon">${icon('video', 22)}</div><h2 id="zoomHostTitle">Zoom meeting ready</h2><p>Start the meeting as host. The link opens in a new tab.</p><a class="button button-primary modal-done" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-zoom-start data-zoom-start-url="${esc(url)}">Start Zoom meeting ${icon('arrow', 15)}</a><p class="zoom-host-fallback">If the meeting does not open, allow pop-ups for this site and try again.</p></section></div>`;
   }
 
   async function promptTutorSignIn(message) {
@@ -8542,7 +8539,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     const zoomStartLink = event.target.closest('[data-zoom-start]');
     if (zoomStartLink) {
+      // Open the Zoom host page ourselves. The tutor portal never changes route
+      // when a tutor starts a meeting.
+      event.preventDefault();
+      const zoomUrl = zoomStartLink.dataset.zoomStartUrl || zoomStartLink.getAttribute('href') || '';
       closeModal();
+      if (zoomUrl) {
+        const zoomWindow = window.open(zoomUrl, '_blank');
+        if (zoomWindow) zoomWindow.opener = null;
+        else window.location.assign(zoomUrl);
+      }
       return;
     }
     const actionEl = event.target.closest('[data-action]');

@@ -64,3 +64,15 @@ test('tutor pages stay behind the sign-in gate and the Zoom actions recover a de
   assert.match(appSource, /data-zoom-start/);
   assert.match(appSource, /const zoomStartLink = event\.target\.closest\('\[data-zoom-start\]'\)[\s\S]*?closeModal\(\)/);
 });
+
+test('a family account never sees tutor tools', () => {
+  assert.match(appSource, /if \(user && !isTutorAccount\(\)\) \{/);
+  assert.match(appSource, /This is a family account\./);
+  assert.match(appSource, /Parent and tutor accounts use separate sign-in details\./);
+  assert.match(appSource, /href="\/parents\.html#\/parent-dashboard"/);
+});
+
+test('Start Zoom meeting opens the host link and keeps the tutor route', () => {
+  assert.match(appSource, /data-zoom-start-url/);
+  assert.match(appSource, /event\.preventDefault\(\);[\s\S]*?const zoomUrl = zoomStartLink\.dataset\.zoomStartUrl[\s\S]*?window\.open\(zoomUrl, '_blank'\)[\s\S]*?window\.location\.assign\(zoomUrl\)/);
+});

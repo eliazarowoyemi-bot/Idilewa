@@ -255,7 +255,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
 
         {/* Turbo Mode Active Indicator (only when turned on by user) */}
         {turboMode && (
-          <div className="ml-2 hidden md:flex items-center gap-1 px-2 py-1 rounded bg-[#16A34A] text-white text-[11px] font-bold whitespace-nowrap shrink-0">
+          <div className="ml-2 hidden md:flex items-center gap-1 px-2 py-1 rounded bg-[#16A34A] text-white text-xs font-bold whitespace-nowrap shrink-0">
             <Sparkles className="w-3 h-3" />
             <span>Turbo Mode</span>
           </div>

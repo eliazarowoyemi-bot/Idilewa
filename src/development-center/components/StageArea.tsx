@@ -265,7 +265,7 @@ export const StageArea: React.FC<StageAreaProps> = ({
               .map((m) => (
                 <div
                   key={m.id}
-                  className="bg-[#E6F0FF] border border-[#C6D5EC] rounded-md px-2 py-1 flex items-center gap-2 shadow-2xs text-[11px] font-bold text-[#575E75]"
+                  className="bg-[#E6F0FF] border border-[#C6D5EC] rounded-md px-2 py-1 flex items-center gap-2 shadow-2xs text-xs font-bold text-[#575E75]"
                 >
                   <span>{m.label}</span>
                   <span
