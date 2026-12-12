@@ -170,6 +170,12 @@ securely in Vercel Production:
 
 The payment API validates all six Zoom, Brevo, and Stripe server secrets at
 startup; the publishable key is public and is not one of those secrets.
+The tutor dashboard's **Start Zoom meeting** action creates an instant meeting
+through the same server-side Zoom Server-to-Server OAuth credentials and opens
+the host link directly. The endpoint accepts only an authenticated educator
+session; it refreshes an expired access token once before returning an
+authentication error, and does not ask tutors to connect Zoom for each meeting.
+The meeting is hosted by the Zoom account configured for the deployment.
 Apply `supabase/migrations/20261202100000_zoom_session_bookings.sql` followed by
 `supabase/migrations/20261202130000_usd_embedded_checkout.sql` before enabling
 the updated checkout (`npx supabase db push` after linking the Supabase

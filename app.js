@@ -62,6 +62,7 @@ import {
   getCurrentUser,
   getOptionalSessionAccessToken,
   getRoleDashboard,
+  startEducatorZoomMeeting,
   getTutorProfileMedia,
   getAdultLearningSummary,
   submitEducatorConnectionRequest,
@@ -3972,7 +3973,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             <div class="id-tutor-zoom-illustration" role="img" aria-label="Laptop ready for a Zoom lesson">
               <div class="id-tutor-laptop"><span>${icon('video', 30)}</span><b>ZOOM</b></div>
             </div>
-            <div class="id-tutor-zoom-copy"><h3>Manage your Zoom lessons</h3><p>Schedule, start and manage your live lessons with students.</p><a class="id-tutor-primary" href="#/tutor-lesson" data-route="tutor-lesson"><span class="id-tutor-video-mini">${icon('video', 18)}</span> Start or Schedule Lesson <span aria-hidden="true">→</span></a></div>
+            <div class="id-tutor-zoom-copy"><h3>Manage your Zoom lessons</h3><p>Start an instant live Zoom meeting directly from your tutor workspace.</p><button class="id-tutor-primary" type="button" data-action="tutor-start-zoom"><span class="id-tutor-video-mini">${icon('video', 18)}</span> Start Zoom meeting</button><p class="id-tutor-zoom-status" data-tutor-zoom-status role="status" aria-atomic="true"></p><a class="tutor-text-link" href="#/tutor-lesson" data-route="tutor-lesson">Prepare a lesson ${icon('arrow', 14)}</a></div>
           </div>
         </section>
         <section class="id-tutor-detail-grid" data-learner-privacy="No learner information is shared before consent">
@@ -4229,6 +4230,32 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (page === 'tutor-profile') return renderTutorProfile();
     if (page === 'tutor-availability') return renderTutorAvailability();
     return renderTutorSettings();
+  }
+
+  async function startTutorZoomMeeting(button) {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+
+    const status = document.querySelector('[data-tutor-zoom-status]');
+    button.setAttribute('aria-disabled', 'true');
+    button.textContent = 'Starting Zoom…';
+    if (status) {
+      status.dataset.state = 'pending';
+      status.textContent = 'Connecting to Zoom…';
+    }
+
+    try {
+      const { startUrl } = await startEducatorZoomMeeting();
+      window.location.assign(startUrl);
+    } catch (error) {
+      button.removeAttribute('aria-disabled');
+      button.innerHTML = `${icon('video', 18)} Start Zoom meeting`;
+      if (status) {
+        status.dataset.state = 'error';
+        status.textContent = error instanceof Error
+          ? error.message
+          : 'Zoom could not start a meeting right now. Please try again.';
+      }
+    }
   }
 
   /* ==========================================================================
@@ -8485,6 +8512,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     const actionEl = event.target.closest('[data-action]');
     if (actionEl) {
+      if (actionEl.dataset.action === 'tutor-start-zoom') {
+        void startTutorZoomMeeting(actionEl);
+        return;
+      }
       if (actionEl.dataset.action === 'tutor-profile-media-retry') {
         void loadTutorProfileMedia(true);
         return;

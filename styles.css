@@ -11313,7 +11313,11 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .id-tutor-laptop b { font-size: 20px; }
 .id-tutor-zoom-copy { padding: 22px 28px 22px 8px; }
 .id-tutor-zoom-copy h3 { margin: 0 0 7px; font-size: 16px; }.id-tutor-zoom-copy p { margin: 0 0 19px; color: #53675d; font-size: 13px; line-height: 1.45; }
-.id-tutor-primary { min-height: 52px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 999px; color: #fff; background: #07543b; font-size: 13px; font-weight: 800; box-shadow: 0 8px 19px rgba(7,84,59,.14); }
+.id-tutor-primary { min-height: 52px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 999px; color: #fff; background: #07543b; font: inherit; font-size: 13px; font-weight: 800; box-shadow: 0 8px 19px rgba(7,84,59,.14); cursor: pointer; }
+.id-tutor-primary[aria-disabled="true"] { cursor: progress; opacity: .75; }
+.id-tutor-zoom-status { min-height: 1.3em; margin: 10px 0 0; color: #086e41; font-size: 13px; line-height: 1.4; }
+.id-tutor-zoom-status[data-state="error"] { color: #8a3026; }
+.id-tutor-zoom-copy .tutor-text-link { display: inline-flex; margin-top: 12px; }
 .id-tutor-detail-grid { margin-top: 20px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 18px; }
 .id-tutor-profile-card, .id-tutor-preview-card { min-height: 320px; border: 1px solid #edf2ef; border-radius: 16px; background: #fff; }
 .id-tutor-profile-card { padding: 22px 20px; }.id-tutor-profile-card header { display: flex; align-items: center; justify-content: space-between; }

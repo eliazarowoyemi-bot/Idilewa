@@ -866,6 +866,59 @@ export async function submitEducatorConnectionRequest(childEmail) {
   return result;
 }
 
+export async function startEducatorZoomMeeting() {
+  const request = async (accessToken) => {
+    try {
+      return await fetch('/api/educator/start-zoom', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({}),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch (error) {
+      throw new Error('The Zoom meeting service could not be reached. Please try again.', { cause: error });
+    }
+  };
+
+  let response = await request(await getSessionAccessToken());
+  if (response.status === 401) {
+    const { data, error } = await requireSupabase().auth.refreshSession();
+    if (error) {
+      throw new Error('Your sign-in session could not be refreshed. Sign in again to start a meeting.', { cause: error });
+    }
+    if (!data.session?.access_token) {
+      throw new Error('Your sign-in session has expired. Sign in again to start a meeting.');
+    }
+    response = await request(data.session.access_token);
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The Zoom meeting service returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'A Zoom meeting could not be started.');
+  }
+
+  let startUrl;
+  try {
+    startUrl = new URL(result.startUrl);
+  } catch (error) {
+    throw new Error('Zoom returned an invalid host link.', { cause: error });
+  }
+  if (startUrl.protocol !== 'https:' || !/(^|\.)zoom\.(?:us|com)$/i.test(startUrl.hostname)) {
+    throw new Error('Zoom returned an invalid host link.');
+  }
+  return { startUrl: startUrl.href };
+}
+
 export async function withdrawEducatorConnection(connectionRequestId) {
   const token = await getSessionAccessToken();
   const response = await fetch('/api/dashboard/parent', {

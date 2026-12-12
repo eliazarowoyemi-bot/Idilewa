@@ -11,6 +11,8 @@ const authCallbackSource = await readFile(new URL('../src/authCallback.js', impo
 const tutorNavigationSource = await readFile(new URL('../src/tutorNavigation.js', import.meta.url), 'utf8');
 const migrationSource = await readFile(new URL('../supabase/migrations/20261126141500_open_educator_registration.sql', import.meta.url), 'utf8');
 const tutorProfileMigrationSource = await readFile(new URL('../supabase/migrations/20261127120000_private_tutor_profiles.sql', import.meta.url), 'utf8');
+const educatorRoutesSource = await readFile(new URL('../api/educator/[...path].js', import.meta.url), 'utf8');
+const educatorZoomSource = await readFile(new URL('../src/server/educatorZoomMeeting.js', import.meta.url), 'utf8');
 
 test('Tutor Portal provides independent routes for every supplied interface', () => {
   for (const route of [
@@ -112,4 +114,15 @@ test('educator profiles and private images are scoped to the signed-in tutor', (
   assert.match(tutorProfileMigrationSource, /CREATE POLICY "Educators can read their own tutor profile media"[\s\S]*?auth\.uid\(\)::TEXT/);
   assert.match(tutorProfileMigrationSource, /CREATE POLICY "Educators can upload their own tutor profile media"[\s\S]*?auth\.uid\(\)::TEXT/);
   assert.match(tutorProfileMigrationSource, /CREATE POLICY "Educators can remove their own tutor profile media"[\s\S]*?auth\.uid\(\)::TEXT/);
+});
+
+test('tutors can start Zoom from the dashboard without repeating a valid sign-in', () => {
+  assert.match(appSource, /data-action="tutor-start-zoom"/);
+  assert.match(appSource, /startEducatorZoomMeeting\(\)/);
+  assert.match(appSource, /window\.location\.assign\(startUrl\)/);
+  assert.match(supabaseClientSource, /\/api\/educator\/start-zoom/);
+  assert.match(supabaseClientSource, /auth\.refreshSession\(\)/);
+  assert.match(educatorRoutesSource, /'start-zoom': zoomMeetingHandler/);
+  assert.match(educatorZoomSource, /requireAuthenticatedProfile\(req, \['educator'\]\)/);
+  assert.match(educatorZoomSource, /createZoomInstantMeeting\(\)/);
 });
