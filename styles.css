@@ -11590,6 +11590,8 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .tutor-access-icon { width: 40px; height: 40px; margin-bottom: 14px; display: grid; place-items: center; border-radius: 12px; color: #087351; background: #e6f4e9; }
 .tutor-access-card h1 { margin: 7px 0; color: #183d32; font-size: 22px; }
 .tutor-access-card p { margin: 0 0 17px; color: #75857d; font-size: 10px; line-height: 1.6; }
+.tutor-access-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.zoom-host-fallback { margin: 14px 0 0; color: #64748b; font-size: 12px; line-height: 1.5; }
 
 @media (max-width: 980px) {
   .tutor-workspace { grid-template-columns: 165px minmax(0, 1fr); }

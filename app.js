@@ -3871,6 +3871,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
 
   function renderTutorAccessGate(page) {
+    const user = getCurrentUser();
+    if (user && !isTutorAccount()) {
+      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Tutor access only</span><h1>This is a family account.</h1><p>Tutor tools work only with an educator account. Parent and tutor accounts use separate sign-in details.</p><div class="tutor-access-actions"><a class="tutor-button tutor-button-primary" href="/parents.html#/parent-dashboard">Open parent dashboard ${icon('arrow', 15)}</a><button type="button" class="tutor-button tutor-button-outline" data-action="profile-sign-out">Sign out of this account</button></div></section></div>`;
+    }
     return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>Sign in to your tutor portal.</h1><p>Only verified educator accounts can view their dashboard and parent-approved student connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
   }
 
@@ -7379,7 +7383,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function showZoomMeetingLink(url) {
     const root = document.getElementById('modal-root');
     if (!root || !url) return;
-    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="zoomHostTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button><div class="modal-icon">${icon('video', 22)}</div><h2 id="zoomHostTitle">Zoom meeting ready</h2><p>Start the meeting as host. The link opens in a new tab.</p><a class="button button-primary modal-done" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-zoom-start>Start Zoom meeting ${icon('arrow', 15)}</a></section></div>`;
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="zoomHostTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button><div class="modal-icon">${icon('video', 22)}</div><h2 id="zoomHostTitle">Zoom meeting ready</h2><p>Start the meeting as host. The link opens in a new tab.</p><a class="button button-primary modal-done" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-zoom-start data-zoom-start-url="${esc(url)}">Start Zoom meeting ${icon('arrow', 15)}</a><p class="zoom-host-fallback">If the meeting does not open, allow pop-ups for this site and try again.</p></section></div>`;
   }
 
   async function promptTutorSignIn(message) {
@@ -8542,7 +8546,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     const zoomStartLink = event.target.closest('[data-zoom-start]');
     if (zoomStartLink) {
+      // Open the Zoom host page ourselves. The tutor portal never changes route
+      // when a tutor starts a meeting.
+      event.preventDefault();
+      const zoomUrl = zoomStartLink.dataset.zoomStartUrl || zoomStartLink.getAttribute('href') || '';
       closeModal();
+      if (zoomUrl) {
+        const zoomWindow = window.open(zoomUrl, '_blank');
+        if (zoomWindow) zoomWindow.opener = null;
+        else window.location.assign(zoomUrl);
+      }
       return;
     }
     const actionEl = event.target.closest('[data-action]');

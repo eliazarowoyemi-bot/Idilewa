@@ -715,18 +715,21 @@ export async function signIn({ email, password, expectedRole }) {
   let userRecord;
   try {
     userRecord = await loadAccountProfile(client, data.user);
-    // Adult learner accounts share the family sign-in form, and an 'adult'
-    // expectation accepts the family and educator roles. Without this, an
+    // Adult learner accounts share the family sign-in form. Without this, an
     // adult account had no sign-in path at all because the dialog offers no
-    // adult option.
-    // One email can hold a family account and a tutor account. A parent email
-    // may sign in through the tutor form, and a tutor email through the family
-    // form, without being locked out by the account-type check.
+    // adult option. Family and tutor accounts stay separate: a parent never
+    // enters the tutor portal with family sign-in details.
+    const familyRoles = ['parent', 'adult'];
     const roleMatches = userRecord.role === expectedRole
-      || (expectedRole === 'parent' && ['adult', 'educator'].includes(userRecord.role))
-      || (expectedRole === 'educator' && ['parent', 'adult'].includes(userRecord.role))
-      || (expectedRole === 'adult' && ['parent', 'educator'].includes(userRecord.role));
+      || (expectedRole === 'parent' && userRecord.role === 'adult')
+      || (expectedRole === 'adult' && familyRoles.includes(userRecord.role));
     if (expectedRole && !roleMatches) {
+      if (expectedRole === 'educator') {
+        throw new Error('This email belongs to a family account. Tutor access needs its own tutor account. Use the family sign-in, or create a tutor account with a different email.');
+      }
+      if (familyRoles.includes(expectedRole)) {
+        throw new Error('This email belongs to an educator account. Use the tutor sign-in for this account.');
+      }
       const article = ['adult', 'educator'].includes(userRecord.role) ? 'an' : 'a';
       throw new Error(`This email belongs to ${article} ${userRecord.role} account. Select the matching account type.`);
     }

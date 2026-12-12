@@ -1256,17 +1256,9 @@ async function handleDialogSubmit(event) {
         const alreadyRegistered = error instanceof Error
           && /Could not create an account with this email/i.test(error.message);
         if (!alreadyRegistered) throw error;
-        // A parent email can be used for tutor access. Sign in with the same
-        // email and password instead of failing the tutor sign-up.
-        const existingUser = await signIn({ email, password, expectedRole: 'educator' });
-        void sendAuthActivityEmail('sign-in').catch((activityError) => {
-          console.warn('[auth] Sign-in activity email failed.', {
-            code: activityError?.cause?.code || activityError?.code,
-            status: activityError?.cause?.status || activityError?.status,
-          });
-        });
-        await beginMfaCheck('tutor', existingUser, 'This email already has an Idilewa account. You are signed in.', 'tutor-dashboard');
-        return;
+        // Family and tutor accounts stay separate. Never sign a parent in as a
+        // tutor because the email already exists.
+        throw new Error('This email already has an Idilewa account. A tutor account needs its own email address. Sign in to your family account instead, or create the tutor account with a different email.');
       }
       const { session, user, welcomeEmailError } = signupResult;
       if (!session) {

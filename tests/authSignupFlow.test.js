@@ -118,13 +118,17 @@ test('homepage hero and language cards use their supplied images in language ord
 test('parent sign-in is password-based on the family auth screen', () => {
   assert.doesNotMatch(appSource, /request-signin-otp|resend-signup-otp|signup-otp|request-child-signin-code/);
   assert.match(authDialogSource, /await signIn\(\{ email, password, expectedRole \}\)/);
-  assert.match(supabaseClientSource, /\(expectedRole === 'adult' && \['parent', 'educator'\]\.includes\(userRecord\.role\)\)/);
   // Adult learner accounts sign in through the family form instead of being locked out.
-  assert.match(supabaseClientSource, /\(expectedRole === 'parent' && \['adult', 'educator'\]\.includes\(userRecord\.role\)\)/);
-  // A parent email can also sign in through the tutor form.
-  assert.match(supabaseClientSource, /\(expectedRole === 'educator' && \['parent', 'adult'\]\.includes\(userRecord\.role\)\)/);
+  assert.match(supabaseClientSource, /\(expectedRole === 'adult' && familyRoles\.includes\(userRecord\.role\)\)/);
+  assert.match(supabaseClientSource, /\(expectedRole === 'parent' && userRecord\.role === 'adult'\)/);
+  // Family and tutor accounts stay separate: a parent email cannot enter the tutor portal.
+  assert.doesNotMatch(supabaseClientSource, /expectedRole === 'educator' && \['parent'/);
+  assert.match(supabaseClientSource, /This email belongs to a family account\. Tutor access needs its own tutor account\./);
+  assert.match(supabaseClientSource, /This email belongs to an educator account\. Use the tutor sign-in for this account\./);
   assert.match(supabaseClientSource, /if \(expectedRole && !roleMatches\)/);
   assert.match(supabaseClientSource, /startsWith\('This email belongs to '\)/);
+  assert.match(authDialogSource, /This email already has an Idilewa account\. A tutor account needs its own email address\./);
+  assert.doesNotMatch(authDialogSource, /A parent email can be used for tutor access/);
   assert.match(authDialogSource, /accountRole === 'adult'/);
   assert.match(authDialogSource, /: '\/profile\.html'\);/);
   assert.match(supabaseClientSource, /Email codes are only available for password recovery/);
