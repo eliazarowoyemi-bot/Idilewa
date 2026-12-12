@@ -3965,7 +3965,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             <div class="id-tutor-zoom-illustration" role="img" aria-label="Laptop ready for a Zoom lesson">
               <div class="id-tutor-laptop"><span>${icon('video', 30)}</span><b>ZOOM</b></div>
             </div>
-            <div class="id-tutor-zoom-copy"><h3>Manage your Zoom lessons</h3><p>Schedule, start and manage your live lessons with students.</p><a class="id-tutor-primary" href="#/tutor-lesson" data-route="tutor-lesson"><span class="id-tutor-video-mini">${icon('video', 18)}</span> Start or Schedule Lesson <span aria-hidden="true">→</span></a><button type="button" class="id-tutor-primary" data-action="create-zoom-meeting">${icon('video', 18)} Create Zoom meeting</button></div>
+            <div class="id-tutor-zoom-copy"><h3>Manage your Zoom lessons</h3><p>Schedule, start and manage your live lessons with students.</p><button type="button" class="id-tutor-primary" data-action="create-zoom-meeting">${icon('video', 18)} Create Zoom meeting</button></div>
           </div>
         </section>
         <section class="id-tutor-detail-grid" data-learner-privacy="No learner information is shared before consent">

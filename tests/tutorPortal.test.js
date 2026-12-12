@@ -96,6 +96,15 @@ test('Tutor Portal has responsive layouts and functional availability and prefer
   assert.match(appSource, /data-action="tutor-toggle-preference"/);
 });
 
+test('tutor dashboard removes the lesson route CTA and uses a wide desktop layout', () => {
+  const dashboardSource = appSource.slice(appSource.indexOf('function renderTutorDashboard'), appSource.indexOf('function renderTutorFindChild'));
+  assert.doesNotMatch(dashboardSource, /Start or Schedule Lesson/);
+  assert.match(dashboardSource, /data-action="create-zoom-meeting"/);
+  assert.match(styleSource, /\.id-tutor-main \{[^}]*box-sizing: border-box;[^}]*width: min\(1560px, 100%\);/);
+  assert.match(styleSource, /\.id-tutor-main \{[^}]*padding: 22px clamp\(22px, 3vw, 36px\) 92px;/);
+  assert.match(styleSource, /@media \(max-width: 620px\) \{[\s\S]*?\.id-tutor-main \{ width: calc\(100% - 20px\); padding: 10px 0 88px;/);
+});
+
 test('educator profiles and private images are scoped to the signed-in tutor', () => {
   const dashboardSource = appSource.slice(appSource.indexOf('function renderTutorDashboard'), appSource.indexOf('function renderTutorFindChild'));
   assert.match(appSource, /getProfileDetailsStorageKey\(userId = getCurrentUser\(\)\?\.id\)/);
