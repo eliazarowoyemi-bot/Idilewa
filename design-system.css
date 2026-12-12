@@ -1,3 +1,5 @@
+@import "./styles/readable-text.css";
+
 /* ==========================================================================
    Idilewa design tokens (60-30-10) — semantic aliases
    ========================================================================== */
@@ -2151,17 +2153,18 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   .card:hover, .family-card:hover, .tutor-card:hover { transform: none; }
 }
 
-/* Readable public text: no page text below 12px */
-body small { font-size: max(12px, 0.8em) !important; }
+/* ==========================================================================
+   Readable text: pages that use design-system.css
+   Shared sizes are in styles/readable-text.css. The rules below cover the
+   copy that only these pages use.
+   ========================================================================== */
 
-.eyebrow, .heroEyebrow, .landing-eyebrow, [class*="section-kicker"],
-.ribbon, .tutor-eyebrow, .tutor-button, .tutor-button-small,
-.tutor-public-footer, .tutor-public-header nav > a:not(.tutor-button) {
-  font-size: 12px !important;
-  line-height: 1.4;
-}
-
-.testDisclosure, .hero-copy p, .story-note {
+.hero-copy p, .story-note {
   font-size: 13px !important;
   line-height: 1.5;
+}
+
+.id-popover__label {
+  font-size: 12px !important;
+  line-height: 1.4;
 }

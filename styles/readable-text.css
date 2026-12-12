@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Readable text: shared minimum sizes
+   Page text never drops below 12px. Labels, kickers and badges are 12px.
+   Body copy, links and buttons are 13px.
+   These rules are used by more than one stylesheet, so they live here once.
+   Import with: @import "./styles/readable-text.css";
+   ========================================================================== */
+
+/* Small elements grow to a readable size */
+body small { font-size: max(12px, 0.8em) !important; }
+
+/* Labels, kickers and badges: 12px */
+.eyebrow, .heroEyebrow, .landing-eyebrow, [class*="section-kicker"],
+.ribbon, .tutor-eyebrow {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+/* Buttons and tuition navigation links: 13px */
+.tutor-button, .tutor-button-small, .tutor-public-footer,
+.tutor-public-header nav > a:not(.tutor-button) {
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+
+/* Supporting copy under a page heading: 13px */
+.testDisclosure {
+  font-size: 13px !important;
+  line-height: 1.5;
+}

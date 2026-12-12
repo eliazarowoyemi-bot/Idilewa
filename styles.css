@@ -1,4 +1,5 @@
 @import "@fontsource-variable/plus-jakarta-sans";
+@import "./styles/readable-text.css";
 
 :root {
   --ink: #0F172A;
@@ -1072,10 +1073,10 @@ h3 { font-size: clamp(18px, 1.7vw, 20px); line-height: 1.25; font-weight: 700; }
 .oral-genre-card { min-height: 218px; position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 19px; border: 1px solid rgba(30,61,40,.04); border-radius: 18px; transition: transform .2s, box-shadow .2s; }
 .oral-genre-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-soft); }
 .oral-genre-icon { width: 40px; height: 40px; display: grid; place-items: center; margin-bottom: 17px; border-radius: 12px; color: var(--green); background: rgba(255,255,255,.8); }
-.oral-genre-sub { color: #758179; font-size: 9px; font-weight: 750; }
+.oral-genre-sub { color: #758179; font-size: 12px; font-weight: 750; }
 .oral-genre-card h3 { margin: 4px 0 6px; font-size: 19px; }
-.oral-genre-card p { max-width: 280px; margin: 0; color: #66746b; font-size: 10px; line-height: 1.55; }
-.oral-genre-arrow { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 13px; color: var(--green); font-size: 9px; font-weight: 800; }
+.oral-genre-card p { max-width: 280px; margin: 0; color: #66746b; font-size: 13px; line-height: 1.55; }
+.oral-genre-arrow { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 13px; color: var(--green); font-size: 12px; font-weight: 800; }
 .oral-quote-band { display: flex; align-items: center; gap: 14px; margin-top: 27px; padding: 17px 20px; border-radius: 16px; background: #f7f8f2; }
 .oral-quote-band > span { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 12px; color: #af7a17; background: #fff1cd; }
 .oral-quote-band > div { flex: 1; }
@@ -1742,7 +1743,7 @@ h3 { font-size: clamp(18px, 1.7vw, 20px); line-height: 1.25; font-weight: 700; }
   .oral-genre-card { min-height: 170px; padding: 14px; }
   .oral-genre-icon { width: 34px; height: 34px; margin-bottom: 11px; }
   .oral-genre-card h3 { font-size: 18px; }
-  .oral-genre-card p { font-size: 10px; }
+  .oral-genre-card p { font-size: 13px; }
   .oral-quote-band { flex-wrap: wrap; gap: 9px; padding: 12px; }
   .oral-quote-band > div { width: calc(100% - 54px); }
   .oral-quote-band .text-link { margin-left: 48px; }
@@ -15219,14 +15220,17 @@ body[data-page^="parent-"] .mobile-nav.mobile-bottom-navigation { gap: 2px; padd
   .id-tutor-teaching-request-actions { width: 100%; margin-left: 54px; }
 }
 
-/* Readable public text: no page text below 12px */
-body small { font-size: max(12px, 0.8em) !important; }
+/* ==========================================================================
+   Readable text: pages that use styles.css
+   Shared sizes are in styles/readable-text.css. The rules below cover the
+   labels and copy that only these pages use.
+   ========================================================================== */
 
-[class*="section-kicker"],
-.eyebrow, .proverb-label, .voice-row-lang, .demo-badge, .orbit-word,
-.step-count, .step-name, .footer-kicker, .heroEyebrow, .tutor-eyebrow,
-.ribbon, .sequence-number, .owe-feature-credit, .world-eyebrow,
-.world-section-kicker, .landing-eyebrow, .home-reference-eyebrow,
+/* Page labels and badges: 12px */
+.proverb-label, .voice-row-lang, .demo-badge, .orbit-word,
+.step-count, .step-name, .footer-kicker,
+.sequence-number, .owe-feature-credit, .world-eyebrow,
+.world-section-kicker, .home-reference-eyebrow,
 .code-kids-eyebrow, .code-hero-sticker, .code-quest-key,
 .code-category-counts span, .code-progress-foot, .code-kids-trust-row,
 .code-learning-rhythm p, .aichat-tab {
@@ -15234,9 +15238,10 @@ body small { font-size: max(12px, 0.8em) !important; }
   line-height: 1.4;
 }
 
+/* Body copy and notes: 13px */
 .step-description, .content-note, .proverb-bottom-note, .culture-art-caption,
 .contribution-aside-note, .voice-access-note, .editorial-footer-note p,
-.testDisclosure, .footer-bottom-inner p, .footer-bottom-link, .footer-links a,
+.footer-bottom-inner p, .footer-bottom-link, .footer-links a,
 .footer-contact-button, .footer-email > a, .footer-links h2,
 .lesson-footer-actions .button, .translation-input-footer > small,
 #main .profile-progress-footer, #main .profile-progress-footer .text-link,
@@ -15246,22 +15251,22 @@ body small { font-size: max(12px, 0.8em) !important; }
   line-height: 1.5;
 }
 
-.listen-inline, .story-answer, .sequence-link, .tutor-button,
-.tutor-button-small, .tutor-public-footer,
-.tutor-public-header nav > a:not(.tutor-button), .world-sheet-footer > span {
+/* Listening links and small answers: 13px */
+.listen-inline, .story-answer, .sequence-link, .world-sheet-footer > span {
   font-size: 13px !important;
   line-height: 1.4;
 }
 
 .story-answer > span:first-child { font-size: 12px !important; }
 
-/* Site mobile navigation labels stay readable on public pages */
+/* Site mobile navigation labels: 13px */
 .mobile-navigation-item { font-size: 13px !important; }
 
-/* Heritage reading pages: all body copy at 12px or more */
+/* Heritage reading pages: body copy 13px, inline spans 12px */
 body[data-default-route="voices"] :is(p, small, button, label, strong),
 body[data-default-route="oriki"] :is(p, small, button, label, strong),
 body[data-default-route="consent"] :is(p, small, button, label, strong),
+body[data-default-route="oral_genre"] :is(p, small, button, label, strong),
 body[data-default-route^="owe"] :is(p, small, button, label, strong) {
   font-size: 13px !important;
   line-height: 1.55;
@@ -15270,7 +15275,67 @@ body[data-default-route^="owe"] :is(p, small, button, label, strong) {
 body[data-default-route="voices"] span,
 body[data-default-route="oriki"] span,
 body[data-default-route="consent"] span,
+body[data-default-route="oral_genre"] span,
 body[data-default-route^="owe"] span {
   font-size: 12px !important;
 }
 body[data-default-route^="owe"] a { font-size: 13px !important; }
+
+/* Family public, sign-in and sign-up pages: labels 12px, copy 13px */
+.family-public-page .family-eyebrow,
+.family-auth-page .family-eyebrow,
+.family-access-page .family-eyebrow,
+.family-welcome-page .family-eyebrow {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+.family-public-page .family-button,
+.family-auth-page .family-button,
+.family-access-page .family-button,
+.family-welcome-page .family-button {
+  font-size: 13px !important;
+}
+
+.family-public-page .family-button-small,
+.family-auth-page .family-button-small,
+.family-access-page .family-button-small,
+.family-welcome-page .family-button-small {
+  font-size: 12px !important;
+}
+
+.family-public-page .family-public-header nav > a:not(.family-button),
+.family-auth-page .family-auth-header > a:last-child,
+.family-auth-page .family-auth-card > p,
+.family-auth-page .family-auth-form > label,
+.family-auth-page .family-auth-options,
+.family-auth-page .family-auth-error,
+.family-auth-page .family-auth-switch,
+.family-welcome-page .family-welcome-home {
+  font-size: 13px !important;
+  line-height: 1.5;
+}
+
+.family-public-page .family-hero-copy > p,
+.family-public-page .family-public-benefits small {
+  font-size: 13px !important;
+  line-height: 1.55;
+}
+
+.family-public-page .family-hero-points > span,
+.family-public-page .family-public-benefits strong {
+  font-size: 12px !important;
+}
+
+.family-public-page .family-public-benefits strong { font-size: 13px !important; }
+
+.family-auth-page .family-password-note,
+.family-auth-page .family-auth-safe-note {
+  font-size: 12px !important;
+  line-height: 1.45;
+}
+
+.family-auth-page .family-auth-form input:not([type="checkbox"]),
+.family-auth-page .family-profile-form input {
+  font-size: 16px !important;
+}
