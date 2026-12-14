@@ -22,7 +22,9 @@ const AGE_GROUPS = new Set(['under_6', '6_8', '9_12', '13_17']);
 const GENDERS = new Set(['boy', 'girl', 'not_specified']);
 const AVATARS = new Set(['a1', 'a2', 'a3', 'a4']);
 const LANGUAGES = new Set(['yoruba', 'igbo', 'hausa', 'pidgin', 'kiswahili', 'other']);
-const INTERESTS = new Set(['stories', 'games', 'songs', 'arts_crafts']);
+// 'songs' is kept only so older profiles still validate; the form no longer offers it.
+const INTERESTS = new Set(['stories', 'games', 'arts_crafts', 'proverbs', 'oriki', 'voices', 'coding', 'songs']);
+const ALL_INTERESTS = ['stories', 'games', 'arts_crafts', 'proverbs', 'oriki', 'voices', 'coding'];
 const RELATIONSHIPS = new Set(['parent', 'legal_guardian', 'authorized_caregiver']);
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,50}$/;
 const PRIVACY_POLICY_VERSION = '2026-11-19';
@@ -74,7 +76,11 @@ export function validateChildRegistration(body, authenticatedEmail) {
     gender,
     avatar,
     languages: normalizeSelection(body.languages, LANGUAGES, 'preferred language', { required: true }),
-    interests: normalizeSelection(body.interests, INTERESTS, 'learning interest'),
+    interests: normalizeSelection(
+      Array.isArray(body.interests) && body.interests.includes('all') ? ALL_INTERESTS : body.interests,
+      INTERESTS,
+      'learning interest',
+    ),
     parentName: boundedText(body.parentName, 100, 'parent or guardian name'),
     parentEmail,
     relationship,

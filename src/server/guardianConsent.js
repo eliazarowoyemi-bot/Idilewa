@@ -165,10 +165,15 @@ export async function sendGuardianEmail({ to, subject, html, text, replyTo }) {
   try {
     await sendBrevoEmail({ to, subject, html, text, replyTo });
   } catch (error) {
+    const statusCode = error instanceof BrevoEmailError ? error.statusCode : undefined;
     console.error('[email] Brevo delivery failed.', {
-      statusCode: error instanceof BrevoEmailError ? error.statusCode : undefined,
+      statusCode,
       reason: error instanceof BrevoEmailError ? error.reason : undefined,
     });
+    // A rejected key or blocked account will not fix itself on a retry.
+    if (statusCode === 401 || statusCode === 403) {
+      throw new GuardianConsentError(503, 'Email sending is not set up right now. Please contact Idilewa support.');
+    }
     throw new GuardianConsentError(502, 'The email could not be sent. Please try again later.');
   }
 }

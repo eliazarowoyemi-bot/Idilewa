@@ -15380,6 +15380,12 @@ body[data-default-route^="owe"] a { font-size: 13px !important; }
 .family-portal-hint { margin: 0; display: flex; align-items: flex-start; gap: 6px; color: #64748b; font-size: 12px; line-height: 1.5; }
 .family-portal-feedback { min-height: 0; margin: 0; color: #1b4332; font-size: 13px; line-height: 1.5; }
 .family-portal-feedback.is-error { color: #b42318; }
+/* The modal renders outside the workspace, so the family colour tokens are
+   not inherited there. Set them here so the primary button stays green. */
+.family-portal-modal { --family-dark: #0E4D34; }
+.family-portal-form .family-button-primary { color: #FFFFFF; background: #0E4D34; box-shadow: 0 7px 17px rgba(2, 154, 91, .2); }
+.family-portal-form .family-button-primary:hover:not(:disabled) { background: #0A3D2A; box-shadow: 0 10px 21px rgba(2, 154, 91, .25); }
+.family-form-check-all { color: #14532D; font-weight: 700; }
 .family-portal-form .family-button { min-height: 48px; justify-self: start; padding-inline: 22px; font-size: 14px; }
 .family-portal-form .family-button:disabled { cursor: wait; opacity: .72; }
 @media (max-width: 560px) {

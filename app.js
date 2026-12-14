@@ -5758,7 +5758,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ['pidgin', 'Nigerian Pidgin'], ['kiswahili', 'Kiswahili'], ['other', 'Another language'],
     ];
     const interestOptions = [
-      ['stories', 'Stories'], ['games', 'Games'], ['songs', 'Songs'], ['arts_crafts', 'Arts and crafts'],
+      ['stories', 'Stories'], ['games', 'Games'], ['arts_crafts', 'Arts and crafts'],
+      ['proverbs', 'Proverbs (Òwe)'], ['oriki', 'Praise poetry (Oríkì)'],
+      ['voices', 'Heritage voices'], ['coding', 'Coding and technology'],
     ];
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyAddChildTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
@@ -5813,7 +5815,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         </fieldset>
         <fieldset class="family-form-checks">
           <legend>Learning interests <span>Optional</span></legend>
-          <div class="family-form-check-grid">${interestOptions.map(([value, label]) => `<label><input type="checkbox" name="interests" value="${value}"> ${label}</label>`).join('')}</div>
+          <div class="family-form-check-grid">
+            <label class="family-form-check-all"><input type="checkbox" data-interest-all> All of the above</label>
+            ${interestOptions.map(([value, label]) => `<label><input type="checkbox" name="interests" value="${value}"> ${label}</label>`).join('')}
+          </div>
         </fieldset>
         <label class="family-form-consent"><input type="checkbox" name="consent" required> I am this child’s parent or legal guardian, or I am authorized to act for them. I consent to this child profile.</label>
         <label class="family-form-consent"><input type="checkbox" name="updates"> Send me family updates by email. This is optional.</label>
@@ -5821,6 +5826,17 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <button type="submit" class="family-button family-button-primary">Create child profile</button>
       </form>
     </section></div>`;
+    const addChildForm = root.querySelector('[data-add-child-form]');
+    const allInterests = addChildForm?.querySelector('[data-interest-all]');
+    const interestBoxes = [...(addChildForm?.querySelectorAll('input[name="interests"]') || [])];
+    const syncAllInterests = () => {
+      if (!allInterests) return;
+      allInterests.checked = interestBoxes.length > 0 && interestBoxes.every((box) => box.checked);
+    };
+    allInterests?.addEventListener('change', () => {
+      interestBoxes.forEach((box) => { box.checked = allInterests.checked; });
+    });
+    interestBoxes.forEach((box) => box.addEventListener('change', syncAllInterests));
     requestAnimationFrame(() => root.querySelector('input[name="childName"]')?.focus());
   }
 
