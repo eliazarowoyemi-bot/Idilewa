@@ -1,21 +1,18 @@
-import { BrevoClient } from '@getbrevo/brevo';
 import 'dotenv/config';
 
+const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// BREVO_API_KEY is the documented name. IDILEWA_BREVO is accepted as a second
-// name so a key saved under either label keeps working.
-const apiKeys = [...new Set([
-  process.env.BREVO_API_KEY?.trim(),
-  process.env.IDILEWA_BREVO?.trim(),
-].filter(Boolean))];
+
+// One key name for every sender: IDILEWA_BREVO. Never send it to the browser.
+const apiKey = process.env.IDILEWA_BREVO?.trim();
 const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim()
   || process.env.BREVO_FROM_EMAIL?.trim();
 const senderName = process.env.BREVO_SENDER_NAME?.trim()
   || process.env.BREVO_FROM_NAME?.trim()
   || 'Idilewa';
 
-if (!apiKeys.length) {
-  throw new Error('Brevo email configuration error: BREVO_API_KEY is required in the server environment.');
+if (!apiKey) {
+  throw new Error('Brevo email configuration error: IDILEWA_BREVO is required in the server environment.');
 }
 if (!senderEmail || !EMAIL_PATTERN.test(senderEmail)) {
   throw new Error('Brevo email configuration error: BREVO_SENDER_EMAIL (or BREVO_FROM_EMAIL) must be a valid, verified sender address.');
@@ -24,48 +21,47 @@ if (senderName.length > 70 || /[\r\n]/.test(senderName)) {
   throw new Error('Brevo email configuration error: BREVO_SENDER_NAME must be 70 characters or fewer.');
 }
 
-const clients = apiKeys.map((apiKey) => new BrevoClient({
-  apiKey,
-  timeoutInSeconds: 8,
-  maxRetries: 0,
-  fetch: (input, init) => globalThis.fetch(input, init),
-}));
-
 export class BrevoEmailError extends Error {
   constructor(message, statusCode, reason) {
     super(message);
     this.name = 'BrevoEmailError';
     this.statusCode = statusCode;
-    this.reason = typeof reason === 'string' ? reason.slice(0, 200) : undefined;
+    this.reason = typeof reason === 'string' ? reason.slice(0, 2_000) : undefined;
   }
 }
 
-function providerReason(error) {
-  const candidate = error?.body?.message
-    || error?.response?.body?.message
-    || error?.responseBody?.message
-    || error?.message;
-  return typeof candidate === 'string' ? candidate.slice(0, 200) : undefined;
+export function brevoSenderAddress() {
+  return senderEmail;
 }
 
-async function sendPayload(payload) {
-  let lastError;
-  for (const client of clients) {
-    try {
-      await client.transactionalEmails.sendTransacEmail(payload, {
-        timeoutInSeconds: 8,
-        maxRetries: 0,
-      });
-      return;
-    } catch (error) {
-      lastError = error;
-      const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : undefined;
-      // A rejected key never works on retry, so try the next configured key
-      // instead of failing the whole message.
-      if (statusCode !== 401 && statusCode !== 403) throw error;
-    }
+// Post one message to the Brevo REST API. The key travels in the api-key
+// header. A rejected request prints the whole response body so the cause is
+// visible in the server log.
+async function postEmail(payload) {
+  let response;
+  try {
+    response = await fetch(BREVO_ENDPOINT, {
+      method: 'POST',
+      headers: new Headers({
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      }),
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    console.error(`[brevo] POST ${BREVO_ENDPOINT} did not complete: ${error?.message || 'unknown network error'}`);
+    throw new BrevoEmailError('Brevo email request failed.');
   }
-  throw lastError;
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    console.error(`[brevo] POST ${BREVO_ENDPOINT} returned ${response.status}. Response body: ${detail.slice(0, 2_000)}`);
+    throw new BrevoEmailError('Brevo email request failed.', response.status, detail);
+  }
+
+  return response;
 }
 
 export async function sendBrevoEmail({ to, subject, html, text, replyTo }) {
@@ -98,27 +94,21 @@ export async function sendBrevoEmail({ to, subject, html, text, replyTo }) {
   };
 
   try {
-    await sendPayload(payload);
+    await postEmail(payload);
   } catch (error) {
-    const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : undefined;
-    const reason = providerReason(error);
+    if (!(error instanceof BrevoEmailError)) throw error;
     // Brevo can refuse a reply-to address it will not accept, for example a
     // domain with no mail server. The message must still reach the team, so
     // try once more without the reply-to. The address stays in the body.
-    const refusedReplyTo = safeReplyTo && statusCode !== undefined && statusCode >= 400 && statusCode < 500;
+    const refusedReplyTo = safeReplyTo
+      && error.statusCode !== undefined
+      && error.statusCode >= 400
+      && error.statusCode < 500;
     if (refusedReplyTo) {
-      try {
-        const { replyTo: _dropped, ...withoutReplyTo } = payload;
-        await sendPayload(withoutReplyTo);
-        return;
-      } catch (retryError) {
-        throw new BrevoEmailError(
-          'Brevo email request failed.',
-          Number.isInteger(retryError?.statusCode) ? retryError.statusCode : statusCode,
-          providerReason(retryError) || reason,
-        );
-      }
+      const { replyTo: _dropped, ...withoutReplyTo } = payload;
+      await postEmail(withoutReplyTo);
+      return;
     }
-    throw new BrevoEmailError('Brevo email request failed.', statusCode, reason);
+    throw error;
   }
 }

@@ -1,7 +1,8 @@
 const path = require('node:path');
 
 process.env.DOTENV_CONFIG_PATH = path.join(__dirname, '.env-not-loaded');
-process.env.BREVO_API_KEY = 'test-brevo-api-key';
+process.env.IDILEWA_BREVO = 'test-brevo-api-key';
+delete process.env.BREVO_API_KEY;
 process.env.BREVO_SENDER_EMAIL = 'no-reply@example.com';
 process.env.BREVO_SENDER_NAME = 'Idilewa Test';
 process.env.STRIPE_SECRET_KEY = 'sk_test_placeholder';

@@ -36,7 +36,7 @@ test('welcome endpoint distinguishes an unknown account from admin-key failure',
     'SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
     'APP_BASE_URL',
-    'BREVO_API_KEY',
+    'IDILEWA_BREVO',
     'BREVO_FROM_EMAIL',
     'BREVO_FROM_NAME',
   ];
@@ -46,7 +46,7 @@ test('welcome endpoint distinguishes an unknown account from admin-key failure',
   process.env.SUPABASE_URL = 'https://test-project.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
   process.env.APP_BASE_URL = 'https://www.idilewa.com';
-  process.env.BREVO_API_KEY = 'test-brevo-key';
+  process.env.IDILEWA_BREVO = 'test-brevo-key';
   process.env.BREVO_FROM_EMAIL = 'no-reply@idilewa.com';
   console.error = () => {};
 

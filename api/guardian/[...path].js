@@ -3,6 +3,7 @@ import verifyGuardianCode from '../../src/server/guardianVerifyHandler.js';
 import approveGuardianRequest from '../../src/server/guardianApproveHandler.js';
 import { consentConfirmationHandler, registerChildHandler } from '../../src/server/childRegistration.js';
 import contactHandler from '../../src/server/contactHandler.js';
+import emailTestHandler from '../../src/server/emailTestHandler.js';
 import familyTasksHandler from '../../src/server/familyTasksHandler.js';
 import { sendGuardianJson } from '../../src/server/guardianConsent.js';
 
@@ -14,6 +15,7 @@ const handlers = {
   contact: contactHandler,
   consent: consentConfirmationHandler,
   'family-tasks': familyTasksHandler,
+  'email-test': emailTestHandler,
 };
 
 export const config = { maxDuration: 15 };

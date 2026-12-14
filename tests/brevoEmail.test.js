@@ -95,6 +95,34 @@ test('Brevo sends a single confirmation to deduplicated parent and learner recip
   ]);
 });
 
+test('Brevo prints the exact response body when it rejects a message', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalConsoleError = console.error;
+  const logged = [];
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    code: 'unauthorized',
+    message: 'Key not found',
+  }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+  console.error = (...parts) => logged.push(parts.join(' '));
+
+  try {
+    await assert.rejects(sendBrevoEmail({
+      to: 'parent@example.com',
+      subject: 'Test subject',
+      html: '<p>Hello</p>',
+      text: 'Hello',
+    }));
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalConsoleError;
+  }
+
+  const line = logged.join('\n');
+  assert.match(line, /returned 401/);
+  assert.match(line, /"code":"unauthorized"/);
+  assert.match(line, /Key not found/);
+});
+
 test('Brevo configuration fails at startup when the API key is empty', () => {
   const result = spawnSync(process.execPath, [
     '--input-type=module',
@@ -106,11 +134,12 @@ test('Brevo configuration fails at startup when the API key is empty', () => {
     env: {
       ...process.env,
       DOTENV_CONFIG_PATH: path.resolve('tests', '.env-not-loaded'),
-      BREVO_API_KEY: '',
+      IDILEWA_BREVO: '',
+      BREVO_API_KEY: 'old-key-name-must-not-be-read',
       BREVO_FROM_EMAIL: 'no-reply@example.com',
     },
   });
 
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /BREVO_API_KEY is required/);
+  assert.match(result.stderr, /IDILEWA_BREVO is required/);
 });

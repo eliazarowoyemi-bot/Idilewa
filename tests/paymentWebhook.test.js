@@ -130,7 +130,7 @@ test('webhook startup reports all missing provider secrets without printing valu
       ZOOM_ACCOUNT_ID: '',
       ZOOM_CLIENT_ID: '',
       ZOOM_CLIENT_SECRET: '',
-      BREVO_API_KEY: '',
+      IDILEWA_BREVO: '',
       STRIPE_SECRET_KEY: '',
       STRIPE_WEBHOOK_SECRET: '',
     },
@@ -140,7 +140,7 @@ test('webhook startup reports all missing provider secrets without printing valu
   assert.match(result.stderr, /ZOOM_ACCOUNT_ID/);
   assert.match(result.stderr, /ZOOM_CLIENT_ID/);
   assert.match(result.stderr, /ZOOM_CLIENT_SECRET/);
-  assert.match(result.stderr, /BREVO_API_KEY/);
+  assert.match(result.stderr, /IDILEWA_BREVO/);
   assert.match(result.stderr, /STRIPE_SECRET_KEY/);
   assert.match(result.stderr, /STRIPE_WEBHOOK_SECRET/);
   assert.doesNotMatch(result.stderr, /test-service-role-key|whsec_test_only_webhook_secret/);

@@ -47,7 +47,7 @@ test('activity endpoint requires a bearer session and sends only to the authenti
     'SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
     'GUARDIAN_TOKEN_SECRET',
-    'BREVO_API_KEY',
+    'IDILEWA_BREVO',
     'BREVO_FROM_EMAIL',
     'BREVO_FROM_NAME',
     'APP_BASE_URL',
@@ -59,7 +59,7 @@ test('activity endpoint requires a bearer session and sends only to the authenti
     SUPABASE_URL: 'https://test-project.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
     GUARDIAN_TOKEN_SECRET: 'test-only-secret-that-is-at-least-32-characters',
-    BREVO_API_KEY: 'test-brevo-key',
+    IDILEWA_BREVO: 'test-brevo-key',
     BREVO_FROM_EMAIL: 'no-reply@example.com',
     APP_BASE_URL: 'https://idilewa.com',
   });

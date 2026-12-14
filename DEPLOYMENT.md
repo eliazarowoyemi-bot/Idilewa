@@ -160,7 +160,8 @@ securely in Vercel Production:
 | `STRIPE_SECRET_KEY` | Server-side Stripe API access (`sk_test_…` for sandbox first; use a live key only after sandbox verification). |
 | `STRIPE_WEBHOOK_SECRET` | Signature verification for Stripe events delivered to `/api/payments/webhook`. |
 | `VITE_STRIPE_PUBLISHABLE_KEY` | Public Stripe.js key used by the browser Payment Element (`pk_test_…` in development). The server also accepts `STRIPE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` at run time through `GET /api/payments/config`, so a key added after a build is picked up on the next page load. |
-| `BREVO_API_KEY` | Server-side Brevo API access for transactional emails; required when email API modules start. |
+| `IDILEWA_BREVO` | Brevo REST API key (`api-key` header on `https://api.brevo.com/v3/smtp/email`) for all transactional email; required when email API modules start. |
+| `EMAIL_TEST_SECRET` | Optional. Header value for `POST /api/guardian/email-test`, the test that proves a real message sends. |
 | `BREVO_SENDER_EMAIL` | Sender email address verified in Brevo. |
 | `BREVO_SENDER_NAME` | Optional sender display name; defaults to `Idilewa`. |
 | `ZOOM_ACCOUNT_ID` | Zoom Server-to-Server OAuth account ID. |
@@ -269,7 +270,7 @@ Still missing — each needs a real credential, there is **no safe default**:
 | Variable | Effect while missing |
 | :--- | :--- |
 | `GEMINI_API_KEY` (or `GOOGLE_AI_API_KEY`) | `POST /api/ai/conversation` and `/api/ai/knowledge` answer `503 Live AI chat is not configured. Add GEMINI_API_KEY to the deployment environment.` |
-| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Email API modules fail fast with a configuration error; configure both in Vercel Production. |
+| `IDILEWA_BREVO`, `BREVO_SENDER_EMAIL` | Email API modules fail fast with a configuration error; configure both in Vercel Production. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Required in Vercel Production; the webhook fails fast if either is missing, and embedded checkout, verification, renewals, and cancellation are unavailable. |
 | `VITE_STRIPE_PUBLISHABLE_KEY` | Required by the browser Payment Element; use the Stripe publishable key, never a secret key. |
 | `JUDGE0_URL`, `JUDGE0_AUTH_TOKEN` | `GET /api/code/languages` returns `503` |
