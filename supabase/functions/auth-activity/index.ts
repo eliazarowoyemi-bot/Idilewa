@@ -4,7 +4,7 @@
 // reports a sign-up, sign-in, sign-out or password-reset event.
 //
 // Secrets (Supabase Dashboard -> Edge Functions -> Secrets):
-//   IDILEWA_BREVO         Brevo API key (the older BREVO_SECRET_API name also works)
+//   IDILEWA_BREVO         Brevo API key
 //   BREVO_SENDER_EMAIL    Verified Brevo sender address (default: no-reply@idilewa.com)
 //   BREVO_SENDER_NAME     Optional sender name (default: Idilewa)
 // SUPABASE_URL and SUPABASE_ANON_KEY are provided by the platform automatically.
@@ -262,9 +262,8 @@ async function readAuthenticatedEmail(req: Request): Promise<{ email: string; id
 async function sendBrevoEmail({ to, subject, html, text }: {
   to: string; subject: string; html: string; text: string;
 }): Promise<Response> {
-  // IDILEWA_BREVO is the one key name. The older Supabase secret names stay as
-  // a fallback until IDILEWA_BREVO is added to this project's secrets.
-  const apiKey = (Deno.env.get('IDILEWA_BREVO') || Deno.env.get('BREVO_SECRET_API') || Deno.env.get('BREVO_API_KEY') || '').trim();
+  // IDILEWA_BREVO is the one key name on Vercel and on Supabase.
+  const apiKey = (Deno.env.get('IDILEWA_BREVO') || '').trim();
   if (!apiKey) throw new Error('Brevo email is not configured: IDILEWA_BREVO is missing.');
   const senderEmail = (Deno.env.get('BREVO_SENDER_EMAIL') || Deno.env.get('BREVO_FROM_EMAIL') || 'no-reply@idilewa.com').trim();
   if (!EMAIL_PATTERN.test(senderEmail)) throw new Error('Brevo sender address is not valid.');
