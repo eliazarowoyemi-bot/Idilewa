@@ -58,11 +58,10 @@ function mountFooter() {
     year.textContent = String(new Date().getFullYear());
   }
 
-  const oldFooters = document.querySelectorAll(
-    'footer.idilewa-site-footer, footer.site-footer, #about-footer, footer.faq-footer, footer.academy-footer, footer.tutor-public-footer, footer.family-public-footer, body > footer, footer:not([class])',
-  );
-  oldFooters.forEach((oldFooter) => {
-    if (oldFooter !== existingFooter) oldFooter.remove();
+  // Remove every older page footer, including ones a page adds outside the
+  // shared selectors, so a page shows one footer only.
+  document.querySelectorAll('footer').forEach((oldFooter) => {
+    if (oldFooter !== existingFooter && !oldFooter.closest('#idilewa-support-assistant')) oldFooter.remove();
   });
 
   if (existingFooter) {
