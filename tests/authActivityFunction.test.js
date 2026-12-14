@@ -20,7 +20,8 @@ test('auth-activity edge function sends Brevo mail for the four account events',
   for (const event of ['sign-up', 'sign-in', 'sign-out', 'password-reset']) {
     assert.match(functionSource, new RegExp(`'${event}':`));
   }
-  assert.match(functionSource, /BREVO_SECRET_API/);
+  assert.match(functionSource, /Deno\.env\.get\('IDILEWA_BREVO'\)/);
+  assert.doesNotMatch(functionSource, /BREVO_SECRET_API|BREVO_API_KEY/);
   assert.match(functionSource, /https:\/\/api\.brevo\.com\/v3\/smtp\/email/);
   assert.match(functionSource, /'api-key': apiKey/);
   assert.match(functionSource, /\/auth\/v1\/user/);
