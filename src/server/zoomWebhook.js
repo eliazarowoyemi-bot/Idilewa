@@ -1,8 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
-import { sendBrevoEmail } from '../../src/server/brevoEmail.js';
-
-export const config = { api: { bodyParser: false }, maxDuration: 30 };
+import { sendBrevoEmail } from './brevoEmail.js';
 
 const EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
 
@@ -68,8 +66,8 @@ async function notifyFamily(admin, meeting, kind) {
        <p><strong>Scheduled:</strong> ${escapeHtml(when)} (${meeting.duration_minutes} minutes)</p>
        <p>Thank you for learning with Idilewa.</p>`;
   const text = kind === 'started'
-    ? `Your Idilewa Zoom lesson has started.\nLesson: ${meeting.topic}\nLearner: ${meeting.learner_name || 'Learner'}\nScheduled: ${when} (${meeting.duration_minutes} minutes)\nJoin link: ${meeting.join_url}\n${meeting.meeting_password ? `Passcode: ${meeting.meeting_password}\n` : ''}You can still join using the link above.`
-    : `Your Idilewa Zoom lesson has ended.\nLesson: ${meeting.topic}\nLearner: ${meeting.learner_name || 'Learner'}\nScheduled: ${when} (${meeting.duration_minutes} minutes)\nThank you for learning with Idilewa.`;
+    ? `Your Idilewa Zoom lesson has started.\\nLesson: ${meeting.topic}\\nLearner: ${meeting.learner_name || 'Learner'}\\nScheduled: ${when} (${meeting.duration_minutes} minutes)\\nJoin link: ${meeting.join_url}\\n${meeting.meeting_password ? `Passcode: ${meeting.meeting_password}\\n` : ''}You can still join using the link above.`
+    : `Your Idilewa Zoom lesson has ended.\\nLesson: ${meeting.topic}\\nLearner: ${meeting.learner_name || 'Learner'}\\nScheduled: ${when} (${meeting.duration_minutes} minutes)\\nThank you for learning with Idilewa.`;
 
   try {
     await sendBrevoEmail({ to: emails, subject, html, text });
@@ -84,7 +82,7 @@ async function notifyFamily(admin, meeting, kind) {
   await admin.from('educator_zoom_meetings').update(update).eq('id', meeting.id);
 }
 
-export default async function handler(req, res) {
+export async function zoomWebhookHandler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return sendJson(res, 405, { error: 'Method not allowed.' });
