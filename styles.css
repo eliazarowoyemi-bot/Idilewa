@@ -11379,6 +11379,7 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .zoom-lesson-form { display: grid; gap: 8px; margin-top: 16px; text-align: start; }
 .zoom-lesson-form label, .zoom-lesson-copy-label { color: #2c3f34; font-size: 13px; font-weight: 700; }
 .zoom-lesson-form label small { color: #6b7d72; font-weight: 500; }
+.zoom-lesson-hint { margin: 0 0 4px; color: #53675d; font-size: 12px; line-height: 1.4; }
 .zoom-lesson-form input, .zoom-lesson-form select, .zoom-lesson-form textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d9e4dc; border-radius: 11px; background: #FFFFFF; color: #14261c; font: inherit; }
 .zoom-lesson-form textarea { min-height: 96px; resize: vertical; }
 .zoom-lesson-schedule { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }

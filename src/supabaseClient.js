@@ -1060,6 +1060,28 @@ export async function createEducatorZoomMeeting(options = {}) {
   return result;
 }
 
+export async function sendEducatorZoomMeetingEmail(options = {}) {
+  await ensureAal2Session();
+  const response = await fetchWithSession('/api/dashboard/educator', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ action: 'send-zoom-meeting-email', ...options }),
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The email request returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The meeting email could not be sent.');
+  }
+  return result;
+}
+
 export async function approveGuardianAccessRequest(guardianRequestId, consent) {
   const token = await getSessionAccessToken();
   const response = await fetch('/api/dashboard/parent', {

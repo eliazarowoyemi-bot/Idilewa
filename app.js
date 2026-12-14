@@ -70,6 +70,7 @@ import {
   acceptEducatorTeachingRequest,
   rejectEducatorTeachingRequest,
   createEducatorZoomMeeting,
+  sendEducatorZoomMeetingEmail,
   approveGuardianAccessRequest,
   updateEducatorProfile,
   updateUserProfile,
@@ -7679,8 +7680,30 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     return `<div class="id-tutor-zoom-lessons"><h3>Your Zoom lessons</h3><div class="id-tutor-zoom-lesson-list">${lessons.map((lesson) => `<article class="id-tutor-zoom-lesson">
       <div class="id-tutor-zoom-lesson-copy"><strong>${esc(lesson.topic || 'Idilewa lesson')}</strong><small>${esc(lesson.learner ? `${lesson.learner} · ` : '')}${esc(formatZoomLessonTime(lesson.startAt))} · ${Number(lesson.durationMinutes) || 30} min</small></div>
-      <div class="id-tutor-zoom-lesson-actions"><button type="button" class="id-tutor-secondary" data-action="copy-zoom-link" data-copy-url="${esc(lesson.joinUrl)}">${icon('copy', 15)} <span>Copy link</span></button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start</button></div>
+      <div class="id-tutor-zoom-lesson-actions"><button type="button" class="id-tutor-secondary" data-action="copy-zoom-link" data-copy-url="${esc(lesson.joinUrl)}">${icon('copy', 15)} <span>Copy link</span></button>${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">Email link</button>` : ''}<button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start</button></div>
     </article>`).join('')}</div></div>`;
+  }
+
+  function tutorApprovedLearners() {
+    const requests = Array.isArray(tutorDashboardData?.requests) ? tutorDashboardData.requests : [];
+    const seen = new Set();
+    return requests
+      .filter((request) => request.status === 'approved' && request.childId)
+      .filter((request) => {
+        if (seen.has(request.childId)) return false;
+        seen.add(request.childId);
+        return true;
+      })
+      .map((request) => ({ id: request.childId, name: request.learner || 'Learner' }));
+  }
+
+  function tutorApprovedLearnerOptions(selectedId = '') {
+    const learners = tutorApprovedLearners();
+    if (!learners.length) {
+      return '<option value="">No approved learner selected</option>';
+    }
+    return '<option value="">General lesson (no learner)</option>'
+      + learners.map((learner) => `<option value="${esc(learner.id)}" ${learner.id === selectedId ? 'selected' : ''}>${esc(learner.name)}</option>`).join('');
   }
 
   function openZoomLessonDialog() {
@@ -7694,6 +7717,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <h2 id="zoomLessonTitle">Create a Zoom lesson</h2>
       <p>Add the lesson details first. The meeting is created inside this dashboard, so you stay on this page.</p>
       <form class="zoom-lesson-form" data-form="tutor-zoom-lesson">
+        <label for="zoomLessonChild">Approved learner <small>Optional</small></label>
+        <select id="zoomLessonChild" name="childId">${tutorApprovedLearnerOptions()}</select>
+        <p class="zoom-lesson-hint">Choose an approved learner to send the meeting link to the parent and learner by email.</p>
         <label for="zoomLessonLearner">Learner name or nickname <small>Optional</small></label>
         <input id="zoomLessonLearner" name="learner" type="text" maxlength="60" autocomplete="off" placeholder="Who is this lesson for?">
         <label for="zoomLessonTopic">Session title</label>
@@ -7724,12 +7750,46 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <div><dt>When</dt><dd>${esc(formatZoomLessonTime(lesson.startAt))} · ${Number(lesson.durationMinutes) || 30} minutes</dd></div>
         ${lesson.details ? `<div><dt>What you will teach</dt><dd>${esc(lesson.details)}</dd></div>` : ''}
         ${lesson.password ? `<div><dt>Passcode</dt><dd>${esc(lesson.password)}</dd></div>` : ''}
+        ${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<div><dt>Sent to</dt><dd>${esc(lesson.recipients.join(', '))}${lesson.emailSent ? ' · email sent' : ' · email not sent'}</dd></div>` : ''}
       </dl>
       <label class="zoom-lesson-copy-label" for="zoomLessonJoinLink">Meeting link to share with the learner</label>
       <div class="zoom-lesson-copy-field"><input id="zoomLessonJoinLink" type="text" value="${esc(lesson.joinUrl)}" readonly><button type="button" class="id-tutor-primary" data-action="copy-zoom-link" data-copy-url="${esc(lesson.joinUrl)}">${icon('copy', 16)} <span>Copy link</span></button></div>
-      <div class="zoom-lesson-actions"><button type="button" class="id-tutor-secondary" data-action="close-modal">Done</button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start as host ${icon('arrow', 15)}</button></div>
+      <div class="zoom-lesson-actions">${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">Send by email</button>` : ''}<button type="button" class="id-tutor-secondary" data-action="close-modal">Done</button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start as host ${icon('arrow', 15)}</button></div>
       <p class="zoom-host-fallback">The link stays on your dashboard. Use “Copy link” to share the meeting.</p>
     </section></div>`;
+  }
+
+  async function sendZoomMeetingEmail(button) {
+    const meetingId = button?.dataset.meetingId || '';
+    const zoomMeetingId = button?.dataset.zoomMeetingId || '';
+    if (!meetingId && !zoomMeetingId) return;
+    button.disabled = true;
+    const original = button.textContent;
+    button.textContent = 'Sending…';
+    try {
+      const result = await sendEducatorZoomMeetingEmail({
+        meetingId: meetingId || undefined,
+        zoomMeetingId: zoomMeetingId || undefined,
+      });
+      const recipients = Array.isArray(result?.recipients) ? result.recipients : [];
+      if (result?.sent) {
+        showToast(`Meeting link emailed to ${recipients.join(', ') || 'the family'}.`, 'success');
+      } else {
+        showToast(result?.error || 'The meeting email could not be sent.', 'error');
+      }
+    } catch (error) {
+      if (isSessionExpiredError(error)) {
+        render();
+        void promptTutorSignIn('Your session ended. Sign in again to send the meeting email.');
+        return;
+      }
+      showToast(error instanceof Error ? error.message : 'The meeting email could not be sent.', 'error');
+    } finally {
+      if (button.isConnected) {
+        button.disabled = false;
+        button.textContent = original;
+      }
+    }
   }
 
   async function copyZoomJoinLink(button) {
@@ -7766,6 +7826,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const data = new FormData(form);
     const errorElement = form.querySelector('[data-zoom-form-error]');
     const submitButton = form.querySelector('button[type="submit"]');
+    const childId = String(data.get('childId') || '').trim();
     const learner = String(data.get('learner') || '').trim().slice(0, 60);
     const topic = String(data.get('topic') || '').trim();
     const details = String(data.get('details') || '').trim();
@@ -7799,19 +7860,26 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         topic,
         learner,
         details,
+        childId: childId || undefined,
       });
       const zoomMeeting = result?.zoomMeeting;
       if (!zoomMeeting?.join_url) throw new Error('Zoom did not return a meeting link. Please try again.');
+      const recipients = Array.isArray(result?.recipients) ? result.recipients : [];
       const lesson = {
         id: String(zoomMeeting.id || Date.now()),
         learner,
-        topic,
+        topic: learner ? `${topic} · ${learner}` : topic,
         details,
         startAt: startAt.toISOString(),
         durationMinutes,
         joinUrl: zoomMeeting.join_url,
         startUrl: zoomMeeting.start_url || zoomMeeting.join_url,
         password: typeof zoomMeeting.password === 'string' ? zoomMeeting.password : '',
+        childId: childId || '',
+        meetingId: result?.meetingId || '',
+        zoomMeetingId: zoomMeeting.id || '',
+        recipients,
+        emailSent: Boolean(result?.emailSent),
         createdAt: new Date().toISOString(),
       };
       saveTutorZoomLesson(lesson);
@@ -8112,6 +8180,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       }
       case 'copy-zoom-link': {
         void copyZoomJoinLink(el);
+        break;
+      }
+      case 'send-zoom-meeting-email': {
+        void sendZoomMeetingEmail(el);
         break;
       }
       case 'tutor-dashboard-availability': {
