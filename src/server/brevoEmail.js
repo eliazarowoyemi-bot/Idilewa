@@ -2,14 +2,19 @@ import { BrevoClient } from '@getbrevo/brevo';
 import 'dotenv/config';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const apiKey = process.env.BREVO_API_KEY?.trim();
+// BREVO_API_KEY is the documented name. IDILEWA_BREVO is accepted as a second
+// name so a key saved under either label keeps working.
+const apiKeys = [...new Set([
+  process.env.BREVO_API_KEY?.trim(),
+  process.env.IDILEWA_BREVO?.trim(),
+].filter(Boolean))];
 const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim()
   || process.env.BREVO_FROM_EMAIL?.trim();
 const senderName = process.env.BREVO_SENDER_NAME?.trim()
   || process.env.BREVO_FROM_NAME?.trim()
   || 'Idilewa';
 
-if (!apiKey) {
+if (!apiKeys.length) {
   throw new Error('Brevo email configuration error: BREVO_API_KEY is required in the server environment.');
 }
 if (!senderEmail || !EMAIL_PATTERN.test(senderEmail)) {
@@ -19,12 +24,12 @@ if (senderName.length > 70 || /[\r\n]/.test(senderName)) {
   throw new Error('Brevo email configuration error: BREVO_SENDER_NAME must be 70 characters or fewer.');
 }
 
-const brevo = new BrevoClient({
+const clients = apiKeys.map((apiKey) => new BrevoClient({
   apiKey,
   timeoutInSeconds: 8,
   maxRetries: 0,
   fetch: (input, init) => globalThis.fetch(input, init),
-});
+}));
 
 export class BrevoEmailError extends Error {
   constructor(message, statusCode, reason) {
@@ -44,10 +49,23 @@ function providerReason(error) {
 }
 
 async function sendPayload(payload) {
-  await brevo.transactionalEmails.sendTransacEmail(payload, {
-    timeoutInSeconds: 8,
-    maxRetries: 0,
-  });
+  let lastError;
+  for (const client of clients) {
+    try {
+      await client.transactionalEmails.sendTransacEmail(payload, {
+        timeoutInSeconds: 8,
+        maxRetries: 0,
+      });
+      return;
+    } catch (error) {
+      lastError = error;
+      const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : undefined;
+      // A rejected key never works on retry, so try the next configured key
+      // instead of failing the whole message.
+      if (statusCode !== 401 && statusCode !== 403) throw error;
+    }
+  }
+  throw lastError;
 }
 
 export async function sendBrevoEmail({ to, subject, html, text, replyTo }) {
