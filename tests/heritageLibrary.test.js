@@ -50,10 +50,20 @@ test('heritage age filtering excludes catalogue entries without editorial age as
 });
 
 test('heritage age cards use landscape media at every responsive size', () => {
-  assert.match(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?aspect-ratio:\s*16\s*\/\s*9;/);
+  assert.match(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?aspect-ratio:\s*2\s*\/\s*1;/);
+  assert.match(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?block-size:\s*auto;/);
+  assert.match(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?object-fit:\s*cover;/);
   assert.match(heritageCssSource, /@media \(max-width: 640px\)[\s\S]*?\.heritage-age-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,/);
   assert.match(heritageCssSource, /@media \(max-width: 430px\)[\s\S]*?\.heritage-age-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   assert.doesNotMatch(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?aspect-ratio:\s*1\.48/);
+});
+
+test('heritage catalogue images fill their card frames without empty bands', () => {
+  for (const selector of ['.heritage-collection-card img', '.heritage-entry-card > img']) {
+    const block = heritageCssSource.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[\\s\\S]*?\\}`))[0];
+    assert.match(block, /block-size:\s*auto;/);
+    assert.match(block, /object-fit:\s*cover;/);
+  }
 });
 
 test('collection counts use the records actually available', () => {
