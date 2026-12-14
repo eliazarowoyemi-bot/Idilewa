@@ -41,8 +41,16 @@ export async function sendBrevoEmail({ to, subject, html, text, replyTo }) {
     || !subject || !html || !text) {
     throw new TypeError('A valid recipient, subject, HTML body, and text body are required to send email.');
   }
+  // Strip line breaks and control characters from the reply-to name so a
+  // caller cannot inject extra email headers.
   const safeReplyTo = replyTo && EMAIL_PATTERN.test(replyTo.email || '')
-    ? { email: replyTo.email.trim().toLowerCase(), name: String(replyTo.name || '').slice(0, 70) }
+    ? {
+      email: replyTo.email.trim().toLowerCase(),
+      name: String(replyTo.name || '')
+        .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+        .trim()
+        .slice(0, 70),
+    }
     : undefined;
 
   try {

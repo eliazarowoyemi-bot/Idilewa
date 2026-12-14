@@ -53,14 +53,21 @@ export default async function handler(req, res) {
       throw new GuardianConsentError(400, 'Write a little more so we can help you.');
     }
 
+    // Send only when every spam check ran. If a check cannot run (missing
+    // configuration or a database error), refuse the message instead of
+    // sending it: an open path here would let anyone flood the inbox.
     try {
       const admin = createGuardianAdmin();
       const clientAddress = getClientAddress(req);
       if (clientAddress) await enforceGuardianRateLimit(admin, clientAddress, 'contact_ip', 5, 3_600);
       await enforceGuardianRateLimit(admin, email, 'contact_email', 5, 3_600);
+      await enforceGuardianRateLimit(admin, 'all', 'contact_global', 120, 3_600);
     } catch (error) {
       if (error instanceof GuardianConsentError && error.statusCode === 429) throw error;
-      console.error('[support/contact] Spam checks are unavailable; the message will still be sent.');
+      console.error('[support/contact] Spam checks are unavailable; the message was not sent.', {
+        statusCode: error instanceof GuardianConsentError ? error.statusCode : undefined,
+      });
+      throw new GuardianConsentError(503, 'We cannot take messages right now. Please try again shortly.');
     }
 
     const topicLabel = TOPICS.get(topic);
@@ -69,7 +76,9 @@ export default async function handler(req, res) {
     const safeMessage = escapeEmailHtml(message).replace(/\n/g, '<br>');
     await sendGuardianEmail({
       to: supportAddress(),
-      replyTo: { email, name: name || email },
+      // The address is not verified. Label it so the team sees that the
+      // sender came from the public form, not from a known account.
+      replyTo: { email, name: name ? `${name} (website form)` : 'Website visitor' },
       subject: `Idilewa contact · ${topicLabel}`,
       text: `New message from the Idilewa website.\n\nTopic: ${topicLabel}\nName: ${safeName}\nEmail: ${email}\n\n${message}`,
       html: `<p>New message from the Idilewa website.</p><p><strong>Topic:</strong> ${escapeEmailHtml(topicLabel)}<br><strong>Name:</strong> ${escapeEmailHtml(safeName)}<br><strong>Email:</strong> ${safeEmail}</p><p>${safeMessage}</p>`,
