@@ -11365,6 +11365,43 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .id-tutor-laptop b { font-size: 20px; }
 .id-tutor-zoom-copy { padding: 22px 28px 22px 8px; }
 .id-tutor-zoom-copy h3 { margin: 0 0 7px; font-size: 16px; }.id-tutor-zoom-copy p { margin: 0 0 19px; color: #53675d; font-size: 13px; line-height: 1.45; }
+.id-tutor-zoom-lessons { padding: 18px 28px 24px; border-top: 1px solid #edf2ef; background: #fbfdfb; }
+.id-tutor-zoom-lessons h3 { margin: 0 0 10px; font-size: 15px; }
+.id-tutor-zoom-empty { margin: 0; color: #53675d; font-size: 13px; line-height: 1.5; }
+.id-tutor-zoom-lesson-list { display: grid; gap: 9px; }
+.id-tutor-zoom-lesson { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid #e4ece6; border-radius: 12px; background: #FFFFFF; }
+.id-tutor-zoom-lesson-copy { display: grid; gap: 3px; min-width: 0; }
+.id-tutor-zoom-lesson-copy strong { color: #14261c; font-size: 14px; overflow-wrap: anywhere; }
+.id-tutor-zoom-lesson-copy small { color: #53675d; font-size: 12px; }
+.id-tutor-zoom-lesson-actions { display: flex; flex: 0 0 auto; gap: 8px; }
+.id-tutor-zoom-lesson-actions .id-tutor-secondary, .id-tutor-zoom-lesson-actions .id-tutor-primary { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 8px 12px; font-size: 12px; }
+.modal-card.zoom-lesson-modal { width: min(560px, 100%); max-height: min(88vh, 760px); overflow-y: auto; text-align: start; }
+.zoom-lesson-form { display: grid; gap: 8px; margin-top: 16px; text-align: start; }
+.zoom-lesson-form label, .zoom-lesson-copy-label { color: #2c3f34; font-size: 13px; font-weight: 700; }
+.zoom-lesson-form label small { color: #6b7d72; font-weight: 500; }
+.zoom-lesson-form input, .zoom-lesson-form select, .zoom-lesson-form textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d9e4dc; border-radius: 11px; background: #FFFFFF; color: #14261c; font: inherit; }
+.zoom-lesson-form textarea { min-height: 96px; resize: vertical; }
+.zoom-lesson-schedule { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.zoom-lesson-schedule label { display: grid; gap: 6px; }
+.zoom-lesson-form-error { margin: 4px 0 0; padding: 10px 12px; border: 1px solid #e4b7aa; border-radius: 10px; background: #fff4f1; color: #772d1b; font-size: 13px; }
+.zoom-lesson-form-error[hidden] { display: none; }
+.zoom-lesson-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.zoom-lesson-summary { display: grid; gap: 10px; margin: 14px 0 16px; padding: 0; text-align: start; }
+.zoom-lesson-summary > div { display: grid; gap: 2px; padding: 9px 12px; border: 1px solid #e4ece6; border-radius: 10px; background: #fbfdfb; }
+.zoom-lesson-summary dt { color: #53675d; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.zoom-lesson-summary dd { margin: 0; color: #14261c; font-size: 14px; overflow-wrap: anywhere; white-space: pre-line; }
+.zoom-lesson-copy-label { display: block; margin-bottom: 6px; }
+.zoom-lesson-copy-field { display: flex; gap: 8px; text-align: start; }
+.zoom-lesson-copy-field input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #d9e4dc; border-radius: 11px; background: #FFFFFF; color: #14261c; font: inherit; }
+.zoom-lesson-copy-field button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+@media (max-width: 620px) {
+  .id-tutor-zoom-lessons { padding: 16px; }
+  .id-tutor-zoom-lesson { align-items: stretch; flex-direction: column; }
+  .id-tutor-zoom-lesson-actions .id-tutor-secondary, .id-tutor-zoom-lesson-actions .id-tutor-primary { flex: 1 1 0; justify-content: center; }
+  .zoom-lesson-schedule { grid-template-columns: 1fr; }
+  .zoom-lesson-copy-field { flex-direction: column; }
+  .zoom-lesson-copy-field button { justify-content: center; }
+}
 .id-tutor-primary { min-height: 52px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 999px; color: #FFFFFF; background: #07543b; font-size: 13px; font-weight: 800; box-shadow: 0 8px 19px rgba(7,84,59,.14); }
 .id-tutor-detail-grid { margin-top: 20px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 18px; }
 .id-tutor-profile-card, .id-tutor-preview-card { min-height: 320px; border: 1px solid #edf2ef; border-radius: 16px; background: #FFFFFF; }

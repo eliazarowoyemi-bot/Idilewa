@@ -261,11 +261,21 @@ export default async function handler(req, res) {
       if (!Number.isFinite(startAt.getTime())) throw new GuardianConsentError(400, 'Choose a valid meeting start time.');
       const durationMinutes = Number(body.durationMinutes || body.duration || 30);
       const topic = typeof body.topic === 'string' && body.topic.trim()
-        ? body.topic.trim() : 'Idilewa Teaching Session';
+        ? body.topic.trim().slice(0, 120) : 'Idilewa Teaching Session';
+      const details = typeof body.details === 'string' ? body.details.trim().slice(0, 800) : '';
+      if (!details) throw new GuardianConsentError(400, 'Describe what you will teach in this session.');
+      if (!Number.isInteger(durationMinutes) || ![15, 30, 45, 60].includes(durationMinutes)) {
+        throw new GuardianConsentError(400, 'Choose a lesson length of 15, 30, 45 or 60 minutes.');
+      }
+      if (startAt.getTime() < Date.now() - 60_000) {
+        throw new GuardianConsentError(400, 'Choose a start time in the future.');
+      }
+      const learner = typeof body.learner === 'string' ? body.learner.trim().slice(0, 60) : '';
       const zoomMeeting = await createZoomMeeting({
         startAt: startAt.toISOString(),
         durationMinutes,
-        topic,
+        topic: learner ? `${topic} · ${learner}` : topic,
+        agenda: details,
       });
       return sendApiJson(res, 200, { zoomMeeting });
     }

@@ -3736,6 +3736,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'tutor-settings': 'tutor-settings'
   };
   const TUTOR_AVAILABILITY_KEY = 'idilewa-tutor-availability';
+  const TUTOR_ZOOM_LESSONS_KEY = 'idilewa-tutor-zoom-lessons';
+  const TUTOR_ZOOM_LESSON_LIMIT = 8;
   const TUTOR_PREFERENCES_KEY = 'idilewa-tutor-preferences';
   let tutorDashboardData = null;
   let tutorDashboardDataUserId = '';
@@ -3976,6 +3978,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             </div>
             <div class="id-tutor-zoom-copy"><h3>Manage your Zoom lessons</h3><p>Schedule, start and manage your live lessons with students.</p><button type="button" class="id-tutor-primary" data-action="create-zoom-meeting">${icon('video', 18)} Create Zoom meeting</button></div>
           </div>
+          ${renderTutorZoomLessons()}
         </section>
         <section class="id-tutor-detail-grid" data-learner-privacy="No learner information is shared before consent">
           <article class="id-tutor-profile-card">
@@ -7632,10 +7635,202 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     window.setTimeout(() => { toast.classList.add('toast-out'); window.setTimeout(() => toast.remove(), 240); }, 3200);
   }
 
-  function showZoomMeetingLink(url) {
+  function tutorZoomLessonsStorageKey() {
+    const userId = getCurrentUser()?.id || 'local';
+    return `${TUTOR_ZOOM_LESSONS_KEY}:${userId}`;
+  }
+
+  function getTutorZoomLessons() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(tutorZoomLessonsStorageKey()) || '[]');
+      if (!Array.isArray(saved)) return [];
+      return saved
+        .filter((lesson) => lesson && typeof lesson.joinUrl === 'string' && /^https:\/\//.test(lesson.joinUrl))
+        .slice(0, TUTOR_ZOOM_LESSON_LIMIT);
+    } catch (error) {
+      console.error('Saved Zoom lessons could not be read.', error);
+      return [];
+    }
+  }
+
+  function saveTutorZoomLesson(lesson) {
+    const lessons = [lesson, ...getTutorZoomLessons().filter((saved) => saved.id !== lesson.id)]
+      .slice(0, TUTOR_ZOOM_LESSON_LIMIT);
+    try {
+      localStorage.setItem(tutorZoomLessonsStorageKey(), JSON.stringify(lessons));
+    } catch (error) {
+      console.error('The Zoom lesson could not be saved in this browser.', error);
+    }
+    return lessons;
+  }
+
+  function formatZoomLessonTime(value) {
+    const date = new Date(value || '');
+    if (Number.isNaN(date.getTime())) return 'Time not set';
+    return date.toLocaleString(undefined, {
+      weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  function renderTutorZoomLessons() {
+    const lessons = getTutorZoomLessons();
+    if (!lessons.length) {
+      return `<div class="id-tutor-zoom-lessons"><h3>Your Zoom lessons</h3><p class="id-tutor-zoom-empty">No Zoom lesson yet. Create one and its link stays here for you to copy and share.</p></div>`;
+    }
+    return `<div class="id-tutor-zoom-lessons"><h3>Your Zoom lessons</h3><div class="id-tutor-zoom-lesson-list">${lessons.map((lesson) => `<article class="id-tutor-zoom-lesson">
+      <div class="id-tutor-zoom-lesson-copy"><strong>${esc(lesson.topic || 'Idilewa lesson')}</strong><small>${esc(lesson.learner ? `${lesson.learner} · ` : '')}${esc(formatZoomLessonTime(lesson.startAt))} · ${Number(lesson.durationMinutes) || 30} min</small></div>
+      <div class="id-tutor-zoom-lesson-actions"><button type="button" class="id-tutor-secondary" data-action="copy-zoom-link" data-copy-url="${esc(lesson.joinUrl)}">${icon('copy', 15)} <span>Copy link</span></button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start</button></div>
+    </article>`).join('')}</div></div>`;
+  }
+
+  function openZoomLessonDialog() {
     const root = document.getElementById('modal-root');
-    if (!root || !url) return;
-    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="zoomHostTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button><div class="modal-icon">${icon('video', 22)}</div><h2 id="zoomHostTitle">Zoom meeting ready</h2><p>Start the meeting as host. The link opens in a new tab.</p><a class="button button-primary modal-done" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-zoom-start data-zoom-start-url="${esc(url)}">Start Zoom meeting ${icon('arrow', 15)}</a><p class="zoom-host-fallback">If the meeting does not open, allow pop-ups for this site and try again.</p></section></div>`;
+    if (!root) return;
+    const now = new Date();
+    const dateValue = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card zoom-lesson-modal" role="dialog" aria-modal="true" aria-labelledby="zoomLessonTitle">
+      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
+      <div class="modal-icon">${icon('video', 22)}</div>
+      <h2 id="zoomLessonTitle">Create a Zoom lesson</h2>
+      <p>Add the lesson details first. The meeting is created inside this dashboard, so you stay on this page.</p>
+      <form class="zoom-lesson-form" data-form="tutor-zoom-lesson">
+        <label for="zoomLessonLearner">Learner name or nickname <small>Optional</small></label>
+        <input id="zoomLessonLearner" name="learner" type="text" maxlength="60" autocomplete="off" placeholder="Who is this lesson for?">
+        <label for="zoomLessonTopic">Session title</label>
+        <input id="zoomLessonTopic" name="topic" type="text" maxlength="120" required placeholder="Yorùbá greetings and tone practice">
+        <label for="zoomLessonDetails">What will you teach?</label>
+        <textarea id="zoomLessonDetails" name="details" rows="4" maxlength="800" required placeholder="Topics, goals and anything the learner should prepare."></textarea>
+        <div class="zoom-lesson-schedule">
+          <label for="zoomLessonDate">Date<input id="zoomLessonDate" name="date" type="date" value="${dateValue}" min="${dateValue}" required></label>
+          <label for="zoomLessonTime">Start time<input id="zoomLessonTime" name="time" type="time" value="16:00" required></label>
+          <label for="zoomLessonDuration">Length<select id="zoomLessonDuration" name="durationMinutes"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+        </div>
+        <p class="zoom-lesson-form-error" data-zoom-form-error role="alert" hidden></p>
+        <div class="zoom-lesson-actions"><button type="button" class="id-tutor-secondary" data-action="close-modal">Cancel</button><button type="submit" class="id-tutor-primary">${icon('video', 17)} Create meeting</button></div>
+      </form>
+    </section></div>`;
+  }
+
+  function showZoomLessonReady(lesson) {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card zoom-lesson-modal" role="dialog" aria-modal="true" aria-labelledby="zoomReadyTitle">
+      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
+      <div class="modal-icon">${icon('check', 22)}</div>
+      <h2 id="zoomReadyTitle">Your Zoom lesson is ready</h2>
+      <dl class="zoom-lesson-summary">
+        <div><dt>Lesson</dt><dd>${esc(lesson.topic)}</dd></div>
+        ${lesson.learner ? `<div><dt>Learner</dt><dd>${esc(lesson.learner)}</dd></div>` : ''}
+        <div><dt>When</dt><dd>${esc(formatZoomLessonTime(lesson.startAt))} · ${Number(lesson.durationMinutes) || 30} minutes</dd></div>
+        ${lesson.details ? `<div><dt>What you will teach</dt><dd>${esc(lesson.details)}</dd></div>` : ''}
+        ${lesson.password ? `<div><dt>Passcode</dt><dd>${esc(lesson.password)}</dd></div>` : ''}
+      </dl>
+      <label class="zoom-lesson-copy-label" for="zoomLessonJoinLink">Meeting link to share with the learner</label>
+      <div class="zoom-lesson-copy-field"><input id="zoomLessonJoinLink" type="text" value="${esc(lesson.joinUrl)}" readonly><button type="button" class="id-tutor-primary" data-action="copy-zoom-link" data-copy-url="${esc(lesson.joinUrl)}">${icon('copy', 16)} <span>Copy link</span></button></div>
+      <div class="zoom-lesson-actions"><button type="button" class="id-tutor-secondary" data-action="close-modal">Done</button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start as host ${icon('arrow', 15)}</button></div>
+      <p class="zoom-host-fallback">The link stays on your dashboard. Use “Copy link” to share the meeting.</p>
+    </section></div>`;
+  }
+
+  async function copyZoomJoinLink(button) {
+    const value = button?.dataset.copyUrl || '';
+    if (!value) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = value;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        document.execCommand('copy');
+        field.remove();
+      }
+      const label = button.querySelector('span');
+      if (label) {
+        const original = label.textContent;
+        label.textContent = 'Link copied';
+        window.setTimeout(() => { if (label.isConnected) label.textContent = original; }, 2000);
+      }
+      showToast('Meeting link copied. Share it with the learner.', 'success');
+    } catch (error) {
+      console.error('The Zoom meeting link could not be copied.', error);
+      showToast('The link could not be copied. Select it and copy it yourself.', 'error');
+    }
+  }
+
+  async function handleTutorZoomLessonSubmit(form) {
+    const data = new FormData(form);
+    const errorElement = form.querySelector('[data-zoom-form-error]');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const learner = String(data.get('learner') || '').trim().slice(0, 60);
+    const topic = String(data.get('topic') || '').trim();
+    const details = String(data.get('details') || '').trim();
+    const durationMinutes = Number(data.get('durationMinutes'));
+    const startAt = new Date(`${String(data.get('date') || '')}T${String(data.get('time') || '')}`);
+    const showError = (message) => {
+      if (!errorElement) { showToast(message, 'error'); return; }
+      errorElement.textContent = message;
+      errorElement.hidden = false;
+      errorElement.scrollIntoView({ block: 'nearest' });
+    };
+    if (errorElement) {
+      errorElement.textContent = '';
+      errorElement.hidden = true;
+    }
+    if (topic.length < 3) return showError('Enter a session title with at least 3 characters.');
+    if (details.length < 10) return showError('Write a short note, at least 10 characters, about what you will teach.');
+    if (!Number.isFinite(startAt.getTime()) || startAt.getTime() < Date.now() + 60_000) {
+      return showError('Choose a start time at least one minute from now.');
+    }
+    if (![15, 30, 45, 60].includes(durationMinutes)) return showError('Choose a lesson length.');
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.dataset.label = submitButton.textContent;
+      submitButton.textContent = 'Creating meeting…';
+    }
+    try {
+      const result = await createEducatorZoomMeeting({
+        startAt: startAt.toISOString(),
+        durationMinutes,
+        topic,
+        learner,
+        details,
+      });
+      const zoomMeeting = result?.zoomMeeting;
+      if (!zoomMeeting?.join_url) throw new Error('Zoom did not return a meeting link. Please try again.');
+      const lesson = {
+        id: String(zoomMeeting.id || Date.now()),
+        learner,
+        topic,
+        details,
+        startAt: startAt.toISOString(),
+        durationMinutes,
+        joinUrl: zoomMeeting.join_url,
+        startUrl: zoomMeeting.start_url || zoomMeeting.join_url,
+        password: typeof zoomMeeting.password === 'string' ? zoomMeeting.password : '',
+        createdAt: new Date().toISOString(),
+      };
+      saveTutorZoomLesson(lesson);
+      render();
+      showZoomLessonReady(lesson);
+      showToast('Zoom lesson created. Copy the link to share it.', 'success');
+    } catch (error) {
+      if (isSessionExpiredError(error)) {
+        render();
+        void promptTutorSignIn('Your session ended. Sign in again to create your Zoom meeting.');
+        return;
+      }
+      showError(error instanceof Error ? error.message : 'The Zoom meeting could not be created.');
+    } finally {
+      if (submitButton?.isConnected) {
+        submitButton.disabled = false;
+        if (submitButton.dataset.label) submitButton.textContent = submitButton.dataset.label;
+      }
+    }
   }
 
   async function promptTutorSignIn(message) {
@@ -7912,17 +8107,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         break;
       }
       case 'create-zoom-meeting': {
-        try {
-          const result = await createEducatorZoomMeeting({});
-          const zoomLink = result?.zoomMeeting?.start_url || result?.zoomMeeting?.join_url;
-          showToast(zoomLink ? `Zoom meeting created. Host link: ${zoomLink}` : 'Zoom meeting created.', 'success');
-          if (result?.zoomMeeting?.start_url) showZoomMeetingLink(result.zoomMeeting.start_url);
-        } catch (error) {
-          if (isSessionExpiredError(error)) {
-            render();
-            void promptTutorSignIn('Your session ended. Sign in again to create your Zoom meeting.');
-          } else showToast(error instanceof Error ? error.message : 'The Zoom meeting could not be created.', 'error');
-        }
+        openZoomLessonDialog();
+        break;
+      }
+      case 'copy-zoom-link': {
+        void copyZoomJoinLink(el);
         break;
       }
       case 'tutor-dashboard-availability': {
@@ -8835,7 +9024,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       if (zoomUrl) {
         const zoomWindow = window.open(zoomUrl, '_blank');
         if (zoomWindow) zoomWindow.opener = null;
-        else window.location.assign(zoomUrl);
+        else showToast('Allow pop-ups for this site, or copy the meeting link and open Zoom yourself.', 'error');
       }
       return;
     }
@@ -9056,6 +9245,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (form.matches('[data-contact-form]')) {
       event.preventDefault();
       void handleContactFormSubmit(form);
+      return;
+    }
+    if (form.matches('[data-form="tutor-zoom-lesson"]')) {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      void handleTutorZoomLessonSubmit(form);
       return;
     }
     const type = form.dataset.form;

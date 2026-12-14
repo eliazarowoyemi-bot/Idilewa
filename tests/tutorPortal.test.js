@@ -116,6 +116,23 @@ test('tutor dashboard menu opens an accessible navigation dialog for all tutor i
   assert.doesNotMatch(appSource, /case 'tutor-menu': \{\s*el\.setAttribute\('aria-expanded'[\s\S]*?navigate\('tutor-profile'\)/);
 });
 
+test('tutor dashboard creates Zoom lessons inline with details and a copyable link', () => {
+  const dashboardSource = appSource.slice(appSource.indexOf('function renderTutorDashboard'), appSource.indexOf('function renderTutorFindChild'));
+  assert.match(dashboardSource, /data-action="create-zoom-meeting"/);
+  assert.match(dashboardSource, /\$\{renderTutorZoomLessons\(\)\}/);
+  assert.match(appSource, /data-form="tutor-zoom-lesson"/);
+  for (const field of ['learner', 'topic', 'details', 'date', 'time', 'durationMinutes']) {
+    assert.match(appSource, new RegExp(`name="${field}"`));
+  }
+  assert.match(appSource, /What will you teach\?/);
+  assert.match(appSource, /data-action="copy-zoom-link" data-copy-url/);
+  assert.match(appSource, /navigator\.clipboard\?\.writeText[\s\S]*?navigator\.clipboard\.writeText\(value\)/);
+  assert.match(appSource, /showZoomLessonReady\(lesson\)/);
+  assert.doesNotMatch(appSource, /window\.location\.assign\(zoomUrl\)/);
+  assert.match(styleSource, /\.zoom-lesson-copy-field/);
+  assert.match(styleSource, /\.id-tutor-zoom-lesson-list/);
+});
+
 test('tutor dashboard removes the lesson route CTA and uses a wide desktop layout', () => {
   const dashboardSource = appSource.slice(appSource.indexOf('function renderTutorDashboard'), appSource.indexOf('function renderTutorFindChild'));
   assert.doesNotMatch(dashboardSource, /Start or Schedule Lesson/);

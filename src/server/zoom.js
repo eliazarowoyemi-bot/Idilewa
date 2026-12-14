@@ -104,6 +104,7 @@ export async function createZoomMeeting({
   startAt,
   durationMinutes = 60,
   topic = 'Idilewa Learning Session',
+  agenda = '',
 }) {
   if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 60) {
     throw new TypeError('Zoom meeting duration must be between 15 and 60 minutes.');
@@ -111,6 +112,10 @@ export async function createZoomMeeting({
   if (typeof topic !== 'string' || !topic.trim() || topic.length > 200) {
     throw new TypeError('A valid Zoom meeting topic is required.');
   }
+  if (typeof agenda !== 'string' || agenda.length > 2_000) {
+    throw new TypeError('A Zoom meeting agenda must be text of 2000 characters or less.');
+  }
+  const meetingAgenda = agenda.trim();
 
   const accessToken = await getZoomAccessToken();
   let response;
@@ -124,6 +129,7 @@ export async function createZoomMeeting({
       },
       body: JSON.stringify({
         topic: topic.trim(),
+        ...(meetingAgenda ? { agenda: meetingAgenda } : {}),
         type: 2,
         start_time: toZoomLocalStartTime(startAt),
         duration: durationMinutes,

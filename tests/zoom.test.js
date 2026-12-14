@@ -33,7 +33,7 @@ test('Zoom OAuth token is shared across meeting creation and meeting credentials
 
   try {
     const meetings = await Promise.all([
-      createZoomMeeting({ startAt: '2026-12-12T13:00:00.000Z' }),
+      createZoomMeeting({ startAt: '2026-12-12T13:00:00.000Z', agenda: 'Greetings and tones' }),
       createZoomMeeting({ startAt: '2026-12-13T13:00:00.000Z' }),
     ]);
 
@@ -57,6 +57,8 @@ test('Zoom OAuth token is shared across meeting creation and meeting credentials
     assert.equal(meetingBody.start_time, '2026-12-12T14:00:00');
     assert.equal(meetingBody.duration, 60);
     assert.equal(meetingBody.timezone, 'Africa/Lagos');
+    assert.equal(meetingBody.agenda, 'Greetings and tones');
+    assert.equal('agenda' in JSON.parse(requests.filter(({ url }) => url.hostname === 'api.zoom.us')[1].init.body), false);
     assert.equal(JSON.stringify(meetingBody).includes('test-zoom-access-token'), false);
   } finally {
     globalThis.fetch = originalFetch;
