@@ -51,7 +51,7 @@ function createRequest(body = {}) {
   };
 }
 
-function mockFetch({ rateLimit = () => jsonResponse(true) } = {}) {
+function mockFetch({ rateLimit = () => jsonResponse(true), sendEmail = () => jsonResponse({ messageId: 'test' }, 201) } = {}) {
   const previousFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
@@ -60,7 +60,7 @@ function mockFetch({ rateLimit = () => jsonResponse(true) } = {}) {
     if (url.pathname === '/rest/v1/rpc/guardian_rate_limit') {
       return rateLimit(JSON.parse(init.body));
     }
-    if (url.pathname === '/v3/smtp/email') return jsonResponse({ messageId: 'test' }, 201);
+    if (url.pathname === '/v3/smtp/email') return sendEmail(calls);
     throw new Error(`Unexpected request to ${url.pathname}`);
   };
   return {
@@ -89,6 +89,24 @@ test('contact form sends one email and applies the IP, email and global limits',
   const payload = JSON.parse(sent[0].init.body);
   assert.equal(payload.replyTo.email, 'ada@example.com');
   assert.equal(payload.replyTo.name, 'Ada (website form)');
+});
+
+test('contact form still delivers when Brevo refuses the visitor reply-to', async (t) => {
+  const backend = mockFetch({
+    sendEmail: (calls) => (calls.filter(({ url }) => url.pathname === '/v3/smtp/email').length === 1
+      ? jsonResponse({ message: 'Invalid reply-to' }, 400)
+      : jsonResponse({ messageId: 'test' }, 201)),
+  });
+  t.after(() => backend.restore());
+
+  const res = createResponse();
+  await contactHandler(createRequest(), res);
+
+  assert.equal(res.statusCode, 200);
+  const sent = backend.calls.filter(({ url }) => url.pathname === '/v3/smtp/email');
+  assert.equal(sent.length, 2);
+  assert.equal(JSON.parse(sent[1].init.body).replyTo, undefined);
+  assert.match(JSON.parse(sent[1].init.body).textContent, /ada@example\.com/);
 });
 
 test('contact form refuses the message when the rate-limit check fails', async (t) => {

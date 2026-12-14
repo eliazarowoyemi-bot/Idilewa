@@ -167,6 +167,7 @@ export async function sendGuardianEmail({ to, subject, html, text, replyTo }) {
   } catch (error) {
     console.error('[email] Brevo delivery failed.', {
       statusCode: error instanceof BrevoEmailError ? error.statusCode : undefined,
+      reason: error instanceof BrevoEmailError ? error.reason : undefined,
     });
     throw new GuardianConsentError(502, 'The email could not be sent. Please try again later.');
   }

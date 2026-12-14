@@ -27,11 +27,27 @@ const brevo = new BrevoClient({
 });
 
 export class BrevoEmailError extends Error {
-  constructor(message, statusCode) {
+  constructor(message, statusCode, reason) {
     super(message);
     this.name = 'BrevoEmailError';
     this.statusCode = statusCode;
+    this.reason = typeof reason === 'string' ? reason.slice(0, 200) : undefined;
   }
+}
+
+function providerReason(error) {
+  const candidate = error?.body?.message
+    || error?.response?.body?.message
+    || error?.responseBody?.message
+    || error?.message;
+  return typeof candidate === 'string' ? candidate.slice(0, 200) : undefined;
+}
+
+async function sendPayload(payload) {
+  await brevo.transactionalEmails.sendTransacEmail(payload, {
+    timeoutInSeconds: 8,
+    maxRetries: 0,
+  });
 }
 
 export async function sendBrevoEmail({ to, subject, html, text, replyTo }) {
@@ -53,21 +69,38 @@ export async function sendBrevoEmail({ to, subject, html, text, replyTo }) {
     }
     : undefined;
 
+  const payload = {
+    sender: { email: senderEmail, name: senderName },
+    to: [...new Set(recipients.map((recipient) => recipient.trim().toLowerCase()))]
+      .map((email) => ({ email })),
+    subject,
+    htmlContent: html,
+    textContent: text,
+    ...(safeReplyTo ? { replyTo: safeReplyTo } : {}),
+  };
+
   try {
-    await brevo.transactionalEmails.sendTransacEmail({
-      sender: { email: senderEmail, name: senderName },
-      to: [...new Set(recipients.map((recipient) => recipient.trim().toLowerCase()))]
-        .map((email) => ({ email })),
-      subject,
-      htmlContent: html,
-      textContent: text,
-      ...(safeReplyTo ? { replyTo: safeReplyTo } : {}),
-    }, {
-      timeoutInSeconds: 8,
-      maxRetries: 0,
-    });
+    await sendPayload(payload);
   } catch (error) {
     const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : undefined;
-    throw new BrevoEmailError('Brevo email request failed.', statusCode);
+    const reason = providerReason(error);
+    // Brevo can refuse a reply-to address it will not accept, for example a
+    // domain with no mail server. The message must still reach the team, so
+    // try once more without the reply-to. The address stays in the body.
+    const refusedReplyTo = safeReplyTo && statusCode !== undefined && statusCode >= 400 && statusCode < 500;
+    if (refusedReplyTo) {
+      try {
+        const { replyTo: _dropped, ...withoutReplyTo } = payload;
+        await sendPayload(withoutReplyTo);
+        return;
+      } catch (retryError) {
+        throw new BrevoEmailError(
+          'Brevo email request failed.',
+          Number.isInteger(retryError?.statusCode) ? retryError.statusCode : statusCode,
+          providerReason(retryError) || reason,
+        );
+      }
+    }
+    throw new BrevoEmailError('Brevo email request failed.', statusCode, reason);
   }
 }
