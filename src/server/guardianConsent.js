@@ -161,9 +161,9 @@ export function getProductionOrigin() {
   throw new GuardianConsentError(503, 'Guardian approval is not configured yet.');
 }
 
-export async function sendGuardianEmail({ to, subject, html, text }) {
+export async function sendGuardianEmail({ to, subject, html, text, replyTo }) {
   try {
-    await sendBrevoEmail({ to, subject, html, text });
+    await sendBrevoEmail({ to, subject, html, text, replyTo });
   } catch (error) {
     console.error('[email] Brevo delivery failed.', {
       statusCode: error instanceof BrevoEmailError ? error.statusCode : undefined,

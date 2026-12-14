@@ -5317,7 +5317,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       </section>
       <div class="family-reference-grid family-reference-primary-grid">
         <section class="family-reference-panel" aria-labelledby="family-reference-children-heading">
-          <header class="family-reference-panel-heading"><h2 id="family-reference-children-heading">My Children <span>(${children.length})</span></h2><a href="/kids-signup.html">+ Add child</a></header>
+          <header class="family-reference-panel-heading"><h2 id="family-reference-children-heading">My Children <span>(${children.length})</span></h2><button type="button" class="family-reference-add-child" data-action="parent-add-child">+ Add child</button></header>
           <div class="family-reference-children">${children.map(renderParentDashboardSampleChild).join('')}</div>
         </section>
         <section class="family-reference-panel" aria-labelledby="family-reference-activity-heading">
@@ -5448,9 +5448,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests and reach the Ìdíléwa team.', `<a class="family-button family-button-primary" href="mailto:idilewa2026@gmail.com?subject=Idilewa%20family%20support">${icon('send', 14)} Contact Idilewa</a>`)}
+    return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests and reach the Ìdíléwa team.', `<button type="button" class="family-button family-button-primary" data-action="contact-idilewa">${icon('send', 14)} Contact Idilewa</button>`)}
       ${loading}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
-      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Tutor requests are managed here. Contact Idilewa if you need help with your family account.</p><a class="family-text-link" href="mailto:idilewa2026@gmail.com?subject=Idilewa%20family%20support">Email our team ${icon('arrow', 13)}</a></aside></section>`);
+      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Tutor requests are managed here. Contact Idilewa if you need help with your family account.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Email our team ${icon('arrow', 13)}</button></aside></section>`);
   }
 
   function renderParentBilling() {
@@ -5733,6 +5733,235 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       });
   }
 
+  function openParentAddChildDialog() {
+    const parent = getCurrentUser();
+    if (parent?.role !== 'parent') {
+      showToast('Sign in with your parent account to add a child.', 'error');
+      return;
+    }
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    const languageOptions = [
+      ['yoruba', 'Yorùbá'], ['igbo', 'Igbo'], ['hausa', 'Hausa'],
+      ['pidgin', 'Nigerian Pidgin'], ['kiswahili', 'Kiswahili'], ['other', 'Another language'],
+    ];
+    const interestOptions = [
+      ['stories', 'Stories'], ['games', 'Games'], ['songs', 'Songs'], ['arts_crafts', 'Arts and crafts'],
+    ];
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyAddChildTitle">
+      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
+      <span class="family-eyebrow">My children</span>
+      <h2 id="familyAddChildTitle">Add a child</h2>
+      <p>Create the profile here. We email you a consent link. The profile becomes active after you confirm it.</p>
+      <form class="family-portal-form" data-add-child-form>
+        <input class="family-portal-honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label class="family-form-field" for="familyAddChildName">Child’s name
+          <input id="familyAddChildName" name="childName" type="text" maxlength="80" autocomplete="off" required>
+        </label>
+        <div class="family-form-row">
+          <label class="family-form-field" for="familyAddChildAge">Age group
+            <select id="familyAddChildAge" name="ageGroup" required>
+              <option value="">Choose age</option>
+              <option value="under_6">Under 6</option>
+              <option value="6_8">6–8 years</option>
+              <option value="9_12">9–12 years</option>
+              <option value="13_17">13–17 years</option>
+            </select>
+          </label>
+          <label class="family-form-field" for="familyAddChildGender">Gender (optional)
+            <select id="familyAddChildGender" name="gender">
+              <option value="">Prefer not to say</option>
+              <option value="boy">Boy</option>
+              <option value="girl">Girl</option>
+              <option value="not_specified">Another answer</option>
+            </select>
+          </label>
+        </div>
+        <div class="family-form-row">
+          <label class="family-form-field" for="familyAddChildAvatar">Avatar
+            <select id="familyAddChildAvatar" name="avatar">
+              <option value="a1">Avatar 1</option>
+              <option value="a2">Avatar 2</option>
+              <option value="a3">Avatar 3</option>
+              <option value="a4">Avatar 4</option>
+            </select>
+          </label>
+          <label class="family-form-field" for="familyAddChildRelationship">You are the child’s
+            <select id="familyAddChildRelationship" name="relationship" required>
+              <option value="">Choose relationship</option>
+              <option value="parent">Parent</option>
+              <option value="legal_guardian">Legal guardian</option>
+              <option value="authorized_caregiver">Authorized caregiver</option>
+            </select>
+          </label>
+        </div>
+        <fieldset class="family-form-checks">
+          <legend>Preferred languages <span>Choose at least one</span></legend>
+          <div class="family-form-check-grid">${languageOptions.map(([value, label]) => `<label><input type="checkbox" name="languages" value="${value}"> ${label}</label>`).join('')}</div>
+        </fieldset>
+        <fieldset class="family-form-checks">
+          <legend>Learning interests <span>Optional</span></legend>
+          <div class="family-form-check-grid">${interestOptions.map(([value, label]) => `<label><input type="checkbox" name="interests" value="${value}"> ${label}</label>`).join('')}</div>
+        </fieldset>
+        <label class="family-form-consent"><input type="checkbox" name="consent" required> I am this child’s parent or legal guardian, or I am authorized to act for them. I consent to this child profile.</label>
+        <label class="family-form-consent"><input type="checkbox" name="updates"> Send me family updates by email. This is optional.</label>
+        <p class="family-portal-feedback" data-add-child-feedback role="status" aria-live="polite"></p>
+        <button type="submit" class="family-button family-button-primary">Create child profile</button>
+      </form>
+    </section></div>`;
+    requestAnimationFrame(() => root.querySelector('input[name="childName"]')?.focus());
+  }
+
+  async function handleParentAddChildSubmit(form) {
+    const feedback = form.querySelector('[data-add-child-feedback]');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const setFeedback = (message, isError = true) => {
+      if (!feedback) return;
+      feedback.textContent = message;
+      feedback.classList.toggle('is-error', isError);
+    };
+    if (form.querySelector('[name="website"]')?.value) {
+      setFeedback('The request could not be completed. Refresh the page and try again.');
+      return;
+    }
+    const languages = [...form.querySelectorAll('input[name="languages"]:checked')].map((input) => input.value);
+    if (!languages.length) {
+      setFeedback('Choose at least one preferred language.');
+      form.querySelector('input[name="languages"]')?.focus();
+      return;
+    }
+    const parent = getCurrentUser();
+    if (parent?.role !== 'parent') {
+      setFeedback('Sign in with your parent account before adding a child.');
+      return;
+    }
+    const data = new FormData(form);
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = 'Sending consent email…';
+    }
+    setFeedback('', false);
+    try {
+      const result = await sendParentPortalAction('/api/guardian/children', 'POST', {
+        childName: String(data.get('childName') || '').trim(),
+        ageGroup: String(data.get('ageGroup') || ''),
+        gender: String(data.get('gender') || '') || null,
+        avatar: String(data.get('avatar') || 'a1'),
+        languages,
+        interests: [...form.querySelectorAll('input[name="interests"]:checked')].map((input) => input.value),
+        parentName: parent.name || '',
+        parentEmail: parent.email || '',
+        relationship: String(data.get('relationship') || ''),
+        consent: data.get('consent') === 'on',
+        marketingOptIn: data.get('updates') === 'on',
+      });
+      closeModal();
+      showToast(result.message || 'Check your email to confirm consent for the new child profile.', 'success');
+      parentDashboardData = null;
+      parentDashboardError = '';
+      parentDashboardRequest += 1;
+      void loadParentPortalData();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'The child profile could not be created.');
+      if (submitButton?.isConnected) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Create child profile';
+      }
+    }
+  }
+
+  function openContactFormDialog() {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    const user = getCurrentUser();
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="contactFormTitle">
+      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
+      <span class="family-eyebrow">Contact Idilewa</span>
+      <h2 id="contactFormTitle">Send us a message</h2>
+      <p>Write your question or complaint here. Your message goes to the Idilewa team.</p>
+      <form class="family-portal-form" data-contact-form>
+        <input class="family-portal-honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="family-form-row">
+          <label class="family-form-field" for="contactFormName">Your name
+            <input id="contactFormName" name="name" type="text" maxlength="80" autocomplete="name" value="${esc(user?.name || '')}">
+          </label>
+          <label class="family-form-field" for="contactFormEmail">Email address
+            <input id="contactFormEmail" name="email" type="email" maxlength="254" autocomplete="email" required value="${esc(user?.email || '')}">
+          </label>
+        </div>
+        <label class="family-form-field" for="contactFormTopic">What is this about?
+          <select id="contactFormTopic" name="topic">
+            <option value="support">Account and learning support</option>
+            <option value="billing">Plans and payments</option>
+            <option value="safety">Safety or privacy concern</option>
+            <option value="other">Something else</option>
+          </select>
+        </label>
+        <label class="family-form-field" for="contactFormMessage">Your message
+          <textarea id="contactFormMessage" name="message" rows="5" maxlength="2000" required placeholder="Tell us what happened and how we can help."></textarea>
+        </label>
+        <p class="family-portal-hint">${icon('lock', 14)} Do not include a child’s full name, password, home address or other private details.</p>
+        <p class="family-portal-feedback" data-contact-feedback role="status" aria-live="polite"></p>
+        <button type="submit" class="family-button family-button-primary">${icon('send', 14)} Send message</button>
+      </form>
+    </section></div>`;
+    requestAnimationFrame(() => root.querySelector('input[name="name"]')?.focus());
+  }
+
+  async function handleContactFormSubmit(form) {
+    const feedback = form.querySelector('[data-contact-feedback]');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const setFeedback = (message, isError = true) => {
+      if (!feedback) return;
+      feedback.textContent = message;
+      feedback.classList.toggle('is-error', isError);
+    };
+    const data = new FormData(form);
+    if (String(data.get('website') || '').trim()) {
+      setFeedback('The message could not be sent.');
+      return;
+    }
+    const email = String(data.get('email') || '').trim();
+    const message = String(data.get('message') || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFeedback('Enter a valid email address.');
+      form.querySelector('[name="email"]')?.focus();
+      return;
+    }
+    if (message.length < 10) {
+      setFeedback('Write a little more so we can help you.');
+      form.querySelector('[name="message"]')?.focus();
+      return;
+    }
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = 'Sending message…';
+    }
+    setFeedback('', false);
+    try {
+      const response = await fetch('/api/support/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          name: String(data.get('name') || '').trim(),
+          email,
+          topic: String(data.get('topic') || 'support'),
+          message,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error || 'Your message could not be sent. Please try again.');
+      closeModal();
+      showToast(result.message || 'Your message was sent. We reply by email.', 'success');
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Your message could not be sent. Please try again.');
+      if (submitButton?.isConnected) {
+        submitButton.disabled = false;
+        submitButton.innerHTML = `${icon('send', 14)} Send message`;
+      }
+    }
+  }
+
   function renderContact() {
     const supportEmail = 'idilewa2026@gmail.com';
     return `<div class="container route-page information-page">
@@ -5744,9 +5973,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <p>Questions about language learning, schools, accessibility or the platform are welcome.</p>
         <div class="contact-email-card">
           <div><span class="section-kicker">Email Idilewa</span><a href="mailto:${supportEmail}?subject=Idilewa%20support">${supportEmail}</a></div>
-          <a class="button button-primary" href="mailto:${supportEmail}?subject=Idilewa%20support">${icon('send', 16)} Write to us</a>
+          <button class="button button-primary" type="button" data-action="contact-idilewa">${icon('send', 16)} Write to us</button>
         </div>
-        <p class="contact-privacy-note">${icon('lock', 15)} This opens your email app. Do not include a child’s full name, password, address or other sensitive information.</p>
+        <p class="contact-privacy-note">${icon('lock', 15)} Write and send your message from this page. Do not include a child’s full name, password, address or other sensitive information.</p>
       </section>
       <section class="information-card-grid" aria-label="Contact topics">
         <article class="profile-card"><span class="section-kicker">Families & learners</span><h2>Learning support</h2><p>Email us about platform access, learning paths or accessibility. For account safety, never send passwords or one-time codes.</p></article>
@@ -7706,6 +7935,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'parent-export-report':
         window.print();
         break;
+      case 'parent-add-child':
+        openParentAddChildDialog();
+        break;
+      case 'contact-idilewa':
+        openContactFormDialog();
+        break;
       case 'parent-withdraw-consent': {
         const requestId = el.dataset.id;
         if (!requestId || !window.confirm('Withdraw this educator’s access to the learner’s dashboard?')) break;
@@ -8760,6 +8995,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (form.matches('[data-parent-guardian-approval-form]')) {
       event.preventDefault();
       void handleParentGuardianApprovalSubmit(form);
+      return;
+    }
+    if (form.matches('[data-add-child-form]')) {
+      event.preventDefault();
+      void handleParentAddChildSubmit(form);
+      return;
+    }
+    if (form.matches('[data-contact-form]')) {
+      event.preventDefault();
+      void handleContactFormSubmit(form);
       return;
     }
     const type = form.dataset.form;

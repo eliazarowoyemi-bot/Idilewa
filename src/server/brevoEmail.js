@@ -34,13 +34,16 @@ export class BrevoEmailError extends Error {
   }
 }
 
-export async function sendBrevoEmail({ to, subject, html, text }) {
+export async function sendBrevoEmail({ to, subject, html, text, replyTo }) {
   const recipients = Array.isArray(to) ? to : [to];
   if (!recipients.length
     || recipients.some((recipient) => !EMAIL_PATTERN.test(recipient || ''))
     || !subject || !html || !text) {
     throw new TypeError('A valid recipient, subject, HTML body, and text body are required to send email.');
   }
+  const safeReplyTo = replyTo && EMAIL_PATTERN.test(replyTo.email || '')
+    ? { email: replyTo.email.trim().toLowerCase(), name: String(replyTo.name || '').slice(0, 70) }
+    : undefined;
 
   try {
     await brevo.transactionalEmails.sendTransacEmail({
@@ -50,6 +53,7 @@ export async function sendBrevoEmail({ to, subject, html, text }) {
       subject,
       htmlContent: html,
       textContent: text,
+      ...(safeReplyTo ? { replyTo: safeReplyTo } : {}),
     }, {
       timeoutInSeconds: 8,
       maxRetries: 0,

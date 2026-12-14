@@ -15339,3 +15339,42 @@ body[data-default-route^="owe"] a { font-size: 13px !important; }
 .family-auth-page .family-profile-form input {
   font-size: 16px !important;
 }
+
+/* Parent dashboard add-child and contact forms */
+.family-reference-panel-heading > .family-reference-add-child { min-height: 34px; display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: #078647; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.family-reference-panel-heading > .family-reference-add-child:hover { text-decoration: underline; text-underline-offset: 3px; }
+.family-workspace .family-reference-panel-heading > .family-reference-add-child { font-size: 14px; }
+.family-portal-modal { width: min(100%, 560px); max-height: calc(100vh - 36px); overflow-y: auto; background: #FFFFFF; }
+.family-portal-modal h2 { margin: 6px 0 8px; color: #173f2a; font-size: 22px; line-height: 1.25; letter-spacing: -0.02em; }
+.family-portal-modal > p { margin: 0; color: #475569; font-size: 13px; line-height: 1.55; }
+.family-portal-form { display: grid; gap: 14px; margin-top: 18px; }
+.family-portal-form .family-form-row { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.family-form-field { min-width: 0; display: grid; gap: 6px; color: #1f3d2b; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.family-form-field input,
+.family-form-field select,
+.family-form-field textarea { width: 100%; min-height: 46px; padding: 11px 12px; border: 1px solid rgba(15, 23, 42, 0.14); border-radius: 12px; color: #0F172A; background: #FFFFFF; font: inherit; font-size: 16px; font-weight: 400; }
+.family-form-field select { appearance: auto; }
+.family-form-field textarea { min-height: 118px; resize: vertical; line-height: 1.5; }
+.family-form-field input:focus-visible,
+.family-form-field select:focus-visible,
+.family-form-field textarea:focus-visible { outline: 2px solid rgba(27, 67, 50, 0.35); outline-offset: 1px; border-color: #1b4332; }
+.family-form-checks { min-width: 0; margin: 0; padding: 0; border: 0; }
+.family-form-checks legend { margin-bottom: 8px; color: #1f3d2b; font-size: 13px; font-weight: 600; }
+.family-form-checks legend span { margin-left: 4px; color: #64748b; font-size: 12px; font-weight: 500; }
+.family-form-check-grid { display: grid; gap: 8px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.family-form-check-grid label,
+.family-form-consent { min-height: 40px; display: flex; align-items: flex-start; gap: 9px; color: #334155; font-size: 13px; font-weight: 500; line-height: 1.45; cursor: pointer; }
+.family-form-check-grid input,
+.family-form-consent input { width: 18px; height: 18px; flex: 0 0 18px; margin: 1px 0 0; accent-color: #1b4332; }
+.family-portal-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.family-portal-hint { margin: 0; display: flex; align-items: flex-start; gap: 6px; color: #64748b; font-size: 12px; line-height: 1.5; }
+.family-portal-feedback { min-height: 0; margin: 0; color: #1b4332; font-size: 13px; line-height: 1.5; }
+.family-portal-feedback.is-error { color: #b42318; }
+.family-portal-form .family-button { min-height: 48px; justify-self: start; padding-inline: 22px; font-size: 14px; }
+.family-portal-form .family-button:disabled { cursor: wait; opacity: .72; }
+@media (max-width: 560px) {
+  .family-portal-form .family-form-row,
+  .family-form-check-grid { grid-template-columns: minmax(0, 1fr); }
+  .family-portal-modal { padding: 22px 18px; }
+  .family-portal-form .family-button { width: 100%; justify-content: center; }
+}
