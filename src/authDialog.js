@@ -112,10 +112,10 @@ function parentForm() {
         confirm: signup,
         span: !signup,
       })}
+      ${signup ? '' : '<button class="id-auth-secondary id-auth-forgot id-auth-span" type="button" data-auth-action="forgot-password">Forgot password?</button>'}
     </div>
     ${signup ? '<p class="id-auth-hint id-auth-span">Use 12–128 characters, including uppercase and lowercase letters, a number, and a symbol.</p>' : ''}
     ${feedbackMarkup()}
-    ${signup ? '' : '<button class="id-auth-secondary id-auth-forgot" type="button" data-auth-action="forgot-password">Forgot password?</button>'}
     <button class="id-auth-submit" type="submit">${signup ? 'Create parent account' : 'Sign in'}</button>
     <p class="id-auth-switch">${signup ? 'Already have a parent account?' : 'New to Idilewa?'}
       <button type="button" data-auth-mode="${signup ? 'signin' : 'signup'}">${signup ? 'Sign in' : 'Create an account'}</button>
@@ -194,9 +194,9 @@ function tutorForm() {
         minlength: '1',
         confirm: true,
       })}
+      <button class="id-auth-secondary id-auth-forgot id-auth-span" type="button" data-auth-action="forgot-password">Forgot password?</button>
     </div>`}
     ${feedbackMarkup()}
-    ${signup ? '' : '<button class="id-auth-secondary id-auth-forgot" type="button" data-auth-action="forgot-password">Forgot password?</button>'}
     <button class="id-auth-submit" type="submit">${signup ? 'Create tutor account' : 'Sign in'}</button>
     <p class="id-auth-switch">${signup ? 'Already have a tutor account?' : 'New to the tutor portal?'}
       <button type="button" data-auth-mode="${signup ? 'signin' : 'signup'}">${signup ? 'Sign in' : 'Create an account'}</button>
@@ -257,9 +257,9 @@ function childForm() {
           <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" required />
           <small>The code is emailed to your parent or guardian after approval.</small>
         </label>
+        <button class="id-auth-secondary id-auth-forgot id-auth-span" type="button" data-auth-action="forgot-password">Forgot password?</button>
       </div>
       ${feedbackMarkup()}
-      <button class="id-auth-secondary id-auth-forgot" type="button" data-auth-action="forgot-password">Forgot password?</button>
       <button class="id-auth-submit" type="submit">Sign in</button>
     </form>`;
   }
