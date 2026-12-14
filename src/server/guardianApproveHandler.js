@@ -2,7 +2,6 @@ import {
   createAccessCode,
   createGuardianAdmin,
   enforceGuardianRateLimit,
-  escapeEmailHtml,
   getClientAddress,
   GuardianConsentError,
   hashGuardianValue,
@@ -12,6 +11,7 @@ import {
   sendGuardianEmail,
   sendGuardianHtml,
 } from './guardianConsent.js';
+import { createChildLoginCodeEmail } from './welcomeEmail.js';
 
 function readToken(req, body = {}) {
   const value = body.token || req.query?.token || '';
@@ -77,20 +77,30 @@ export default async function handler(req, res) {
       throw new GuardianConsentError(404, 'This approval link is expired or has already been used.');
     }
 
+    const parentNotificationEmail = issued.parent_email || request.parent_email || '';
+    let parentName = '';
+    if (parentNotificationEmail) {
+      const { data: parentProfile, error: parentProfileError } = await admin.from('profiles')
+        .select('name')
+        .eq('email', parentNotificationEmail)
+        .maybeSingle();
+      if (parentProfileError) {
+        throw new GuardianConsentError(503, 'The parent or guardian profile could not be loaded.');
+      }
+      parentName = parentProfile?.name || '';
+    }
+
     await sendGuardianEmail({
       to: issued.child_email,
       subject: 'Your Idilewa one-time sign-up code',
       text: `Your parent or guardian approved your Idilewa account request. Your one-time code is ${accessCode}. Enter it during child account sign-up within 15 minutes. Do not share it with anyone else.`,
       html: `<p>Your parent or guardian approved your Idilewa account request.</p><p>Your one-time sign-up code:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${accessCode}</p><p>Enter it during child account sign-up within 15 minutes. Do not share it with anyone else.</p>`,
     });
-    const parentNotificationEmail = issued.parent_email || request.parent_email || '';
     if (parentNotificationEmail) {
       try {
         await sendGuardianEmail({
           to: parentNotificationEmail,
-          subject: 'Your child’s Idilewa sign-up passcode',
-          text: `A one-time sign-up code was issued for ${issued.child_email}. The passcode is ${accessCode}. It expires in 15 minutes. Share it only with your child when they are ready to sign in.`,
-          html: `<p>A one-time sign-up code was issued for <strong>${escapeEmailHtml(issued.child_email)}</strong>.</p><p>Your passcode:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${accessCode}</p><p>It expires in 15 minutes. Share it only with your child when they are ready to sign in.</p>`,
+          ...createChildLoginCodeEmail({ parentName, loginCode: accessCode }),
         });
       } catch {
         console.error('[guardian/approve] Child code was sent, but the parent passcode notification could not be delivered.');

@@ -242,6 +242,8 @@ The server loads local environment values with `dotenv` and fails fast if `BREVO
 
 After Supabase creates an account, the app requests a welcome email from `/api/auth/welcome`. The server verifies the new account through Supabase and sends the message through Brevo to the email address on that account; it does not depend on the user remaining signed in. The responsive welcome message introduces Idilewa and four ways to begin: language learning, voice practice, stories and culture, and coding/STEM. Its sign-in link returns the user to the canonical production login page. A failed welcome-email delivery is reported without discarding the newly created account.
 
+When a parent approves a child's one-time sign-up code, the parent also receives the requested Ìdíléwa welcome template with the code to share with their child. The child continues to receive the existing short-lived sign-up-code email.
+
 Account activity emails (sign-up, sign-in, sign-out, password reset) are sent by the Supabase Edge Function `supabase/functions/auth-activity`. The app calls it with the signed-in user's access token; the function checks the user with Supabase and sends the message through Brevo. If the function is not deployed, the app falls back to `/api/auth/welcome?action=activity` on Vercel.
 
 Set these Edge Function secrets in the Supabase dashboard (Edge Functions -> Secrets):

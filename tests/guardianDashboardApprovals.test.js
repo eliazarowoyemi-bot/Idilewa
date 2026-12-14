@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import parentDashboardHandler from '../src/server/dashboardParent.js';
+import guardianApproveHandler from '../src/server/guardianApproveHandler.js';
 import guardianRequestHandler from '../src/server/guardianRequestHandler.js';
+import { hashGuardianValue } from '../src/server/guardianConsent.js';
 
 const parentId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const requestId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -19,6 +21,10 @@ function createResponse() {
       return this;
     },
     json(body) {
+      this.body = body;
+      return this;
+    },
+    send(body) {
       this.body = body;
       return this;
     },
@@ -153,11 +159,79 @@ test('authenticated parent approval emails the one-time code only to the request
     assert.deepEqual(backend.sentEmails[0].to, [{ email: 'learner@example.com' }]);
     assert.deepEqual(backend.sentEmails[1].to, [{ email: 'parent@example.com' }]);
     assert.match(backend.sentEmail.textContent, /\b\d{6}\b/);
+    assert.equal(backend.sentEmails[1].subject, 'Welcome to Ìdíléwa! Your child’s login code is ready 🎉');
+    assert.match(backend.sentEmails[1].textContent, /^Hello Parent,\n\nWelcome to Ìdíléwa/);
+    const childCode = backend.sentEmails[0].textContent.match(/code is (\d{6})\./)?.[1];
+    assert.ok(childCode);
+    assert.match(backend.sentEmails[1].textContent, new RegExp(`\\n\\n${childCode}\\n\\n`));
     const scopedRequest = backend.calls.find(({ url }) => url.pathname === '/rest/v1/guardian_access_requests');
     assert.equal(scopedRequest.url.searchParams.get('parent_email'), 'eq.parent@example.com');
     assert.equal(scopedRequest.url.searchParams.get('id'), `eq.${requestId}`);
   } finally {
     backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('guardian approval sends the requested welcome template to the parent', async () => {
+  const restoreSecrets = withTestSecrets();
+  const previousFetch = globalThis.fetch;
+  const sentEmails = [];
+  const approvalToken = 'a'.repeat(40);
+  const tokenHash = hashGuardianValue(approvalToken);
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(input);
+    if (url.pathname === '/rest/v1/guardian_access_requests') {
+      return jsonResponse({
+        id: requestId,
+        learner_alias: 'Learner',
+        tutor_id: null,
+        status: 'pending',
+        code_sent_at: null,
+        parent_email: 'parent@example.com',
+        child_email: 'learner@example.com',
+      });
+    }
+    if (url.pathname === '/rest/v1/rpc/guardian_rate_limit') return jsonResponse(true);
+    if (url.pathname === '/rest/v1/rpc/issue_guardian_access_code') {
+      const body = JSON.parse(init.body);
+      assert.equal(body.p_token_hash, tokenHash);
+      return jsonResponse([{
+        id: requestId,
+        child_email: 'learner@example.com',
+        parent_email: 'parent@example.com',
+      }]);
+    }
+    if (url.pathname === '/rest/v1/profiles') {
+      return jsonResponse({ name: 'Parent' });
+    }
+    if (url.hostname === 'api.brevo.com' && url.pathname === '/v3/smtp/email') {
+      sentEmails.push(JSON.parse(init.body));
+      return jsonResponse({ messageId: 'test-message-id' }, 201);
+    }
+    if (url.pathname === '/rest/v1/rpc/mark_guardian_access_code_sent') return jsonResponse(true);
+    throw new Error(`Unexpected mocked request: ${url.pathname}`);
+  };
+
+  try {
+    const response = createResponse();
+    await guardianApproveHandler({
+      method: 'POST',
+      headers: {},
+      body: {
+        token: approvalToken,
+        authority: 'yes',
+        accountConsent: 'yes',
+        privacyReviewed: 'yes',
+      },
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(sentEmails[1].to, [{ email: 'parent@example.com' }]);
+    assert.equal(sentEmails[1].subject, 'Welcome to Ìdíléwa! Your child’s login code is ready 🎉');
+    assert.match(sentEmails[1].textContent, /^Hello Parent,\n\nWelcome to Ìdíléwa/);
+  } finally {
+    globalThis.fetch = previousFetch;
     restoreSecrets();
   }
 });
