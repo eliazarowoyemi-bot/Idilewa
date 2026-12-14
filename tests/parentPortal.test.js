@@ -117,6 +117,20 @@ test('Parent dashboard matches the selected reference while other parent views k
   assert.doesNotMatch(styleSource, /family-dashboard-setup/);
 });
 
+test('parent learning cards link to their working destination screens', () => {
+  for (const [label, href] of [
+    ['Vocabulary Champions', '/voice_lessons.html'],
+    ['Presentation Champions', '/heritage-library'],
+    ['Mathematics', '/mathematics-champions.html'],
+    ['World Builder', '/?view=academy'],
+    ['Life Adventures', '/?view=academy'],
+    ['African Farm', '/?view=academy'],
+  ]) {
+    assert.match(appSource, new RegExp(`label: '${label}'.*href: '${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
+  }
+  assert.match(appSource, /class="family-reference-module" href="\$\{item\.href\}"/);
+});
+
 test('Parent views keep learner data behind guardian-approved authentication and consent', () => {
   assert.match(appSource, /getCurrentUser\(\)\?\.role !== 'parent'\) return renderParentAccess\(\)/);
   assert.match(appSource, /parent-withdraw-consent/);

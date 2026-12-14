@@ -78,10 +78,11 @@ test('successful sign-ups send each role to its intended destination', async () 
 
 test('forgot-password action remains compact and matches the auth field shape', () => {
   assert.equal(
-    authDialogSource.match(/class="id-auth-secondary id-auth-forgot"[^>]*data-auth-action="forgot-password"/g)?.length,
+    authDialogSource.match(/class="id-auth-secondary id-auth-forgot(?: id-auth-span)?"[^>]*data-auth-action="forgot-password"/g)?.length,
     3,
   );
   assert.match(authDialogStylesSource, /\.id-auth-forgot\s*\{[^}]*align-self:\s*start;[^}]*border-radius:\s*9px;/);
+  assert.match(authDialogSource, /class="id-auth-fields"[\s\S]*?class="id-auth-secondary id-auth-forgot id-auth-span"[^>]*data-auth-action="forgot-password"/);
 });
 
 test('successful role sign-ins route to the matching profile or dashboard', () => {

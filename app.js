@@ -630,6 +630,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function navigate(route, params = {}, replace = false) {
+    closeTutorMenu();
     if (route === 'pricing') {
       window.location.assign('/pricing.html');
       return;
@@ -3917,6 +3918,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const teachingFocus = profileDetails.teachingFocus || 'Add your teaching focus';
     const initial = tutorName.charAt(0).toUpperCase() || 'T';
     const pendingRequests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
+    const tutorMenuLinks = [
+      ...TUTOR_PORTAL_LINKS,
+      { route: 'tutor-consent', label: 'Consent & approvals', icon: 'check' },
+      { route: 'tutor-lesson', label: 'Lessons', icon: 'book' },
+      { route: 'tutor-availability', label: 'Availability', icon: 'calendar' },
+    ];
+    const tutorMenuItems = tutorMenuLinks.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="id-tutor-menu-link">${icon(item.icon, 18)}<span>${item.label}</span></a>`).join('');
     const tutorNotification = pendingRequests.length
       ? `<div class="id-tutor-notification" role="alert" aria-live="assertive" data-tutor-notification>
           <span class="id-tutor-notification-icon">${icon('bell', 18)}</span>
@@ -3934,9 +3942,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <div class="id-tutor-header-actions">
           <button class="id-tutor-avatar" type="button" aria-label="Open ${esc(tutorName || 'tutor')} profile" data-route="tutor-profile" data-tutor-avatar data-avatar-name="${esc(tutorName)}" aria-hidden="false">${esc(initial)}</button>
           <button class="id-tutor-signout" type="button" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button>
-          <button class="id-tutor-menu" type="button" aria-label="Open tutor menu" aria-expanded="false" data-action="tutor-menu">${icon('menu', 20)}</button>
+          <button class="id-tutor-menu" type="button" aria-label="Open tutor menu" aria-controls="id-tutor-navigation" aria-expanded="false" data-action="tutor-menu">${icon('menu', 20)}</button>
         </div>
       </header>
+      <dialog class="id-tutor-navigation" id="id-tutor-navigation" aria-labelledby="id-tutor-navigation-title">
+        <header><h2 id="id-tutor-navigation-title">Tutor pages</h2><button class="id-tutor-navigation-close" type="button" aria-label="Close tutor menu" data-action="tutor-menu-close">${icon('close', 19)}</button></header>
+        <nav aria-label="Tutor dashboard pages">${tutorMenuItems}</nav>
+      </dialog>
       <main class="id-tutor-main">
         <section class="id-tutor-hero">
           <div class="id-tutor-hero-copy">
@@ -5060,7 +5072,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { label: 'Coding Academy', icon: 'code', href: '/development-center.html' },
     { label: 'Unified Games Hub', icon: 'sparkles', href: '/kids.html' },
     { label: 'Vocabulary Champions', icon: 'book', href: '/voice_lessons.html' },
-    { label: 'Presentation Champions', icon: 'mic', href: '/voice_lessons.html' },
+    { label: 'Presentation Champions', icon: 'mic', href: '/heritage-library' },
     { label: 'Heritage Stories', icon: 'quote', href: '/heritage-library' },
     { label: 'Mathematics', icon: 'chart', href: '/mathematics-champions.html' },
     { label: 'World Builder', icon: 'globe', href: '/?view=academy' },
@@ -7746,6 +7758,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (toggle) toggle.setAttribute('aria-expanded', 'false');
   }
 
+  function closeTutorMenu() {
+    const menu = document.getElementById('id-tutor-navigation');
+    const toggle = document.querySelector('.id-tutor-menu');
+    if (menu?.open) menu.close();
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  }
+
   function toggleMobileMenu() {
     const menu = document.getElementById('mobile-menu');
     const toggle = document.querySelector('.menu-toggle');
@@ -7906,8 +7925,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         break;
       }
       case 'tutor-menu': {
-        el.setAttribute('aria-expanded', String(el.getAttribute('aria-expanded') !== 'true'));
-        navigate('tutor-profile');
+        const menu = document.getElementById('id-tutor-navigation');
+        if (!menu) break;
+        if (menu.open) {
+          closeTutorMenu();
+        } else {
+          menu.showModal();
+          el.setAttribute('aria-expanded', 'true');
+          menu.addEventListener('close', closeTutorMenu, { once: true });
+        }
+        break;
+      }
+      case 'tutor-menu-close': {
+        closeTutorMenu();
         break;
       }
       case 'parent-refresh':
@@ -8753,6 +8783,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   document.addEventListener('click', (event) => {
+    const tutorMenu = document.getElementById('id-tutor-navigation');
+    if (tutorMenu && event.target === tutorMenu) {
+      closeTutorMenu();
+      return;
+    }
     if (event.target instanceof Element && !event.target.closest('.aichat-popover, [data-action="aichat-settings"], [data-action="aichat-change-guide"]')) closeAiChatPopovers();
     const routeEl = event.target.closest('[data-route]');
     if (routeEl) {

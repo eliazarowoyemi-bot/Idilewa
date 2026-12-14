@@ -535,7 +535,9 @@
 }
 
 .id-auth-forgot {
+  grid-column: 1 / -1;
   align-self: start;
+  justify-self: stretch;
   border-color: #7d8f82;
   border-radius: 9px;
 }

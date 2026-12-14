@@ -100,6 +100,22 @@ test('Sign-in verification does not offer a skip option', () => {
   assert.doesNotMatch(authDialogSource, /data-auth-action="skip-mfa"/);
 });
 
+test('tutor dashboard menu opens an accessible navigation dialog for all tutor interfaces', () => {
+  const dashboardSource = appSource.slice(appSource.indexOf('function renderTutorDashboard'), appSource.indexOf('function renderTutorFindChild'));
+  assert.match(dashboardSource, /aria-controls="id-tutor-navigation"/);
+  assert.match(dashboardSource, /<dialog class="id-tutor-navigation" id="id-tutor-navigation"/);
+  assert.match(dashboardSource, /data-route="\$\{item\.route\}"/);
+  for (const route of [
+    'tutor-dashboard', 'tutor-find-child', 'tutor-students', 'tutor-consent',
+    'tutor-lesson', 'tutor-messages', 'tutor-profile', 'tutor-availability', 'tutor-settings',
+  ]) {
+    assert.match(appSource, new RegExp(`route: '${route}'`));
+  }
+  assert.match(appSource, /case 'tutor-menu': \{[\s\S]*?menu\.showModal\(\)/);
+  assert.match(appSource, /function closeTutorMenu\(\)/);
+  assert.doesNotMatch(appSource, /case 'tutor-menu': \{\s*el\.setAttribute\('aria-expanded'[\s\S]*?navigate\('tutor-profile'\)/);
+});
+
 test('tutor dashboard removes the lesson route CTA and uses a wide desktop layout', () => {
   const dashboardSource = appSource.slice(appSource.indexOf('function renderTutorDashboard'), appSource.indexOf('function renderTutorFindChild'));
   assert.doesNotMatch(dashboardSource, /Start or Schedule Lesson/);
