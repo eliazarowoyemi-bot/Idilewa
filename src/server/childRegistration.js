@@ -1,5 +1,6 @@
 import {
   createApprovalToken,
+  createGuardianAdmin,
   enforceGuardianRateLimit,
   escapeEmailHtml,
   getClientAddress,
@@ -190,8 +191,8 @@ export async function registerChildHandler(req, res) {
       await sendGuardianEmail({
         to: input.parentEmail,
         subject: 'Confirm your child’s Idilewa profile',
-        text: `Review and confirm your consent for ${input.childName}’s Idilewa child profile here: ${consentUrl}\n\nThis single-use link expires in 24 hours. The profile remains inactive until you confirm.`,
-        html: `<p>Review and confirm your consent for <strong>${safeChildName}</strong>’s Idilewa child profile.</p><p><a href="${consentUrl}">Review and confirm parent or guardian consent</a></p><p>This single-use link expires in 24 hours. The profile remains inactive until you confirm.</p>`,
+        text: `Confirm your consent for ${input.childName}’s Idilewa child profile by opening this link: ${consentUrl}\n\nOpening the link records your consent and activates the profile. This single-use link expires in 24 hours.`,
+        html: `<p>Confirm your consent for <strong>${safeChildName}</strong>’s Idilewa child profile.</p><p><a href="${consentUrl}">Confirm consent and activate profile</a></p><p>Opening the link records your guardian consent and activates the profile. This single-use link expires in 24 hours.</p>`,
       });
     } catch (error) {
       await deletePendingChild(admin, childId);
@@ -217,34 +218,48 @@ function readConsentToken(req, body = {}) {
   return value;
 }
 
-async function findPendingConsent(admin, tokenHash) {
-  const { data: consent, error } = await admin.from('parent_consents')
-    .select('id,child_id,parent_user_id,parent_name,parent_email,relationship,status,token_expires_at')
-    .eq('verification_token_hash', tokenHash)
-    .gt('token_expires_at', new Date().toISOString())
-    .maybeSingle();
-  if (error) throw new GuardianConsentError(503, 'Parent consent is temporarily unavailable.');
-  if (!consent || consent.status !== 'pending') {
-    throw new GuardianConsentError(410, 'This consent link has expired or has already been used.');
-  }
-  const { data: child, error: childError } = await admin.from('children')
-    .select('name,status')
-    .eq('id', consent.child_id)
-    .eq('parent_user_id', consent.parent_user_id)
-    .maybeSingle();
-  if (childError || !child || child.status !== 'pending_consent') {
-    throw new GuardianConsentError(410, 'This child profile is no longer awaiting consent.');
-  }
-  return { ...consent, childName: child.name };
-}
-
-function renderConsentReview(token, childName) {
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Confirm Idilewa parent consent</title><style>:root{font-family:Inter,system-ui,sans-serif;color:#10251b;background:#f5fbf6}*{box-sizing:border-box}body{margin:0;padding:24px;line-height:1.55}.card{max-width:620px;margin:8vh auto;padding:clamp(24px,5vw,42px);border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 10px 28px #174c2b12}h1{line-height:1.15;color:#075b32}label{margin:16px 0;display:flex;align-items:flex-start;gap:12px}input{margin-top:5px;accent-color:#078b3d}button{min-height:48px;padding:12px 20px;border:0;border-radius:999px;background:#078b3d;color:#fff;font:inherit;font-weight:800;cursor:pointer}.notice{color:#526459;font-size:14px}a{color:#075b32}</style><main class="card"><p>Ìdíléwa · Family approval</p><h1>Confirm your child’s profile</h1><p>You are reviewing the profile for <strong>${escapeEmailHtml(childName)}</strong>.</p><p>Confirm that you are authorized to provide consent, have reviewed the <a href="/?view=privacy" rel="noreferrer">privacy information</a>, and approve creating this parent-managed child profile.</p><form method="post" action="/api/guardian/consent"><input type="hidden" name="token" value="${escapeEmailHtml(token)}"><label><input type="checkbox" name="authority" value="yes" required> I am the child’s parent or legal guardian, or am otherwise authorized to provide consent.</label><label><input type="checkbox" name="consent" value="yes" required> I confirm my permission for Idilewa to create this profile and process the submitted information to provide its learning service.</label><label><input type="checkbox" name="privacyReviewed" value="yes" required> I have reviewed the privacy information and understand I can withdraw this consent through the parent account.</label><button type="submit">Confirm consent and activate profile</button></form><p class="notice">This link is single-use and expires after 24 hours. If you did not request this, close this page.</p></main></html>`;
-}
-
 function renderConsentResult(message, isError = false) {
   const title = isError ? 'Consent not confirmed' : 'Profile activated';
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Idilewa</title><style>:root{font-family:Inter,system-ui,sans-serif;color:#10251b;background:#f5fbf6}*{box-sizing:border-box}body{margin:0;padding:24px;line-height:1.55}.card{max-width:620px;margin:8vh auto;padding:clamp(24px,5vw,42px);border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 10px 28px #174c2b12}h1{line-height:1.15;color:#075b32}a{color:#075b32;font-weight:700}</style><main class="card"><p>Ìdíléwa · Family approval</p><h1>${title}</h1><p>${escapeEmailHtml(message)}</p><a href="/parents.html#/parent-dashboard">Open your family dashboard</a></main></html>`;
+}
+
+async function consentWasVerified(admin, tokenHash) {
+  const { data } = await admin.from('parent_consents')
+    .select('status')
+    .eq('verification_token_hash', tokenHash)
+    .maybeSingle();
+  return data?.status === 'verified';
+}
+
+export async function confirmParentConsent(admin, token) {
+  const tokenHash = hashGuardianValue(token);
+  const { data, error } = await admin.rpc('confirm_child_parental_consent', {
+    p_token_hash: tokenHash,
+  });
+  if (error) throw new GuardianConsentError(503, 'Consent could not be recorded. Please try again.');
+  const confirmed = Array.isArray(data) ? data[0] : data;
+  if (!confirmed?.child_id || !confirmed.parent_email) {
+    if (await consentWasVerified(admin, tokenHash)) return { alreadyVerified: true };
+    throw new GuardianConsentError(410, 'This consent link has expired or has already been used.');
+  }
+  return { confirmed };
+}
+
+async function activationMessage(confirmed) {
+  let message = 'Consent is recorded and the child profile is active in your family account.';
+  try {
+    const safeName = escapeEmailHtml(confirmed.child_name);
+    await sendGuardianEmail({
+      to: confirmed.parent_email,
+      subject: 'Your Idilewa child profile is active',
+      text: `Your consent is confirmed and ${confirmed.child_name}’s child profile is active in your Idilewa family account.`,
+      html: `<p>Your consent is confirmed and <strong>${safeName}</strong>’s child profile is active in your Idilewa family account.</p><p><a href="${getProductionOrigin()}/parents.html#/parent-dashboard">Open your family dashboard</a></p>`,
+    });
+  } catch {
+    message += ' The profile is active, but the confirmation email could not be delivered.';
+    console.error('[guardian/consent] Profile is active, but the confirmation email failed.');
+  }
+  return message;
 }
 
 export async function consentConfirmationHandler(req, res) {
@@ -255,45 +270,22 @@ export async function consentConfirmationHandler(req, res) {
 
   try {
     const admin = createGuardianAdmin();
-    if (req.method === 'GET') {
-      const token = readConsentToken(req);
-      const consent = await findPendingConsent(admin, hashGuardianValue(token));
-      return sendGuardianHtml(res, 200, renderConsentReview(token, consent.childName));
-    }
-
-    const body = readFormBody(req);
+    const body = req.method === 'POST' ? readFormBody(req) : {};
     const token = readConsentToken(req, body);
     const clientAddress = getClientAddress(req);
     if (clientAddress) await enforceGuardianRateLimit(admin, clientAddress, 'approve_ip', 5, 900);
-    if (body.authority !== 'yes' || body.consent !== 'yes' || body.privacyReviewed !== 'yes') {
-      throw new GuardianConsentError(400, 'Complete each consent confirmation before continuing.');
-    }
-    const { data, error } = await admin.rpc('confirm_child_parental_consent', {
-      p_token_hash: hashGuardianValue(token),
-    });
-    const confirmed = Array.isArray(data) ? data[0] : data;
-    if (error) throw new GuardianConsentError(503, 'Consent could not be recorded. Please try again.');
-    if (!confirmed?.child_id || !confirmed.parent_email) {
-      throw new GuardianConsentError(410, 'This consent link has expired or has already been used.');
+
+    const { confirmed, alreadyVerified } = await confirmParentConsent(admin, token);
+    if (alreadyVerified) {
+      return sendGuardianHtml(res, 200, renderConsentResult(
+        'Consent was already confirmed. The child profile is active in your family account.',
+      ));
     }
 
-    let message = 'Consent is recorded and the child profile is active in your family account.';
-    try {
-      const safeName = escapeEmailHtml(confirmed.child_name);
-      await sendGuardianEmail({
-        to: confirmed.parent_email,
-        subject: 'Your Idilewa child profile is active',
-        text: `Your consent is confirmed and ${confirmed.child_name}’s child profile is active in your Idilewa family account.`,
-        html: `<p>Your consent is confirmed and <strong>${safeName}</strong>’s child profile is active in your Idilewa family account.</p><p><a href="${getProductionOrigin()}/parents.html#/parent-dashboard">Open your family dashboard</a></p>`,
-      });
-    } catch {
-      message += ' The profile is active, but the confirmation email could not be delivered.';
-      console.error('[guardian/consent] Profile is active, but the confirmation email failed.');
-    }
-    return sendGuardianHtml(res, 200, renderConsentResult(message));
+    return sendGuardianHtml(res, 200, renderConsentResult(await activationMessage(confirmed)));
   } catch (error) {
     const statusCode = error instanceof GuardianConsentError ? error.statusCode : 500;
-    if (!(error instanceof GuardianConsentError)) console.error('[guardian/consent] Consent confirmation failed.');
+    if (!(error instanceof GuardianConsentError)) console.error('[guardian/consent] Consent confirmation failed.', error);
     return sendGuardianHtml(
       res,
       statusCode,
