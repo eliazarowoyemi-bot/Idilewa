@@ -5951,7 +5951,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     setFeedback('', false);
     try {
-      const response = await fetch('/api/support/contact', {
+      const response = await fetch('/api/guardian/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
