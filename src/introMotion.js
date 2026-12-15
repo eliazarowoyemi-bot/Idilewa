@@ -106,6 +106,7 @@ export async function mountIdilewaIntroMotion() {
     document.body.style.overflow = '';
     overlay.remove();
     lockup.remove();
+    try { window.dispatchEvent(new CustomEvent('idilewa:intro:done')); } catch (e) {}
     if (window.location.hash !== destination) {
       window.location.hash = destination;
     }
