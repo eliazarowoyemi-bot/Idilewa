@@ -173,17 +173,7 @@ export function installHomepageProgressSync({
     }
     if (['child', 'adult'].includes(user?.role)) {
       windowObject.location.replace('/profile.html');
-      return;
     }
-    let hasSeenIntro = false;
-    try {
-      hasSeenIntro = windowObject.localStorage.getItem('idilewa_intro_seen') === 'true';
-    } catch (storageError) {
-      status.textContent = 'This browser could not check your saved welcome preference. Continue from the welcome page to begin.';
-      status.hidden = false;
-      return;
-    }
-    if (!hasSeenIntro) windowObject.location.replace('/onboarding.html#/onboarding/splash');
   }
 
   const accountSummary = documentObject.createElement('div');
