@@ -152,16 +152,158 @@ function welcomeScreen() {
     ${topbar('', '', '/onboarding/role')}
     <div class="welcome-copy">
       <h1>Welcome to <em>Ìdílẹ́wà!</em></h1>
-      <p>Learn Yorùbá, Igbo, Hausa and Swahili through culture, stories, games and code.</p>
+      <p class="welcome-rotator" id="welcomeRotator">Learn Yorùbá, Igbo, Hausa and Swahili through culture, stories, games and code.</p>
     </div>
     <div class="welcome-art">
       ${childAvatarImage('child-avatar-boy')}
     </div>
     <div class="welcome-actions">
+      <div class="welcome-demo" id="welcomeDemo">
+        <div class="demo-screen">
+          <label class="sr-only" for="demoPrompt">Prompt preview</label>
+          <input class="demo-prompt" id="demoPrompt" type="text" readonly placeholder="Ask Ìdíléwa for a story…" aria-label="Prompt preview">
+          <div class="demo-keyboard" id="demoKeyboard" aria-hidden="true">
+            <span>Y</span><span>O</span><span>R</span><span>Ù</span><span>B</span><span>Á</span><span>⏎</span>
+          </div>
+          <div class="demo-preview" id="demoPreview" hidden>
+            <div class="demo-video" id="demoVideo">
+              <img src="${asset('child-avatar-boy.png')}" alt="Story preview featuring a child in traditional clothing">
+              <span class="demo-spinner" aria-hidden="true"></span>
+            </div>
+            <div class="demo-hearts" id="demoHearts" aria-hidden="true"></div>
+          </div>
+        </div>
+        <button class="secondary-button demo-action" type="button" id="demoActionBtn">Preview a story <span aria-hidden="true">✦</span></button>
+      </div>
       <button class="primary-button" type="button" data-route="/onboarding/role">Get Started <span aria-hidden="true">→</span></button>
       <div class="dots" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i></div>
     </div>
   </div></div></section>`;
+  bindWelcomeMotion();
+}
+
+let welcomeTimers = [];
+let welcomeTypeTimer;
+let welcomeRotatorTimer;
+
+function clearWelcomeMotion() {
+  welcomeTimers.forEach((timer) => window.clearTimeout(timer));
+  welcomeTimers = [];
+  if (welcomeTypeTimer) {
+    window.clearTimeout(welcomeTypeTimer);
+    welcomeTypeTimer = null;
+  }
+  if (welcomeRotatorTimer) {
+    window.clearInterval(welcomeRotatorTimer);
+    welcomeRotatorTimer = null;
+  }
+}
+
+function bindWelcomeMotion() {
+  const root = document.querySelector('.welcome-stage');
+  if (!root) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rotator = root.querySelector('#welcomeRotator');
+  const prompt = root.querySelector('#demoPrompt');
+  const keyboard = root.querySelector('#demoKeyboard');
+  const preview = root.querySelector('#demoPreview');
+  const video = root.querySelector('#demoVideo');
+  const hearts = root.querySelector('#demoHearts');
+  const actionButton = root.querySelector('#demoActionBtn');
+  if (!rotator || !prompt || !preview || !video || !actionButton) return;
+
+  const phrases = [
+    'Learn Yorùbá, Igbo, Hausa and Swahili through culture, stories, games and code.',
+    'Hear proverbs, sing songs, and speak with confidence every day.',
+    'One joyful lesson at a time, with your family beside you.',
+  ];
+  const promptText = 'Tell me a Yorùbá story about a brave tortoise';
+  let phraseIndex = 0;
+
+  if (!reduce) {
+    welcomeRotatorTimer = window.setInterval(() => {
+      if (!document.body.contains(rotator)) {
+        window.clearInterval(welcomeRotatorTimer);
+        return;
+      }
+      phraseIndex = (phraseIndex + 1) % phrases.length;
+      gsap.to(rotator, {
+        opacity: 0,
+        y: -6,
+        duration: 0.28,
+        ease: 'power2.in',
+        onComplete: () => {
+          rotator.textContent = phrases[phraseIndex];
+          gsap.fromTo(rotator, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' });
+        },
+      });
+    }, 3200);
+  }
+
+  function typePrompt() {
+    if (reduce) {
+      prompt.value = promptText;
+      keyboard?.classList.add('is-up');
+      return;
+    }
+    keyboard?.classList.add('is-up');
+    prompt.value = '';
+    let cursor = 0;
+    const step = () => {
+      if (!document.body.contains(prompt)) return;
+      prompt.value = promptText.slice(0, ++cursor);
+      if (cursor < promptText.length) welcomeTypeTimer = window.setTimeout(step, 38);
+    };
+    welcomeTypeTimer = window.setTimeout(step, 520);
+  }
+
+  function burstHearts() {
+    if (reduce || !hearts) return;
+    hearts.replaceChildren();
+    const emojis = ['💚', '💛', '❤️', '🧡'];
+    for (let i = 0; i < 12; i += 1) {
+      const heart = document.createElement('span');
+      heart.className = 'demo-heart';
+      heart.textContent = emojis[i % emojis.length];
+      heart.style.left = `${8 + Math.random() * 80}%`;
+      hearts.appendChild(heart);
+    }
+    hearts.querySelectorAll('.demo-heart').forEach((node, index) => {
+      const drift = (Math.random() - 0.5) * 64;
+      const rise = 90 + Math.random() * 70;
+      gsap.fromTo(
+        node,
+        { y: 18, x: 0, scale: 0.2, opacity: 0 },
+        {
+          y: -rise,
+          x: drift,
+          scale: 1,
+          opacity: 1,
+          duration: 0.8,
+          delay: index * 0.055,
+          ease: 'back.out(2.4)',
+          onComplete: () => {
+            gsap.to(node, { opacity: 0, duration: 0.35, delay: 0.25, onComplete: () => node.remove() });
+          },
+        },
+      );
+    });
+  }
+
+  actionButton.addEventListener('click', () => {
+    preview.hidden = false;
+    video.classList.remove('is-sharp');
+    if (reduce) {
+      video.classList.add('is-sharp');
+      return;
+    }
+    void video.offsetWidth;
+    gsap.fromTo(video, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'power3.out' });
+    welcomeTimers.push(window.setTimeout(() => video.classList.add('is-sharp'), 950));
+    welcomeTimers.push(window.setTimeout(() => burstHearts(), 1650));
+  });
+
+  typePrompt();
 }
 
 function roleScreen() {
@@ -646,6 +788,7 @@ function bindGlobalEvents() {
 async function render() {
   const renderId = ++activeRender;
   window.clearTimeout(splashTimeout);
+  clearWelcomeMotion();
   const path = routeFromLocation();
   if (path === '/onboarding/splash') splashScreen();
   else if (path === '/onboarding/welcome') welcomeScreen();
