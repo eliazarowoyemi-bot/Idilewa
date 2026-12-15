@@ -674,8 +674,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderHeader(page) {
     const academyShell = page === 'index' || page === 'voice_lessons' || page.startsWith('voice-');
     document.body.classList.toggle('academy-reference-shell', academyShell);
+    const siteHeader = document.getElementById('site-header');
+    siteHeader.hidden = page.startsWith('tutor');
     if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families') {
-      document.getElementById('site-header').innerHTML = '';
+      siteHeader.innerHTML = '';
       return;
     }
     const currentUser = getCurrentUser();

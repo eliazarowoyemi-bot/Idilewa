@@ -33,6 +33,16 @@ test('tutor landing, authentication, and workspace link back to the main Idilewa
   assert.match(appSource, /tutor-topbar-home[^>]*href="\/"/);
 });
 
+test('tutor routes hide the empty global header and restore it for other routes', () => {
+  const headerSource = appSource.slice(
+    appSource.indexOf('function renderHeader'),
+    appSource.indexOf('function renderMobileNav'),
+  );
+  assert.match(headerSource, /const siteHeader = document\.getElementById\('site-header'\)/);
+  assert.match(headerSource, /siteHeader\.hidden = page\.startsWith\('tutor'\)/);
+  assert.match(headerSource, /siteHeader\.innerHTML = ''/);
+});
+
 test('educator registration is open and preserves profile validation and child approval', () => {
   assert.doesNotMatch(authDialogSource, /verifyEducatorInvite|id-auth-tutor-invite|inviteCode/);
   assert.match(authDialogSource, /role: 'educator',\s*educatorProfile/);
