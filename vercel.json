@@ -105,6 +105,10 @@
     {
       "source": "/api/code/languages",
       "destination": "/api/code/run?operation=languages"
+    },
+    {
+      "source": "/api/zoom/webhook",
+      "destination": "/api/payments/webhook?provider=zoom"
     }
   ],
   "headers": [

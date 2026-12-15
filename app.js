@@ -3669,6 +3669,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const progress = Math.min(100, Math.round((completedCount / 8) * 100));
     const latestReflection = state.reflections[0];
     const reflectionText = latestReflection?.thought ? `${esc(latestReflection.thought.slice(0, 72))}${latestReflection.thought.length > 72 ? '…' : ''}` : 'Your reflections will appear here after you save one.';
+    const childMeetingAlerts = childZoomMeetings.filter(meetingIsActive);
     return `<div class="container route-page profile-page profile-dashboard">
       <div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>My profile</strong></div>
       <section class="profile-cover" aria-label="Your Idilewa learning space">
@@ -3694,7 +3695,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <small class="profile-photo-note">Your photo stays on this device.</small>
         </aside>
         <main class="profile-dashboard-main">
-          <header class="profile-dashboard-heading"><div><span class="section-kicker">Your learning space</span><h2>Welcome back, ${esc(name)}.</h2><p>Keep your language journey moving, one small step at a time.</p></div><span class="profile-member-mark">${icon('sparkles', 19)} Idilewa learner</span></header>
+          <header class="profile-dashboard-heading"><div><span class="section-kicker">Your learning space</span><h2>Welcome back, ${esc(name)}.</h2><p>Keep your language journey moving, one small step at a time.</p></div><div class="profile-heading-actions"><button type="button" class="profile-notification-button" data-action="open-meeting-notifications" data-viewer="child" aria-label="Zoom lesson notifications${childMeetingAlerts.length ? `, ${childMeetingAlerts.length} to join` : ''}">${icon('bell', 18)}${childMeetingAlerts.length ? `<span>${childMeetingAlerts.length}</span>` : ''}</button><span class="profile-member-mark">${icon('sparkles', 19)} Idilewa learner</span></div></header>
           <section class="profile-stat-grid" aria-label="Learning statistics">
             <article class="profile-stat-card"><span class="profile-stat-icon">${icon('book', 18)}</span><div><small>Lessons completed</small><strong>${completedCount}</strong></div><span class="profile-stat-foot">${progress}% of your starter path</span></article>
             <article class="profile-stat-card"><span class="profile-stat-icon profile-stat-streak">${icon('sparkles', 18)}</span><div><small>Learning streak</small><strong>${state.streak} <em>days</em></strong></div><span class="profile-stat-foot">Every day is a fresh start</span></article>
@@ -3711,7 +3712,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             return `<section class="profile-progress-panel" aria-labelledby="profile-zoom-title"><div class="profile-panel-heading"><div><span class="section-kicker">Zoom lessons</span><h3 id="profile-zoom-title">Your scheduled lessons</h3><p>Join your tutor at the start time.</p></div><span class="profile-progress-icon">${icon('video', 21)}</span></div><ul class="profile-activity-list">${meetings.map((meeting) => {
               const when = new Date(meeting.startAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
               const status = meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Scheduled';
-              return `<li><span class="profile-activity-icon">${icon('video', 16)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(when)} · ${esc(status)}</small></div>${meeting.joinUrl ? `<a class="text-link" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">Join ${icon('arrow', 13)}</a>` : ''}</li>`;
+              return `<li><span class="profile-activity-icon">${icon('video', 16)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(when)} · ${esc(status)}</small>${meeting.details ? `<small>${esc(meeting.details)}</small>` : ''}${meeting.password ? `<small>Passcode: ${esc(meeting.password)}</small>` : ''}</div>${meeting.joinUrl ? `<a class="text-link" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">Join ${icon('arrow', 13)}</a>` : ''}</li>`;
             }).join('')}</ul></section>`;
           })()}
           <div class="profile-content-grid">
@@ -5181,8 +5182,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const topbarTitle = page === 'parent-dashboard'
       ? `<div class="family-dashboard-welcome"><strong>Welcome back, ${esc(firstName)}</strong><small>Your family’s learning, in one place.</small></div>`
       : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
+    const parentMeetingCount = page === 'parent-dashboard' ? parentZoomMeetings().filter(meetingIsActive).length : 0;
     const topbarActions = page === 'parent-dashboard'
-      ? `<div class="family-topbar-actions family-topbar-actions-dashboard"><a href="#/parent-messages" data-route="parent-messages" class="family-reference-notifications" aria-label="Notifications, 2 unread">${icon('bell', 18)}<span>2</span></a><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`
+      ? `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`
       : `<div class="family-topbar-actions"><span class="family-secure-status"><i></i> Family space</span><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-avatar" aria-label="Open settings">${renderParentAvatarContent(name)}</a></div>`;
     const topbarHome = `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard"><span class="family-reference-wordmark">Ìdílé<span>wa</span></span></a>`;
     const sidebarBrand = isReferenceDashboard
@@ -5212,13 +5214,75 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return Array.isArray(parentDashboardData?.zoomMeetings) ? parentDashboardData.zoomMeetings : [];
   }
 
+  function meetingIsActive(meeting) {
+    return Boolean(meeting) && !meeting.endedAt;
+  }
+
+  function meetingStatusText(meeting) {
+    return meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Scheduled';
+  }
+
+  function meetingWhenText(value) {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'Time to be confirmed';
+    return date.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderMeetingNotificationList(meetings, viewer) {
+    if (!meetings.length) {
+      return '<p class="meeting-notif-empty">No Zoom lessons have been shared with this account yet. When a tutor creates a lesson, the meeting link and details appear here.</p>';
+    }
+    return `<ul class="meeting-notif-list">${meetings.map((meeting) => {
+      const status = meetingStatusText(meeting);
+      return `<li class="meeting-notif-item">
+        <span class="meeting-notif-icon">${icon('video', 18)}</span>
+        <div class="meeting-notif-copy">
+          <strong>${esc(meeting.topic || 'Zoom lesson')}</strong>
+          <small>${viewer === 'parent' && meeting.learnerName ? `${esc(meeting.learnerName)} · ` : ''}${esc(meetingWhenText(meeting.startAt))} · ${Number(meeting.durationMinutes) || 30} min · ${esc(status)}</small>
+          ${meeting.details ? `<p>${esc(meeting.details)}</p>` : ''}
+          ${meeting.password ? `<small>Passcode: <b>${esc(meeting.password)}</b></small>` : ''}
+          ${meeting.joinUrl ? `<a class="meeting-notif-join" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">${status === 'In progress' ? 'Join now' : 'Join Zoom lesson'} ${icon('arrow', 13)}</a>` : ''}
+        </div>
+      </li>`;
+    }).join('')}</ul>`;
+  }
+
+  function openMeetingNotificationsModal(meetings, viewer) {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    const isParent = viewer === 'parent';
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card meeting-notif-modal" role="dialog" aria-modal="true" aria-labelledby="meetingNotifTitle">
+      <button type="button" class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
+      <div class="modal-icon">${icon('bell', 22)}</div>
+      <h2 id="meetingNotifTitle">Zoom lesson notifications</h2>
+      <p>${isParent ? 'Your tutor shared these lesson links with your family. Open a link at the start time to join.' : 'Your tutor shared these lesson links with you. Open a link at the start time to join.'}</p>
+      ${renderMeetingNotificationList(meetings, viewer)}
+      <button type="button" class="button button-primary modal-done" data-action="close-modal">Close ${icon('check', 15)}</button>
+    </section></div>`;
+  }
+
+  function renderParentMeetingAlerts() {
+    const meetings = parentZoomMeetings().filter(meetingIsActive);
+    if (!meetings.length) return '';
+    return `<section class="meeting-alert" aria-label="Zoom lesson notifications">${meetings.map((meeting) => `<article class="meeting-alert-card">
+      <span class="meeting-notif-icon">${icon('video', 18)}</span>
+      <div class="meeting-notif-copy">
+        <strong>New Zoom lesson: ${esc(meeting.topic || 'Zoom lesson')}</strong>
+        <small>${meeting.learnerName ? `${esc(meeting.learnerName)} · ` : ''}${esc(meetingWhenText(meeting.startAt))} · ${Number(meeting.durationMinutes) || 30} min · ${esc(meetingStatusText(meeting))}</small>
+        ${meeting.details ? `<p>${esc(meeting.details)}</p>` : ''}
+        ${meeting.password ? `<small>Passcode: <b>${esc(meeting.password)}</b></small>` : ''}
+      </div>
+      ${meeting.joinUrl ? `<a class="meeting-notif-join" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">${meeting.startedAt ? 'Join now' : 'Join meeting'} ${icon('arrow', 13)}</a>` : ''}
+    </article>`).join('')}</section>`;
+  }
+
   function renderParentZoomMeetings() {
     const meetings = parentZoomMeetings();
     if (!meetings.length) return '';
     return `<section class="family-panel" aria-labelledby="family-zoom-meetings-heading"><div class="family-section-heading"><div><span class="family-eyebrow">Zoom lessons</span><h2 id="family-zoom-meetings-heading">Scheduled lessons and meeting links</h2></div></div><ul class="family-activity-list">${meetings.map((meeting) => {
       const when = new Date(meeting.startAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       const status = meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Scheduled';
-      return `<li><span class="family-activity-dot">${icon('video', 12)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(meeting.learnerName || 'Learner')} · ${esc(when)} · ${esc(status)}${meeting.notified ? ' · family notified' : ''}</small>${meeting.joinUrl ? ` <a class="family-text-link" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">Join ${icon('arrow', 12)}</a>` : ''}</div></li>`;
+      return `<li><span class="family-activity-dot">${icon('video', 12)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(meeting.learnerName || 'Learner')} · ${esc(when)} · ${esc(status)}${meeting.notified ? ' · family notified' : ''}</small>${meeting.details ? `<small>${esc(meeting.details)}</small>` : ''}${meeting.password ? `<small>Passcode: ${esc(meeting.password)}</small>` : ''}${meeting.joinUrl ? ` <a class="family-text-link" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">Join ${icon('arrow', 12)}</a>` : ''}</div></li>`;
     }).join('')}</ul></section>`;
   }
 
@@ -5356,6 +5420,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       .map((item) => `<a class="family-reference-module" href="${item.href}"><span>${icon(item.icon, 21)}</span><strong>${item.label}</strong></a>`)
       .join('');
     return renderParentWorkspace('parent-dashboard', `<div class="family-reference-dashboard">
+      ${renderParentMeetingAlerts()}
       <section class="family-reference-page-heading">
         <div><span class="family-reference-eyebrow">Parent dashboard</span><h1>Your family’s learning</h1><p>Monitor progress, support learning and celebrate every step.</p></div>
         <search class="family-reference-filters" aria-label="Filter dashboard">
@@ -8240,6 +8305,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         }
         break;
       }
+      case 'open-meeting-notifications': {
+        const viewer = el.dataset.viewer === 'child' ? 'child' : 'parent';
+        const meetings = (viewer === 'child' ? childZoomMeetings : parentZoomMeetings()).filter(meetingIsActive);
+        openMeetingNotificationsModal(meetings, viewer);
+        break;
+      }
       case 'create-zoom-meeting': {
         openZoomLessonDialog();
         break;
@@ -9754,6 +9825,46 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       showToast(error instanceof Error ? error.message : 'Your saved sign-in session could not be restored.', 'error');
     }
   }
+  async function refreshParentMeetingsLive() {
+    const user = getCurrentUser();
+    if (!user || user.role !== 'parent' || !parentDashboardData || parentDashboardLoading) return;
+    try {
+      const data = await getRoleDashboard('/api/dashboard/parent');
+      if (getCurrentUser()?.id !== user.id) return;
+      const before = JSON.stringify(parentDashboardData.zoomMeetings || []);
+      const after = JSON.stringify(data?.zoomMeetings || []);
+      parentDashboardData = data;
+      if (before !== after) {
+        const page = parseLocation().page;
+        if (page.startsWith('parent-') && page !== 'parent-login' && page !== 'parent-signup') render();
+      }
+    } catch (_) { /* keep the last loaded dashboard */ }
+  }
+
+  async function refreshChildMeetingsLive() {
+    const user = getCurrentUser();
+    if (!user || user.role !== 'child' || childZoomMeetingsLoading) return;
+    try {
+      const data = await getRoleDashboard('/api/dashboard/child');
+      if (getCurrentUser()?.id !== user.id) return;
+      const next = Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [];
+      const changed = JSON.stringify(next) !== JSON.stringify(childZoomMeetings);
+      childZoomMeetings = next;
+      childZoomMeetingsLoaded = true;
+      childZoomMeetingsUserId = user.id;
+      if (changed && parseLocation().page === 'profile') render();
+    } catch (_) { /* keep the last loaded meetings */ }
+  }
+
+  window.setInterval(() => {
+    if (document.visibilityState === 'hidden') return;
+    const user = getCurrentUser();
+    if (!user) return;
+    const page = parseLocation().page;
+    if (user.role === 'parent' && page.startsWith('parent-') && page !== 'parent-login' && page !== 'parent-signup') void refreshParentMeetingsLive();
+    else if (user.role === 'child' && page === 'profile') void refreshChildMeetingsLive();
+  }, 20000);
+
   render();
 })();
 

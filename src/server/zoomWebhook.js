@@ -22,8 +22,11 @@ function sendJson(res, statusCode, body) {
 function getAdminClient() {
   const supabaseUrl = process.env.SUPABASE_URL
     || process.env.SUPABASE_PUBLIC_URL
+    || process.env.NEXT_PUBLIC_SUPABASE_URL
+    || process.env.VITE_SUPABASE_PROJECT_URL
     || process.env.VITE_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SECRET_KEY
+    || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceRoleKey) return null;
   return createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -57,6 +60,7 @@ async function notifyFamily(admin, meeting, kind) {
        <p><strong>Lesson:</strong> ${escapeHtml(meeting.topic)}</p>
        ${meeting.learner_name ? `<p><strong>Learner:</strong> ${escapeHtml(meeting.learner_name)}</p>` : ''}
        <p><strong>Scheduled:</strong> ${escapeHtml(when)} (${meeting.duration_minutes} minutes)</p>
+       ${meeting.details ? `<p><strong>Lesson details:</strong> ${escapeHtml(meeting.details)}</p>` : ''}
        <p><strong>Join link:</strong> <a href="${escapeHtml(meeting.join_url)}">${escapeHtml(meeting.join_url)}</a></p>
        ${meeting.meeting_password ? `<p><strong>Passcode:</strong> ${escapeHtml(meeting.meeting_password)}</p>` : ''}
        <p>You can still join using the link above.</p>`
@@ -64,6 +68,7 @@ async function notifyFamily(admin, meeting, kind) {
        <p><strong>Lesson:</strong> ${escapeHtml(meeting.topic)}</p>
        ${meeting.learner_name ? `<p><strong>Learner:</strong> ${escapeHtml(meeting.learner_name)}</p>` : ''}
        <p><strong>Scheduled:</strong> ${escapeHtml(when)} (${meeting.duration_minutes} minutes)</p>
+       ${meeting.details ? `<p><strong>Lesson details:</strong> ${escapeHtml(meeting.details)}</p>` : ''}
        <p>Thank you for learning with Idilewa.</p>`;
   const text = kind === 'started'
     ? `Your Idilewa Zoom lesson has started.\nLesson: ${meeting.topic}\nLearner: ${meeting.learner_name || 'Learner'}\nScheduled: ${when} (${meeting.duration_minutes} minutes)\nJoin link: ${meeting.join_url}\n${meeting.meeting_password ? `Passcode: ${meeting.meeting_password}\n` : ''}You can still join using the link above.`
