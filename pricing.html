@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="/styles/subscription-pages.css">
   <script type="module" src="/src/pricingPage.js"></script>
 <link rel="stylesheet" href="/design-system.css"></head>
-<body>
+<body class="pricing-page">
+    <div class="pricing-ambient" aria-hidden="true"><span class="ambient-premium"></span><span class="ambient-family"></span></div>
   <header class="site-header">
     <a class="logo" href="/" aria-label="Idilewa home"><b aria-hidden="true">◖</b> idìlẹ̀wà<small>OUR LANGUAGE. OUR FUTURE.</small></a>
     <nav class="site-primary-nav" aria-label="Main navigation">
@@ -72,7 +73,12 @@
       <select id="currencySelect" name="currency" autocomplete="off"></select>
     </div>
     <p class="currency-charge-note" id="currencyChargeNote" hidden></p>
-    <section class="plans" id="plans" aria-label="Subscription plans">
+        <div class="pricing-tier-tabs" id="pricingTierTabs" role="tablist" aria-label="Plan tier theme">
+      <button class="pricing-tier-tab is-active" type="button" role="tab" aria-selected="true" data-tier="premium">Premium</button>
+      <button class="pricing-tier-tab" type="button" role="tab" aria-selected="false" data-tier="family">Family</button>
+      <span class="pricing-tier-pill" aria-hidden="true"></span>
+    </div>
+<section class="plans" id="plans" aria-label="Subscription plans">
       <article class="card">
         <div class="emoji" aria-hidden="true">🌱</div>
         <h3>Free Plan</h3>

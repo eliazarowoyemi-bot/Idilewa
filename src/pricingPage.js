@@ -112,3 +112,34 @@ currency = readInitialCurrency();
 renderCurrencyOptions();
 setBillingPeriod(new URLSearchParams(window.location.search).get('billing') === 'yearly' ? 'yearly' : 'monthly');
 setCurrency(currency);
+
+function initPricingTheme() {
+  const tabs = document.getElementById('pricingTierTabs');
+  if (!tabs) return;
+  const buttons = Array.from(tabs.querySelectorAll('[data-tier]'));
+  const cards = Array.from(document.querySelectorAll('.plans .card'));
+
+  function applyTier(tier) {
+    const selected = tier === 'family' ? 'family' : 'premium';
+    document.body.dataset.pricingTier = selected;
+    buttons.forEach((button) => {
+      const active = button.dataset.tier === selected;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    cards.forEach((card) => {
+      const link = card.querySelector('.plan-link[data-plan]');
+      const plan = link?.dataset.plan || card.querySelector('.price[data-plan]')?.dataset.plan;
+      card.classList.toggle('is-tier-focus', plan === selected);
+    });
+  }
+
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => applyTier(button.dataset.tier));
+  });
+
+  applyTier('premium');
+}
+
+initPricingTheme();
