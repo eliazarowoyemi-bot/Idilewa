@@ -4,6 +4,7 @@ import test from 'node:test';
 
 const navigationSource = await readFile(new URL('../src/siteNav.js', import.meta.url), 'utf8');
 const navigationStyles = await readFile(new URL('../design-system.css', import.meta.url), 'utf8');
+const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 
 test('account navigation exposes role-specific destinations and local sign-out', () => {
   assert.match(navigationSource, /href: '\/parents\.html#\/parent-dashboard', label: 'Parent dashboard'/);
@@ -24,4 +25,12 @@ test('drawer hides My Progress for guests and refreshes it with account state', 
 test('account sign-out controls retain visible keyboard focus', () => {
   assert.match(navigationStyles, /\.id-account__trigger:focus-visible,[\s\S]*?\.id-account__mobile-sign-out:focus-visible/);
   assert.match(navigationStyles, /\.id-account__sign-out::after \{ display: none; \}/);
+});
+
+test('Voice Lessons landing header omits the menu button and drawer', () => {
+  const headerSource = appSource.slice(appSource.indexOf('function renderHeader'), appSource.indexOf('function renderMobileNav'));
+  assert.match(headerSource, /const navigationControls = page === 'voice_lessons'\s*\? ''\s*:/);
+  assert.match(headerSource, /const mobileMenuMarkup = page === 'voice_lessons'\s*\? ''\s*:\s*`<dialog id="mobile-menu"/);
+  assert.match(headerSource, /\$\{mobileMenuMarkup\}/);
+  assert.match(headerSource, /data-action="toggle-menu" aria-label="Open navigation"/);
 });
