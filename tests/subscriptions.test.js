@@ -5,6 +5,7 @@ import { validateChildRegistration } from '../src/server/childRegistration.js';
 import { readStripePublishableKey, readStripeSecretKey,
   validatePaidPlan,
   buildStripeCheckoutSessionParams,
+  readCheckoutPaymentMethod,
   validateCheckoutContact,
   verifyCompletedStripeSession,
 } from '../src/server/billing.js';
@@ -154,9 +155,35 @@ test('embedded subscription checkout uses USD and allows card, US bank account, 
   assert.equal(params.mode, 'subscription');
   assert.equal(params.customer, 'cus_test_customer');
   assert.deepEqual(params.allowed_payment_method_types, ['card', 'us_bank_account', 'link']);
+  assert.equal(params.metadata.payment_method, 'other');
   assert.equal(params.line_items[0].price_data.currency, 'usd');
   assert.equal(params.line_items[0].price_data.unit_amount, 4_900);
   assert.match(params.return_url, /session_id=\{CHECKOUT_SESSION_ID\}/);
+});
+
+test('the payment page picks one Stripe method per parent choice', () => {
+  const quote = validatePaidPlan('premium', 'monthly');
+  const build = (paymentMethod) => buildStripeCheckoutSessionParams({
+    attempt: {
+      id: 'attempt-method',
+      parent_user_id: 'parent-method',
+      zoom_session_id: 'session-method',
+    },
+    quote,
+    origin: 'https://idilewa.com',
+    stripeCustomerId: 'cus_test_customer',
+    expiresAt: 1_900_000_000,
+    paymentMethod,
+  });
+
+  assert.deepEqual(build('card').allowed_payment_method_types, ['card']);
+  assert.equal(build('card').metadata.payment_method, 'card');
+  assert.deepEqual(build('link').allowed_payment_method_types, ['link']);
+  assert.deepEqual(build('bank').allowed_payment_method_types, ['us_bank_account']);
+  assert.deepEqual(build('other').allowed_payment_method_types, ['card', 'us_bank_account', 'link']);
+  assert.deepEqual(build('unknown').allowed_payment_method_types, ['card', 'us_bank_account', 'link']);
+  assert.equal(readCheckoutPaymentMethod('card'), 'card');
+  assert.equal(readCheckoutPaymentMethod('bitcoin'), 'other');
 });
 
 test('checkout contact details are validated and normalized before Stripe customer creation', () => {

@@ -53,7 +53,7 @@ async function getStripe() {
   return stripePromise;
 }
 
-function CheckoutForm({ amount, returnUrl, onComplete, onError }) {
+function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
   const checkoutState = useCheckoutElements();
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -92,6 +92,7 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError }) {
     }
   }
 
+  const payLabel = method === 'bank' ? 'Pay by Bank Transfer' : 'Pay Securely';
   return React.createElement('form', {
     className: 'stripe-payment-form',
     onSubmit: handleSubmit,
@@ -117,20 +118,14 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError }) {
     d: 'M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm0 5a2 2 0 0 1 2 2v2h1v5H9v-5h1V9a2 2 0 0 1 2-2Zm0 2a1 1 0 0 0-1 1v1h2V10a1 1 0 0 0-1-1Z',
     fill: 'currentColor',
   })),
-  React.createElement('span', null, submitting ? 'Confirming payment…' : `Pay Securely · ${amount}`)),
-  React.createElement('p', { className: 'card-security' },
-    React.createElement('svg', { 'aria-hidden': 'true', viewBox: '0 0 24 24' },
-      React.createElement('path', {
-        d: 'M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z',
-        fill: 'currentColor',
-      })),
-    React.createElement('span', null, 'Your payment is secure and protected by Stripe')));
+  React.createElement('span', null, submitting ? 'Confirming payment…' : payLabel)));
 }
 
 export async function mountStripeCheckout(container, {
   clientSecret,
   amount,
   sessionId,
+  method = 'card',
   onComplete,
   onError,
 }) {
@@ -182,6 +177,7 @@ export async function mountStripeCheckout(container, {
     },
   }, React.createElement(CheckoutForm, {
     amount,
+    method,
     returnUrl: returnUrl.href,
     onComplete,
     onError,

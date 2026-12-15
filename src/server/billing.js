@@ -262,10 +262,26 @@ export async function bookingOptionsHandler(req, res) {
   }
 }
 
-export function buildStripeCheckoutSessionParams({ attempt, quote, origin, stripeCustomerId, expiresAt }) {
+const PAYMENT_METHOD_TYPES = {
+  card: ['card'],
+  link: ['link'],
+  bank: ['us_bank_account'],
+  other: ['card', 'us_bank_account', 'link'],
+};
+
+/**
+ * The payment page sends the method the parent picked. Unknown values fall back
+ * to the full Stripe list, which keeps every method available.
+ */
+export function readCheckoutPaymentMethod(value) {
+  return typeof value === 'string' && Object.hasOwn(PAYMENT_METHOD_TYPES, value) ? value : 'other';
+}
+
+export function buildStripeCheckoutSessionParams({ attempt, quote, origin, stripeCustomerId, expiresAt, paymentMethod = 'other' }) {
   if (typeof stripeCustomerId !== 'string' || !stripeCustomerId.startsWith('cus_')) {
     throw new GuardianConsentError(503, 'Stripe could not prepare customer details for checkout.');
   }
+  const method = readCheckoutPaymentMethod(paymentMethod);
   const metadata = {
     payment_attempt_id: attempt.id,
     parent_user_id: attempt.parent_user_id,
@@ -275,11 +291,12 @@ export function buildStripeCheckoutSessionParams({ attempt, quote, origin, strip
     display_currency: quote.currency,
     display_amount_minor_units: String(quote.amountMinorUnits),
     zoom_session_id: attempt.zoom_session_id,
+    payment_method: method,
   };
   return {
     ui_mode: 'elements',
     mode: 'subscription',
-    allowed_payment_method_types: ['card', 'us_bank_account', 'link'],
+    allowed_payment_method_types: PAYMENT_METHOD_TYPES[method],
     line_items: [{
       quantity: 1,
       price_data: {
@@ -300,7 +317,7 @@ export function buildStripeCheckoutSessionParams({ attempt, quote, origin, strip
   };
 }
 
-async function createStripeCheckout(stripe, attempt, quote, origin, contact) {
+async function createStripeCheckout(stripe, attempt, quote, origin, contact, paymentMethod) {
   const expiresAt = Math.floor(Date.now() / 1_000) + 40 * 60;
   const customer = await stripe.customers.create({
     name: contact.name,
@@ -312,8 +329,8 @@ async function createStripeCheckout(stripe, attempt, quote, origin, contact) {
     throw new GuardianConsentError(502, 'Stripe did not return a customer record for checkout.');
   }
   const session = await stripe.checkout.sessions.create(
-    buildStripeCheckoutSessionParams({ attempt, quote, origin, stripeCustomerId: customer.id, expiresAt }),
-    { idempotencyKey: `idilewa-checkout-${attempt.id}-elements-v1` },
+    buildStripeCheckoutSessionParams({ attempt, quote, origin, stripeCustomerId: customer.id, expiresAt, paymentMethod }),
+    { idempotencyKey: `idilewa-checkout-${attempt.id}-elements-${readCheckoutPaymentMethod(paymentMethod)}-v1` },
   );
 
   if (!session.id || !session.client_secret) {
@@ -350,6 +367,7 @@ export async function checkoutHandler(req, res) {
     const quote = validatePaidPlan(body.plan, body.billingPeriod, body.currency);
     const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
     const contact = validateCheckoutContact(body, profile);
+    const paymentMethod = readCheckoutPaymentMethod(body.paymentMethod);
     if (typeof body.childProfileId !== 'string' || !UUID_PATTERN.test(body.childProfileId)) {
       throw new GuardianConsentError(400, 'Choose a linked learner for this session.');
     }
@@ -415,7 +433,8 @@ export async function checkoutHandler(req, res) {
       attempt.zoom_session_id = booking.id;
       if (attempt.status === 'pending' && attempt.stripe_checkout_session_id) {
         const existing = await stripe.checkout.sessions.retrieve(attempt.stripe_checkout_session_id);
-        if (existing.status === 'open' && existing.ui_mode === 'elements' && existing.client_secret) {
+        const samePaymentMethod = (existing.metadata?.payment_method || 'other') === paymentMethod;
+        if (samePaymentMethod && existing.status === 'open' && existing.ui_mode === 'elements' && existing.client_secret) {
           return sendApiJson(res, 200, { clientSecret: existing.client_secret, sessionId: existing.id });
         }
         if (existing.status === 'complete') {
@@ -472,7 +491,7 @@ export async function checkoutHandler(req, res) {
     }
 
     try {
-      return sendApiJson(res, 200, await createStripeCheckout(stripe, { ...attempt, admin }, quote, origin, contact));
+      return sendApiJson(res, 200, await createStripeCheckout(stripe, { ...attempt, admin }, quote, origin, contact, paymentMethod));
     } catch (error) {
       await admin.from('payments')
         .update({ status: 'failed', updated_at: new Date().toISOString() })

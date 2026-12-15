@@ -87,36 +87,13 @@
             <div class="total"><span>Total to pay today</span><strong id="total"></strong></div>
             <p class="charge-note" id="chargeNote" hidden></p>
             <p class="renewal-note">Next billing date: <span id="nextDate">Confirmed by Stripe after payment</span></p>
-        </section>
-        <section class="panel payment-panel" aria-labelledby="paymentMethodTitle">
-          <div class="payment-heading">
-              <div class="payment-heading-copy">
-                <h2 class="panel-title" id="paymentMethodTitle">
-                  <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 10h20M6 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                  <span>Checkout</span>
-                </h2>
-                <p>Review your plan and securely make your payment to continue.</p>
-            </div>
-              <span class="secure-mark">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm0 5a2 2 0 0 1 2 2v1h1v5H9v-5h1V9a2 2 0 0 1 2-2Zm0 2a1 1 0 0 0-1 1v1h2v-1a1 1 0 0 0-1-1Z" fill="currentColor"/></svg>
-                <span>Secure &amp;<br>encrypted</span>
-              </span>
-          </div>
-            <section class="stripe-checkout card-details" id="stripeCheckout" hidden aria-labelledby="stripeCheckoutTitle">
-              <div class="card-details-head">
-                <h3 id="stripeCheckoutTitle">Card Details</h3>
-                <span class="card-brands" aria-label="Visa, Mastercard and American Express accepted">
-                  <span class="card-brand card-brand-visa" aria-hidden="true">VISA</span>
-                  <span class="card-brand card-brand-mastercard" aria-hidden="true"><i></i><i></i></span>
-                  <span class="card-brand card-brand-amex" aria-hidden="true">AMEX</span>
-                </span>
-              </div>
-              <p class="card-details-help">Enter your card number, expiry date and CVV below. Choose the Bank tab in the same form to pay by bank transfer.</p>
-              <div id="stripePaymentMount"></div>
-            </section>
-          <form id="payForm" aria-labelledby="paymentMethodTitle" aria-describedby="sessionBookingHelp">
-              <fieldset class="contact-fields" id="contactFields">
-                <legend class="visually-hidden">Parent contact details</legend>
+          <form id="payForm" class="order-details" aria-labelledby="detailsTitle" aria-describedby="sessionBookingHelp">
+            <h3 class="order-details-title" id="detailsTitle">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 9a7 7 0 0 0-14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Your details
+            </h3>
+            <fieldset class="contact-fields" id="contactFields">
+              <legend class="visually-hidden">Parent contact details</legend>
               <div class="fields">
                 <div class="field full">
                   <label for="parentName">Cardholder name</label>
@@ -159,6 +136,56 @@
             </fieldset>
             <button class="btn green wide" type="submit" id="payBtn" disabled>Continue to secure payment</button>
           </form>
+        </section>
+        <section class="panel payment-panel" id="paymentMethodPanel" hidden aria-labelledby="paymentMethodTitle">
+          <h2 class="panel-title payment-methods-title" id="paymentMethodTitle">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="currentColor"/><path d="M2 10h20" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M6 15h4" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Select Payment Method</span>
+          </h2>
+          <div class="payment-methods" id="paymentMethodTabs" role="radiogroup" aria-label="Payment method">
+            <button class="payment-method is-selected" type="button" role="radio" aria-checked="true" data-payment-method="card">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="currentColor"/><path d="M2 10h20" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M6 15h4" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>
+              <strong>Card</strong>
+              <span>(VISA/Mastercard)</span>
+            </button>
+            <button class="payment-method" type="button" role="radio" aria-checked="false" data-payment-method="link">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor"/></svg>
+              <strong>Stripe</strong>
+              <span>to Stripe</span>
+            </button>
+            <button class="payment-method" type="button" role="radio" aria-checked="false" data-payment-method="bank">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7L12 2Zm-8 9v7H2v2h20v-2h-2v-7h-2v7h-3v-7h-2v7H8v-7H6v7H4v-7Z" fill="currentColor"/></svg>
+              <strong>Bank</strong>
+              <span>Transfer</span>
+            </button>
+            <button class="payment-method" type="button" role="radio" aria-checked="false" data-payment-method="other">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
+              <strong>Other</strong>
+              <span>Methods</span>
+            </button>
+          </div>
+          <section class="stripe-checkout card-details" id="stripeCheckout" hidden aria-labelledby="stripeCheckoutTitle">
+            <div class="card-details-head">
+              <h3 id="stripeCheckoutTitle">Card Details</h3>
+              <span class="card-brands" aria-label="Visa, Mastercard and American Express accepted">
+                <span class="card-brand card-brand-visa" aria-hidden="true">VISA</span>
+                <span class="card-brand card-brand-mastercard" aria-hidden="true"><i></i><i></i></span>
+                <span class="card-brand card-brand-amex" aria-hidden="true"><span>AMERICAN</span><b>EXPRESS</b></span>
+              </span>
+            </div>
+            <p class="card-details-loading" id="stripeCheckoutPlaceholder">Choose your learner and session time, then continue to load the secure payment form.</p>
+            <div id="stripePaymentMount"></div>
+            <div class="payment-or"><span>or</span></div>
+            <button class="payment-bank-button" type="button" id="payByBankBtn">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7L12 2Zm-8 9v7H2v2h20v-2h-2v-7h-2v7h-3v-7h-2v7H8v-7H6v7H4v-7Z" fill="currentColor"/></svg>
+              Pay via Bank Transfer
+            </button>
+            <p class="card-security">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z" fill="currentColor"/></svg>
+              <span>Your payment is secure and protected by Stripe</span>
+            </p>
+          </section>
+          <p class="payment-method-note" id="paymentMethodNote" role="status" aria-live="polite"></p>
           <div class="status" id="payStatus" role="status" aria-live="polite"></div>
           <button class="btn verify-payment-btn" type="button" id="retryBookingBtn" hidden>Refresh available times</button>
           <button class="btn verify-payment-btn" type="button" id="verifyPaymentBtn" hidden>Check payment status</button>
