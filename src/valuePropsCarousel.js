@@ -132,6 +132,7 @@ function injectStyles() {
       transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .id-vp.is-open .id-vp__sheet { transform: translateY(0) scale(1); opacity: 1; }
+    .id-vp__sheet:focus { outline: none; }
     .id-vp__close {
       position: absolute;
       top: 16px;
@@ -560,7 +561,7 @@ function openOverlay() {
   placeTrack(0, false);
   setActive(0);
   window.setTimeout(() => {
-    overlay.querySelector('.id-vp__close')?.focus();
+    overlay.querySelector('.id-vp__sheet')?.focus({ preventScroll: true });
   }, reducedMotion ? 0 : 140);
 }
 
@@ -570,8 +571,11 @@ function closeOverlay() {
   overlay.classList.remove('is-open');
   overlay.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
-  if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
-  else entryEl?.querySelector('#idValuePropsOpen')?.focus();
+  if (lastFocus && lastFocus !== document.body && lastFocus.isConnected && typeof lastFocus.focus === 'function') {
+    lastFocus.focus({ preventScroll: true });
+  } else {
+    entryEl?.querySelector('#idValuePropsOpen')?.focus({ preventScroll: true });
+  }
 }
 
 function wireSwipe() {
