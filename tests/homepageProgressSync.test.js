@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHomepageProgressSync } from '../src/homepageProgressSync.js';
+import {
+  createHomepageProgressSync,
+  installHomepageProgressSync,
+} from '../src/homepageProgressSync.js';
 
 const completion = {
   language: 'Yorùbá',
@@ -49,6 +52,41 @@ test('homepage academy stages load and save through the signed-in progress accou
   }]);
   assert.equal(applied[1].length, 2);
   assert.equal(statuses.at(-1), 'Stage progress synced to your account.');
+});
+
+test('first-time guests stay on the homepage instead of being redirected to onboarding', async () => {
+  const destinations = [];
+  const node = () => ({
+    append() {},
+    insertAdjacentElement() {},
+    remove() {},
+    replaceChildren() {},
+    setAttribute() {},
+  });
+  const feedback = node();
+  const progressSummary = node();
+  const documentObject = {
+    createElement: node,
+    getElementById: (id) => id === 'feedback' ? feedback : progressSummary,
+  };
+  const windowObject = {
+    answer() {},
+    localStorage: { getItem: () => null },
+    location: {
+      pathname: '/',
+      replace: (destination) => destinations.push(destination),
+    },
+    renderProgress() {},
+  };
+
+  installHomepageProgressSync({
+    documentObject,
+    restoreSession: async () => null,
+    windowObject,
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(destinations, []);
 });
 
 test('homepage progress reports guest and failed session checks without requiring sign-in', async () => {

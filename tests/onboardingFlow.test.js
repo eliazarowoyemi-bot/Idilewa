@@ -11,8 +11,9 @@ const onboardingStyles = await readFile(new URL('../styles/onboarding.css', impo
 const authDialogStyles = await readFile(new URL('../src/authDialog.css', import.meta.url), 'utf8');
 const onboardingHtml = await readFile(new URL('../onboarding.html', import.meta.url), 'utf8');
 
-test('first-time root visitors enter the onboarding flow and signed-in users retain role destinations', () => {
-  assert.match(homepageProgressSource, /windowObject\.location\.replace\('\/onboarding\.html#\/onboarding\/splash'\)/);
+test('first-time root visitors see the homepage and signed-in users retain role destinations', () => {
+  assert.doesNotMatch(homepageProgressSource, /windowObject\.location\.replace\('\/onboarding\.html#\/onboarding\/splash'\)/);
+  assert.match(homepageProgressSource, /const isHomepageEntry = windowObject\.location\.pathname === '\/'/);
   assert.match(homepageProgressSource, /\/parents\.html#\/parent-dashboard/);
   assert.match(homepageProgressSource, /\/educator-portal\.html#\/tutor-dashboard/);
   assert.match(homepageProgressSource, /windowObject\.location\.replace\('\/profile\.html'\)/);

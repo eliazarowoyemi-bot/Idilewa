@@ -674,8 +674,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderHeader(page) {
     const academyShell = page === 'index' || page === 'voice_lessons' || page.startsWith('voice-');
     document.body.classList.toggle('academy-reference-shell', academyShell);
+    const siteHeader = document.getElementById('site-header');
+    siteHeader.hidden = page.startsWith('tutor');
     if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families') {
-      document.getElementById('site-header').innerHTML = '';
+      siteHeader.innerHTML = '';
       return;
     }
     const currentUser = getCurrentUser();
@@ -698,6 +700,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const accountActions = currentUser
       ? `<a class="header-profile ${page === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Open profile"${page === 'profile' ? ' aria-current="page"' : ''}><span class="header-avatar">${profileAvatar}</span><span class="header-profile-label">${esc(currentUser.name || 'Profile')}</span></a><button class="header-signout" type="button" data-action="account-sign-out">Sign out</button>`
       : `${routeLink('parent-login', 'Log in', 'header-signin')}${routeLink(academyShell ? 'voice_lessons' : 'parent-signup', academyShell ? 'Start Learning' : 'Get started', 'button button-primary header-cta')}`;
+    const navigationControls = page === 'voice_lessons'
+      ? ''
+      : `<button class="icon-button menu-toggle" type="button" data-action="toggle-menu" aria-label="Open navigation" aria-expanded="false">${icon('menu', 21)}</button>`;
     const mobileShortcuts = [
       { route: 'profile', label: 'Profile', ico: 'user' }
     ].map((item) => `<a class="mobile-menu-link ${page === item.route ? 'active' : ''}" href="#/${item.route}" data-route="${item.route}">${icon(item.ico, 19)}<span>${item.label}</span>${icon('arrow', 16)}</a>`).join('');
@@ -720,20 +725,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const links = MENU_NAV.filter((item) => groups.includes(item.group)).map(renderMenuLink).join('');
       return `<section class="mobile-menu-group" aria-labelledby="${id}"><h3 id="${id}">${label}</h3>${links}</section>`;
     }).join('') + mobileShortcuts;
-    document.getElementById('mobile-menu')?.remove();
-    document.getElementById('site-header').innerHTML = `
-      <div class="header-inner ${academyShell ? 'academy-reference-header' : ''}">
-        <a class="brand" href="#/index" data-route="index" aria-label="Idilewa home">
-          ${brandLogo()}
-        </a>
-        <nav class="desktop-nav" aria-label="Main navigation">${nav}</nav>
-        <div class="header-actions">
-          <button class="icon-button search-button" type="button" data-action="open-search" aria-label="Search Idilewa">${icon('search', 18)}</button>
-          ${accountActions}
-          <button class="icon-button menu-toggle" type="button" data-action="toggle-menu" aria-label="Open navigation" aria-expanded="false">${icon('menu', 21)}</button>
-        </div>
-      </div>
-      <dialog id="mobile-menu" class="mobile-menu" aria-labelledby="mobile-menu-title">
+    const mobileMenuMarkup = page === 'voice_lessons'
+      ? ''
+      : `<dialog id="mobile-menu" class="mobile-menu" aria-labelledby="mobile-menu-title">
         <button class="mobile-menu-backdrop" type="button" data-action="toggle-menu" aria-label="Close navigation" tabindex="-1"></button>
         <div class="mobile-menu-panel">
           <div class="mobile-sheet-handle" aria-hidden="true"></div>
@@ -744,6 +738,20 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             : `${routeLink('parent-login', 'Log in', 'button button-outline')}${routeLink('parent-signup', 'Get started', 'button button-primary')}`}</div>
         </div>
       </dialog>`;
+    document.getElementById('mobile-menu')?.remove();
+    document.getElementById('site-header').innerHTML = `
+      <div class="header-inner ${academyShell ? 'academy-reference-header' : ''}">
+        <a class="brand" href="#/index" data-route="index" aria-label="Idilewa home">
+          ${brandLogo()}
+        </a>
+        <nav class="desktop-nav" aria-label="Main navigation">${nav}</nav>
+        <div class="header-actions">
+          <button class="icon-button search-button" type="button" data-action="open-search" aria-label="Search Idilewa">${icon('search', 18)}</button>
+          ${accountActions}
+          ${navigationControls}
+        </div>
+      </div>
+      ${mobileMenuMarkup}`;
     const mobileMenu = document.getElementById('mobile-menu');
     if (mobileMenu) {
       document.body.append(mobileMenu);

@@ -14,6 +14,11 @@ test('homepage follows the supplied language academy design', () => {
   assert.match(appSource, /Heritage Stories/);
 });
 
+test('homepage hero keeps its illustration and excludes the dark canvas overlays', () => {
+  assert.match(appSource, /class="heroIllustration"/);
+  assert.doesNotMatch(appSource, /src="\.\/src\/hero(?:Mascot|Pixels)\.js"/);
+});
+
 test('the single app includes the learning, coding, conversation, and heritage destinations', () => {
   for (const id of ['home', 'learning', 'codeLab', 'aiChat', 'heritageLab']) {
     assert.match(appSource, new RegExp(`id="${id}"`), `${id} view should be included`);
