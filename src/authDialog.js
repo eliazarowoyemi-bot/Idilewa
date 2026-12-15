@@ -130,8 +130,7 @@ function tutorForm() {
     <p class="id-auth-form-copy">${signup
       ? 'Create your secure tutor account. No payment details are needed to join.'
       : 'Log in to continue your teaching journey.'}</p>
-    <div class="id-auth-fields">
-      ${signup ? `<label class="id-auth-field" for="id-auth-tutor-first-name">First name
+      ${signup ? `<div class="id-auth-fields"><label class="id-auth-field" for="id-auth-tutor-first-name">First name
         <input id="id-auth-tutor-first-name" name="firstName" autocomplete="given-name" maxlength="40" data-google-required required />
       </label>
       <label class="id-auth-field" for="id-auth-tutor-last-name">Last name

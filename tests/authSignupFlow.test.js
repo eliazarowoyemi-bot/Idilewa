@@ -94,6 +94,19 @@ test('auth submit buttons match the full width and shape of their input fields',
   assert.match(submitButtonStyles, /border-radius:\s*9px;/);
 });
 
+test('tutor sign-in keeps the submit button outside its field grid', () => {
+  const tutorForm = authDialogSource.slice(
+    authDialogSource.indexOf('function tutorForm()'),
+    authDialogSource.indexOf('function childForm()'),
+  );
+  assert.ok(tutorForm.startsWith('function tutorForm()'));
+  assert.match(tutorForm, /\$\{signup \? `<div class="id-auth-fields">/);
+  const tutorSignInFields = tutorForm.match(/: `<div class="id-auth-fields">([\s\S]*?)<\/div>`\}/)?.[1];
+  assert.ok(tutorSignInFields);
+  assert.doesNotMatch(tutorSignInFields, /<div class="id-auth-fields">/);
+  assert.match(tutorForm, /<\/div>`\}\s*\$\{feedbackMarkup\(\)\}\s*<button class="id-auth-submit"/);
+});
+
 test('successful role sign-ins route to the matching profile or dashboard', () => {
   assert.match(authDialogSource, /beginMfaCheck\('child', user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /beginMfaCheck\(role, user,[\s\S]*?'parent-dashboard'\)/);
