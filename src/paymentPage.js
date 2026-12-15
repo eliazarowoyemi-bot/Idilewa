@@ -45,15 +45,14 @@ const stripeCheckout = document.getElementById('stripeCheckout');
 const stripePaymentMount = document.getElementById('stripePaymentMount');
 const paymentMethodPanel = document.getElementById('paymentMethodPanel');
 const paymentMethodTabs = document.getElementById('paymentMethodTabs');
-const paymentMethodNote = document.getElementById('paymentMethodNote');
 const payByBankButton = document.getElementById('payByBankBtn');
 const stripeCheckoutTitle = document.getElementById('stripeCheckoutTitle');
 const stripeCheckoutPlaceholder = document.getElementById('stripeCheckoutPlaceholder');
 const PAYMENT_METHODS = {
-  card: { title: 'Card Details', note: 'Pay with Visa, Mastercard or American Express.' },
-  link: { title: 'Stripe to Stripe', note: 'Pay with Stripe Link. Stripe saves your details for faster checkout.' },
-  bank: { title: 'Bank Transfer', note: 'Pay from a US bank account. Bank transfer needs a USD payment.' },
-  other: { title: 'Other Payment Methods', note: 'Choose another method Stripe offers, such as Link or a US bank account.' },
+  card: { title: 'Card Details' },
+  link: { title: 'Stripe to Stripe' },
+  bank: { title: 'Bank Transfer' },
+  other: { title: 'Other Payment Methods' },
 };
 let quote;
 let paymentMethod = 'card';
@@ -232,7 +231,6 @@ function applyPaymentMethod() {
     bankTab.title = bankAvailable ? '' : 'Bank transfer is available for USD payments only.';
   }
   stripeCheckoutTitle.textContent = copy.title;
-  paymentMethodNote.textContent = copy.note;
   payByBankButton.disabled = !bankAvailable || submitting;
 }
 

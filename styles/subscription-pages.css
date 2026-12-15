@@ -1300,17 +1300,19 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 }
 
 .card-brand-amex {
-  width: 46px;
-  height: 30px;
+  width: 50px;
+  height: 32px;
   flex-direction: column;
   gap: 0;
+  padding: 0 3px;
   border-color: #1a5fa8;
   background: #1a5fa8;
   color: #FFFFFF;
   font-size: 6px;
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0.2px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 .card-brand-amex span { display: block; }
