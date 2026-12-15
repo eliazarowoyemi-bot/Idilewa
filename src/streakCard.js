@@ -15,94 +15,60 @@ function injectStyles() {
     }
     .id-streakcard__scene {
       position: relative;
-      height: 190px;
+      height: 230px;
       overflow: hidden;
-      background: linear-gradient(180deg, #241812 0%, #3a2317 46%, #5a3318 82%, #3d2413 100%);
+      background: linear-gradient(180deg, #c9e9f6 0%, #e4f4fb 26%, #f8fcfe 48%, #FFFFFF 70%);
     }
-    .id-streakcard__warmth {
+    .id-streakcard__glow {
       position: absolute;
-      inset: -30% -10% -20%;
-      background: radial-gradient(circle at 72% 78%, rgba(255, 176, 66, 0.5) 0%, rgba(255, 140, 40, 0.18) 30%, transparent 62%);
-      animation: idStreakWarmth 3.4s ease-in-out infinite alternate;
-      pointer-events: none;
-    }
-    @keyframes idStreakWarmth {
-      0% { opacity: 0.72; transform: scale(0.98); }
-      100% { opacity: 1; transform: scale(1.04); }
-    }
-    .id-streakcard__sky {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    .id-streakcard__star {
-      position: absolute;
-      color: #f7d9a0;
-      opacity: 0.45;
-      animation: idStreakStar 3.6s ease-in-out infinite;
-    }
-    @keyframes idStreakStar {
-      0%, 100% { opacity: 0.25; transform: scale(0.85); }
-      50% { opacity: 0.85; transform: scale(1.1); }
-    }
-    .id-streakcard__ground {
-      position: absolute;
-      left: -10%;
-      right: -10%;
-      bottom: -34px;
-      height: 92px;
+      left: 50%;
+      top: 52%;
+      width: 190px;
+      height: 120px;
+      margin: -60px 0 0 -95px;
       border-radius: 50%;
-      background: radial-gradient(ellipse at 60% 30%, #6e4020 0%, #3a2112 66%, #24140b 100%);
+      background: radial-gradient(ellipse at center, rgba(255, 140, 40, 0.34) 0%, rgba(255, 160, 70, 0.14) 42%, transparent 72%);
+      filter: blur(6px);
+      animation: idFlameGlow 2.6s ease-in-out infinite;
+      pointer-events: none;
     }
-    .id-streakcard__mascot {
+    @keyframes idFlameGlow {
+      0%, 100% { opacity: 0.72; transform: scale(0.94); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    .id-streakcard__badge {
       position: absolute;
-      left: 30%;
-      bottom: 22px;
-      width: 96px;
-      transform-origin: 50% 100%;
-      animation: idStreakBreathe 3.2s ease-in-out infinite;
+      left: 50%;
+      bottom: 24px;
+      width: 128px;
+      height: 146px;
+      margin-left: -64px;
+      transform-origin: 50% 78%;
+      animation: idFlameBreathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      filter: drop-shadow(0 10px 16px rgba(255, 106, 26, 0.22));
     }
-    @keyframes idStreakBreathe {
-      0%, 100% { transform: translateY(0) rotate(-0.8deg); }
-      50% { transform: translateY(-2px) rotate(0.8deg); }
+    @keyframes idFlameBreathe {
+      0%, 100% { transform: scale(1, 1) rotate(0deg); }
+      35% { transform: scale(1.045, 1.06) rotate(-1.4deg); }
+      70% { transform: scale(0.985, 0.99) rotate(1.2deg); }
     }
-    .id-streakcard__fire {
+    .id-streakcard__badge svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+    .id-streakcard__num {
       position: absolute;
-      right: 15%;
-      bottom: 18px;
-      width: 72px;
-      height: 92px;
-      transform-origin: 50% 100%;
-      animation: idStreakFireSway 2.2s ease-in-out infinite alternate;
+      left: 0;
+      right: 0;
+      top: 52%;
+      transform: translateY(-44%);
+      text-align: center;
+      font-size: 60px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+      pointer-events: none;
     }
-    @keyframes idStreakFireSway {
-      0% { transform: scale(1) rotate(-1deg); }
-      100% { transform: scale(1.03, 1.02) rotate(1deg); }
-    }
-    .id-streakcard__fire svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-    .id-flame { transform-box: fill-box; transform-origin: 50% 100%; }
-    .id-flame--back {
-      animation: idStreakFlame 1.05s ease-in-out infinite alternate;
-    }
-    .id-flame--mid {
-      animation: idStreakFlame 0.82s ease-in-out infinite alternate-reverse;
-    }
-    .id-flame--front {
-      animation: idStreakFlame 0.66s ease-in-out infinite alternate;
-      animation-delay: -0.2s;
-    }
-    @keyframes idStreakFlame {
-      0% { transform: scale(1, 1) skewX(-4deg) rotate(-2deg); }
-      40% { transform: scale(0.94, 1.12) skewX(2deg) rotate(1deg); }
-      100% { transform: scale(1.06, 0.92) skewX(5deg) rotate(3deg); }
-    }
-    .id-streakcard__logs {
-      position: absolute;
-      left: 4px;
-      right: 4px;
-      bottom: 0;
-      height: 26px;
-    }
+    .id-streakcard__num.is-small { font-size: 44px; }
     .id-streakcard__embers {
       position: absolute;
       inset: 0;
@@ -110,26 +76,34 @@ function injectStyles() {
     }
     .id-streakcard__ember {
       position: absolute;
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #ffe7b0 0%, #ff9d2e 65%, transparent 72%);
-      box-shadow: 0 0 6px 2px rgba(255, 150, 40, 0.55);
-      bottom: 46px;
-      left: 62%;
+      left: var(--x, 50%);
+      top: var(--y, 44%);
+      width: var(--size, 6px);
+      height: var(--size, 6px);
+      border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+      background: linear-gradient(180deg, #ffb347 0%, #ff7a1a 70%, #f25c00 100%);
       opacity: 0;
-      animation: idStreakEmber var(--dur, 3.4s) linear infinite;
+      will-change: transform, opacity;
+      animation: idFlameEmber var(--dur, 3.2s) cubic-bezier(0.35, 0.1, 0.6, 0.95) infinite;
       animation-delay: var(--delay, 0s);
     }
-    @keyframes idStreakEmber {
-      0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
-      12% { opacity: 0.95; }
-      55% { opacity: 0.7; transform: translate(calc(var(--drift, 16px) * 0.6), -52px) scale(1); }
-      100% { opacity: 0; transform: translate(var(--drift, 16px), -110px) scale(0.4); }
+    .id-streakcard__ember.is-soft { filter: blur(1.6px); }
+    @keyframes idFlameEmber {
+      0% { opacity: 0; transform: translate(0, 0) scale(0.5) rotate(0deg); }
+      14% { opacity: 0.95; }
+      55% { opacity: 0.85; transform: translate(calc(var(--drift, 12px) * 0.65), calc(var(--rise, -130px) * 0.55)) scale(1) rotate(14deg); }
+      82% { opacity: 0.4; }
+      100% { opacity: 0; transform: translate(var(--drift, 12px), var(--rise, -130px)) scale(0.4) rotate(26deg); }
     }
     .id-streakcard.is-paused * { animation-play-state: paused !important; }
 
     .id-streakcard__content { padding: 18px 20px 20px; }
+    .id-streakcard__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
     .id-streakcard__kicker {
       display: inline-flex;
       align-items: center;
@@ -142,79 +116,176 @@ function injectStyles() {
       font-weight: 800;
       letter-spacing: 0.02em;
     }
-    .id-streakcard__row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
-      margin-top: 10px;
+    .id-streakcard__sound {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: #FFFFFF;
+      color: #0F172A;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1);
     }
-    .id-streakcard__row h3 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; color: #0F172A; }
-    .id-streakcard__row p { margin: 0; color: #475569; font-size: 13.5px; line-height: 1.5; }
-    .id-streakcard__count {
-      flex: 0 0 auto;
-      min-width: 76px;
-      padding: 10px 12px;
-      display: grid;
-      justify-items: center;
-      gap: 1px;
-      border-radius: 16px;
-      background: linear-gradient(160deg, #fff3d6, #ffe2a8);
-      border: 1px solid rgba(176, 119, 10, 0.22);
-      text-align: center;
-    }
-    .id-streakcard__count strong {
-      font-size: 30px;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      color: #3b2a05;
+    .id-streakcard__sound:active { transform: scale(0.98); }
+    .id-streakcard__sound:focus-visible { outline: 2px solid rgba(27, 67, 50, 0.5); outline-offset: 2px; }
+    .id-streakcard__sound[aria-pressed="true"] { background: #1b4332; color: #FFFFFF; border-color: #1b4332; }
+    .id-streakcard__sound svg { width: 16px; height: 16px; flex: 0 0 auto; }
+    .id-streakcard__sound .is-on { display: none; }
+    .id-streakcard__sound[aria-pressed="true"] .is-on { display: block; }
+    .id-streakcard__sound[aria-pressed="true"] .is-off { display: none; }
+    .id-streakcard__title {
+      margin: 12px 0 4px;
+      font-size: 20px;
       letter-spacing: -0.02em;
+      color: #0F172A;
     }
-    .id-streakcard__count span { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #8a5a00; }
+    .id-streakcard__copy {
+      margin: 0;
+      color: #475569;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
 
     @media (prefers-reduced-motion: reduce) {
-      .id-streakcard__warmth,
-      .id-streakcard__star,
-      .id-streakcard__mascot,
-      .id-streakcard__fire,
-      .id-flame,
-      .id-streakcard__ember { animation: none !important; }
-      .id-streakcard__ember { opacity: 0.7; }
+      .id-streakcard__glow,
+      .id-streakcard__badge { animation: none !important; }
+      .id-streakcard__ember { animation: none !important; opacity: 0.55; }
+      .id-streakcard__ember:nth-child(n+7) { display: none; }
     }
     @media (max-width: 380px) {
-      .id-streakcard__mascot { left: 22%; width: 86px; }
+      .id-streakcard__badge { width: 112px; height: 128px; margin-left: -56px; }
+      .id-streakcard__num { font-size: 52px; }
+      .id-streakcard__num.is-small { font-size: 38px; }
     }
   `;
   document.head.appendChild(style);
 }
 
-function mascotSvg() {
-  return `<svg viewBox="0 0 120 128" aria-hidden="true" focusable="false" style="width:100%;height:auto;display:block;filter:drop-shadow(0 10px 12px rgba(0,0,0,0.32))">
-    <path d="M16 122c2-38 10-58 30-66 5-2 11-3 17-3s12 1 17 3c20 8 28 28 30 66Z" fill="#b08968"/>
-    <path d="M22 122c2-8 5-15 9-21 8 5 17 7 26 7 3 0 6 0 9-1 11-2 21-6 28-12 2 8 4 17 5 27Z" fill="#946b4a"/>
-    <path d="M60 22c-17 0-29 12-29 31 0 17 12 30 29 30s29-13 29-30c0-19-12-31-29-31Z" fill="#c79c77"/>
-    <path d="M36 44c4-14 12-22 24-22s20 8 24 22c-8-6-15-9-24-9s-16 3-24 9Z" fill="#d8b591"/>
-    <ellipse cx="60" cy="60" rx="21" ry="19" fill="#4a2c17"/>
-    <circle cx="50" cy="58" r="8" fill="#FFFFFF"/>
-    <circle cx="70" cy="58" r="8" fill="#FFFFFF"/>
-    <circle cx="51" cy="59" r="4.2" fill="#0F172A"/>
-    <circle cx="71" cy="59" r="4.2" fill="#0F172A"/>
-    <circle cx="52.5" cy="57.5" r="1.4" fill="#FFFFFF"/>
-    <circle cx="72.5" cy="57.5" r="1.4" fill="#FFFFFF"/>
-    <path d="M56 68l4 5 4-5Z" fill="#f0ad28"/>
-    <path d="M60 73c-4 0-7 2-8 4M60 73c4 0 7 2 8 4" stroke="#fff3cf" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <path d="M42 108c6 4 12 6 18 6s12-2 18-6" stroke="#8a6246" stroke-width="3" fill="none" stroke-linecap="round"/>
+function flameSvg() {
+  return `<svg viewBox="0 0 160 180" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="idFlameFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ff8a2b"/>
+        <stop offset="1" stop-color="#ff6a00"/>
+      </linearGradient>
+    </defs>
+    <path d="M80 178 C44 178 18 152 18 118 C18 98 28 82 44 72 C44 60 50 50 60 42 C62 54 67 62 74 66 C78 46 84 28 88 10 C110 34 124 58 134 86 C140 98 142 108 142 118 C142 152 116 178 80 178 Z" fill="url(#idFlameFill)"/>
   </svg>`;
 }
 
-function fireSvg() {
-  return `<svg viewBox="0 0 72 92" aria-hidden="true" focusable="false">
-    <path class="id-flame id-flame--back" d="M36 8c10 14 24 24 24 44 0 16-11 28-24 28S12 68 12 52C12 34 28 26 36 8Z" fill="#ff8a1f"/>
-    <path class="id-flame id-flame--mid" d="M36 24c6 10 16 17 16 31 0 11-7 19-16 19s-16-8-16-19c0-13 10-20 16-31Z" fill="#ffb347"/>
-    <path class="id-flame id-flame--front" d="M36 42c4 6 9 10 9 18 0 7-4 11-9 11s-9-4-9-11c0-8 5-12 9-18Z" fill="#ffe28a"/>
-    <rect x="4" y="72" width="64" height="12" rx="6" transform="rotate(-8 36 78)" fill="#6b4426"/>
-    <rect x="4" y="74" width="64" height="12" rx="6" transform="rotate(9 36 80)" fill="#54331c"/>
-  </svg>`;
+function buildEmbers(layer) {
+  const specs = [
+    { x: '50%', y: '42%', size: 6, rise: -150, drift: 10, dur: 3.2, delay: 0 },
+    { x: '44%', y: '38%', size: 5, rise: -122, drift: -14, dur: 2.7, delay: 0.7 },
+    { x: '56%', y: '40%', size: 7, rise: -166, drift: 20, dur: 3.6, delay: 1.4, soft: true },
+    { x: '49%', y: '30%', size: 4, rise: -96, drift: -8, dur: 2.4, delay: 2.1 },
+    { x: '53%', y: '34%', size: 5, rise: -128, drift: 16, dur: 3.0, delay: 1.0 },
+    { x: '47%', y: '44%', size: 6, rise: -140, drift: -18, dur: 3.4, delay: 2.7, soft: true },
+    { x: '51%', y: '46%', size: 4, rise: -104, drift: 6, dur: 2.5, delay: 3.2 },
+    { x: '42%', y: '36%', size: 3, rise: -88, drift: -10, dur: 2.2, delay: 1.8 },
+    { x: '58%', y: '44%', size: 5, rise: -118, drift: 12, dur: 2.9, delay: 0.4 },
+    { x: '55%', y: '24%', size: 6, rise: -84, drift: 14, dur: 2.6, delay: 2.4, soft: true },
+    { x: '46%', y: '22%', size: 3, rise: -64, drift: -6, dur: 2.0, delay: 1.2 },
+    { x: '52%', y: '36%', size: 5, rise: -136, drift: -12, dur: 3.1, delay: 3.6 },
+  ];
+  specs.forEach((s) => {
+    const ember = document.createElement('span');
+    ember.className = `id-streakcard__ember${s.soft ? ' is-soft' : ''}`;
+    ember.style.setProperty('--x', s.x);
+    ember.style.setProperty('--y', s.y);
+    ember.style.setProperty('--size', `${s.size}px`);
+    ember.style.setProperty('--rise', `${s.rise}px`);
+    ember.style.setProperty('--drift', `${s.drift}px`);
+    ember.style.setProperty('--dur', `${s.dur}s`);
+    ember.style.setProperty('--delay', `${s.delay}s`);
+    layer.appendChild(ember);
+  });
+}
+
+const SOUND_ICON_OFF = `<svg class="is-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>`;
+const SOUND_ICON_ON = `<svg class="is-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
+
+function createCrackle() {
+  let ctx = null;
+  let master = null;
+  let noise = null;
+  let timer = null;
+  let running = false;
+
+  function build() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.16;
+    master.connect(ctx.destination);
+    const len = Math.floor(ctx.sampleRate * 0.4);
+    noise = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+    return true;
+  }
+
+  function pop() {
+    if (!running || !ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1500 + Math.random() * 2800;
+    filter.Q.value = 1.4 + Math.random() * 2.2;
+    const gain = ctx.createGain();
+    const peak = 0.35 + Math.random() * 0.6;
+    const dur = 0.02 + Math.random() * 0.045;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(filter).connect(gain).connect(master);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+    if (Math.random() < 0.3) {
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(150 + Math.random() * 90, now);
+      osc.frequency.exponentialRampToValueAtTime(70, now + 0.05);
+      og.gain.setValueAtTime(peak * 0.35, now);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      osc.connect(og).connect(master);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    }
+    timer = window.setTimeout(pop, 90 + Math.random() * 240);
+  }
+
+  return {
+    start() {
+      if (running) return;
+      if (!ctx && !build()) return;
+      running = true;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      pop();
+    },
+    stop() {
+      running = false;
+      if (timer) { window.clearTimeout(timer); timer = null; }
+    },
+    pause() { if (timer) { window.clearTimeout(timer); timer = null; } },
+    resume() { if (running && !timer) pop(); },
+    destroy() {
+      running = false;
+      if (timer) { window.clearTimeout(timer); timer = null; }
+      if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+    },
+  };
 }
 
 function buildCard() {
@@ -223,54 +294,29 @@ function buildCard() {
   card.id = 'idStreakCard';
   card.setAttribute('aria-labelledby', 'idStreakTitle');
 
-  const stars = [
-    { left: '12%', top: '18%', size: 10, delay: '0s' },
-    { left: '28%', top: '10%', size: 7, delay: '1.1s' },
-    { left: '48%', top: '20%', size: 8, delay: '0.4s' },
-    { left: '64%', top: '8%', size: 9, delay: '1.8s' },
-    { left: '86%', top: '16%', size: 7, delay: '0.8s' },
-    { left: '8%', top: '48%', size: 6, delay: '2.2s' },
-  ];
-
   card.innerHTML = `
     <div class="id-streakcard__scene" aria-hidden="true">
-      <div class="id-streakcard__warmth"></div>
-      <div class="id-streakcard__sky">
-        ${stars.map((s) => `<span class="id-streakcard__star" style="left:${s.left};top:${s.top};font-size:${s.size}px;animation-delay:${s.delay}">✦</span>`).join('')}
+      <div class="id-streakcard__glow"></div>
+      <div class="id-streakcard__badge">
+        ${flameSvg()}
+        <span class="id-streakcard__num" id="idStreakNum">0</span>
       </div>
-      <div class="id-streakcard__ground"></div>
-      <div class="id-streakcard__mascot">${mascotSvg()}</div>
-      <div class="id-streakcard__fire">${fireSvg()}</div>
       <div class="id-streakcard__embers"></div>
     </div>
     <div class="id-streakcard__content">
-      <span class="id-streakcard__kicker">✦ Year in Review · Streak</span>
-      <div class="id-streakcard__row">
-        <div>
-          <h3 id="idStreakTitle">You kept the fire going</h3>
-          <p id="idStreakCopy">Every day you came back, your words grew warmer. Keep the fire burning.</p>
-        </div>
-        <div class="id-streakcard__count">
-          <strong id="idStreakNum">0</strong>
-          <span id="idStreakLabel">days</span>
-        </div>
+      <div class="id-streakcard__top">
+        <span class="id-streakcard__kicker">✦ Year in Review · Streak</span>
+        <button type="button" class="id-streakcard__sound" id="idStreakSound" aria-pressed="false">
+          ${SOUND_ICON_OFF}${SOUND_ICON_ON}
+          <span class="id-streakcard__sound-label">Crackle</span>
+        </button>
       </div>
+      <h3 class="id-streakcard__title" id="idStreakTitle">You started your streak!</h3>
+      <p class="id-streakcard__copy" id="idStreakCopy">Keep the momentum up. Every small lesson keeps your flame alive.</p>
     </div>
   `;
 
-  const emberLayer = card.querySelector('.id-streakcard__embers');
-  for (let i = 0; i < 12; i += 1) {
-    const ember = document.createElement('span');
-    ember.className = 'id-streakcard__ember';
-    ember.style.left = `${55 + Math.random() * 16}%`;
-    ember.style.setProperty('--dur', `${(2.6 + Math.random() * 2).toFixed(2)}s`);
-    ember.style.setProperty('--delay', `${(Math.random() * 3.4).toFixed(2)}s`);
-    ember.style.setProperty('--drift', `${(-22 + Math.random() * 44).toFixed(0)}px`);
-    ember.style.width = `${3 + Math.random() * 3}px`;
-    ember.style.height = ember.style.width;
-    emberLayer.appendChild(ember);
-  }
-
+  buildEmbers(card.querySelector('.id-streakcard__embers'));
   return card;
 }
 
@@ -291,7 +337,7 @@ function setup() {
     anchor.insertAdjacentElement('afterend', card);
 
     const numberEl = card.querySelector('#idStreakNum');
-    const labelEl = card.querySelector('#idStreakLabel');
+    const titleEl = card.querySelector('#idStreakTitle');
     const copyEl = card.querySelector('#idStreakCopy');
 
     function syncStreak() {
@@ -299,24 +345,55 @@ function setup() {
       const match = raw.match(/(\d[\d,]*)/);
       const count = match ? parseInt(match[1].replace(/,/g, ''), 10) : 0;
       numberEl.textContent = String(count);
-      labelEl.textContent = count === 1 ? 'day' : 'days';
-      copyEl.textContent = count > 0
-        ? 'Every day you came back, your words grew warmer. Keep the fire burning.'
-        : 'Light the fire today. One small lesson is all it takes.';
+      numberEl.classList.toggle('is-small', String(count).length > 2);
+      if (count <= 0) {
+        titleEl.textContent = 'Light your first flame today';
+        copyEl.textContent = 'One small lesson is all it takes. Your streak starts with today.';
+      } else if (count === 1) {
+        titleEl.textContent = 'You started your streak!';
+        copyEl.textContent = 'Keep the momentum up. Every small lesson keeps your flame alive.';
+      } else {
+        titleEl.textContent = `Your flame has burned for ${count} days`;
+        copyEl.textContent = 'Keep the momentum up. Every small lesson keeps your flame alive.';
+      }
     }
     syncStreak();
 
     const observer = new MutationObserver(() => window.requestAnimationFrame(syncStreak));
     observer.observe(profile, { childList: true, subtree: true });
 
-    if ('IntersectionObserver' in window && !reducedMotion) {
+    const soundBtn = card.querySelector('#idStreakSound');
+    const soundLabel = card.querySelector('.id-streakcard__sound-label');
+    const crackle = createCrackle();
+    let soundOn = false;
+    let cardVisible = true;
+
+    soundBtn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundBtn.setAttribute('aria-pressed', String(soundOn));
+      soundLabel.textContent = soundOn ? 'Crackle on' : 'Crackle';
+      soundBtn.setAttribute('aria-label', soundOn ? 'Turn crackle sound off' : 'Turn crackle sound on');
+      if (soundOn && cardVisible) crackle.start();
+      else crackle.stop();
+    });
+
+    if ('IntersectionObserver' in window) {
       const visibility = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
+          cardVisible = entry.isIntersecting;
           card.classList.toggle('is-paused', !entry.isIntersecting);
+          if (reducedMotion) return;
+          if (cardVisible && soundOn) crackle.resume();
+          else crackle.pause();
         });
       }, { threshold: 0.05 });
       visibility.observe(card);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) crackle.pause();
+      else if (cardVisible && soundOn) crackle.resume();
+    });
   }
 
   const root = document.getElementById('main') || document.body;
