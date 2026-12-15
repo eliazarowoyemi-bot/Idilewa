@@ -1622,3 +1622,115 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 .navright .btn, .navright a.btn, .site-header .navright a {
   font-size: 13px !important;
 }
+
+/* Payment plan tier switcher: card scales/slides, ambient blur shifts color theme, benefits crossfade. */
+.tier-switcher {
+  position: relative;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #F3F4F6;
+  overflow: hidden;
+}
+.tier-tabs {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+.tier-tab {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tier-tab.is-active { color: #FFFFFF; }
+.tier-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 6px);
+  border-radius: 999px;
+  background: var(--g);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tier-switcher[data-tier="family"] .tier-indicator { transform: translateX(calc(100% + 4px)); }
+.tier-stage {
+  position: relative;
+  z-index: 1;
+  padding: 8px 0 14px;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+}
+.tier-ambient {
+  position: absolute;
+  inset: -45%;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(44px);
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tier-ambient-premium {
+  background: radial-gradient(circle at 32% 42%, rgba(176, 137, 104, 0.65) 0, transparent 58%),
+    radial-gradient(circle at 70% 62%, rgba(27, 67, 50, 0.5) 0, transparent 55%);
+  opacity: 1;
+}
+.tier-ambient-family {
+  background: radial-gradient(circle at 32% 42%, rgba(123, 182, 97, 0.6) 0, transparent 58%),
+    radial-gradient(circle at 70% 62%, rgba(176, 137, 104, 0.55) 0, transparent 55%);
+  opacity: 0;
+}
+.tier-switcher[data-tier="family"] .tier-ambient-premium { opacity: 0; }
+.tier-switcher[data-tier="family"] .tier-ambient-family { opacity: 1; }
+.tier-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 300px;
+  padding: 16px;
+  display: grid;
+  gap: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1b4332, #0f2318);
+  color: #FFFFFF;
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.18);
+  transition: background 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tier-switcher[data-tier="family"] .tier-card { background: linear-gradient(135deg, #b08968, #8a6246); }
+.tier-card-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; opacity: 0.8; }
+.tier-card-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.tier-card-detail { font-size: 12px; opacity: 0.85; }
+.tier-card-price { margin-top: 6px; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tier-benefits {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  font-size: 13px;
+}
+.tier-benefits li { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.tier-benefits li::before { content: "\2713"; color: var(--g); font-weight: 800; }
+@media (prefers-reduced-motion: reduce) {
+  .tier-indicator,
+  .tier-card,
+  .tier-ambient { transition: none; }
+}

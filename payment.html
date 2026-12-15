@@ -8,6 +8,7 @@
   <title>Idilewa | Secure Payment</title>
   <link rel="stylesheet" href="/styles/subscription-pages.css">
   <script type="module" src="/src/paymentPage.js"></script>
+  <script type="module" src="/src/paymentTierMotion.js"></script>
 </head>
 <body class="payment-page">
   <header class="site-header">
@@ -50,6 +51,29 @@
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H7M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm10 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>Order Summary</span>
             </h2>
+            <div class="tier-switcher" id="tierSwitcher" data-tier="premium">
+              <div class="tier-tabs" role="tablist" aria-label="Plan tier">
+                <button class="tier-tab is-active" type="button" role="tab" aria-selected="true" data-tier="premium">Premium</button>
+                <button class="tier-tab" type="button" role="tab" aria-selected="false" data-tier="family">Family</button>
+                <span class="tier-indicator" aria-hidden="true"></span>
+              </div>
+              <div class="tier-stage" aria-hidden="true">
+                <div class="tier-ambient tier-ambient-premium"></div>
+                <div class="tier-ambient tier-ambient-family"></div>
+                <div class="tier-card" id="tierCard">
+                  <span class="tier-card-eyebrow">IDILEWA</span>
+                  <strong class="tier-card-name">Premium</strong>
+                  <span class="tier-card-detail">1 learner · 10+ languages</span>
+                  <span class="tier-card-price"></span>
+                </div>
+              </div>
+              <ul class="tier-benefits" id="tierBenefits">
+                <li>All Free features</li>
+                <li>Access to 10+ languages</li>
+                <li>Advanced activities</li>
+                <li>Progress tracking</li>
+              </ul>
+            </div>
             <details class="order-controls">
               <summary>Change plan or billing frequency</summary>
               <div class="order-controls-grid">
