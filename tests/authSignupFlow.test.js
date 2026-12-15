@@ -85,6 +85,15 @@ test('forgot-password action remains compact and matches the auth field shape', 
   assert.match(authDialogSource, /class="id-auth-fields"[\s\S]*?class="id-auth-secondary id-auth-forgot id-auth-span"[^>]*data-auth-action="forgot-password"/);
 });
 
+test('auth submit buttons match the full width and shape of their input fields', () => {
+  const submitButtonStyles = authDialogStylesSource.match(/\.id-auth-submit,\s*\.id-auth-secondary\s*\{([^}]+)\}/)?.[1];
+  assert.ok(submitButtonStyles);
+  assert.match(submitButtonStyles, /box-sizing:\s*border-box;/);
+  assert.match(submitButtonStyles, /width:\s*100%;/);
+  assert.match(submitButtonStyles, /min-height:\s*48px;/);
+  assert.match(submitButtonStyles, /border-radius:\s*9px;/);
+});
+
 test('successful role sign-ins route to the matching profile or dashboard', () => {
   assert.match(authDialogSource, /beginMfaCheck\('child', user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /beginMfaCheck\(role, user,[\s\S]*?'parent-dashboard'\)/);
