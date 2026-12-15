@@ -3697,6 +3697,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             <div class="profile-progress-track" role="progressbar" aria-label="Starter path progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div>
             <div class="profile-progress-footer"><span>${completedCount} of 8 starter lessons completed</span>${routeLink('course', `Continue learning ${icon('arrow', 14)}`, 'text-link')}</div>
           </section>
+          ${(() => {
+            const meetings = childZoomMeetings;
+            if (!meetings.length) return '';
+            return `<section class="profile-progress-panel" aria-labelledby="profile-zoom-title"><div class="profile-panel-heading"><div><span class="section-kicker">Zoom lessons</span><h3 id="profile-zoom-title">Your scheduled lessons</h3><p>Join your tutor at the start time.</p></div><span class="profile-progress-icon">${icon('video', 21)}</span></div><ul class="profile-activity-list">${meetings.map((meeting) => {
+              const when = new Date(meeting.startAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+              const status = meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Scheduled';
+              return `<li><span class="profile-activity-icon">${icon('video', 16)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(when)} · ${esc(status)}</small></div>${meeting.joinUrl ? `<a class="text-link" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">Join ${icon('arrow', 13)}</a>` : ''}</li>`;
+            }).join('')}</ul></section>`;
+          })()}
           <div class="profile-content-grid">
             <section class="profile-activity-card">
               <div class="profile-panel-heading"><div><span class="section-kicker">Keep your rhythm</span><h3>Recent activity</h3></div>${routeLink('course', 'View learning path', 'text-link')}</div>
@@ -5105,6 +5114,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
   let parentDashboardData = null;
   let parentDashboardDataUserId = '';
+  let childZoomMeetings = [];
+  let childZoomMeetingsLoaded = false;
+  let childZoomMeetingsLoading = false;
+  let childZoomMeetingsUserId = '';
   let parentDashboardLoading = false;
   let parentDashboardError = '';
   let parentDashboardRequest = 0;
@@ -5185,6 +5198,20 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function familyChildren() {
     return Array.isArray(parentDashboardData?.children) ? parentDashboardData.children : [];
+  }
+
+  function parentZoomMeetings() {
+    return Array.isArray(parentDashboardData?.zoomMeetings) ? parentDashboardData.zoomMeetings : [];
+  }
+
+  function renderParentZoomMeetings() {
+    const meetings = parentZoomMeetings();
+    if (!meetings.length) return '';
+    return `<section class="family-panel" aria-labelledby="family-zoom-meetings-heading"><div class="family-section-heading"><div><span class="family-eyebrow">Zoom lessons</span><h2 id="family-zoom-meetings-heading">Scheduled lessons and meeting links</h2></div></div><ul class="family-activity-list">${meetings.map((meeting) => {
+      const when = new Date(meeting.startAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const status = meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Scheduled';
+      return `<li><span class="family-activity-dot">${icon('video', 12)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(meeting.learnerName || 'Learner')} · ${esc(when)} · ${esc(status)}${meeting.notified ? ' · family notified' : ''}</small>${meeting.joinUrl ? ` <a class="family-text-link" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">Join ${icon('arrow', 12)}</a>` : ''}</div></li>`;
+    }).join('')}</ul></section>`;
   }
 
   function renderParentChildCard(child) {
@@ -5365,6 +5392,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <article class="family-reference-achievement">${renderParentDashboardSampleAvatar(PARENT_DASHBOARD_SAMPLE_CHILDREN[1])}<div><h3>Adunni · Story seeker</h3><p>2 completed lessons this week</p><small>Every learner grows at their own pace</small></div></article>
         </section>
       </div>
+      ${renderParentZoomMeetings()}
     </div>`);
   }
 
@@ -5424,7 +5452,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
     return renderParentWorkspace('parent-children', `${renderParentHeading('Family learning', 'My Children', 'See the learning activity shared with you by your guardian-approved learners.', `<a class="family-button family-button-outline" href="#/consent" data-route="consent">Family approval ${icon('arrow', 14)}</a>`)}
-      ${loading}${children.length ? `<div class="family-child-grid family-child-grid-full">${children.map(renderParentChildCard).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>No approved learner accounts yet</h2><p>Child profiles and learning activity are shown only after a guardian-approved account is connected.</p><a class="family-button family-button-primary" href="#/consent" data-route="consent">Explore family approval ${icon('arrow', 14)}</a></div>`}`);
+      ${loading}${children.length ? `<div class="family-child-grid family-child-grid-full">${children.map(renderParentChildCard).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>No approved learner accounts yet</h2><p>Child profiles and learning activity are shown only after a guardian-approved account is connected.</p><a class="family-button family-button-primary" href="#/consent" data-route="consent">Explore family approval ${icon('arrow', 14)}</a></div>`}${renderParentZoomMeetings()}`);
   }
 
   function renderParentProgress(params = {}) {
@@ -5583,6 +5611,32 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       parentDashboardLoading = false;
       const page = parseLocation().page;
       if (page.startsWith('parent-') && page !== 'parent-login' && page !== 'parent-signup') render();
+    }
+  }
+
+  async function loadChildrenZoomMeetings() {
+    const user = getCurrentUser();
+    if (!user || user.role !== 'child') return;
+    if (childZoomMeetingsUserId && childZoomMeetingsUserId !== user.id) {
+      childZoomMeetings = [];
+      childZoomMeetingsLoaded = false;
+      childZoomMeetingsUserId = '';
+    }
+    if (childZoomMeetingsLoading || childZoomMeetingsLoaded) return;
+    childZoomMeetingsLoading = true;
+    try {
+      const data = await getRoleDashboard('/api/dashboard/child');
+      if (getCurrentUser()?.id !== user.id) return;
+      childZoomMeetings = Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [];
+      childZoomMeetingsLoaded = true;
+      childZoomMeetingsUserId = user.id;
+    } catch (error) {
+      childZoomMeetings = [];
+      childZoomMeetingsLoaded = true;
+    } finally {
+      childZoomMeetingsLoading = false;
+      const page = parseLocation().page;
+      if (page === 'profile') render();
     }
   }
 
@@ -7600,6 +7654,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       && parentUser?.role === 'parent') {
       void loadParentProfileMedia(parentUser.id);
       if (!parentDashboardData && !parentDashboardError) void loadParentPortalData();
+    }
+    const profileUser = getCurrentUser();
+    if (page === 'profile' && profileUser?.role === 'child' && !childZoomMeetingsLoaded && !childZoomMeetingsLoading) {
+      void loadChildrenZoomMeetings();
     }
     startHomePreviewMotion();
     if (page === 'voice-practice') initializeVoicePracticeTranslation();

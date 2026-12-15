@@ -1,11 +1,13 @@
 import educatorDashboardHandler from '../../src/server/dashboardEducator.js';
 import parentDashboardHandler from '../../src/server/dashboardParent.js';
+import childDashboardHandler from '../../src/server/dashboardChild.js';
 import { getApiRoutePath } from '../../src/server/apiRoutePath.js';
 import { sendApiJson } from '../../src/server/authenticatedRequest.js';
 
 const handlers = {
   educator: educatorDashboardHandler,
   parent: parentDashboardHandler,
+  child: childDashboardHandler,
 };
 
 export const config = { maxDuration: 15 };

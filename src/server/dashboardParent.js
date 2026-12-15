@@ -232,12 +232,39 @@ export default async function handler(req, res) {
       voicePractices: 0,
       averageVoiceScore: null,
     }));
+    let zoomMeetings = [];
+    if (childIds.length) {
+      const { data: meetingRows } = await admin
+        .from('educator_zoom_meetings')
+        .select('id,child_id,zoom_meeting_id,join_url,start_url,meeting_password,start_at,duration_minutes,topic,details,learner_name,parent_email,child_email,created_at,started_at,ended_at,start_notified_at,end_notified_at')
+        .in('child_id', childIds)
+        .order('start_at', { ascending: false })
+        .limit(25);
+      zoomMeetings = (meetingRows || []).map((meeting) => ({
+        id: meeting.id,
+        childId: meeting.child_id,
+        zoomMeetingId: meeting.zoom_meeting_id,
+        topic: meeting.topic,
+        details: meeting.details,
+        learnerName: meeting.learner_name,
+        joinUrl: meeting.join_url,
+        startUrl: meeting.start_url,
+        password: meeting.meeting_password,
+        startAt: meeting.start_at,
+        durationMinutes: meeting.duration_minutes,
+        createdAt: meeting.created_at,
+        startedAt: meeting.started_at,
+        endedAt: meeting.ended_at,
+        notified: Boolean(meeting.start_notified_at),
+      }));
+    }
     if (!childIds.length) {
       return sendApiJson(res, 200, {
         children: managedChildren,
         connectionRequests: [],
         guardianApprovals,
         billing,
+        zoomMeetings,
       });
     }
 
@@ -323,7 +350,7 @@ export default async function handler(req, res) {
         requestedAt: request.created_at,
       }));
 
-    return sendApiJson(res, 200, { children, connectionRequests: safeRequests, guardianApprovals, billing });
+    return sendApiJson(res, 200, { children, connectionRequests: safeRequests, guardianApprovals, billing, zoomMeetings });
   } catch (error) {
     return sendApiFailure(res, error, 'dashboard/parent');
   }
