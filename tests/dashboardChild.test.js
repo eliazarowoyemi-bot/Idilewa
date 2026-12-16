@@ -80,6 +80,16 @@ function mockBackendFetch({ role = 'child', connections = [], meetings = [], pro
       return jsonResponse([{ user_id: learnerId, audio_score: 80, created_at: '2026-12-01T10:00:00.000Z' }]);
     }
     if (url.pathname === '/rest/v1/guardian_access_requests') return jsonResponse(guardian);
+    if (url.pathname === '/rest/v1/lesson_bookings') {
+      const method = (init.method || 'GET').toUpperCase();
+      if (method === 'POST') return jsonResponse({ id: 'booking-id', status: 'pending_guardian', starts_at: '2026-12-21T10:00:00.000Z', duration_minutes: 45 });
+      if (method === 'PATCH') return jsonResponse({ id: 'booking-id', status: 'pending_guardian' });
+      if (method === 'DELETE') return jsonResponse([]);
+      return jsonResponse([]);
+    }
+    if (url.pathname.startsWith('/auth/v1/admin/users/')) {
+      return jsonResponse({ user: { id: learnerId, user_metadata: {} } });
+    }
     throw new Error(`Unexpected mocked request: ${url.pathname} ${init.method || 'GET'}`);
   };
   return { calls, restore() { globalThis.fetch = previousFetch; } };
