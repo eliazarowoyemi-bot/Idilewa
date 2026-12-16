@@ -1,0 +1,166 @@
+import { decideEducatorTeachingRequest, getSessionAccessToken } from './supabaseClient.js';
+import { mapTutorDashboard } from './tutorDashboardMapping.js';
+
+/**
+ * Bridges the Tutor Workspace V3 page (a classic script with its own `state`)
+ * onto real tutor data.
+ *
+ * The page ships with demo data and renders it for visitors. When a tutor is
+ * signed in this module replaces that state with their own learners, requests,
+ * messages, lessons and feedback, then re-renders. Nothing is written back to
+ * the page's storage key, so a demo visitor can never pick up a tutor's data.
+ */
+
+const STORAGE_KEY = 'idilewa_tutor_v3';
+const NOTES_KEY = 'idilewa_tutor_workspace_notes';
+
+let live = false;
+let tutorName = '';
+
+const LIVE_TOAST_REWRITES = [
+  [/^Proposal sent in demo$/, 'Saved to this workspace only · the family has not been emailed.'],
+  [/^Record saved$/, 'Saved to this workspace only.'],
+  [/^Demo concern recorded$/, 'Concern noted in this workspace only.'],
+  [/^Demo guardian approved invitation$/, 'Marked approved in this workspace only.'],
+  [/^Demo reset$/, 'Workspace reset.'],
+];
+
+function readNotes() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function keepOnlyWorkspaceNotes() {
+  const nativeSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function setItem(key, value) {
+    if (key === STORAGE_KEY && live) {
+      try {
+        const parsed = JSON.parse(value);
+        nativeSetItem.call(this, NOTES_KEY, JSON.stringify({
+          profile: parsed.profile,
+          plans: Array.isArray(parsed.plans) ? parsed.plans : [],
+          slots: Array.isArray(parsed.slots) ? parsed.slots : [],
+        }));
+      } catch (_) { /* ignore malformed writes */ }
+      return;
+    }
+    return nativeSetItem.call(this, key, value);
+  };
+}
+
+async function fetchLiveDashboard() {
+  const token = await getSessionAccessToken();
+  if (!token) return null;
+  const response = await fetch('/api/dashboard/educator', {
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+  });
+  if (response.status === 401) return null;
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) return null;
+  return data;
+}
+
+function decorateLivePage() {
+  if (!live) return;
+  document.querySelectorAll('main details.card > summary').forEach((summary) => {
+    if (summary.textContent.trim() === 'Prototype controls') summary.parentElement.hidden = true;
+  });
+  const identity = document.querySelector('.identity b');
+  if (identity && tutorName) identity.textContent = tutorName;
+  const role = document.querySelector('.identity small');
+  if (role) role.textContent = 'Approved tutor · Live data';
+  const avatar = document.querySelector('.identity .avatar');
+  if (avatar && tutorName) avatar.textContent = tutorName.slice(0, 2).toUpperCase();
+}
+
+async function hydrate() {
+  const payload = await fetchLiveDashboard();
+  if (!payload) return false;
+  live = true;
+  tutorName = payload.educator?.name || '';
+  // eslint-disable-next-line no-global-assign
+  state = mapTutorDashboard(payload, readNotes());
+  render();
+  return true;
+}
+
+function rewriteToasts() {
+  const nativeToast = toast;
+  window.toast = function liveToast(message) {
+    let text = String(message ?? '');
+    if (live) {
+      for (const [pattern, replacement] of LIVE_TOAST_REWRITES) {
+        if (pattern.test(text)) {
+          text = replacement;
+          break;
+        }
+      }
+    }
+    return nativeToast(text);
+  };
+}
+
+function watchRender() {
+  const nativeRender = window.render;
+  window.render = function liveRender() {
+    const result = nativeRender.apply(this, arguments);
+    decorateLivePage();
+    return result;
+  };
+}
+
+function interceptLiveActions() {
+  document.addEventListener('click', async (event) => {
+    if (!live) return;
+    const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
+    if (!target) return;
+    const action = target.dataset.action;
+
+    if (action === 'reply') {
+      event.preventDefault();
+      event.stopPropagation();
+      toast('Tutor replies are not delivered yet · this message was not sent.');
+      return;
+    }
+
+    if (action !== 'accept' && action !== 'decline') return;
+    const learner = (state.learners || []).find((item) => item.id === target.dataset.id);
+    if (!learner || learner.status !== 'Pending' || !learner.connectionId) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    if (action === 'decline' && !confirm('Decline this request?')) return;
+    target.disabled = true;
+    try {
+      await decideEducatorTeachingRequest(learner.connectionId, action === 'accept' ? 'accept' : 'reject');
+      await hydrate();
+      toast(action === 'accept' ? 'Connection accepted.' : 'Connection declined.');
+    } catch (error) {
+      target.disabled = false;
+      toast(error instanceof Error ? error.message : 'That request could not be updated.');
+    }
+  }, true);
+}
+
+async function boot() {
+  if (typeof document === 'undefined') return;
+  if (typeof state === 'undefined' || typeof render !== 'function' || typeof toast !== 'function') return;
+  keepOnlyWorkspaceNotes();
+  rewriteToasts();
+  watchRender();
+  interceptLiveActions();
+  try {
+    await hydrate();
+  } catch (_) {
+    // A visitor without a session, or a temporary API failure, keeps the demo data.
+  }
+}
+
+void boot();
+
+export { LIVE_TOAST_REWRITES };
+export { mapTutorDashboard };

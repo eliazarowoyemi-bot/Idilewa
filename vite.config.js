@@ -10,7 +10,7 @@ const routes = [
   'keepers',
   'kids', 'languages', 'lesson', 'lesson-room', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
   'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'pricing', 'kids-signup', 'payment', 'profile',
-  'trainer', 'educator-portal', 'tutor-login', 'tutor-signup', 'learner-portal', 'learner-login', 'guardian-connection', 'voices', 'voice_lessons', 'creative-studio',
+  'trainer', 'educator-portal', 'tutor-workspace', 'tutor-login', 'tutor-signup', 'learner-portal', 'learner-login', 'guardian-connection', 'voices', 'voice_lessons', 'creative-studio',
   'development-center', 'milestone-achievement', 'onboarding', 'mathematics-champions',
 ];
 
@@ -52,8 +52,26 @@ function sakugaVfxPlugin() {
   };
 }
 
+function tutorLiveDataPlugin() {
+  return {
+    name: 'idilewa-tutor-live-data',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, context) {
+        const route = context?.filename ? basename(context.filename).replace(/\.html$/i, '') : '';
+        if (route !== 'educator-portal') return html;
+        return [{
+          tag: 'script',
+          attrs: { type: 'module', src: '/src/tutorLiveData.js' },
+          injectTo: 'body',
+        }];
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), createStandaloneAppPlugin(__dirname), sakugaVfxPlugin()],
+  plugins: [react(), tailwindcss(), createStandaloneAppPlugin(__dirname), sakugaVfxPlugin(), tutorLiveDataPlugin()],
   envPrefix: [
     'VITE_PLOTWEAVER_API_BASE_URL',
     'VITE_CONVEX_URL',

@@ -13,6 +13,8 @@ const migrationSource = await readFile(new URL('../supabase/migrations/202611261
 const tutorProfileMigrationSource = await readFile(new URL('../supabase/migrations/20261127120000_private_tutor_profiles.sql', import.meta.url), 'utf8');
 const workspaceSource = await readFile(new URL('../src/tutorWorkspace.js', import.meta.url), 'utf8');
 const portalSource = await readFile(new URL('../educator-portal.html', import.meta.url), 'utf8');
+const legacyWorkspacePage = await readFile(new URL('../tutor-workspace.html', import.meta.url), 'utf8');
+const viteConfigSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
 
 test('Tutor Portal provides independent routes for every supplied interface', () => {
   for (const route of [
@@ -140,13 +142,27 @@ test('tutor workspace books live Zoom lessons with details and duration', () => 
   assert.match(workspaceSource, /join_url/);
 });
 
-test('the legacy tutor dashboard is removed and the portal loads the new workspace', () => {
+test('the tutor dashboard is the V3 workspace wired to live data', () => {
   assert.doesNotMatch(appSource, /function renderTutorDashboard/);
   assert.doesNotMatch(appSource, /id-tutor-dashboard/);
   assert.match(appSource, /window\.location\.replace\('\/educator-portal\.html'\)/);
-  assert.match(portalSource, /src="\.\/src\/tutorWorkspace\.js"/);
-  assert.match(portalSource, /<main id="main"/);
-  assert.doesNotMatch(portalSource, /Tutor Adéọlá|Sample data and simulated services/);
+  assert.match(portalSource, /<main id="main" class="main">/);
+  assert.match(portalSource, /const sections=\[\['Overview'/);
+  assert.match(portalSource, /Tutor Workspace V3/);
+  assert.doesNotMatch(portalSource, /Standalone tutor prototype/);
+  assert.doesNotMatch(portalSource, /Sample data and simulated services/);
+});
+
+test('only the tutor dashboard receives the live data bridge', () => {
+  assert.match(viteConfigSource, /name: 'idilewa-tutor-live-data'/);
+  assert.match(viteConfigSource, /src: '\/src\/tutorLiveData\.js'/);
+  assert.match(viteConfigSource, /route !== 'educator-portal'/);
+  assert.doesNotMatch(portalSource, /tutorLiveData\.js/);
+});
+
+test('the API backed workspace stays reachable for feedback and Zoom flows', () => {
+  assert.match(legacyWorkspacePage, /src="\.\/src\/tutorWorkspace\.js"/);
+  assert.match(viteConfigSource, /'tutor-workspace'/);
 });
 
 test('educator profiles and private images are scoped to the signed-in tutor', () => {
