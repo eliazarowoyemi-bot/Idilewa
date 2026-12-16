@@ -1,0 +1,512 @@
+import {
+  supabase,
+  getSessionAccessToken,
+  decideEducatorTeachingRequest,
+  createEducatorZoomMeeting,
+  updateEducatorProfile,
+} from './supabaseClient.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LOGIN = '/tutor-login.html?next=' + encodeURIComponent('/educator-portal.html');
+const LANGUAGES = [['yoruba', 'Yorùbá'], ['igbo', 'Igbo'], ['hausa', 'Hausa'], ['swahili', 'Kiswahili']];
+const SECTIONS = [
+  ['Overview', '⌂'], ['Connection Requests', '◎'], ['My Learners', '♧'], ['Messages', '✉'],
+  ['Lesson Calendar', '▦'], ['Live Classroom', '◉'], ['Lesson Planner', '▤'], ['Assessments', '▥'],
+  ['Homework', '✎'], ['Earnings', '£'], ['Profile & Availability', '⚙'], ['Notifications', '♢'],
+];
+const AVAILABILITY_KEY = 'idilewa_tutor_availability_v1';
+
+const state = {
+  user: null,
+  educator: {},
+  learners: [],
+  requests: [],
+  teachingRequests: [],
+  profile: { name: '', bio: '', teaching_focus: '', teaching_language: 'yoruba' },
+  page: 'Overview',
+  selected: '',
+  bookingFor: '',
+  loading: true,
+  error: '',
+  busy: false,
+};
+
+function toast(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.classList.remove('hidden');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function fmt(iso) {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function initials(name) {
+  const parts = String(name || 'T').trim().split(/\s+/).slice(0, 2);
+  return (parts.map((part) => part[0]).join('') || 'T').toUpperCase();
+}
+
+function pill(text) {
+  const tone = /pending|await|not sent|local/i.test(text) ? 'pending' : /declined|cancel|unavailable/i.test(text) ? 'neutral' : '';
+  return '<span class="pill ' + tone + '">' + esc(text) + '</span>';
+}
+
+function hero(title, subtitle) {
+  return '<div class="hero"><div class="eyebrow">Ìdíléwa · Tutor Workspace</div><h1>' + esc(title) + '</h1><p>' + esc(subtitle) + '</p></div>';
+}
+
+function empty(message) {
+  return '<p class="empty">' + esc(message) + '</p>';
+}
+
+function card(title, body) {
+  return '<section class="card"><h3>' + esc(title) + '</h3>' + body + '</section>';
+}
+
+function btn(label, action, id, tone) {
+  return '<button type="button" class="' + (tone || '') + '" data-action="' + action + '" data-id="' + esc(id || '') + '">' + esc(label) + '</button>';
+}
+
+function metric(label, value) {
+  return '<div class="metric"><span class="muted">' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>';
+}
+
+function meetings() {
+  const fromLearners = state.learners.filter((learner) => learner.zoom).map((learner) => ({
+    key: learner.teachingRequestId || learner.connectionId,
+    learner: learner.name,
+    join: learner.zoom.join_url,
+    start: learner.zoom.start_url,
+    password: learner.zoom.password,
+    when: null,
+  }));
+  const fromTeaching = state.teachingRequests
+    .filter((item) => item.zoomMeeting && !fromLearners.some((meeting) => meeting.key === item.id))
+    .map((item) => ({
+      key: item.id,
+      learner: '',
+      join: item.zoomMeeting.join_url,
+      start: item.zoomMeeting.start_url,
+      password: item.zoomMeeting.password,
+      when: item.decidedAt,
+    }));
+  return [...fromLearners, ...fromTeaching];
+}
+
+function renderSidebar() {
+  $('side').innerHTML = '<div class="eyebrow">Tutor navigation</div>' + SECTIONS.map(([name, icon]) => {
+    const count = name === 'Connection Requests' && state.requests.length ? ' · ' + state.requests.length : '';
+    const active = state.page === name ? 'active' : '';
+    return '<button type="button" data-action="nav" data-id="' + esc(name) + '" class="' + active + '"><span class="ico" aria-hidden="true">' + icon + '</span>' + esc(name) + count + '</button>';
+  }).join('');
+}
+
+function renderIdentity() {
+  const name = state.profile.name || state.educator.name || state.user?.email || 'Tutor';
+  $('identityName').textContent = name;
+  $('identityAvatar').textContent = initials(name);
+  $('identityRole').textContent = 'Approved tutor';
+}
+
+function overview() {
+  const totalLessons = state.learners.reduce((sum, learner) => sum + learner.completedLessons, 0);
+  const scores = state.learners.map((learner) => learner.voiceScore).filter((value) => typeof value === 'number');
+  const average = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) + '%' : '—';
+  const next = meetings().slice().sort((a, b) => String(a.when || '').localeCompare(String(b.when || '')))[0];
+  return hero('Welcome, ' + (state.profile.name || state.educator.name || 'Tutor'), 'Manage your learners, lessons and teaching activity.')
+    + '<div class="grid">'
+    + '<div class="card stat"><strong>' + state.learners.length + '</strong><small>Approved learners</small></div>'
+    + '<div class="card stat"><strong>' + state.requests.length + '</strong><small>Connection requests</small></div>'
+    + '<div class="card stat"><strong>' + totalLessons + '</strong><small>Completed lessons</small></div>'
+    + '<div class="card stat"><strong>' + average + '</strong><small>Average voice score</small></div>'
+    + '</div>'
+    + card('Next lesson', next
+      ? '<p><strong>' + esc(next.learner || 'Learner') + '</strong></p><p class="muted">' + esc(next.when ? fmt(next.when) : 'Scheduled lesson') + '</p><div class="actions">' + btn('Open classroom', 'nav', 'Live Classroom', 'primary') + '</div>'
+      : '<p class="muted">No Zoom lessons have been created yet. Book a lesson from My Learners.</p><div class="actions">' + btn('Go to My Learners', 'nav', 'My Learners') + '</div>')
+    + card('Tutor actions', '<div class="actions">' + btn('Review requests', 'nav', 'Connection Requests') + btn('Open calendar', 'nav', 'Lesson Calendar') + btn('Refresh data', 'refresh') + '</div>');
+}
+
+function requestsPage() {
+  if (!state.requests.length) {
+    return hero('Connection Requests', 'Review incoming requests and decide who to teach.')
+      + card('No pending requests', '<p class="muted">When a family selects you as a tutor, the request appears here.</p>');
+  }
+  return hero('Connection Requests', 'Review incoming requests and decide who to teach.')
+    + '<div class="grid">' + state.requests.map((request) => card(request.learner || 'Learner',
+      '<div class="person"><div class="avatar">' + esc(initials(request.learner)) + '</div><div>' + pill('Pending') + '<br><small>Requested ' + esc(fmt(request.requestedAt)) + '</small></div></div>'
+      + '<p class="notice">A parent or guardian must approve this connection before any learner details are shared.</p>'
+      + '<div class="actions">' + btn('Accept request', 'accept', request.id, 'primary') + btn('Decline', 'decline', request.id, 'danger') + '</div>',
+    )).join('') + '</div>';
+}
+
+function learnersPage() {
+  if (!state.learners.length) {
+    return hero('My Learners', 'Your approved teaching relationships.')
+      + card('No approved learners yet', '<p class="muted">Learners appear here after a parent or guardian approves your connection.</p>');
+  }
+  return hero('My Learners', 'Your approved teaching relationships. Each learner has an individual record.')
+    + '<div class="grid">' + state.learners.map((learner) => card(learner.name,
+      '<div class="person"><div class="avatar">' + esc(initials(learner.name)) + '</div><div>' + pill('Approved') + '<br><small>Parent-approved learner</small></div></div>'
+      + metric('Completed lessons', learner.completedLessons)
+      + metric('Coding sessions', learner.codingSessions)
+      + metric('Voice practices', learner.voicePractices)
+      + metric('Average voice score', typeof learner.voiceScore === 'number' ? learner.voiceScore + '%' : '—')
+      + (learner.parentName ? metric('Guardian', learner.parentName) : '')
+      + '<div class="actions">' + btn('Book lesson', 'book', learner.childId, 'primary') + btn('View progress', 'progress', learner.childId) + '</div>',
+    )).join('') + '</div>';
+}
+
+function progressPage() {
+  const learner = state.learners.find((item) => item.childId === state.selected);
+  if (!learner) return hero('Learner Progress', 'Select an approved learner.') + empty('No learner selected.');
+  return hero(learner.name + ' · Progress', 'Live learning record from Supabase.')
+    + card('Learning record',
+      metric('Completed lessons', learner.completedLessons)
+      + metric('Coding sessions', learner.codingSessions)
+      + metric('Voice practices', learner.voicePractices)
+      + metric('Average voice score', typeof learner.voiceScore === 'number' ? learner.voiceScore + '%' : '—')
+      + metric('Learning streak', learner.streak + ' day' + (learner.streak === 1 ? '' : 's'))
+      + (learner.bio ? '<p class="muted" style="margin-top:12px">' + esc(learner.bio) + '</p>' : ''),
+    )
+    + '<div class="actions">' + btn('Back to learners', 'nav', 'My Learners') + btn('Book a lesson', 'book', learner.childId, 'primary') + '</div>';
+}
+
+function bookingPage() {
+  const learner = state.learners.find((item) => item.childId === state.bookingFor);
+  if (!learner) return hero('Book a Lesson', 'Choose an approved learner.') + empty('No learner selected.');
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  return hero('Book a Lesson', 'Create a Zoom lesson for ' + learner.name + '. The family receives the invitation by email.')
+    + '<section class="card"><form id="bookingForm" data-child="' + esc(learner.childId) + '">'
+    + '<div class="field"><label for="bookTopic">Lesson topic</label><input id="bookTopic" name="topic" maxlength="120" required value="Conversation practice"></div>'
+    + '<div class="field"><label for="bookDate">Date</label><input id="bookDate" name="date" type="date" required value="' + tomorrow + '"></div>'
+    + '<div class="field"><label for="bookTime">Start time</label><input id="bookTime" name="time" type="time" required value="17:00"></div>'
+    + '<div class="field"><label for="bookDuration">Duration</label><select id="bookDuration" name="duration"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="15">15 minutes</option></select></div>'
+    + '<div class="field"><label for="bookDetails">What will you teach?</label><textarea id="bookDetails" name="details" rows="3" maxlength="800" required>Greetings, pronunciation and conversation practice.</textarea></div>'
+    + '<div class="actions"><button type="submit" class="primary">Create Zoom lesson and email family</button>' + btn('Cancel', 'nav', 'My Learners') + '</div>'
+    + '<p class="muted" style="margin-top:10px">A Zoom meeting is created in your connected account. The parent, learner and you receive the invitation.</p>'
+    + '</form></section>';
+}
+
+function calendarPage() {
+  const list = meetings();
+  if (!list.length) {
+    return hero('Lesson Calendar', 'Your scheduled Zoom lessons.')
+      + card('No lessons scheduled', '<p class="muted">Book a lesson from My Learners to create your first Zoom meeting.</p>');
+  }
+  return hero('Lesson Calendar', 'Your scheduled Zoom lessons.')
+    + card('Scheduled lessons', list.map((meeting) => '<div class="row"><div><strong>' + esc(meeting.learner || 'Learner') + '</strong><br><small>' + esc(meeting.when ? fmt(meeting.when) : 'Scheduled') + '</small></div>' + pill('Confirmed') + '</div>').join(''));
+}
+
+function classroomPage() {
+  const list = meetings().filter((meeting) => meeting.start || meeting.join);
+  if (!list.length) {
+    return hero('Live Classroom', 'Start or join your Zoom lessons.')
+      + card('No meetings available', '<p class="muted">Create a lesson first. Your host link appears here once Zoom confirms the meeting.</p>');
+  }
+  return hero('Live Classroom', 'Start or join your Zoom lessons.')
+    + '<div class="grid">' + list.map((meeting) => card(meeting.learner || 'Zoom lesson',
+      '<p class="muted">' + esc(meeting.when ? fmt(meeting.when) : 'Scheduled lesson') + '</p>'
+      + (meeting.password ? '<p><small>Passcode</small> ' + esc(meeting.password) + '</p>' : '')
+      + '<div class="actions">'
+      + (meeting.start ? '<a class="primary" style="display:inline-block;padding:9px 14px;border-radius:11px;text-decoration:none;font-weight:700" href="' + esc(meeting.start) + '" target="_blank" rel="noopener noreferrer">Start as host</a>' : '')
+      + (meeting.join ? '<a style="display:inline-block;padding:9px 14px;border-radius:11px;border:1px solid var(--line);text-decoration:none;font-weight:700" href="' + esc(meeting.join) + '" target="_blank" rel="noopener noreferrer">Open join link</a>' : '')
+      + '</div>',
+    )).join('') + '</div>';
+}
+
+function unavailable(title, note) {
+  return hero(title, note)
+    + card('Not available yet', '<p class="muted">' + esc(note) + ' This section needs a database table and API before it can show live data, so it stays empty rather than displaying sample content.</p>');
+}
+
+function profilePage() {
+  let availability = { days: [], start: '16:00', end: '18:00' };
+  try {
+    availability = { ...availability, ...JSON.parse(localStorage.getItem(AVAILABILITY_KEY) || '{}') };
+  } catch {
+    availability = { days: [], start: '16:00', end: '18:00' };
+  }
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return hero('Profile & Availability', 'Your educator profile is stored in Supabase.')
+    + '<section class="card"><form id="profileForm">'
+    + '<div class="field"><label for="profileName">Full name</label><input id="profileName" name="name" maxlength="60" required value="' + esc(state.profile.name) + '"></div>'
+    + '<div class="field"><label>Email</label><input value="' + esc(state.user?.email || '') + '" readonly></div>'
+    + '<div class="field"><label for="profileBio">Teaching introduction</label><textarea id="profileBio" name="bio" rows="4" maxlength="500">' + esc(state.profile.bio) + '</textarea></div>'
+    + '<div class="field"><label for="profileFocus">Teaching focus</label><textarea id="profileFocus" name="teaching_focus" rows="2" maxlength="240">' + esc(state.profile.teaching_focus) + '</textarea></div>'
+    + '<div class="field"><label for="profileLanguage">Primary teaching language</label><select id="profileLanguage" name="teaching_language">'
+    + LANGUAGES.map(([value, label]) => '<option value="' + value + '"' + (state.profile.teaching_language === value ? ' selected' : '') + '>' + label + '</option>').join('')
+    + '</select></div>'
+    + '<div class="actions"><button type="submit" class="primary">Save profile</button></div>'
+    + '</form></section>'
+    + '<section class="card"><h3>Weekly availability</h3><p class="muted">Saved on this device. It is not yet shared with families.</p>'
+    + '<form id="availabilityForm"><div class="actions">'
+    + days.map((day) => '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="days" value="' + day + '"' + (availability.days?.includes(day) ? ' checked' : '') + '>' + day + '</label>').join('')
+    + '</div>'
+    + '<div class="field"><label for="availStart">Available from</label><input id="availStart" type="time" name="start" value="' + esc(availability.start) + '"></div>'
+    + '<div class="field"><label for="availEnd">Available until</label><input id="availEnd" type="time" name="end" value="' + esc(availability.end) + '"></div>'
+    + '<div class="actions"><button type="submit">Save availability</button></div></form></section>';
+}
+
+function notificationsPage() {
+  return hero('Notifications', 'Requests and decisions that need your attention.')
+    + card('Pending connection requests', state.requests.length
+      ? state.requests.map((request) => '<div class="row"><div><strong>' + esc(request.learner) + '</strong><br><small>' + esc(fmt(request.requestedAt)) + '</small></div>' + btn('Review', 'nav', 'Connection Requests') + '</div>').join('')
+      : '<p class="muted">No pending requests.</p>');
+}
+
+function renderMain() {
+  if (state.loading) {
+    $('main').innerHTML = '<div class="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>';
+    return;
+  }
+  if (state.error) {
+    $('main').innerHTML = '<div class="status error" role="alert"><strong>Your workspace could not load.</strong><p>' + esc(state.error) + '</p><div class="actions">' + btn('Try again', 'refresh', '', 'primary') + '</div></div>';
+    return;
+  }
+  const pages = {
+    Overview: overview,
+    'Connection Requests': requestsPage,
+    'My Learners': learnersPage,
+    Messages: () => unavailable('Messages', 'Tutor messaging is not enabled yet.'),
+    'Lesson Calendar': calendarPage,
+    'Live Classroom': classroomPage,
+    'Lesson Planner': () => unavailable('Lesson Planner', 'Lesson planning is not enabled yet.'),
+    Assessments: () => unavailable('Assessments', 'Assessments are not enabled yet.'),
+    Homework: () => unavailable('Homework', 'Homework assignment is not enabled yet.'),
+    Earnings: () => unavailable('Earnings', 'Payouts and commission reporting are not enabled yet.'),
+    'Profile & Availability': profilePage,
+    Notifications: notificationsPage,
+  };
+  if (state.page === 'Learner Progress') {
+    $('main').innerHTML = progressPage();
+    return;
+  }
+  if (state.page === 'Booking') {
+    $('main').innerHTML = bookingPage();
+    return;
+  }
+  $('main').innerHTML = (pages[state.page] || overview)();
+}
+
+function render() {
+  renderSidebar();
+  renderIdentity();
+  renderMain();
+}
+
+async function loadDashboard() {
+  state.loading = true;
+  state.error = '';
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    const response = await fetch('/api/dashboard/educator', {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+    });
+    if (response.status === 401) {
+      location.replace(LOGIN);
+      return;
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'Your tutor workspace could not be loaded.');
+    state.educator = data.educator || {};
+    const analytics = Array.isArray(data.learners) ? data.learners : [];
+    const byId = new Map(analytics.map((item) => [item.id, item]));
+    const requests = Array.isArray(data.requests) ? data.requests : [];
+    state.learners = requests.filter((request) => request.status === 'approved').map((request) => {
+      const extra = byId.get(request.childId) || {};
+      return {
+        connectionId: request.id,
+        childId: request.childId,
+        name: request.learner || extra.name || 'Learner',
+        completedLessons: Number(request.completedLessons) || 0,
+        codingSessions: Number(request.codingSessions) || 0,
+        voicePractices: Number(request.voicePractices) || 0,
+        voiceScore: typeof request.averageVoiceScore === 'number' ? request.averageVoiceScore : null,
+        streak: Number(extra.streak) || 0,
+        bio: extra.bio || '',
+        parentName: extra.parentName || '',
+        zoom: request.zoomMeeting || null,
+        teachingRequestId: request.teachingRequestId || null,
+      };
+    });
+    state.requests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
+    state.teachingRequests = Array.isArray(data.teachingRequests) ? data.teachingRequests : [];
+  } catch (error) {
+    state.error = error instanceof Error ? error.message : 'Your tutor workspace could not be loaded.';
+  } finally {
+    state.loading = false;
+    render();
+  }
+}
+
+async function decide(id, decision) {
+  if (state.busy) return;
+  if (decision === 'reject' && !confirm('Decline this request?')) return;
+  state.busy = true;
+  try {
+    await decideEducatorTeachingRequest(id, decision);
+    toast(decision === 'accept' ? 'Request accepted.' : 'Request declined.');
+    await loadDashboard();
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'The request could not be updated.');
+  } finally {
+    state.busy = false;
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  const action = target.dataset.action;
+  const id = target.dataset.id || '';
+  if (action === 'nav') {
+    state.page = id;
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (action === 'refresh') {
+    void loadDashboard();
+    return;
+  }
+  if (action === 'signout') {
+    void supabase.auth.signOut().finally(() => location.replace('/'));
+    return;
+  }
+  if (action === 'accept') {
+    void decide(id, 'accept');
+    return;
+  }
+  if (action === 'decline') {
+    void decide(id, 'reject');
+    return;
+  }
+  if (action === 'book') {
+    state.bookingFor = id;
+    state.page = 'Booking';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (action === 'progress') {
+    state.selected = id;
+    state.page = 'Learner Progress';
+    render();
+    window.scrollTo(0, 0);
+  }
+});
+
+document.addEventListener('submit', async (event) => {
+  const form = event.target;
+  if (form.id === 'bookingForm') {
+    event.preventDefault();
+    if (state.busy) return;
+    const data = new FormData(form);
+    const start = new Date(String(data.get('date')) + 'T' + String(data.get('time')));
+    if (!Number.isFinite(start.getTime()) || start.getTime() < Date.now()) {
+      toast('Choose a start time in the future.');
+      return;
+    }
+    state.busy = true;
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Creating lesson…';
+    }
+    try {
+      await createEducatorZoomMeeting({
+        childId: form.dataset.child,
+        startAt: start.toISOString(),
+        durationMinutes: Number(data.get('duration')),
+        topic: String(data.get('topic') || 'Idilewa lesson'),
+        details: String(data.get('details') || ''),
+      });
+      toast('Zoom lesson created and the invitation emailed to the family.');
+      state.page = 'Lesson Calendar';
+      await loadDashboard();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'The lesson could not be created.');
+    } finally {
+      state.busy = false;
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = 'Create Zoom lesson and email family';
+      }
+    }
+    return;
+  }
+  if (form.id === 'profileForm') {
+    event.preventDefault();
+    if (state.busy) return;
+    const data = new FormData(form);
+    const next = {
+      name: String(data.get('name') || '').trim(),
+      bio: String(data.get('bio') || ''),
+      teaching_focus: String(data.get('teaching_focus') || ''),
+      teaching_language: String(data.get('teaching_language') || 'yoruba'),
+    };
+    state.busy = true;
+    try {
+      await updateEducatorProfile(next, { expectedUserId: state.user.id });
+      state.profile = next;
+      toast('Profile saved.');
+      render();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Your profile could not be saved.');
+    } finally {
+      state.busy = false;
+    }
+    return;
+  }
+  if (form.id === 'availabilityForm') {
+    event.preventDefault();
+    const data = new FormData(form);
+    const payload = {
+      days: data.getAll('days').map(String),
+      start: String(data.get('start') || '16:00'),
+      end: String(data.get('end') || '18:00'),
+    };
+    try {
+      localStorage.setItem(AVAILABILITY_KEY, JSON.stringify(payload));
+      toast('Availability saved on this device.');
+    } catch {
+      toast('Availability could not be saved in this browser.');
+    }
+  }
+});
+
+async function boot() {
+  const { data } = await supabase.auth.getSession();
+  if (!data?.session) {
+    location.replace(LOGIN);
+    return;
+  }
+  state.user = data.session.user;
+  try {
+    const { data: profile } = await supabase.from('profiles')
+      .select('name,bio,teaching_focus,teaching_language')
+      .eq('id', state.user.id)
+      .maybeSingle();
+    if (profile) {
+      state.profile = {
+        name: profile.name || '',
+        bio: profile.bio || '',
+        teaching_focus: profile.teaching_focus || '',
+        teaching_language: profile.teaching_language || 'yoruba',
+      };
+    }
+  } catch {
+    // Profile details are optional; the dashboard data still loads.
+  }
+  await loadDashboard();
+}
+
+render();
+void boot();

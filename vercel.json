@@ -5,12 +5,12 @@
   "redirects": [
     {
       "source": "/tutor.html",
-      "destination": "/educator-portal.html#/tutor-dashboard",
+      "destination": "/educator-portal.html",
       "permanent": true
     },
     {
       "source": "/tutor",
-      "destination": "/educator-portal.html#/tutor-dashboard",
+      "destination": "/educator-portal.html",
       "permanent": true
     },
     {

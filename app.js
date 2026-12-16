@@ -318,7 +318,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { label: 'AI Conversation', route: 'ai-conversation', group: 'conversation' },
     { label: 'Heritage Library', route: 'heritage-library', href: '/heritage-library', group: 'read' },
     { label: 'Moral Champions', route: 'milestones', href: '/milestone-achievement.html', group: 'read' },
-    { label: 'For Tutors', route: 'tutor', href: '/tutor.html', group: 'tutor' },
+    { label: 'For Tutors', route: 'tutor', href: '/tutor-login.html', group: 'tutor' },
     { label: 'For Parents', route: 'families', group: 'families' },
     { label: 'Family tasks', route: 'family-tasks', href: '/family-tasks.html', group: 'families' },
   ];
@@ -3921,160 +3921,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<header class="tutor-page-heading"><div><span class="tutor-eyebrow">${esc(eyebrow)}</span><h1>${esc(title)}</h1><p>${esc(description)}</p></div>${actions ? `<div class="tutor-heading-actions">${actions}</div>` : ''}</header>`;
   }
 
-  function renderTutorDashboard() {
-    const data = tutorDashboardData || {};
-    const user = getCurrentUser() || {};
-    const profileDetails = getProfileDetails();
-    const tutorName = (profileDetails.name || user.name || '').trim();
-    const firstName = tutorName.split(/\s+/)[0] || 'Tutor';
-    const requests = Array.isArray(data.requests) ? data.requests : [];
-    const learners = Array.isArray(data.learners) ? data.learners : [];
-    const approvedCount = learners.length;
-    const lessons = learners.reduce((sum, learner) => sum + (Number(learner.completedLessons) || 0), 0);
-    const pending = requests.filter((request) => request.status === 'pending' && !request.teachingDecision).length;
-    const availability = getTutorAvailability();
-    const isAvailable = availability.days.length > 0;
-    const hasDashboardData = tutorDashboardDataUserId === user.id && Boolean(tutorDashboardData);
-    const metric = (value) => hasDashboardData ? String(value) : '—';
-    const profileEmail = esc(user.email || '');
-    const teachingLanguage = profileDetails.teachingLanguage || profileDetails.language || 'yoruba';
-    const profileLanguage = esc(LANGUAGES.find((language) => language.id === teachingLanguage)?.name || 'Yorùbá');
-    const teachingFocus = profileDetails.teachingFocus || 'Add your teaching focus';
-    const initial = tutorName.charAt(0).toUpperCase() || 'T';
-    const pendingRequests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
-    const tutorMenuLinks = [
-      ...TUTOR_PORTAL_LINKS,
-      { route: 'tutor-consent', label: 'Consent & approvals', icon: 'check' },
-      { route: 'tutor-lesson', label: 'Lessons', icon: 'book' },
-      { route: 'tutor-availability', label: 'Availability', icon: 'calendar' },
-    ];
-    const tutorMenuItems = tutorMenuLinks.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="id-tutor-menu-link">${icon(item.icon, 18)}<span>${item.label}</span></a>`).join('');
-    const tutorNotification = pendingRequests.length
-      ? `<div class="id-tutor-notification" role="alert" aria-live="assertive" data-tutor-notification>
-          <span class="id-tutor-notification-icon">${icon('bell', 18)}</span>
-          <div>
-            <strong>A child has selected you as a tutor.</strong>
-            <p>${pendingRequests.length} pending connection request${pendingRequests.length === 1 ? '' : 's'} needs your review.</p>
-          </div>
-          <a class="id-tutor-notification-action" href="#/tutor-consent" data-route="tutor-consent">Review now</a>
-        </div>`
-      : '';
-    return `<div class="id-tutor-dashboard">
-      ${tutorNotification}
-      <header class="id-tutor-header">
-        <a class="id-tutor-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Idilewa tutor dashboard">${brandLogo()}</a>
-        <div class="id-tutor-header-actions">
-          <button class="id-tutor-avatar" type="button" aria-label="Open ${esc(tutorName || 'tutor')} profile" data-route="tutor-profile" data-tutor-avatar data-avatar-name="${esc(tutorName)}" aria-hidden="false">${esc(initial)}</button>
-          <button class="id-tutor-signout" type="button" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button>
-          <button class="id-tutor-menu" type="button" aria-label="Open tutor menu" aria-controls="id-tutor-navigation" aria-expanded="false" data-action="tutor-menu">${icon('menu', 20)}</button>
-        </div>
-      </header>
-      <dialog class="id-tutor-navigation" id="id-tutor-navigation" aria-labelledby="id-tutor-navigation-title">
-        <header><h2 id="id-tutor-navigation-title">Tutor pages</h2><button class="id-tutor-navigation-close" type="button" aria-label="Close tutor menu" data-action="tutor-menu-close">${icon('close', 19)}</button></header>
-        <nav aria-label="Tutor dashboard pages">${tutorMenuItems}</nav>
-      </dialog>
-      <main class="id-tutor-main">
-        <section class="id-tutor-hero">
-          <div class="id-tutor-hero-copy">
-            <span class="id-tutor-live"><i></i> Tutor dashboard</span>
-            <h1>Welcome back,<br>${esc(firstName)}!</h1>
-            <p>Share our languages, support every learner and grow your teaching with Ìdíléwa.</p>
-            <a href="#/tutor-profile" data-route="tutor-profile" class="id-tutor-profile-button">View Profile <span aria-hidden="true">→</span></a>
-          </div>
-          <div class="id-tutor-hero-photo" data-tutor-cover role="img" aria-label="Your profile cover photo"><span class="id-tutor-cover-placeholder">Add a cover photo from My Profile</span></div>
-        </section>
-        <section class="id-tutor-stats" aria-label="Your tutor statistics" aria-live="polite">
-          <article><span class="id-tutor-stat-icon green">${icon('people', 20)}</span><div><strong>${metric(approvedCount)}</strong><small>Approved Learners</small></div></article>
-          <article><span class="id-tutor-stat-icon blue">${icon('check', 20)}</span><div><strong>${metric(lessons)}</strong><small>Completed Lessons</small></div></article>
-          <article><span class="id-tutor-stat-icon purple">${icon('calendar', 20)}</span><div><strong>${metric(pending)}</strong><small>Pending Requests</small></div></article>
-          <article><span class="id-tutor-stat-icon gold">${icon('calendar', 20)}</span><div><strong>${isAvailable ? 'On' : 'Off'}</strong><small>Lesson availability</small></div></article>
-        </section>
-        <section class="id-tutor-zoom">
-          <header>
-            <h2><span class="id-tutor-zoom-icon">${icon('video', 24)}</span> Zoom Lesson Management</h2>
-            <div class="id-tutor-availability-control"><span>Available for Lessons</span><button type="button" class="id-tutor-toggle ${isAvailable ? 'is-on' : ''}" role="switch" aria-checked="${isAvailable}" aria-label="Available for Lessons" data-action="tutor-dashboard-availability"><span></span></button></div>
-          </header>
-          <div class="id-tutor-zoom-body">
-            <div class="id-tutor-zoom-illustration" role="img" aria-label="Laptop ready for a Zoom lesson">
-              <div class="id-tutor-laptop"><span>${icon('video', 30)}</span><b>ZOOM</b></div>
-            </div>
-            <div class="id-tutor-zoom-copy"><h3>Manage your Zoom lessons</h3><p>Schedule, start and manage your live lessons with students.</p><button type="button" class="id-tutor-primary" data-action="create-zoom-meeting">${icon('video', 18)} Create Zoom meeting</button></div>
-          </div>
-          ${renderTutorZoomLessons()}
-        </section>
-        <section class="id-tutor-detail-grid" data-learner-privacy="No learner information is shared before consent">
-          <article class="id-tutor-profile-card">
-            <header><h2><span>${icon('user', 22)}</span> Your Tutor Profile</h2><a href="#/tutor-profile" data-route="tutor-profile">${icon('edit', 15)} Edit Profile</a></header>
-            <div class="id-tutor-profile-main"><div class="id-tutor-profile-photo" data-tutor-avatar data-avatar-name="${esc(tutorName)}" aria-hidden="true">${esc(initial)}</div><div><h3>${esc(tutorName || 'Tutor')}</h3><span class="id-tutor-verified">${icon('check', 12)} Verified Tutor</span><p><span>${icon('mail', 16)}</span> ${profileEmail}</p><p><span>${icon('globe', 16)}</span> ${profileLanguage}</p><p><span>${icon('graduation', 16)}</span> ${esc(teachingFocus)}</p></div></div>
-            <h4>Primary Teaching Language</h4><span class="id-tutor-language">${profileLanguage}</span>
-          </article>
-          <aside class="id-tutor-preview-card">
-            <div class="id-tutor-preview-icon" aria-hidden="true">${icon('lock', 24)}</div>
-            <h2>Your profile is private</h2>
-            <p>Your educator details and profile photos are saved to your account. Other tutors cannot view your dashboard profile.</p>
-            <a class="id-tutor-primary" href="#/tutor-profile" data-route="tutor-profile">${icon('edit', 18)} Update My Profile <span aria-hidden="true">→</span></a>
-          </aside>
-        </section>
-      </main>
-      <section class="id-tutor-family-bios" aria-label="Parent and child profiles">
-        <header><h2>Parent and child profiles</h2><small>Bios from your approved learners and their parents</small></header>
-        <div class="id-tutor-bio-grid">
-          ${(() => {
-            if (!hasDashboardData) return '<p class="id-tutor-history-empty">Loading parent and child bios…</p>';
-            if (!learners.length) return '<p class="id-tutor-history-empty">Approved learner and parent bios will appear here.</p>';
-            return learners.map((learner) => `<article class="id-tutor-bio-card">
-              <div><span class="id-tutor-bio-role">Child</span><h3>${esc(learner.name || 'Learner')}</h3><p>${esc(learner.bio || 'No child bio added yet.')}</p></div>
-              <div><span class="id-tutor-bio-role">Parent</span><h3>${esc(learner.parentName || 'Parent')}</h3><p>${esc(learner.parentBio || 'No parent bio added yet.')}</p></div>
-            </article>`).join('');
-          })()}
-        </div>
-      </section>
-      <section class="id-tutor-teaching-requests" aria-label="Teaching requests" data-teaching-requests>
-        <header><h2>Teaching requests</h2><small>Accept or reject learners who want you to teach them</small></header>
-        <div class="id-tutor-teaching-requests-list">
-          ${(() => {
-            const requests = Array.isArray(data.requests) ? data.requests : [];
-            const pendingRequests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
-            if (!pendingRequests.length) return '<p class="id-tutor-history-empty">No pending teaching requests.</p>';
-            return pendingRequests.map((request) => `<article class="id-tutor-history-row" data-teaching-request-id="${esc(request.id)}">
-              <span class="id-tutor-history-avatar">${esc((request.learner || 'L').trim().charAt(0).toUpperCase())}</span>
-              <div><strong>${esc(request.learner || 'Learner')}</strong><small>Requested ${esc(formatDashboardDate(request.requestedAt))}</small></div>
-              <span class="id-tutor-teaching-request-actions">
-                <button type="button" class="id-tutor-primary" data-action="accept-teaching-request" data-request-id="${esc(request.id)}">Accept</button>
-                <button type="button" class="id-tutor-secondary" data-action="reject-teaching-request" data-request-id="${esc(request.id)}">Reject</button>
-              </span>
-            </article>`).join('');
-          })()}
-        </div>
-      </section>
-      ${Array.isArray(data.teachingRequests) && data.teachingRequests.length ? `<section class="id-tutor-teaching-decisions" aria-label="Decided teaching requests"><header><h2>Teaching decisions</h2><small>Accepted and rejected teaching requests</small></header><div class="id-tutor-teaching-requests-list">${data.teachingRequests.map((item) => `<article class="id-tutor-history-row"><span class="id-tutor-history-avatar">${item.decision === 'accepted' ? '✓' : '×'}</span><div><strong>${item.decision === 'accepted' ? 'Accepted' : 'Rejected'} request</strong><small>${esc(formatDashboardDate(item.decidedAt))}</small>${item.zoomMeeting?.start_url ? `<small><a href="${esc(item.zoomMeeting.start_url)}" target="_blank" rel="noopener noreferrer">Start Zoom meeting</a></small>` : item.zoomMeeting?.join_url ? `<small><a href="${esc(item.zoomMeeting.join_url)}" target="_blank" rel="noopener noreferrer">Join Zoom</a></small>` : ''}</div></article>`).join('')}</div></section>` : ''}
-      <section class="id-tutor-history" aria-label="Students you have taught">
-        <header><h2>Student history</h2><small>Newest and recently added learners</small></header>
-        <div class="id-tutor-history-list">
-          ${(() => {
-            const requests = Array.isArray(data.requests) ? data.requests : [];
-            const history = requests
-              .filter((request) => request.status === 'approved')
-              .slice()
-              .sort((a, b) => new Date(b.requestedAt || 0) - new Date(a.requestedAt || 0));
-            if (!history.length) return '<p class="id-tutor-history-empty">No students yet. Approved learners will appear here with the date they were added.</p>';
-            return history.map((request) => `<article class="id-tutor-history-row">
-              <span class="id-tutor-history-avatar">${esc((request.learner || 'L').trim().charAt(0).toUpperCase())}</span>
-              <div><strong>${esc(request.learner || 'Learner')}</strong><small>Added ${esc(formatDashboardDate(request.requestedAt))}</small></div>
-              <span class="id-tutor-history-badge">Taught</span>
-            </article>`).join('');
-          })()}
-        </div>
-      </section>
-      <nav class="id-tutor-bottom-nav" aria-label="Tutor dashboard navigation">
-        <a class="is-active" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-current="page">${icon('leaf', 21)}<span>Dashboard</span></a>
-        <a href="#/tutor-students" data-route="tutor-students">${icon('people', 21)}<span>My Students</span></a>
-        <a href="#/tutor-lesson" data-route="tutor-lesson">${icon('book', 21)}<span>Today’s Lesson</span></a>
-        <a class="id-tutor-help" href="#/tutor-settings" data-route="tutor-settings">${icon('settings', 20)}<span>Settings</span></a>
-      </nav>
-    </div>`;
-  }
-
+  
   function renderTutorFindChild() {
     return renderTutorWorkspace('tutor-find-child', 'Find a Child', `${renderTutorHeading('Build a safe connection', 'Find a Child', 'Request a connection using the email address on a learner’s Idilewa account. A parent or guardian must approve before any learner details are shared.')}
       <div class="tutor-two-column"><section class="tutor-panel tutor-search-panel"><div class="tutor-panel-icon">${icon('search', 20)}</div><span class="tutor-eyebrow">Request a connection</span><h2>Search by learner email</h2><p>For privacy, Idilewa does not reveal whether an email belongs to a learner. If an eligible learner is found, the family will be invited to decide.</p><form data-form="tutor-find-child" class="tutor-find-form"><label for="tutor-child-email">Learner email address<input id="tutor-child-email" type="email" name="childEmail" autocomplete="off" maxlength="254" placeholder="Enter the email used for Idilewa" required /></label><p class="tutor-form-feedback" data-tutor-connection-feedback role="status" aria-live="polite"></p><button class="tutor-button tutor-button-primary" type="submit">${icon('send', 15)} Send parent consent request</button></form></section><aside class="tutor-panel tutor-safeguarding-panel"><span class="tutor-eyebrow">Family-first safeguarding</span><h2>Consent comes first.</h2><ul><li>${icon('check', 15)} Families receive the request directly.</li><li>${icon('lock', 15)} No student details are exposed before approval.</li><li>${icon('check', 15)} Each tutor connection needs separate approval.</li><li>${icon('clock', 15)} Requests expire automatically if unanswered.</li></ul><a href="#/tutor-consent" data-route="tutor-consent" class="tutor-text-link">Review the consent process ${icon('arrow', 14)}</a></aside></div>`);
@@ -4306,7 +4153,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (page === 'tutor') return renderTutorAuthFallback('tutor-login');
     if (page === 'tutor-login' || page === 'tutor-signup') return renderTutorAuthFallback(page);
     if (!isTutorAccount()) return renderTutorAccessGate(page);
-    if (page === 'tutor-dashboard') return renderTutorDashboard();
+    if (page === 'tutor-dashboard') { window.location.replace('/educator-portal.html'); return ''; }
     if (page === 'tutor-find-child') return renderTutorFindChild();
     if (page === 'tutor-students') return renderTutorStudents();
     if (page === 'tutor-consent') return renderTutorConsent();

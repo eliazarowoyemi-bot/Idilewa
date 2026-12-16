@@ -31,14 +31,14 @@ const NAVIGATION_DESTINATIONS = [
   ['Family', [
     ['/parents.html', 'For Families'],
     ['/family-tasks.html', 'Family Tasks'],
-    ['/tutor.html', 'Tutorship'],
+    ['/tutor-login.html', 'Tutorship'],
   ]],
 ];
 
 const NAVIGATION_HREFS = {
   academy: '/?view=academy',
   studio: '/?view=studio',
-  tutors: '/tutor.html',
+  tutors: '/tutor-login.html',
   aiChat: '/ai-conversation.html',
   codeLab: '/development-center.html',
   heritageLab: '/heritage-library',

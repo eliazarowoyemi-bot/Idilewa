@@ -50,8 +50,9 @@ const nativeAppPages = new Set([
   'owe_detail',
   'owe_story',
   'owe_reflection',
-  'tutor',
   'trainer',
+  'tutor-login',
+  'tutor-signup',
   'voice_lessons',
   'voices',
 ]);
@@ -325,7 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!nav) throw new Error('About page is missing its navigation drawer.');
   const links = [
     ['/ai-conversation.html', 'AI Conversation'],
-    ['/tutor.html', 'Tutorship'],
+    ['/tutor-login.html', 'Tutorship'],
     ['/family-tasks.html', 'Family tasks'],
   ];
   for (const [href, label] of links) {
@@ -339,7 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const groups = [
     { id: 'about-nav-explore', label: 'Explore', hrefs: ['/heritage-library', '/ai-conversation.html'] },
-    { id: 'about-nav-family', label: 'Family', hrefs: ['/tutor.html', '/family-tasks.html', '/parents.html#/parent-login', '/parents.html#/parent-signup'] }
+    { id: 'about-nav-family', label: 'Family', hrefs: ['/tutor-login.html', '/family-tasks.html', '/parents.html#/parent-login', '/parents.html#/parent-signup'] }
   ];
   const primaryDestinations = new Set(['/', '/?view=academy', '/development-center.html', '#about']);
   const linksInDrawer = [...nav.querySelectorAll(':scope > a')]
@@ -391,7 +392,7 @@ function transformCreativeStudioHtml(html) {
     <a href="/development-center.html">Development Center</a>
     <a href="/?view=codeLab#all-coding-games">All games</a>
     <a href="/about.html">About</a>
-    <a href="/tutor.html">Tutorship</a>
+    <a href="/tutor-login.html">Tutorship</a>
   </nav>`;
   const menu = `<button class="studio-menu-toggle" id="studioMenuToggle" type="button" aria-expanded="false" aria-controls="studioNavigationMenu">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
@@ -494,7 +495,7 @@ const homepagePrimaryNavigation = `<nav aria-label="Main navigation" class="id-n
       <a href="/voice_lessons.html">Voice Lessons</a>
       <a href="/?view=academy">Language Academy</a>
       <a href="/?view=studio">Translate &amp; Listen</a>
-      <a href="/tutor.html">Live Tutors</a>
+      <a href="/tutor-login.html">Live Tutors</a>
     </div>
   </div>
   <div class="id-nav__dropdown" data-id-dropdown>
@@ -556,7 +557,7 @@ function transformAppHtml(html) {
   const addTutorPortalLink = (navigation) => {
     if (!navigation || navigation.querySelector('[data-idilewa-tutor-link]')) return;
     const link = document.createElement('a');
-    link.href = '/tutor.html';
+    link.href = '/tutor-login.html';
     link.className = 'premium-auth-link';
     link.dataset.idilewaTutorLink = 'true';
     link.textContent = 'Tutorship';

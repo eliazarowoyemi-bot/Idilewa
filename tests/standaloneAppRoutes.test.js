@@ -40,7 +40,7 @@ test('homepage serves the supplied academy app and guards its optional embedded 
   assert.match(transformed, /\/ai-conversation\.html/);
   assert.match(transformed, /href="\/creative-studio\.html">🎨 Creative Studio<\/a>/);
   assert.match(transformed, /Tutorship/);
-  assert.match(transformed, /link\.href = '\/tutor\.html'/);
+  assert.match(transformed, /link\.href = '\/tutor-login\.html'/);
   assert.match(transformed, /Sign in/);
   assert.match(transformed, /src="\/src\/homepageArcadeIntegration\.js"/);
   assert.match(transformed, /\/about\.html/);
@@ -84,7 +84,7 @@ test('homepage header keeps Home, Voice Lessons, and Code visible with grouped l
   assert.match(transformed, /id="idHomeMenu"[\s\S]*?href="\/faq\.html">FAQ/);
   assert.match(transformed, /id="idHomeMenu"[\s\S]*?href="\/pricing\.html">Pricing/);
   assert.match(transformed, /id="idVoiceLessonsMenu"[\s\S]*?href="\/\?view=academy">Language Academy/);
-  assert.match(transformed, /id="idVoiceLessonsMenu"[\s\S]*?href="\/tutor\.html">Live Tutors/);
+  assert.match(transformed, /id="idVoiceLessonsMenu"[\s\S]*?href="\/tutor-login\.html">Live Tutors/);
   assert.match(transformed, /id="idCodeMenu"[\s\S]*?href="\/\?view=codeLab#all-coding-games">All games/);
   assert.match(transformed, /id="idCodeMenu"[\s\S]*?href="\/creative-studio\.html">Creative Studio/);
 });
@@ -107,7 +107,7 @@ test('homepage drawer keeps unique destinations without repeating the primary na
     "['/heritage-library', 'Heritage Library']",
     "['/ai-conversation.html', 'AI Conversation']",
     "['/milestone-achievement.html', 'Moral Champions']",
-    "['/tutor.html', 'Tutorship']",
+    "['/tutor-login.html', 'Tutorship']",
     "['/parents.html', 'For Families']",
     "['/family-tasks.html', 'Family Tasks']",
   ]) {
@@ -153,6 +153,8 @@ test('native entry pages retain their app and return home or voice links to cano
     'about.html',
     'consent.html',
     'educator-portal.html',
+    'tutor-login.html',
+    'tutor-signup.html',
     'faq.html',
     'heritage-library.html',
     'login.html',
@@ -164,7 +166,6 @@ test('native entry pages retain their app and return home or voice links to cano
     'owe_detail.html',
     'owe_story.html',
     'owe_reflection.html',
-    'tutor.html',
     'trainer.html',
     'voice_lessons.html',
     'voices.html',
@@ -172,7 +173,7 @@ test('native entry pages retain their app and return home or voice links to cano
     const source = await readFile(resolve(rootDirectory, filename), 'utf8');
     const transformed = transformEntry(filename, source);
     const closingHead = source.toLowerCase().lastIndexOf('</head>');
-    if (!['about.html', 'tutor.html'].includes(filename)) {
+    if (!['about.html'].includes(filename)) {
       assert.ok(transformed.startsWith(source.slice(0, closingHead)), filename);
       const closingBody = source.toLowerCase().lastIndexOf('</body>');
       assert.ok(transformed.includes(source.slice(closingHead, closingBody)), filename);
@@ -185,12 +186,6 @@ test('native entry pages retain their app and return home or voice links to cano
       assert.equal((transformed.match(/src="\/src\/siteFooter\.js"/g) || []).length, 1);
     }
     assert.match(transformed, /location\.assign\(link\.getAttribute\('href'\) === '#\/index' \? '\/' : '\/voice_lessons\.html'\)/, filename);
-    if (filename === 'tutor.html') {
-      assert.match(transformed, /href = '\/educator-portal\.html#\/tutor-signup'/);
-      assert.match(transformed, /link\.textContent = 'Secure Tutor Sign-up'/);
-      assert.match(transformed, /id="idilewa-tutor-accessibility-overrides"/);
-      assert.match(transformed, /href="\/\?view=codeLab#all-coding-games">All games/);
-    }
     if (filename === 'about.html') {
       assert.match(transformed, /href="\/\?view=academy"/);
       assert.match(transformed, /href="\/development-center\.html"/);
@@ -248,7 +243,7 @@ test('Creative Studio links back to Home and Code Playground and hardens local p
   assert.match(transformed, /<h2 id="studioPagesLabel">Ìdíléwa pages<\/h2>[\s\S]*<nav class="studio-site-nav" aria-label="Ìdíléwa navigation">/);
   assert.match(transformed, /href="\/\?view=codeLab#all-coding-games">All games<\/a>/);
   assert.match(transformed, /href="\/about\.html">About<\/a>/);
-  assert.match(transformed, /href="\/tutor\.html">Tutorship<\/a>/);
+  assert.match(transformed, /href="\/tutor-login\.html">Tutorship<\/a>/);
   assert.match(transformed, /src="\/src\/creativeStudioPage\.js"/);
   assert.match(transformed, /src="\/src\/siteFooter\.js"/);
   assert.match(transformed, /idilewaCreativeStudioBridge/);
@@ -357,6 +352,8 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'consent.html',
     'creative-studio.html',
     'educator-portal.html',
+    'tutor-login.html',
+    'tutor-signup.html',
     'faq.html',
     'family-tasks.html',
     'heritage-library.html',
@@ -374,7 +371,6 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'owe_detail.html',
     'owe_story.html',
     'owe_reflection.html',
-    'tutor.html',
     'trainer.html',
     'voice_lessons.html',
     'voices.html',
