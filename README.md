@@ -102,6 +102,7 @@ The HTML entries declared in the active `vite.config.js` are supported:
 | **Code & STEM** | `creative-studio.html` | Offline Creative Studio for drawing, toon creation, 3D scenes, animation, and stories. The existing Code Playground and games remain at `/?view=codeLab`. |
 | | `/mathematics-champions.html` | Standalone mathematics learning experience with language and difficulty controls, a fraction lab, and locally saved progress. |
 | | `/educator-portal.html` | Live tutor workspace for approved educators: learner connections, progress, Zoom lessons, and profile settings, all backed by Supabase. Sign-in is at `/tutor-login.html`. |
+| | `/learner-portal.html` | Live learner workspace for child accounts: approved tutors, connection requests, lessons, live classroom, and learning progress, all backed by Supabase. Sign-in is at `/learner-login.html`. |
 | | `/educator-portal.html` | Existing educator portal with invitation sign-in, guardian-approved learner connections, lessons, messages, profile, availability, and settings. |
 | | `#/profile` (`profile.html`) | Learner progress dashboard with supported signed-in lesson and game completion sync; guest progress stays in browser storage. |
 | | `#/parent-login` (`parents.html`) | Family authentication for parents and guardians; `#/parent-signup` creates a parent account. `#/login` and `login.html` now redirect here. |

@@ -23,6 +23,7 @@ let accountSignOutInProgress = false;
 const NAVIGATION_DESTINATIONS = [
   ['Your learning', [
     ['/profile.html', 'My Progress'],
+    ['/learner-login.html', 'Learner Sign In'],
     ['/heritage-library', 'Heritage Library'],
     ['/ai-conversation.html', 'AI Conversation'],
     ['/milestone-achievement.html', 'Moral Champions'],

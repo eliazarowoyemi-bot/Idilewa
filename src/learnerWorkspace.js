@@ -1,0 +1,420 @@
+import { supabase, getSessionAccessToken } from './supabaseClient.js';
+
+const LOGIN = '/learner-login.html';
+
+const NAV = [
+  { id: 'overview', label: 'Overview', icon: '⌂' },
+  { id: 'tutors', label: 'My Tutors', icon: '♧' },
+  { id: 'requests', label: 'Connection Requests', icon: '◎' },
+  { id: 'lessons', label: 'My Lessons', icon: '▦' },
+  { id: 'classroom', label: 'Live Classroom', icon: '◉' },
+  { id: 'progress', label: 'Learning Progress', icon: '▥' },
+  { id: 'homework', label: 'Homework', icon: '✎' },
+  { id: 'assessments', label: 'Assessments', icon: '✓' },
+  { id: 'messages', label: 'Messages', icon: '✉' },
+  { id: 'profile', label: 'My Profile', icon: '⚙' },
+];
+
+const state = {
+  user: null,
+  data: null,
+  loading: true,
+  error: '',
+  page: 'overview',
+  lessonId: null,
+};
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[ch]));
+
+const el = (id) => document.getElementById(id);
+
+const btn = (label, action, page, kind = '', extra = '') => `<button type="button" class="${kind}" data-action="${action}"${page ? ` data-page="${page}"` : ''}${extra}>${esc(label)}</button>`;
+
+function fmt(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function dayLabel(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+function meetingStatus(meeting) {
+  if (meeting.endedAt) return 'completed';
+  if (meeting.startedAt) return 'live';
+  const start = meeting.startAt ? Date.parse(meeting.startAt) : NaN;
+  if (!Number.isFinite(start)) return 'scheduled';
+  return start > Date.now() ? 'scheduled' : 'waiting';
+}
+
+function canJoin(meeting) {
+  return meetingStatus(meeting) === 'live' && Boolean(meeting.joinUrl || meeting.roomUrl);
+}
+
+function upcoming() {
+  const now = Date.now();
+  return (state.data?.zoomMeetings || [])
+    .filter((meeting) => {
+      if (meeting.endedAt) return false;
+      if (meeting.startedAt) return true;
+      const start = meeting.startAt ? Date.parse(meeting.startAt) : NaN;
+      return Number.isFinite(start) ? start + (meeting.durationMinutes || 60) * 60_000 > now : false;
+    })
+    .sort((a, b) => String(a.startAt || '').localeCompare(String(b.startAt || '')));
+}
+
+const STATUS_COPY = {
+  pending: 'Waiting for your tutor',
+  approved: 'Approved',
+  declined: 'Declined',
+  withdrawn: 'Withdrawn',
+  expired: 'Expired',
+};
+
+const STATUS_CLASS = {
+  pending: 'pill pending',
+  approved: 'pill',
+  declined: 'pill neutral',
+  withdrawn: 'pill neutral',
+  expired: 'pill neutral',
+};
+
+function card(title, body, actions = '') {
+  return `<section class="card"><h2>${esc(title)}</h2>${body}${actions ? `<div class="actions">${actions}</div>` : ''}</section>`;
+}
+
+function emptyState(title, copy, action = '') {
+  return `<div class="card empty"><h2>${esc(title)}</h2><p class="muted">${esc(copy)}</p>${action ? `<div class="actions">${action}</div>` : ''}</div>`;
+}
+
+function hero(kicker, title, copy) {
+  return `<section class="hero"><p class="eyebrow">${esc(kicker)}</p><h1>${esc(title)}</h1><p>${esc(copy)}</p></section>`;
+}
+
+function tile(value, label, page) {
+  return `<button type="button" class="summary-tile" data-page="${page}"><strong>${esc(value)}</strong><small>${esc(label)}</small></button>`;
+}
+
+function overviewPage() {
+  const data = state.data;
+  const next = upcoming()[0];
+  const tutors = data?.tutors || [];
+  const metrics = data?.progress || {};
+  const nextBody = next
+    ? `<p><strong>${esc(next.topic || 'Lesson')}</strong></p>
+       <p class="muted">${esc(fmt(next.startAt))} · ${esc(next.durationMinutes || 60)} minutes</p>
+       ${next.details ? `<p class="muted">${esc(next.details)}</p>` : ''}`
+    : '<p class="muted">No lessons scheduled yet. Your tutor sends an invitation when a lesson is planned.</p>';
+  const nextAction = next
+    ? (canJoin(next)
+      ? btn('Join live classroom', 'join', '', 'primary', ` data-id="${esc(next.id)}"`)
+      : btn('View lesson', 'open-lesson', '', '', ` data-id="${esc(next.id)}"`))
+    : btn('See my lessons', 'go', 'lessons');
+  const tutorList = tutors.length
+    ? tutors.slice(0, 3).map((tutor) => `<div class="row"><span><strong>${esc(tutor.name)}</strong><br><small>${esc(tutor.teachingFocus || 'Tutor')}</small></span><span class="pill">Approved</span></div>`).join('')
+    : '<p class="muted">No approved tutors yet.</p>';
+
+  return `
+    ${hero('Learner workspace', `Hello, ${data?.learner?.name || 'learner'}`, data?.learner?.guardianManaged
+      ? 'Your parent or guardian helps manage this account. Lessons, tutors and progress all live here.'
+      : 'Your lessons, tutors and progress all live here.')}
+    <div class="summary-grid">
+      ${tile(tutors.length, 'My tutors', 'tutors')}
+      ${tile(metrics.completedLessons || 0, 'Lessons completed', 'progress')}
+      ${tile(metrics.averageVoiceScore === null || metrics.averageVoiceScore === undefined ? '—' : `${metrics.averageVoiceScore}%`, 'Voice score', 'progress')}
+      ${tile(data?.learner?.points || 0, 'Practice points', 'progress')}
+    </div>
+    ${card('Next lesson', nextBody, nextAction)}
+    ${card('My tutors', tutorList, btn('View all tutors', 'go', 'tutors'))}
+  `;
+}
+
+function tutorsPage() {
+  const tutors = state.data?.tutors || [];
+  if (!tutors.length) {
+    return `${hero('My tutors', 'My Tutors', 'Tutors appear here once they accept your family connection.')}
+      ${emptyState('No approved tutors yet', 'When a tutor accepts your connection, their profile and lessons appear here. If you are waiting, ask your parent or guardian to arrange a tutor.', btn('Back to overview', 'go', 'overview'))}`;
+  }
+  const cards = tutors.map((tutor) => `<section class="card">
+      <h2>${esc(tutor.name)}</h2>
+      <p class="muted">${esc(tutor.teachingFocus || 'Tutor')}${tutor.teachingLanguage ? ` · ${esc(tutor.teachingLanguage)}` : ''}</p>
+      ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : ''}
+      <div class="row"><span>Connected</span><strong>${esc(dayLabel(tutor.connectedAt))}</strong></div>
+      <div class="actions">${btn('Message', 'unsupported', '', '', ' data-feature="messages"')}${btn('Book a lesson', 'unsupported', '', '', ' data-feature="booking"')}</div>
+    </section>`).join('');
+  return `${hero('My tutors', 'My Tutors', 'Each tutor here approved your family connection.')}
+    <div class="grid">${cards}</div>`;
+}
+
+function requestsPage() {
+  const requests = state.data?.requests || [];
+  if (!requests.length) {
+    return `${hero('Connection requests', 'Connection Requests', 'Track the tutors your family has asked to connect with.')}
+      ${emptyState('No connection requests', 'Requests appear here after a tutor is invited to connect with your account.', btn('Back to overview', 'go', 'overview'))}`;
+  }
+  const rows = requests.map((request) => `<div class="row">
+      <span><strong>${esc(request.tutor)}</strong><br><small>${esc(fmt(request.requestedAt))}</small></span>
+      <span class="${STATUS_CLASS[request.status] || 'pill neutral'}">${esc(STATUS_COPY[request.status] || request.status)}</span>
+    </div>`).join('');
+  return `${hero('Connection requests', 'Connection Requests', 'A parent or guardian approves connections before a tutor can see your learning.')}
+    ${card('Your requests', rows)}`;
+}
+
+function lessonsPage() {
+  const meetings = state.data?.zoomMeetings || [];
+  if (!meetings.length) {
+    return `${hero('My lessons', 'My Lessons', 'Zoom lessons sent by your approved tutors appear here.')}
+      ${emptyState('No lessons yet', 'When your tutor creates a lesson, the date, time and joining details appear here.', btn('Back to overview', 'go', 'overview'))}`;
+  }
+  const rows = meetings.map((meeting) => {
+    const status = meetingStatus(meeting);
+    const label = { scheduled: 'Scheduled', waiting: 'Waiting for your tutor', live: 'Live now', completed: 'Completed' }[status];
+    const action = canJoin(meeting)
+      ? btn('Join live classroom', 'join', '', 'primary', ` data-id="${esc(meeting.id)}"`)
+      : btn('Lesson details', 'open-lesson', '', '', ` data-id="${esc(meeting.id)}"`);
+    return `<section class="card">
+        <h2>${esc(meeting.topic || 'Lesson')}</h2>
+        <div class="row"><span>When</span><strong>${esc(fmt(meeting.startAt))}</strong></div>
+        <div class="row"><span>Length</span><strong>${esc(meeting.durationMinutes || 60)} minutes</strong></div>
+        <div class="row"><span>Status</span><strong>${esc(label)}</strong></div>
+        ${meeting.details ? `<p class="muted">${esc(meeting.details)}</p>` : ''}
+        <div class="actions">${action}</div>
+      </section>`;
+  }).join('');
+  return `${hero('My lessons', 'My Lessons', 'Every lesson your tutors have scheduled for you.')}<div class="grid">${rows}</div>`;
+}
+
+function lessonDetailPage(id) {
+  const meeting = (state.data?.zoomMeetings || []).find((row) => row.id === id);
+  if (!meeting) return emptyState('Lesson not found', 'That lesson is no longer available.', btn('Back to lessons', 'go', 'lessons'));
+  const status = meetingStatus(meeting);
+  const action = canJoin(meeting)
+    ? btn('Join live classroom', 'join', '', 'primary', ` data-id="${esc(meeting.id)}"`)
+    : '';
+  const note = status === 'live'
+    ? 'Your tutor has started this lesson. You can join now.'
+    : status === 'completed'
+      ? 'This lesson has finished. Your tutor’s feedback appears in your progress.'
+      : 'The join button appears when your tutor starts the lesson.';
+  return `${hero('Lesson', meeting.topic || 'Lesson', fmt(meeting.startAt))}
+    ${card('Lesson details', `
+      <div class="row"><span>When</span><strong>${esc(fmt(meeting.startAt))}</strong></div>
+      <div class="row"><span>Length</span><strong>${esc(meeting.durationMinutes || 60)} minutes</strong></div>
+      ${meeting.details ? `<p class="muted">${esc(meeting.details)}</p>` : ''}
+      <p class="muted">${esc(note)}</p>`, action)}
+    <div class="actions">${btn('Back to lessons', 'go', 'lessons')}</div>`;
+}
+
+function classroomPage() {
+  const live = upcoming().find((meeting) => meetingStatus(meeting) === 'live');
+  const next = upcoming()[0];
+  if (live) {
+    return `${hero('Live classroom', 'Your lesson is live', 'Join from this page. Your tutor is waiting in the classroom.')}
+      ${card('Join now', `
+        <div class="row"><span>Lesson</span><strong>${esc(live.topic || 'Lesson')}</strong></div>
+        <div class="row"><span>Started</span><strong>${esc(fmt(live.startedAt))}</strong></div>
+        ${live.password ? `<div class="row"><span>Passcode</span><strong>${esc(live.password)}</strong></div>` : ''}
+        <p class="muted">Stay on this page. Your tutor controls when the classroom opens.</p>`,
+        btn('Join live classroom', 'join', '', 'primary', ` data-id="${esc(live.id)}"`))}`;
+  }
+  if (next) {
+    return `${hero('Live classroom', 'Live Classroom', 'The classroom opens when your tutor starts the lesson.')}
+      ${card('Next lesson', `
+        <div class="row"><span>Lesson</span><strong>${esc(next.topic || 'Lesson')}</strong></div>
+        <div class="row"><span>Starts</span><strong>${esc(fmt(next.startAt))}</strong></div>
+        <p class="muted">Keep this page open near the lesson time. The join button appears automatically.</p>`,
+        btn('View lesson details', 'open-lesson', '', '', ` data-id="${esc(next.id)}"`))}`;
+  }
+  return `${hero('Live classroom', 'Live Classroom', 'The classroom opens when your tutor starts the lesson.')}
+    ${emptyState('Nothing live right now', 'When a lesson starts, the join button appears here automatically.', btn('See my lessons', 'go', 'lessons'))}`;
+}
+
+function progressPage() {
+  const metrics = state.data?.progress || {};
+  const weekly = metrics.weeklyActivity || [];
+  const max = Math.max(1, ...weekly.map((day) => day.completedLessons || 0));
+  const bars = weekly.map((day) => `<div class="bar-row">
+      <span class="muted">${esc(dayLabel(day.date))}</span>
+      <span class="bar"><span style="width:${Math.round(((day.completedLessons || 0) / max) * 100)}%"></span></span>
+      <strong>${esc(day.completedLessons || 0)}</strong>
+    </div>`).join('');
+  const recent = (metrics.recentActivity || []).map((item) => `<div class="row">
+      <span>${esc(item.lessonType || 'Lesson')}</span><strong>${esc(dayLabel(item.completedAt))}</strong>
+    </div>`).join('');
+  return `${hero('Learning progress', 'Learning Progress', 'Your lessons, practice and scores in one place.')}
+    <div class="summary-grid">
+      ${tile(metrics.completedLessons || 0, 'Lessons completed', 'progress')}
+      ${tile(metrics.voicePractices || 0, 'Voice practices', 'progress')}
+      ${tile(metrics.codingSessions || 0, 'Coding sessions', 'progress')}
+      ${tile(metrics.averageVoiceScore === null || metrics.averageVoiceScore === undefined ? '—' : `${metrics.averageVoiceScore}%`, 'Voice score', 'progress')}
+    </div>
+    ${card('This week', bars || '<p class="muted">No lessons completed this week yet.</p>')}
+    ${card('Recent lessons', recent || '<p class="muted">Completed lessons will appear here.</p>')}`;
+}
+
+function unsupportedPage(title, copy) {
+  return `${hero(title, title, copy)}
+    ${emptyState(`${title} is not open yet`, 'This area needs new storage and tutor tools before it can show real information. It stays switched off so nothing here is invented.', btn('Back to overview', 'go', 'overview'))}`;
+}
+
+function profilePage() {
+  const learner = state.data?.learner || {};
+  return `${hero('My profile', learner.name || 'My Profile', 'Your account details and learning record.')}
+    ${card('Account', `
+      <div class="row"><span>Name</span><strong>${esc(learner.name || '—')}</strong></div>
+      <div class="row"><span>Email</span><strong>${esc(learner.email || '—')}</strong></div>
+      <div class="row"><span>Joined</span><strong>${esc(dayLabel(learner.joinedAt))}</strong></div>
+      <div class="row"><span>Practice points</span><strong>${esc(learner.points || 0)}</strong></div>
+      <div class="row"><span>Day streak</span><strong>${esc(learner.streak || 0)}</strong></div>
+      <div class="row"><span>Guardian</span><strong>${learner.guardianManaged ? 'Parent or guardian managed' : 'Not linked'}</strong></div>`)}
+    ${learner.guardianManaged ? card('Safety', '<p class="muted">A parent or guardian approves tutor connections and lessons for this account. They can withdraw consent at any time from the family dashboard.</p>') : ''}`;
+}
+
+const PAGES = {
+  overview: overviewPage,
+  tutors: tutorsPage,
+  requests: requestsPage,
+  lessons: lessonsPage,
+  classroom: classroomPage,
+  progress: progressPage,
+  profile: profilePage,
+  homework: () => unsupportedPage('Homework', 'Homework set by your tutor will appear here.'),
+  assessments: () => unsupportedPage('Assessments', 'Assessment scores will appear here.'),
+  messages: () => unsupportedPage('Messages', 'Messages with your approved tutors will appear here.'),
+};
+
+function renderNav() {
+  const counts = state.data?.requests?.filter((row) => row.status === 'pending').length || 0;
+  el('side').innerHTML = `<p class="eyebrow">Learner navigation</p>${NAV.map((item) => {
+    const badge = item.id === 'requests' && counts ? ` · ${counts}` : '';
+    return `<button type="button" data-page="${item.id}" class="${state.page === item.id ? 'active' : ''}"><span class="ico" aria-hidden="true">${item.icon}</span><span>${esc(item.label)}${esc(badge)}</span></button>`;
+  }).join('')}`;
+}
+
+function render() {
+  renderNav();
+  if (state.loading) {
+    el('main').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+    return;
+  }
+  if (state.error) {
+    el('main').innerHTML = `<div class="status error" role="alert">${esc(state.error)}</div>
+      <div class="actions">${btn('Try again', 'refresh', '', 'primary')}</div>`;
+    return;
+  }
+  const learner = state.data?.learner;
+  if (learner) {
+    el('identityName').textContent = learner.name || 'Learner';
+    el('identityAvatar').textContent = (learner.name || 'L').slice(0, 2).toUpperCase();
+    el('identityRole').textContent = learner.guardianManaged ? 'Guardian-managed learner' : 'Learner account';
+  }
+  el('main').innerHTML = state.page === 'lesson-detail'
+    ? lessonDetailPage(state.lessonId)
+    : (PAGES[state.page] || overviewPage)();
+}
+
+function go(page) {
+  state.page = page;
+  state.lessonId = null;
+  if (location.hash !== `#${page}`) history.replaceState(null, '', `#${page}`);
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openLesson(id) {
+  state.page = 'lesson-detail';
+  state.lessonId = id;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function join(id) {
+  const meeting = (state.data?.zoomMeetings || []).find((row) => row.id === id);
+  if (!meeting || !canJoin(meeting)) return;
+  const target = meeting.roomUrl || meeting.joinUrl;
+  if (target) window.open(target, '_blank', 'noopener');
+}
+
+function toast(message) {
+  const node = el('toast');
+  if (!node) return;
+  node.textContent = message;
+  node.classList.remove('hidden');
+  setTimeout(() => node.classList.add('hidden'), 3600);
+}
+
+async function load() {
+  state.loading = true;
+  state.error = '';
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const response = await fetch('/api/dashboard/child', {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (response.status === 401 || response.status === 403) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    if (!response.ok) throw new Error('Your dashboard could not be loaded. Please try again.');
+    state.data = await response.json();
+  } catch (error) {
+    state.error = error instanceof Error ? error.message : 'Your dashboard could not be loaded.';
+  } finally {
+    state.loading = false;
+    render();
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-page],[data-action]');
+  if (!target) return;
+  if (target.dataset.page && !target.dataset.action) {
+    go(target.dataset.page);
+    return;
+  }
+  switch (target.dataset.action) {
+    case 'go': go(target.dataset.page || 'overview'); break;
+    case 'open-lesson': openLesson(target.dataset.id); break;
+    case 'join': join(target.dataset.id); break;
+    case 'refresh': void load(); break;
+    case 'unsupported':
+      toast(target.dataset.feature === 'booking'
+        ? 'Lesson booking opens once guardian approval is connected to the tutor calendar.'
+        : 'Messaging opens once guardian-approved messaging is switched on.');
+      break;
+    case 'signout':
+      void supabase.auth.signOut().finally(() => location.replace(LOGIN));
+      break;
+    default: break;
+  }
+});
+
+async function boot() {
+  const { data } = await supabase.auth.getSession();
+  if (!data?.session) {
+    location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+    return;
+  }
+  state.user = data.session.user;
+  const hash = location.hash.replace('#', '');
+  if (PAGES[hash]) state.page = hash;
+  await load();
+  setInterval(() => {
+    if (['classroom', 'lessons', 'overview'].includes(state.page)) void load();
+  }, 60_000);
+}
+
+void boot();

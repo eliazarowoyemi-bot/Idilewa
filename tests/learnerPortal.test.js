@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const portalSource = await readFile(new URL('../learner-portal.html', import.meta.url), 'utf8');
+const loginSource = await readFile(new URL('../learner-login.html', import.meta.url), 'utf8');
+const workspaceSource = await readFile(new URL('../src/learnerWorkspace.js', import.meta.url), 'utf8');
+const routesSource = await readFile(new URL('../src/standaloneAppRoutes.js', import.meta.url), 'utf8');
+const viteSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
+
+test('learner portal loads the live workspace module', () => {
+  assert.match(portalSource, /src="\.\/src\/learnerWorkspace\.js"/);
+  assert.match(portalSource, /Learner Workspace/);
+  assert.match(portalSource, /aria-label="Learner navigation"/);
+});
+
+test('learner workspace reads the authenticated child dashboard and never demo data', () => {
+  assert.match(workspaceSource, /fetch\('\/api\/dashboard\/child'/);
+  assert.match(workspaceSource, /Authorization: `Bearer \$\{token\}`/);
+  assert.match(workspaceSource, /getSessionAccessToken/);
+  assert.doesNotMatch(workspaceSource, /localStorage/);
+  assert.doesNotMatch(workspaceSource, /demo/i);
+});
+
+test('learner workspace redirects unauthenticated or unauthorised visitors to learner sign in', () => {
+  assert.match(workspaceSource, /const LOGIN = '\/learner-login\.html'/);
+  assert.match(workspaceSource, /response\.status === 401 \|\| response\.status === 403/);
+  assert.match(workspaceSource, /location\.replace\(`\$\{LOGIN\}\?next=/);
+});
+
+test('live classroom join is gated on the tutor starting the lesson', () => {
+  assert.match(workspaceSource, /function meetingStatus\(meeting\)[\s\S]*?meeting\.startedAt[\s\S]*?return 'live'/);
+  assert.match(workspaceSource, /function canJoin\(meeting\)[\s\S]*?meetingStatus\(meeting\) === 'live'/);
+  assert.match(workspaceSource, /function join\(id\) \{[\s\S]*?if \(!meeting \|\| !canJoin\(meeting\)\) return;/);
+});
+
+test('unsupported learner areas stay switched off instead of showing sample content', () => {
+  for (const area of ['Homework', 'Assessments', 'Messages']) {
+    assert.match(workspaceSource, new RegExp(`${area} set by your tutor|${area} scores|Messages with your approved tutors`));
+  }
+  assert.match(workspaceSource, /It stays switched off so nothing here is invented/);
+});
+
+test('learner sign in page authenticates with Supabase and honours the next path', () => {
+  assert.match(loginSource, /supabase\.auth\.signInWithPassword/);
+  assert.match(loginSource, /normalizeAuthError/);
+  assert.match(loginSource, /next\.startsWith\('\/'\) && !next\.startsWith\('\/\/'\)/);
+  assert.match(loginSource, /'\/learner-portal\.html'/);
+});
+
+test('learner pages are registered for the build and as native app routes', () => {
+  assert.match(viteSource, /'learner-portal', 'learner-login'/);
+  assert.match(routesSource, /'learner-login',\s*\n\s*'learner-portal',/);
+});
