@@ -5037,28 +5037,21 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const user = getCurrentUser();
     const name = user?.name || 'Parent';
     const firstName = name.trim().split(/\s+/)[0] || 'Parent';
-    const isReferenceDashboard = page === 'parent-dashboard';
     const active = page === 'parent-progress' ? 'parent-progress' : page;
-    const links = isReferenceDashboard
-      ? PARENT_DASHBOARD_NAV.map((item) => {
-        const isActive = item.route === active;
-        const href = item.href || `#/${item.route}`;
-        const routeAttribute = item.route ? `data-route="${item.route}"` : '';
-        return `<a href="${href}" ${routeAttribute} class="family-sidebar-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`;
-      }).join('')
-      : `${PARENT_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="family-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('')}<a href="/family-tasks.html" class="family-sidebar-link">${icon('check', 17)}<span>Family Tasks</span></a>`;
+    const links = PARENT_DASHBOARD_NAV.map((item) => {
+      const isActive = item.route === active && (active !== 'parent-settings' || item.label === 'Settings');
+      const href = item.href || `#/${item.route}`;
+      const routeAttribute = item.route ? `data-route="${item.route}"` : '';
+      return `<a href="${href}" ${routeAttribute} class="family-sidebar-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`;
+    }).join('');
     const topbarTitle = page === 'parent-dashboard'
       ? `<div class="family-dashboard-welcome"><strong>Welcome back, ${esc(firstName)}</strong><small>Your family’s learning, in one place.</small></div>`
       : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
-    const parentMeetingCount = page === 'parent-dashboard' ? parentZoomMeetings().filter(meetingIsActive).length : 0;
-    const topbarActions = page === 'parent-dashboard'
-      ? `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`
-      : `<div class="family-topbar-actions"><span class="family-secure-status"><i></i> Family space</span><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-avatar" aria-label="Open settings">${renderParentAvatarContent(name)}</a></div>`;
+    const parentMeetingCount = parentZoomMeetings().filter(meetingIsActive).length;
+    const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`;
     const topbarHome = `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard"><span class="family-reference-wordmark">Ìdílé<span>wa</span></span></a>`;
-    const sidebarBrand = isReferenceDashboard
-      ? `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard</small>`
-      : brandLogo();
-    return `<div class="family-workspace ${isReferenceDashboard ? 'family-workspace-parent-dashboard family-workspace-parent-dashboard-reference' : ''}">
+    const sidebarBrand = `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard</small>`;
+    return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
         <nav class="family-sidebar-nav" aria-label="Family portal">${links}</nav>
         <aside class="family-sidebar-note"><span>${icon('shield', 18)}</span><strong>Learning, together</strong><p>A safer, smarter learning journey for every family.</p></aside>

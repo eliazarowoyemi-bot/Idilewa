@@ -14439,6 +14439,28 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
   padding-inline: clamp(22px, 3vw, 36px);
   gap: 16px;
 }
+.family-workspace-parent-dashboard-reference .family-topbar-crumbs {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  color: var(--reference-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.family-workspace-parent-dashboard-reference .family-topbar-crumbs a {
+  color: var(--reference-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.family-workspace-parent-dashboard-reference .family-topbar-crumbs a:hover { color: #078647; }
+.family-workspace-parent-dashboard-reference .family-topbar-crumbs strong {
+  overflow: hidden;
+  color: var(--reference-deep);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
 .family-workspace-parent-dashboard-reference .family-dashboard-welcome {
   min-width: 0;
   display: grid;
@@ -14833,8 +14855,8 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
 }
 .family-workspace-parent-dashboard-reference ::selection { color: #12392b; background: #ccebd6; }
 .family-workspace-parent-dashboard-reference { scrollbar-color: #9dc9aa #f1f6f2; }
-body[data-page="parent-dashboard"] #idilewa-support-assistant,
-body[data-page="parent-dashboard"] #about-footer { display: none !important; }
+body[data-page^="parent-"] #about-footer { display: none !important; }
+body[data-page="parent-dashboard"] #idilewa-support-assistant { display: none !important; }
 
 @media (max-width: 1100px) {
   .family-workspace-parent-dashboard-reference { grid-template-columns: 195px minmax(0, 1fr); }
@@ -14844,9 +14866,9 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
   .family-reference-primary-grid { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); }
 }
 @media (max-width: 959px) {
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference { grid-template-columns: minmax(0, 1fr); }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar { display: none; }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-topbar {
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference { grid-template-columns: minmax(0, 1fr); }
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar { display: none; }
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-topbar {
     min-height: 0;
     padding: 8px 16px 10px;
     display: grid;
@@ -14870,17 +14892,23 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
     align-items: center;
     gap: 8px;
   }
+  .family-workspace-parent-dashboard-reference .family-topbar-crumbs {
+    grid-area: 2 / 1 / 3 / -1;
+    min-width: 0;
+    gap: 6px;
+    overflow: hidden;
+  }
   .family-workspace-parent-dashboard-reference .family-dashboard-welcome { grid-area: 2 / 1 / 3 / -1; gap: 2px; }
   .family-workspace-parent-dashboard-reference .family-dashboard-welcome strong { font-size: 13px; }
   .family-workspace-parent-dashboard-reference .family-dashboard-welcome small { }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar {
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar {
     min-height: 58px;
     padding: 0 16px;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-brand {
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar-brand {
     width: auto;
     min-width: 0;
     min-height: 58px;
@@ -14890,11 +14918,11 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
     flex: 0 1 auto;
     border: 0;
   }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-brand small,
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-nav,
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-note { display: none; }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-reference-wordmark { font-size: 24px; }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-user {
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar-brand small,
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar-nav,
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar-note { display: none; }
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-reference-wordmark { font-size: 24px; }
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar-user {
     width: auto;
     min-height: 44px;
     margin: 0;
@@ -14902,9 +14930,9 @@ body[data-page="parent-dashboard"] #about-footer { display: none !important; }
     flex: 0 0 auto;
     border: 0;
   }
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-user strong,
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-user small,
-  body[data-page="parent-dashboard"] .family-workspace-parent-dashboard-reference .family-sidebar-user > .icon { display: none; }
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar-user strong,
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar-user small,
+  body[data-page^="parent-"] .family-workspace-parent-dashboard-reference .family-sidebar-user > .icon { display: none; }
   .family-workspace-parent-dashboard-reference .family-topbar { min-height: 72px; }
   .family-reference-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

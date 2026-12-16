@@ -62,7 +62,8 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /let parentDashboardRequest = 0;/);
   assert.match(appSource, /function synchronizeParentDashboardCache\(userId\)/);
   assert.match(appSource, /parentDashboardDataUserId !== user\.id/);
-  assert.match(appSource, /const sidebarBrand = isReferenceDashboard/);
+  assert.match(appSource, /return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">/);
+  assert.match(appSource, /const sidebarBrand = `<span class="family-reference-wordmark">Ìdílé<span>wa<\/span><\/span><small>Parent Dashboard<\/small>`/);
   assert.match(appSource, /\$\{sidebarBrand\}<\/a>\s*<nav class="family-sidebar-nav"/);
   assert.match(appSource, /<div class="family-workspace-main">/);
   assert.match(appSource, /aria-labelledby="family-reference-children-heading"/);
@@ -71,7 +72,8 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /family-reference-module/);
   assert.match(appSource, /const parentPortal = currentUser\?\.role === 'parent'/);
   assert.match(appSource, /route: 'parent-dashboard', label: 'Overview'/);
-  assert.match(appSource, /href="\/family-tasks\.html" class="family-sidebar-link"/);
+  assert.match(appSource, /const links = PARENT_DASHBOARD_NAV\.map\(\(item\) => \{/);
+  assert.match(appSource, /const href = item\.href \|\| `#\/\$\{item\.route\}`;/);
   assert.match(dashboardDataSource, /weeklyActivity/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-sidebar \{[^}]*background: #FFFFFF;/i);
   assert.match(styleSource, /\.family-reference-metrics \{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
@@ -102,7 +104,7 @@ test('Parent dashboard matches the selected reference while other parent views k
   assert.doesNotMatch(appSource, /Local demo/);
   assert.match(appSource, /class="family-topbar-home" href="#\/parent-dashboard"/);
   assert.match(appSource, /class="family-topbar-actions family-topbar-actions-dashboard"/);
-  assert.match(styleSource, /body\[data-page="parent-dashboard"\] \.family-workspace-parent-dashboard-reference \.family-sidebar \{ display: none; \}/);
+  assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-workspace-parent-dashboard-reference \.family-sidebar \{ display: none; \}/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard-reference \.family-topbar-actions-dashboard \{\s*grid-area: 1 \/ 2;/);
   assert.match(appSource, /name: 'Adé', language: 'Yorùbá', age: '6–8', progress: 60/);
   assert.match(appSource, /name: 'Adunni', language: 'Igbo', age: '9–11', progress: 43/);
