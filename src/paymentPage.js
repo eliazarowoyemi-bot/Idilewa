@@ -17,7 +17,6 @@ if (!getCurrency(currency)) {
   }
 }
 const form = document.getElementById('payForm');
-const payButton = document.getElementById('payBtn');
 const status = document.getElementById('payStatus');
 const verifyPaymentButton = document.getElementById('verifyPaymentBtn');
 const retryBookingButton = document.getElementById('retryBookingBtn');
@@ -57,10 +56,13 @@ const PAYMENT_METHODS = {
 let quote;
 let paymentMethod = 'card';
 let sessionReady = false;
+let parentReady = false;
 let bookingOptionsReady = false;
 let submitting = false;
 let checkoutComplete = false;
 let checkoutCreated = false;
+let stripeMounted = false;
+let autoCheckoutBlocked = false;
 let initializationAttempt = 0;
 let paymentSessionId = '';
 let linkedLearnerCount;
@@ -95,6 +97,12 @@ function showStatus(message, kind = '', action = '') {
   status.classList.toggle('is-error', kind === 'error');
   verifyPaymentButton.hidden = action !== 'verify';
   retryBookingButton.hidden = action !== 'booking';
+}
+
+function setCardNotice(message) {
+  if (!stripeCheckoutPlaceholder) return;
+  stripeCheckoutPlaceholder.textContent = message || '';
+  stripeCheckoutPlaceholder.hidden = !message;
 }
 
 function addFamilyDashboardLink() {
@@ -190,11 +198,14 @@ async function refreshQuote() {
   planSelect.disabled = true;
   billingSelect.disabled = true;
   if (currencySelect) currencySelect.disabled = true;
-  payButton.disabled = true;
   try {
     await loadQuote();
     updateCheckoutUrl();
-    showStatus('');
+    if (checkoutCreated && parentReady && !checkoutComplete) {
+      void startCheckout({ auto: true });
+    } else {
+      showStatus('');
+    }
   } catch (error) {
     plan = previousPlan;
     billingPeriod = previousBillingPeriod;
@@ -204,10 +215,10 @@ async function refreshQuote() {
     if (currencySelect) currencySelect.value = previousCurrency;
     showStatus(error instanceof Error ? error.message : 'The selected price could not be refreshed.', 'error');
   } finally {
-    planSelect.disabled = checkoutCreated || checkoutComplete;
-    billingSelect.disabled = checkoutCreated || checkoutComplete;
-    if (currencySelect) currencySelect.disabled = checkoutCreated || checkoutComplete;
-    updatePayButton();
+    planSelect.disabled = checkoutComplete;
+    billingSelect.disabled = checkoutComplete;
+    if (currencySelect) currencySelect.disabled = checkoutComplete;
+    updatePaymentControls();
   }
 }
 
@@ -217,43 +228,48 @@ function contactFieldsAreValid() {
   ));
 }
 
+function bankTransferAvailable() {
+  return quote?.chargeCurrency === 'USD';
+}
+
 function applyPaymentMethod() {
   const copy = PAYMENT_METHODS[paymentMethod] || PAYMENT_METHODS.card;
+  const bankAvailable = bankTransferAvailable();
   for (const tab of paymentMethodTabs.querySelectorAll('[data-payment-method]')) {
     const selected = tab.dataset.paymentMethod === paymentMethod;
     tab.classList.toggle('is-selected', selected);
     tab.setAttribute('aria-checked', String(selected));
-  }
-  const bankTab = paymentMethodTabs.querySelector('[data-payment-method="bank"]');
-  const bankAvailable = quote?.chargeCurrency === 'USD';
-  if (bankTab) {
-    bankTab.disabled = !bankAvailable;
-    bankTab.title = bankAvailable ? '' : 'Bank transfer is available for USD payments only.';
+    const isBank = tab.dataset.paymentMethod === 'bank';
+    tab.disabled = isBank && !bankAvailable;
+    if (isBank) tab.title = bankAvailable ? '' : 'Bank transfer is available for USD payments only.';
   }
   stripeCheckoutTitle.textContent = copy.title;
-  payByBankButton.disabled = !bankAvailable || submitting;
+  payByBankButton.disabled = !bankAvailable || submitting || checkoutComplete;
 }
 
 function selectPaymentMethod(method) {
   if (!PAYMENT_METHODS[method] || method === paymentMethod) return;
-  if (method === 'bank' && quote?.chargeCurrency !== 'USD') return;
+  if (method === 'bank' && !bankTransferAvailable()) return;
   paymentMethod = method;
+  autoCheckoutBlocked = false;
   applyPaymentMethod();
-  if (checkoutCreated && !checkoutComplete) void startCheckout();
+  if (checkoutCreated && !checkoutComplete && !submitting) void startCheckout({ auto: true });
 }
 
-function updatePayButton() {
-  const isParent = getCurrentUser()?.role === 'parent';
-  payButton.disabled = !quote
-    || !sessionReady
-    || !bookingOptionsReady
-    || !isParent
-    || !contactFieldsAreValid()
-    || !learnerSelect.value
-    || !sessionTimeSelect.value
-    || submitting
-    || checkoutCreated
-    || checkoutComplete;
+/**
+ * Starts checkout on its own as soon as a parent has a plan, a learner, a
+ * session time and contact details. This shows the secure card input boxes
+ * straight away, as on the payment design.
+ */
+function maybeStartCheckout() {
+  if (!parentReady || !quote || !bookingOptionsReady || checkoutComplete || submitting || checkoutCreated || autoCheckoutBlocked) return;
+  if (!learnerSelect.value || !sessionTimeSelect.value || !contactFieldsAreValid()) return;
+  void startCheckout({ auto: true });
+}
+
+function updatePaymentControls() {
+  applyPaymentMethod();
+  maybeStartCheckout();
 }
 
 function localDateKey(startAt) {
@@ -267,12 +283,20 @@ function renderSessionTimes() {
     sessionTimeSelect.add(new Option(localTimeLabelFormatter.format(new Date(startAt)), startAt));
   }
   sessionTimeSelect.disabled = slots.length === 0;
-  updatePayButton();
+}
+
+function selectDefaultBooking() {
+  if (!learnerSelect.value && learnerSelect.options.length > 1) learnerSelect.selectedIndex = 1;
+  if (!sessionDateSelect.value && sessionDateSelect.options.length > 1) {
+    sessionDateSelect.selectedIndex = 1;
+    renderSessionTimes();
+  }
+  if (!sessionTimeSelect.value && sessionTimeSelect.options.length > 1) sessionTimeSelect.selectedIndex = 1;
 }
 
 async function loadBookingOptions() {
   bookingOptionsReady = false;
-  updatePayButton();
+  updatePaymentControls();
   const token = await getSessionAccessToken();
   const response = await fetch('/api/payments/booking-options', {
     headers: {
@@ -319,7 +343,6 @@ async function loadBookingOptions() {
   sessionTimeSelect.disabled = true;
   sessionTimezoneHelp.textContent = `Times shown in ${result.displayTimezone || 'your local time zone'}. Tutors are in Africa/Lagos; sessions last 60 minutes and require at least 24 hours’ notice.`;
   bookingOptionsReady = true;
-  updatePayButton();
   return { learnerCount: linkedLearnerCount, slotCount: slotsByDate.size };
 }
 
@@ -357,7 +380,7 @@ async function verifyReturn(sessionId) {
       : 'Payment confirmed. Your subscription is active.';
     showStatus(message);
     addFamilyDashboardLink();
-    updatePayButton();
+    updatePaymentControls();
     return 'paid';
   }
 
@@ -374,23 +397,30 @@ async function initialize() {
   checkoutContent.hidden = true;
   form.hidden = true;
   contactFields.disabled = false;
+  learnerSelect.disabled = false;
+  sessionDateSelect.disabled = false;
+  sessionTimeSelect.disabled = true;
   sessionBooking.hidden = false;
-  payButton.hidden = false;
-  stripeCheckout.hidden = true;
+  stripeCheckout.hidden = false;
   paymentMethodPanel.hidden = true;
   stripeCheckoutPlaceholder.hidden = false;
-  applyPaymentMethod();
+  setCardNotice('Preparing secure card entry…');
   verifyPaymentButton.hidden = true;
   retryBookingButton.hidden = true;
   parentAuthLinks.hidden = true;
   showStatus('');
   sessionReady = false;
+  parentReady = false;
   bookingOptionsReady = false;
   checkoutComplete = false;
   checkoutCreated = false;
+  autoCheckoutBlocked = false;
+  stripeMounted = false;
+  unmountStripeCheckout?.();
+  unmountStripeCheckout = undefined;
   linkedLearnerCount = undefined;
   paymentSessionId = sessionId || '';
-  updatePayButton();
+  applyPaymentMethod();
 
   try {
     if (!(await isStripeCheckoutConfigured()) && !(checkoutState === 'success' && sessionId)) {
@@ -402,18 +432,25 @@ async function initialize() {
     sessionReady = true;
     const user = restoredUser || getCurrentUser();
     const isParent = user?.role === 'parent';
+    parentReady = isParent;
     headerAuthLinks.hidden = isParent;
 
     if (checkoutState === 'success' && sessionId) {
       if (!isParent) {
         checkoutLoading.hidden = true;
         checkoutContent.hidden = false;
+        paymentMethodPanel.hidden = false;
         parentAuthLinks.hidden = false;
+        setCardNotice('Sign in to your verified parent account to confirm this payment.');
+        applyPaymentMethod();
         showStatus('Sign in to your verified parent account to confirm this payment.');
         return;
       }
       checkoutLoading.hidden = true;
       checkoutContent.hidden = false;
+      paymentMethodPanel.hidden = false;
+      setCardNotice('');
+      applyPaymentMethod();
       await verifyReturn(sessionId);
       return;
     }
@@ -421,10 +458,14 @@ async function initialize() {
     if (!isParent) {
       checkoutLoading.hidden = true;
       checkoutContent.hidden = false;
+      paymentMethodPanel.hidden = false;
       parentAuthLinks.hidden = false;
-      showStatus(user
-        ? 'Checkout is available to verified parent accounts. Complete parent account setup to continue.'
-        : 'Sign in with a verified parent account before starting checkout.');
+      form.hidden = true;
+      applyPaymentMethod();
+      setCardNotice(user
+        ? 'Only a parent account can enter card details and pay. Switch to your parent account to continue.'
+        : 'Sign in with your parent account to enter card details and pay securely.');
+      showStatus('');
       return;
     }
 
@@ -433,19 +474,23 @@ async function initialize() {
     if (attempt !== initializationAttempt) return;
     checkoutLoading.hidden = true;
     checkoutContent.hidden = false;
+    paymentMethodPanel.hidden = false;
+    applyPaymentMethod();
     if (options.learnerCount === 0) {
+      setCardNotice('Link and verify a learner account to enter card details and pay.');
       showStatus('Link and verify a learner account with your parent profile before booking a session.', 'error');
       addFamilyDashboardLink();
     } else if (options.slotCount === 0) {
+      setCardNotice('No tutor times are open right now. Refresh availability to enter card details.');
       showStatus('There are no available tutor times in the next 60 days. Refresh availability or try again later.', 'error', 'booking');
     } else {
       form.hidden = false;
-      paymentMethodPanel.hidden = false;
-      stripeCheckout.hidden = false;
-      applyPaymentMethod();
+      setCardNotice('Preparing secure card entry…');
+      selectDefaultBooking();
       if (checkoutState === 'cancelled') {
         showStatus('Payment was cancelled. No subscription was activated. Review your details and retry when ready.');
       }
+      updatePaymentControls();
     }
   } catch (error) {
     if (attempt !== initializationAttempt) return;
@@ -453,11 +498,34 @@ async function initialize() {
   }
 }
 
-sessionDateSelect.addEventListener('change', renderSessionTimes);
-learnerSelect.addEventListener('change', updatePayButton);
-sessionTimeSelect.addEventListener('change', updatePayButton);
+function restartBookingCheckout() {
+  if (checkoutCreated && !checkoutComplete && !submitting) void startCheckout({ auto: true });
+}
+
+sessionDateSelect.addEventListener('change', () => {
+  autoCheckoutBlocked = false;
+  renderSessionTimes();
+  if (checkoutCreated && !checkoutComplete && !submitting) {
+    if (!sessionTimeSelect.value && sessionTimeSelect.options.length > 1) sessionTimeSelect.selectedIndex = 1;
+  }
+  restartBookingCheckout();
+  updatePaymentControls();
+});
+learnerSelect.addEventListener('change', () => {
+  autoCheckoutBlocked = false;
+  restartBookingCheckout();
+  updatePaymentControls();
+});
+sessionTimeSelect.addEventListener('change', () => {
+  autoCheckoutBlocked = false;
+  restartBookingCheckout();
+  updatePaymentControls();
+});
 for (const input of [parentNameInput, parentEmailInput, parentPhoneInput]) {
-  input.addEventListener('input', updatePayButton);
+  input.addEventListener('input', () => {
+    autoCheckoutBlocked = false;
+    updatePaymentControls();
+  });
 }
 planSelect.addEventListener('change', () => void refreshQuote());
 billingSelect.addEventListener('change', () => void refreshQuote());
@@ -465,6 +533,7 @@ currencySelect?.addEventListener('change', () => void refreshQuote());
 retryCheckoutButton.addEventListener('click', () => void initialize());
 
 retryBookingButton.addEventListener('click', async () => {
+  autoCheckoutBlocked = false;
   retryBookingButton.disabled = true;
   retryBookingButton.textContent = 'Checking availability…';
   try {
@@ -476,7 +545,10 @@ retryBookingButton.addEventListener('click', async () => {
       showStatus('There are no available tutor times in the next 60 days. Please try again later.', 'error', 'booking');
     } else {
       form.hidden = false;
+      setCardNotice('Preparing secure card entry…');
+      selectDefaultBooking();
       showStatus('');
+      updatePaymentControls();
     }
   } catch (error) {
     showStatus(error instanceof Error ? error.message : 'Available session times could not be refreshed.', 'error', 'booking');
@@ -500,8 +572,8 @@ verifyPaymentButton.addEventListener('click', async () => {
   }
 });
 
-async function startCheckout() {
-  if (submitting) return;
+async function startCheckout({ auto = false } = {}) {
+  if (submitting || checkoutComplete) return;
   if (getCurrentUser()?.role !== 'parent') {
     showStatus('Sign in with a verified parent account before starting checkout.', 'error');
     return;
@@ -510,9 +582,13 @@ async function startCheckout() {
 
   submitting = true;
   applyPaymentMethod();
-  updatePayButton();
-  payButton.textContent = 'Preparing secure payment…';
-  showStatus('Reserving your learning session and preparing Stripe checkout…');
+  if (!stripeMounted) {
+    setCardNotice('Preparing secure card entry…');
+  } else {
+    stripePaymentMount.dataset.updating = 'true';
+  }
+  if (auto) showStatus('');
+  if (!auto) showStatus('Reserving your learning session and preparing Stripe checkout…');
   try {
     const token = await getSessionAccessToken();
     const response = await fetch('/api/payments/checkout', {
@@ -542,16 +618,12 @@ async function startCheckout() {
     }
     checkoutCreated = true;
     paymentSessionId = result.sessionId;
-    planSelect.disabled = true;
-    billingSelect.disabled = true;
-    if (currencySelect) currencySelect.disabled = true;
     stripeCheckout.hidden = false;
-    stripeCheckoutPlaceholder.hidden = true;
-    contactFields.disabled = true;
-    sessionBooking.hidden = true;
-    payButton.hidden = true;
-    showStatus('Your session is reserved. Enter your payment details in the secure form.');
     unmountStripeCheckout?.();
+    unmountStripeCheckout = undefined;
+    stripeMounted = false;
+    setCardNotice('');
+    showStatus('Your session is reserved. Enter your payment details to pay securely.');
     unmountStripeCheckout = await mountStripeCheckout(stripePaymentMount, {
       clientSecret: result.clientSecret,
       sessionId: result.sessionId,
@@ -560,45 +632,40 @@ async function startCheckout() {
       onComplete: () => verifyReturn(result.sessionId),
       onError: (message) => showStatus(message, 'error', 'verify'),
     });
-    stripeCheckout.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    stripeMounted = true;
+    if (!auto) stripeCheckout.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
-    showStatus(error instanceof Error ? error.message : 'Checkout could not be started. Please try again.', 'error');
-    checkoutCreated = false;
-    planSelect.disabled = false;
-    billingSelect.disabled = false;
-    if (currencySelect) currencySelect.disabled = false;
-    form.hidden = false;
-    contactFields.disabled = false;
-    sessionBooking.hidden = false;
-    payButton.hidden = false;
-    stripeCheckout.hidden = true;
-    stripeCheckoutPlaceholder.hidden = false;
-    unmountStripeCheckout?.();
-    submitting = false;
-    updatePayButton();
-    return;
+    showStatus(error instanceof Error ? error.message : 'Checkout could not be started. Please try again.', 'error', checkoutCreated ? 'verify' : '');
+    if (!stripeMounted) {
+      checkoutCreated = false;
+      autoCheckoutBlocked = true;
+      setCardNotice(error instanceof Error ? error.message : 'Secure card entry is not ready. Please try again.');
+    }
   } finally {
     submitting = false;
-    payButton.textContent = 'Continue to secure payment';
+    delete stripePaymentMount.dataset.updating;
     applyPaymentMethod();
-    updatePayButton();
+    updatePaymentControls();
   }
 }
-
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  void startCheckout();
-});
 
 paymentMethodTabs?.addEventListener('click', (event) => {
   const tab = event.target.closest('[data-payment-method]');
   if (!tab || tab.disabled) return;
+  if (!parentReady) {
+    showStatus('Sign in with a verified parent account to choose a payment method.', 'error');
+    return;
+  }
   selectPaymentMethod(tab.dataset.paymentMethod);
 });
 
 payByBankButton?.addEventListener('click', () => {
-  if (quote?.chargeCurrency !== 'USD') {
+  if (!bankTransferAvailable()) {
     showStatus('Bank transfer is available for USD payments only. Choose the Card method to pay.', 'error');
+    return;
+  }
+  if (!parentReady) {
+    showStatus('Sign in with a verified parent account to pay by bank transfer.', 'error');
     return;
   }
   paymentMethod = 'bank';

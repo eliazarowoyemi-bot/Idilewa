@@ -1,9 +1,13 @@
 import './authDialog.css';
 import { AUTH_STATE_CHANGED_EVENT } from './authState.js';
 import { getAuthIntent } from './authIntent.js';
+import { mountGoogleIdentityButton } from './googleIdentity.js';
 import {
   beginEducatorGoogleSignup,
+  clearPendingEducatorGoogleSignup,
   getCurrentUser,
+  prepareEducatorGoogleSignup,
+  signInWithGoogleIdentity,
   getMfaFactorState,
   getSessionAccessToken,
   isGoogleAuthEnabled,
@@ -88,6 +92,7 @@ function parentForm() {
       : 'Welcome back. Sign in to continue to your family learning dashboard.'}</p>
     <div class="id-auth-google" data-auth-google hidden>
       <span>Or ${signup ? 'sign up' : 'sign in'} with</span>
+      <div class="id-auth-google-slot" data-auth-google-slot></div>
       <button type="button" data-auth-google-action="${signup ? 'signup' : 'signin'}">
         <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.05 11.05 0 0 1-4.8 7.24l7.75 6.01c4.52-4.18 7.09-10.34 7.09-17.72Z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1-.75-4.59c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.73l-7.75-6.01c-2.15 1.45-4.9 2.31-8.15 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
         ${signup ? 'Sign up' : 'Sign in'} with Google
@@ -203,6 +208,7 @@ function tutorForm() {
   </form>
   <div class="id-auth-google" data-auth-google hidden>
     <span>Or use your Google account</span>
+    <div class="id-auth-google-slot" data-auth-google-slot></div>
     <button type="button" data-auth-google-action="${signup ? 'signup' : 'signin'}">
       <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.05 11.05 0 0 1-4.8 7.24l7.75 6.01c4.52-4.18 7.09-10.34 7.09-17.72Z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1-.75-4.59c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.73l-7.75-6.01c-2.15 1.45-4.9 2.31-8.15 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
       Continue with Google
@@ -978,11 +984,84 @@ async function startGoogleAuth(action, button) {
   }
 }
 
+async function renderGoogleIdentityButton(googlePanel) {
+  const slot = googlePanel?.querySelector('[data-auth-google-slot]');
+  if (!slot) return;
+  const request = googleProbe;
+  const action = state.mode === 'signup' ? 'signup' : 'signin';
+  try {
+    await mountGoogleIdentityButton(slot, {
+      action,
+      onCredential: (response, nonce) => void handleGoogleCredential(response, nonce),
+      onError: (error) => setFeedback(error instanceof Error
+        ? error.message
+        : 'Google sign-in could not be completed. Please try again.'),
+    });
+    if (request !== googleProbe || !dialog?.open || state.screen !== 'form') return;
+    googlePanel.dataset.googleMode = 'gsi';
+  } catch {
+    delete googlePanel.dataset.googleMode;
+  }
+}
+
+async function handleGoogleCredential(response, nonce) {
+  const role = state.role;
+  const mode = state.mode;
+  const googlePanel = dialog?.querySelector('[data-auth-google]');
+  const fallbackButton = googlePanel?.querySelector('[data-auth-google-action]');
+  clearFeedback();
+  try {
+    if (role === 'tutor') {
+      const form = dialog.querySelector('[data-auth-form="tutor"]');
+      if (!(form instanceof HTMLFormElement)) return;
+      if (mode === 'signup') {
+        const invalidField = [...form.querySelectorAll('[data-google-required]')]
+          .find((field) => !field.checkValidity());
+        if (invalidField) {
+          invalidField.reportValidity();
+          return;
+        }
+        const data = new FormData(form);
+        prepareEducatorGoogleSignup({
+          firstName: String(data.get('firstName') || ''),
+          lastName: String(data.get('lastName') || ''),
+          educatorProfile: {
+            country: String(data.get('country') || ''),
+            timeZone: String(data.get('timeZone') || ''),
+            teachingSubject: String(data.get('teachingSubject') || ''),
+            teachingExperience: String(data.get('teachingExperience') || ''),
+            qualifications: String(data.get('qualifications') || ''),
+          },
+        });
+      }
+    }
+    if (fallbackButton) fallbackButton.disabled = true;
+    await signInWithGoogleIdentity({ token: response?.credential, nonce });
+    const next = role === 'parent' ? 'parent-signup' : 'tutor-login';
+    const callbackUrl = new URL('/auth-callback.html', window.location.origin);
+    callbackUrl.searchParams.set('next', next);
+    if (role === 'tutor' && mode !== 'signup' && state.returnToHomepage === true) {
+      callbackUrl.searchParams.set('returnTo', 'index');
+    }
+    window.location.assign(callbackUrl.toString());
+  } catch (error) {
+    if (role === 'tutor' && mode === 'signup') {
+      try { clearPendingEducatorGoogleSignup(); } catch {}
+    }
+    if (fallbackButton) fallbackButton.disabled = false;
+    setFeedback(error instanceof Error
+      ? error.message
+      : 'Google sign-in could not be completed. Please try again.');
+    if (googlePanel) void renderGoogleIdentityButton(googlePanel);
+  }
+}
+
 function updateGoogleVisibility() {
   const request = ++googleProbe;
   const googlePanel = dialog?.querySelector('[data-auth-google]');
   if (!googlePanel) return;
   googlePanel.hidden = true;
+  delete googlePanel.dataset.googleMode;
   const isTutorForm = state.role === 'tutor';
   const isParentForm = state.role === 'parent';
   if ((!isTutorForm && !isParentForm) || state.screen !== 'form') return;
@@ -990,6 +1069,7 @@ function updateGoogleVisibility() {
     if (request !== googleProbe || !dialog?.open || state.screen !== 'form'
       || (state.role !== 'tutor' && state.role !== 'parent')) return;
     googlePanel.hidden = !enabled;
+    if (enabled) void renderGoogleIdentityButton(googlePanel);
   }).catch((error) => {
     if (request !== googleProbe || !dialog?.open) return;
     setFeedback(error instanceof Error

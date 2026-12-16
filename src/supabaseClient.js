@@ -439,13 +439,11 @@ export async function signUp({
   };
 }
 
-export async function beginEducatorGoogleSignup({
+export function prepareEducatorGoogleSignup({
   educatorProfile,
   firstName,
   lastName,
-  returnToHomepage = false,
 }) {
-  const client = requireSupabase();
   const normalizedFirstName = typeof firstName === 'string' ? firstName.trim() : '';
   const normalizedLastName = typeof lastName === 'string' ? lastName.trim() : '';
   if (!normalizedFirstName || normalizedFirstName.length > 40
@@ -464,12 +462,45 @@ export async function beginEducatorGoogleSignup({
   } catch (error) {
     throw new Error('Your tutor signup details could not be saved for Google sign-in. Please enable session storage and try again.', { cause: error });
   }
+  return pendingSignup;
+}
+
+export async function beginEducatorGoogleSignup({
+  educatorProfile,
+  firstName,
+  lastName,
+  returnToHomepage = false,
+}) {
+  prepareEducatorGoogleSignup({ educatorProfile, firstName, lastName });
   try {
     await signInWithGoogle({ redirectRoute: 'tutor-login', returnToHomepage });
   } catch (error) {
     clearPendingEducatorGoogleSignup();
     throw error;
   }
+}
+
+/**
+ * Completes Google sign-in with the ID token from Google Identity Services.
+ * The popup shows idilewa.com instead of the Supabase project URL.
+ */
+export async function signInWithGoogleIdentity({ token, nonce }) {
+  const client = requireSupabase();
+  if (typeof token !== 'string' || !token.trim()) {
+    throw new Error('Google sign-in did not return a secure credential. Please try again.');
+  }
+  const { data, error } = await client.auth.signInWithIdToken({
+    provider: 'google',
+    token: token.trim(),
+    ...(typeof nonce === 'string' && nonce ? { nonce } : {}),
+  });
+  if (error) {
+    throw new Error('Google sign-in could not be verified. Please try again.', { cause: error });
+  }
+  if (!data?.session) {
+    throw new Error('Google sign-in did not return a signed-in session. Please try again.');
+  }
+  return data.session;
 }
 
 export async function signInWithGoogle({

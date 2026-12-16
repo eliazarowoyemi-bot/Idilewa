@@ -138,8 +138,7 @@ function renderStageContent(story, progress) {
         <p>Explore an original story about integrity and kindness. Each age group has its own setting, characters and moral challenge.</p>`;
     case 1:
       return `<h3>Your learning goals</h3>
-        <p>Understand <strong>ìwà</strong> (character), notice a difficult moral choice, explain its consequences, and apply the lesson in everyday life.</p>
-        <p class="heritage-muted">This is an original educational adaptation of a moral theme, not a reproduced traditional folktale.</p>`;
+        <p>Understand <strong>ìwà</strong> (character), notice a difficult moral choice, explain its consequences, and apply the lesson in everyday life.</p>`;
     case 2: {
       const passages = progress.lang === 'yo' && hasYoruba ? story.yo : story.en;
       const language = progress.lang === 'yo' && hasYoruba ? 'yo' : 'en';
@@ -147,7 +146,6 @@ function renderStageContent(story, progress) {
           <button type="button" data-action="heritage-language" data-language="en" aria-pressed="${progress.lang === 'en'}">English</button>
           <button type="button" data-action="heritage-language" data-language="yo" aria-pressed="${progress.lang === 'yo'}" ${hasYoruba ? '' : 'disabled'}>Yorùbá${hasYoruba ? '' : ' · pending'}</button>
         </div>
-        <p class="heritage-note">${escapeHtml(story.translationStatus)}. ${hasYoruba ? 'Translations are editorial drafts, not independently verified.' : 'No substitute machine translation is shown.'}</p>
         ${renderPassages(passages, language)}
         <label class="heritage-check"><input type="checkbox" data-heritage-field="readDone" ${progress.readDone ? 'checked' : ''}><span>I have finished reading this story.</span></label>`;
     }

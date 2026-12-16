@@ -100,7 +100,7 @@
           <div class="summary">
               <svg class="summary-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 12 4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <div class="summary-details">
-                <strong>Idilewa <span id="planName"></span> Plan</strong>
+                <strong>Idilewa <span id="planName"></span></strong>
                 <small class="muted" id="profiles"></small>
             </div>
               <div class="summary-amount">
@@ -111,7 +111,7 @@
             <div class="total"><span>Total to pay today</span><strong id="total"></strong></div>
             <p class="charge-note" id="chargeNote" hidden></p>
             <p class="renewal-note">Next billing date: <span id="nextDate">Confirmed by Stripe after payment</span></p>
-          <form id="payForm" class="order-details" aria-labelledby="detailsTitle" aria-describedby="sessionBookingHelp">
+          <form id="payForm" class="order-details" aria-labelledby="detailsTitle" aria-describedby="sessionBookingHelp" hidden>
             <h3 class="order-details-title" id="detailsTitle">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 9a7 7 0 0 0-14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               Your details
@@ -158,7 +158,6 @@
               </div>
               <p class="session-timezone" id="sessionTimezoneHelp"></p>
             </fieldset>
-            <button class="btn green wide" type="submit" id="payBtn" disabled>Continue to secure payment</button>
           </form>
         </section>
         <section class="panel payment-panel" id="paymentMethodPanel" hidden aria-labelledby="paymentMethodTitle">
@@ -188,7 +187,7 @@
               <span>Methods</span>
             </button>
           </div>
-          <section class="stripe-checkout card-details" id="stripeCheckout" hidden aria-labelledby="stripeCheckoutTitle">
+          <section class="card-details" id="stripeCheckout" aria-labelledby="stripeCheckoutTitle">
             <div class="card-details-head">
               <h3 id="stripeCheckoutTitle">Card Details</h3>
               <span class="card-brands" aria-label="Visa, Mastercard and American Express accepted">
@@ -197,18 +196,18 @@
                 <span class="card-brand card-brand-amex" aria-hidden="true"><span>AMERICAN</span><b>EXPRESS</b></span>
               </span>
             </div>
-            <p class="card-details-loading" id="stripeCheckoutPlaceholder">Choose your learner and session time, then continue to load the secure payment form.</p>
+            <p class="card-details-loading" id="stripeCheckoutPlaceholder">Preparing secure card entry…</p>
             <div id="stripePaymentMount"></div>
-            <div class="payment-or"><span>or</span></div>
-            <button class="payment-bank-button" type="button" id="payByBankBtn">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7L12 2Zm-8 9v7H2v2h20v-2h-2v-7h-2v7h-3v-7h-2v7H8v-7H6v7H4v-7Z" fill="currentColor"/></svg>
-              Pay via Bank Transfer
-            </button>
-            <p class="card-security">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z" fill="currentColor"/></svg>
-              <span>Your payment is secure and protected by Stripe</span>
-            </p>
           </section>
+          <div class="payment-or"><span>or</span></div>
+          <button class="payment-bank-button" type="button" id="payByBankBtn">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7L12 2Zm-8 9v7H2v2h20v-2h-2v-7h-2v7h-3v-7h-2v7H8v-7H6v7H4v-7Z" fill="currentColor"/></svg>
+            Pay via Bank Transfer
+          </button>
+          <p class="card-security">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z" fill="currentColor"/></svg>
+            <span>Your payment is secure and protected by Stripe</span>
+          </p>
           <div class="status" id="payStatus" role="status" aria-live="polite"></div>
           <button class="btn verify-payment-btn" type="button" id="retryBookingBtn" hidden>Refresh available times</button>
           <button class="btn verify-payment-btn" type="button" id="verifyPaymentBtn" hidden>Check payment status</button>

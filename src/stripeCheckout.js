@@ -148,28 +148,43 @@ export async function mountStripeCheckout(container, {
       elementsOptions: {
         appearance: {
           theme: 'stripe',
+          labels: 'floating',
           variables: {
-            colorPrimary: '#07863a',
-            colorText: '#10251b',
+            colorPrimary: '#0a7c36',
+            colorText: '#0F172A',
+            colorTextSecondary: '#475569',
             colorDanger: '#9b3d2c',
-            borderRadius: '11px',
+            colorBackground: '#FFFFFF',
+            borderRadius: '12px',
             fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
             fontSizeBase: '16px',
+            spacingUnit: '4px',
           },
           rules: {
             '.Input': {
-              border: '1px solid #cbd4df',
+              border: '1px solid #dfe6e2',
+              backgroundColor: '#FFFFFF',
               boxShadow: 'none',
-              padding: '12px 14px',
+              padding: '13px 14px',
+              minHeight: '52px',
             },
             '.Input:focus': {
-              border: '1px solid #07863a',
-              boxShadow: '0 0 0 3px rgba(7, 134, 58, 0.15)',
+              border: '1px solid #0a7c36',
+              boxShadow: '0 0 0 3px rgba(10, 124, 54, 0.16)',
             },
             '.Label': {
               fontSize: '13px',
               fontWeight: '700',
-              color: '#10251b',
+              color: '#1b4332',
+            },
+            '.Tab': {
+              border: '1px solid #dfe6e2',
+              backgroundColor: '#FFFFFF',
+              boxShadow: 'none',
+            },
+            '.Tab--selected': {
+              border: '1px solid #0a7c36',
+              backgroundColor: '#f3fbf5',
             },
           },
         },

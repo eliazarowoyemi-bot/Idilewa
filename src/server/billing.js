@@ -423,13 +423,41 @@ export async function checkoutHandler(req, res) {
 
     if (attempt) {
       const booking = attemptBooking;
-      if (attempt.plan !== quote.planId
-        || attempt.billing_period !== quote.billingPeriod
-        || booking?.child_profile_id !== body.childProfileId
-        || !booking?.start_at
-        || new Date(booking.start_at).toISOString() !== startAt) {
-        throw new GuardianConsentError(409, 'You already have a checkout in progress. Finish or close that checkout before choosing another plan or session time.');
+      const sameBooking = Boolean(booking?.id
+        && attempt.plan === quote.planId
+        && attempt.billing_period === quote.billingPeriod
+        && booking.child_profile_id === body.childProfileId
+        && booking.start_at
+        && new Date(booking.start_at).toISOString() === startAt);
+      if (!sameBooking) {
+        // The parent chose another plan, learner or session time. Close the
+        // earlier open checkout and release its reserved period, then create
+        // a fresh attempt for the new choice.
+        if (attempt.status === 'pending' && attempt.stripe_checkout_session_id) {
+          const existing = await stripe.checkout.sessions.retrieve(attempt.stripe_checkout_session_id);
+          if (existing.status === 'complete') {
+            throw new GuardianConsentError(409, 'This payment is being verified. Refresh the page in a moment.');
+          }
+          if (existing.status === 'open') await stripe.checkout.sessions.expire(existing.id);
+        }
+        if (booking?.id) {
+          const { error: bookingExpiryError } = await admin.from('zoom_sessions')
+            .update({ status: 'expired', updated_at: new Date().toISOString() })
+            .eq('id', booking.id)
+            .eq('status', 'pending');
+          if (bookingExpiryError) throw new GuardianConsentError(503, 'The previous session reservation could not be released.');
+        }
+        const { error: paymentExpiryError } = await admin.from('payments')
+          .update({ status: 'expired', updated_at: new Date().toISOString() })
+          .eq('id', attempt.id);
+        if (paymentExpiryError) throw new GuardianConsentError(503, 'The previous checkout could not be closed.');
+        attempt = null;
+        attemptBooking = null;
       }
+    }
+
+    if (attempt) {
+      const booking = attemptBooking;
       attempt.zoom_session_id = booking.id;
       if (attempt.status === 'pending' && attempt.stripe_checkout_session_id) {
         const existing = await stripe.checkout.sessions.retrieve(attempt.stripe_checkout_session_id);

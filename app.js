@@ -6289,7 +6289,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <section class="consent-step-card">
         <h2>What happens</h2>
         <ol><li>The learner enters their email and a parent or guardian’s email.</li><li>The parent receives a private approval link and makes a separate tutor-consent choice if one is requested.</li><li>After approval, a six-digit code is sent to the learner and expires after 15 minutes.</li><li>The code is checked by the server and the approved account must be created promptly.</li></ol>
-        <div class="consent-security-note">${icon('info', 16)} Email approval confirms control of an inbox and the guardian’s declaration; it does not independently prove legal identity or authority. The workflow remains unavailable until Supabase migration and private Vercel provider settings are configured.</div>
       </section>
       <section class="consent-step-card">
         <h2>Teacher connections</h2>

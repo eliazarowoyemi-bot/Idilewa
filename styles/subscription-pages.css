@@ -1232,10 +1232,18 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 /* Card Details box on the payment page. */
 .payment-page .card-details {
   margin: 0;
-  padding: 15px 16px 16px;
+  padding: 16px;
   border: 1px solid #cbe7d5;
   border-radius: 18px;
   background: #eefaf2;
+}
+
+.payment-page .card-details-head {
+  margin-bottom: 12px;
+}
+
+.payment-page .card-details .stripe-payment-form {
+  margin-top: 0;
 }
 
 .payment-page .card-details-head {
@@ -1419,13 +1427,32 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 }
 
 .card-details-loading {
-  margin: 2px 0 0;
-  color: #3f5a49;
-  font-size: 13px;
+  min-height: 52px;
+  margin: 0;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #dfe6e2;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 14px;
   line-height: 1.5;
 }
 
 .card-details-loading[hidden] { display: none; }
+
+#stripePaymentMount {
+  display: grid;
+  gap: 14px;
+}
+
+#stripePaymentMount[data-updating="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+#stripePaymentMount:empty { display: none; }
 
 .payment-or {
   position: relative;
@@ -1446,8 +1473,8 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 .payment-or span {
   position: relative;
   padding: 0 12px;
-  background: #edf9f1;
-  color: #44584b;
+  background: #FFFFFF;
+  color: #475569;
   font-size: 13px;
   font-weight: 700;
 }
@@ -1477,8 +1504,10 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 .payment-bank-button:disabled { opacity: 0.5; cursor: not-allowed; }
 .payment-bank-button:focus-visible { outline: 3px solid #0b8a3e; outline-offset: 2px; }
 
+#stripeCheckout[hidden] { display: none !important; }
+
 .payment-page .card-security {
-  margin: 14px -4px -4px;
+  margin: 14px 0 0;
   padding: 10px 12px;
   display: flex;
   align-items: center;
@@ -1546,12 +1575,15 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 
 .payment-page .stripe-payment-form .pay-secure {
   min-height: 52px;
+  border: 0;
   border-radius: 12px;
-  background: #1b4332;
+  background: linear-gradient(180deg, #12a04a, #0a7c36);
   color: #FFFFFF;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
+  box-shadow: 0 8px 18px rgba(10, 124, 54, 0.22);
 }
+.payment-page .stripe-payment-form .pay-secure:hover { background: linear-gradient(180deg, #10943f, #08702f); }
 .payment-page .stripe-payment-form .pay-secure:active { transform: scale(0.98); }
 
 .card-security {
