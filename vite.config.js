@@ -8,7 +8,7 @@ const routes = [
   'auth-callback', 'index', 'parents', 'about', 'faq', 'family-tasks', 'connect_students', 'connect_teachers', 'consent', 'course',
   'ai-conversation',
   'keepers',
-  'kids', 'languages', 'lesson', 'lesson-room', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
+  'kids', 'languages', 'lesson', 'lesson-room', 'lesson-recordings', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
   'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'pricing', 'kids-signup', 'payment', 'profile',
   'trainer', 'educator-portal', 'tutor-workspace', 'tutor-login', 'tutor-signup', 'learner-portal', 'learner-login', 'guardian-connection', 'voices', 'voice_lessons', 'creative-studio',
   'development-center', 'milestone-achievement', 'onboarding', 'mathematics-champions',

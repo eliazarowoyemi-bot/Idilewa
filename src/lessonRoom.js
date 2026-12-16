@@ -2,6 +2,7 @@ import { isSupabaseConfigured, supabase } from './supabaseClient.js';
 import {
   MAX_CHAT_LENGTH,
   ROOM_CAPACITY,
+  consentStatus,
   createPeerId,
   describeMediaError,
   describePeerState,
@@ -17,8 +18,16 @@ import {
   sanitizeName,
   shouldInitiate,
 } from './liveRoomSignaling.js';
+import {
+  bytesLabel,
+  createLessonRecorder,
+  durationLabel,
+  pickMimeType,
+  recorderSupported,
+} from './lessonRecorder.js';
 
 const STYLE_ID = 'id-lesson-room-style';
+const RETENTION_DAYS = 30;
 const ROOT_ID = 'lesson-room-root';
 
 const state = {
@@ -28,11 +37,23 @@ const state = {
   panel: 'none',
   chat: [],
   joinedAt: 0,
-  me: { id: createPeerId(), name: 'Guest', mic: true, cam: true, screen: false, stream: null, error: '' },
+  me: { id: createPeerId(), userId: '', name: 'Guest', mic: true, cam: true, screen: false, stream: null, error: '' },
   peers: new Map(),
   screenTrack: null,
   channel: null,
   timer: 0,
+  record: {
+    ask: null,
+    votes: [],
+    active: false,
+    by: '',
+    recordingId: '',
+    startedAt: 0,
+    consent: [],
+    saving: 0,
+    failed: 0,
+    supported: true,
+  },
 };
 
 const ICONS = {
@@ -45,6 +66,8 @@ const ICONS = {
   chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>',
   leave: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+  record: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>',
+  stopRecord: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>',
 };
 
 function escapeHtml(value) {
@@ -82,6 +105,16 @@ function injectStyle() {
     .room-pill.is-open{background:#ecfdf3;color:#14532d}
     .room-pill.is-open .dot{background:#15803d;animation:roomPulse 1.8s var(--id-ease) infinite}
     .room-pill.is-ended{background:var(--id-well);color:var(--id-muted)}
+    .room-rec{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:9999px;background:#fef3f2;color:#912018;font-size:12.5px;font-weight:700;white-space:nowrap}
+    .room-rec .dot{width:8px;height:8px;border-radius:9999px;background:#b42318;animation:roomPulse 1.6s var(--id-ease) infinite}
+    .room-rec b{font-variant-numeric:tabular-nums;font-weight:700}
+    .ctrl.is-rec{border-color:#fecdca;background:#fef3f2;color:#912018}
+    .record-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:0 16px 12px;padding:16px 18px;border:1px solid #fecdca;border-radius:16px;background:#fffbfa;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.03)}
+    .record-ask-text{flex:1 1 260px;min-width:0}
+    .record-ask-text strong{display:block;font-size:15px;letter-spacing:-0.01em;color:var(--id-ink)}
+    .record-ask-text p{margin:6px 0 0;font-size:13.5px;line-height:1.5;color:var(--id-muted)}
+    .record-ask-actions{display:flex;gap:8px;flex-wrap:wrap}
+    @media (max-width:560px){.record-ask{margin:0 12px 10px;padding:14px}.record-ask-actions{width:100%}.record-ask-actions .btn{flex:1 1 auto}}
     .room-timer{font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;color:var(--id-forest);background:#ecfdf3;border-radius:9999px;padding:6px 12px}
     .room-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px 20px 20px;box-sizing:border-box;max-width:1440px;width:100%;margin:0 auto}
     .room-body.no-panel{grid-template-columns:minmax(0,1fr)}
@@ -202,6 +235,7 @@ function roomHeader() {
       <div class="room-meta">
         <span class="room-pill ${phase === 'open' ? 'is-open' : phase === 'ended' ? 'is-ended' : ''}"><span class="dot"></span>${escapeHtml(describeRoomPhase(phase))}</span>
         <span class="room-timer" id="roomTimer">00:00</span>
+        <span id="roomRecSlot">${recordingPill()}</span>
       </div>
     </header>`;
 }
@@ -350,6 +384,7 @@ function controlsMarkup() {
     <button type="button" class="ctrl ${state.me.screen ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${state.me.screen}">${ICONS.screen}<span class="label">${state.me.screen ? 'Stop share' : 'Share'}</span></button>
     <button type="button" class="ctrl ${state.panel === 'people' ? 'is-on' : ''}" data-room-action="people" aria-pressed="${state.panel === 'people'}">${ICONS.people}<span class="label">People</span></button>
     <button type="button" class="ctrl ${state.panel === 'chat' ? 'is-on' : ''}" data-room-action="chat" aria-pressed="${state.panel === 'chat'}">${ICONS.chat}<span class="label">Chat</span></button>
+    <button type="button" class="ctrl ${state.record.active ? 'is-rec' : ''}" data-room-action="record" aria-pressed="${state.record.active}">${state.record.active ? ICONS.stopRecord : ICONS.record}<span class="label">${state.record.active ? 'Stop rec' : 'Record'}</span></button>
     <button type="button" class="ctrl" data-room-action="invite">${ICONS.link}<span class="label">Copy link</span></button>
     <button type="button" class="ctrl danger" data-room-action="leave">${ICONS.leave}<span class="label">Leave</span></button>`;
 }
@@ -364,6 +399,7 @@ function renderRoom() {
         <div class="stage" id="roomStage" aria-label="Lesson participants"></div>
         <aside class="room-side" id="roomPanel" aria-label="Lesson panel" hidden></aside>
       </div>
+      <div id="roomConsent">${consentCard()}</div>
       <div class="controls" role="toolbar" aria-label="Lesson controls">${controlsMarkup()}</div>
     </div>`;
   syncStage();
@@ -406,7 +442,7 @@ function renderPrejoin(hint = '') {
             <button type="button" class="btn primary" data-room-action="join">Join lesson</button>
             <a class="btn" href="/">Back to Idilewa</a>
           </div>
-          <p class="note">This lesson runs inside Idilewa. Nothing opens outside idilewa.com.</p>
+          <p class="note">This lesson runs inside Idilewa. Nothing opens outside idilewa.com. A lesson can be recorded only when everyone in it agrees.</p>
         </div>
       </div>
     </div>`;
@@ -441,7 +477,8 @@ function showLeft() {
   renderNotice({
     title: 'You left the lesson',
     message: 'The room stays open for the others. You can come back at any time.',
-    actions: '<button type="button" class="btn primary" data-room-action="rejoin">Rejoin lesson</button>',
+    actions: `<button type="button" class="btn primary" data-room-action="rejoin">Rejoin lesson</button>
+      <button type="button" class="btn ghost" data-room-action="watch-recording">Lesson recordings</button>`,
   });
 }
 
@@ -586,6 +623,45 @@ async function handleSignal(message) {
     syncStage();
     return;
   }
+  if (message.type === 'record-ask') {
+    state.record.votes = [];
+    state.record.ask = { id: String(message.askId), by: from, at: Date.now() };
+    refreshRecordingUi();
+    toast('A recording was requested for this lesson.');
+    return;
+  }
+  if (message.type === 'record-vote') {
+    const ask = state.record.ask;
+    if (!ask || ask.id !== String(message.askId) || ask.by !== state.me.id) return;
+    state.record.votes = state.record.votes.filter((vote) => vote.peerId !== from);
+    state.record.votes.push({
+      peerId: from,
+      agree: message.agree === true,
+      userId: String(message.userId || ''),
+      name: sanitizeName(message.name || '', state.peers.get(from)?.name || 'Guest'),
+      at: new Date().toISOString(),
+    });
+    maybeStartRecording();
+    return;
+  }
+  if (message.type === 'record-start') {
+    state.record.active = true;
+    state.record.by = from;
+    state.record.startedAt = Date.now();
+    state.record.ask = null;
+    refreshRecordingUi();
+    toast('This lesson is being recorded.');
+    return;
+  }
+  if (message.type === 'record-stop') {
+    const wasActive = state.record.active;
+    state.record.active = false;
+    state.record.ask = null;
+    state.record.votes = [];
+    refreshRecordingUi();
+    if (wasActive) toast('Recording stopped.');
+    return;
+  }
   if (message.type === 'bye') {
     dropPeer(from);
     return;
@@ -595,6 +671,9 @@ async function handleSignal(message) {
     peerEntry(from, announced ? { name: announced } : {});
     syncStage();
     if (shouldInitiate(state.me.id, from)) void offerTo(from);
+    if (state.record.active && state.record.by === state.me.id) {
+      stopRecording(true, 'Someone joined, so recording stopped. Everyone needs to agree again.');
+    }
     return;
   }
   if (message.type === 'offer') {
@@ -684,8 +763,11 @@ function startTimer() {
   window.clearInterval(state.timer);
   state.timer = window.setInterval(() => {
     const node = document.getElementById('roomTimer');
-    if (!node) return;
-    node.textContent = formatDuration((Date.now() - state.joinedAt) / 1000);
+    if (node) node.textContent = formatDuration((Date.now() - state.joinedAt) / 1000);
+    const recTimer = document.getElementById('roomRecTimer');
+    if (recTimer && state.record.active) {
+      recTimer.textContent = durationLabel((Date.now() - state.record.startedAt) / 1000);
+    }
   }, 1000);
 }
 
@@ -768,6 +850,7 @@ async function toggleScreen() {
 }
 
 function leave({ silent = false } = {}) {
+  stopRecording(true, '');
   sendSignal({ type: 'bye' });
   for (const peer of state.peers.values()) {
     try { peer.pc?.close(); } catch (_) { /* already closed */ }
@@ -804,6 +887,302 @@ async function copyInvite() {
   }
 }
 
+
+let recorder = null;
+
+function peerIdsInRoom() {
+  return [state.me.id, ...state.peers.keys()];
+}
+
+function nameOf(peerId) {
+  if (peerId === state.me.id) return state.me.name;
+  return state.peers.get(peerId)?.name || 'Someone';
+}
+
+function recordingPill() {
+  if (!state.record.active) return '';
+  const elapsed = durationLabel((Date.now() - state.record.startedAt) / 1000);
+  return `<span class="room-rec" role="status"><span class="dot" aria-hidden="true"></span>Recording <b id="roomRecTimer">${elapsed}</b></span>`;
+}
+
+function consentCard() {
+  const ask = state.record.ask;
+  if (!ask) return '';
+  const mine = ask.by === state.me.id;
+  const status = consentStatus(state.record.votes, peerIdsInRoom());
+  const waiting = status.waiting.length;
+  if (mine) {
+    return `<div class="record-ask" role="status">
+      <div class="record-ask-text">
+        <strong>Waiting for everyone to agree</strong>
+        <p>${waiting === 1 ? 'One person has not answered yet.' : `${waiting} people have not answered yet.`} Nothing is recorded until everyone says yes.</p>
+      </div>
+      <div class="record-ask-actions">
+        <button type="button" class="btn ghost" data-room-action="record-cancel">Cancel</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="record-ask" role="dialog" aria-labelledby="recordAskTitle">
+    <div class="record-ask-text">
+      <strong id="recordAskTitle">${escapeHtml(nameOf(ask.by))} would like to record this lesson</strong>
+      <p>Recording helps keep lessons safe and helps teaching improve. Only the tutor, the learner and their guardian can watch it, and it is deleted after ${RETENTION_DAYS} days.</p>
+    </div>
+    <div class="record-ask-actions">
+      <button type="button" class="btn primary" data-room-action="consent-yes">I agree</button>
+      <button type="button" class="btn ghost" data-room-action="consent-no">No, not now</button>
+    </div>
+  </div>`;
+}
+
+function refreshRecordingUi() {
+  const slot = document.getElementById('roomRecSlot');
+  if (slot) slot.innerHTML = recordingPill();
+  const consent = document.getElementById('roomConsent');
+  if (consent) consent.innerHTML = consentCard();
+  const controls = document.querySelector('.controls');
+  if (controls) controls.innerHTML = controlsMarkup();
+}
+
+async function sessionAccessToken() {
+  if (!isSupabaseConfigured || !supabase) return '';
+  try {
+    const { data } = await supabase.auth.getSession();
+    const session = data?.session;
+    if (session?.user?.id) state.me.userId = session.user.id;
+    return session?.access_token || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function recordingTiles() {
+  const tiles = [{
+    video: document.querySelector(`[data-tile="${state.me.id}"] video`),
+    name: state.me.name,
+    initials: initials(state.me.name),
+  }];
+  for (const peer of state.peers.values()) {
+    tiles.push({
+      video: document.querySelector(`[data-tile="${peer.id}"] video`),
+      name: peer.name,
+      initials: initials(peer.name),
+    });
+  }
+  return tiles;
+}
+
+function recordingStreams() {
+  const streams = [];
+  if (state.me.stream) streams.push(state.me.stream);
+  for (const peer of state.peers.values()) if (peer.stream) streams.push(peer.stream);
+  return streams;
+}
+
+function askToRecord() {
+  const askId = createPeerId();
+  state.record.votes = [{
+    peerId: state.me.id,
+    agree: true,
+    userId: state.me.userId,
+    name: state.me.name,
+    at: new Date().toISOString(),
+  }];
+  state.record.ask = { id: askId, by: state.me.id, at: Date.now() };
+  sendSignal({ type: 'record-ask', askId });
+  refreshRecordingUi();
+  maybeStartRecording();
+  window.setTimeout(() => {
+    if (state.record.ask?.id === askId && !state.record.active) {
+      cancelAsk('Nobody answered, so nothing was recorded.');
+    }
+  }, 60_000);
+}
+
+async function voteRecording(agree) {
+  const ask = state.record.ask;
+  if (!ask) return;
+  state.record.ask = null;
+  if (agree) await sessionAccessToken();
+  sendSignal({
+    type: 'record-vote',
+    askId: ask.id,
+    agree,
+    userId: agree ? state.me.userId : '',
+    name: state.me.name,
+  });
+  refreshRecordingUi();
+  if (!agree) toast('Nothing will be recorded. Your answer went to the room.');
+}
+
+function maybeStartRecording() {
+  const ask = state.record.ask;
+  if (!ask || ask.by !== state.me.id) return;
+  const status = consentStatus(state.record.votes, peerIdsInRoom());
+  if (status.refused.length) {
+    cancelAsk('Recording needs everyone to agree, so nothing was recorded.');
+    return;
+  }
+  if (status.unsigned.length) {
+    cancelAsk('Everyone has to be signed in before a lesson can be recorded.');
+    return;
+  }
+  if (!status.ready) {
+    refreshRecordingUi();
+    return;
+  }
+  state.record.consent = state.record.votes
+    .filter((vote) => vote.agree && vote.userId)
+    .map((vote) => ({ id: vote.userId, name: vote.name || '', agreedAt: vote.at || new Date().toISOString() }));
+  state.record.ask = null;
+  void startRecording();
+}
+
+function cancelAsk(message) {
+  const ask = state.record.ask;
+  state.record.ask = null;
+  state.record.votes = [];
+  if (ask) sendSignal({ type: 'record-stop' });
+  refreshRecordingUi();
+  if (message) toast(message);
+}
+
+async function startRecording() {
+  const mimeType = pickMimeType((type) => window.MediaRecorder?.isTypeSupported?.(type));
+  if (!mimeType) {
+    toast('This browser cannot record a lesson. Try Chrome or Edge.');
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.setAttribute('data-recording-canvas', '');
+  canvas.style.display = 'none';
+  document.body.appendChild(canvas);
+
+  state.record.active = true;
+  state.record.by = state.me.id;
+  state.record.startedAt = Date.now();
+  state.record.recordingId = globalThis.crypto?.randomUUID?.() || createPeerId();
+  state.record.failed = 0;
+
+  recorder = createLessonRecorder({
+    canvas,
+    getTiles: recordingTiles,
+    getAudioStreams: recordingStreams,
+    mimeType,
+    onSegment: (part) => { void saveSegment(part); },
+    onError: () => {
+      toast('Recording stopped. This device could not keep up.');
+      stopRecording(true, '');
+    },
+  });
+
+  if (!recorder.start()) {
+    recorder = null;
+    state.record.active = false;
+    canvas.remove();
+    toast('Recording could not start on this device.');
+    refreshRecordingUi();
+    return;
+  }
+  sendSignal({ type: 'record-start', recordingId: state.record.recordingId });
+  refreshRecordingUi();
+  toast('Recording started. Everyone in the lesson agreed.');
+}
+
+function stopRecording(announce = true, message = 'Recording stopped. Saved parts are kept privately for 30 days.') {
+  const wasActive = state.record.active;
+  state.record.active = false;
+  state.record.ask = null;
+  state.record.votes = [];
+  if (recorder) {
+    recorder.stop();
+    recorder = null;
+  }
+  document.querySelectorAll('canvas[data-recording-canvas]').forEach((node) => node.remove());
+  if (announce && wasActive) sendSignal({ type: 'record-stop' });
+  refreshRecordingUi();
+  if (wasActive && message) toast(message);
+}
+
+async function postRecording(token, body) {
+  const response = await fetch('/api/lesson-recordings', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload) {
+    throw new Error(payload?.error || 'The recording could not be saved.');
+  }
+  return payload;
+}
+
+async function saveSegment(part) {
+  const token = await sessionAccessToken();
+  if (!token) return;
+  state.record.saving += 1;
+  const base = {
+    meetingId: state.roomId,
+    recordingId: state.record.recordingId,
+    index: part.index,
+    consent: state.record.consent,
+    mimeType: part.mimeType,
+    sizeBytes: part.blob.size,
+  };
+  try {
+    const created = await postRecording(token, { action: 'create', ...base });
+    if (created.recordingId) state.record.recordingId = created.recordingId;
+    // The bucket stores webm only, so the codec detail stays in the metadata.
+    const { error } = await supabase.storage
+      .from('lesson-recordings')
+      .uploadToSignedUrl(created.path, created.token, part.blob, { contentType: 'video/webm' });
+    if (error) throw error;
+    await postRecording(token, {
+      action: 'complete',
+      ...base,
+      recordingId: created.recordingId || base.recordingId,
+      durationSeconds: part.durationSeconds,
+      startedAt: part.startedAt,
+      endedAt: part.endedAt,
+    });
+    toast(`Part ${part.index} saved · ${bytesLabel(part.blob.size)}`);
+  } catch (error) {
+    state.record.failed += 1;
+    toast(`Part ${part.index} could not be saved. Keep the room open and check the connection.`);
+  } finally {
+    state.record.saving -= 1;
+  }
+}
+
+async function onRecordClick() {
+  if (state.record.active) {
+    stopRecording(true);
+    return;
+  }
+  if (state.record.ask) {
+    cancelAsk('Recording request cancelled.');
+    return;
+  }
+  const token = await sessionAccessToken();
+  if (!token) {
+    toast('Sign in as the tutor or learner to record this lesson.');
+    return;
+  }
+  if (!state.record.supported) {
+    toast('This browser cannot record a lesson. Try Chrome or Edge.');
+    return;
+  }
+  if (!state.peers.size) {
+    toast('Wait for the other person to join before recording.');
+    return;
+  }
+  askToRecord();
+}
+
 function onAction(action) {
   switch (action) {
     case 'join': void join(); break;
@@ -813,6 +1192,11 @@ function onAction(action) {
     case 'people': togglePanel('people'); break;
     case 'chat': togglePanel('chat'); break;
     case 'invite': void copyInvite(); break;
+    case 'record': void onRecordClick(); break;
+    case 'record-cancel': cancelAsk('Recording request cancelled.'); break;
+    case 'consent-yes': void voteRecording(true); break;
+    case 'consent-no': void voteRecording(false); break;
+    case 'watch-recording': window.location.assign(`/lesson-recordings?meeting=${encodeURIComponent(state.roomId)}`); break;
     case 'leave': leave(); break;
     case 'rejoin': void boot(); break;
     case 'reload': window.location.reload(); break;
@@ -847,6 +1231,7 @@ function bind() {
 
 async function boot() {
   injectStyle();
+  state.record.supported = recorderSupported();
   const node = root();
   if (!node) return;
   state.roomId = readRoomId(window.location.search);
@@ -871,6 +1256,7 @@ async function boot() {
     return;
   }
   state.me.name = (await suggestedName()) || 'Guest';
+  void sessionAccessToken();
   state.phase = 'prejoin';
   renderPrejoin();
   void ensureMedia().then(() => {

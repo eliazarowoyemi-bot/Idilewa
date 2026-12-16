@@ -20,7 +20,11 @@ test('transport and framing headers allow only same-origin framing', () => {
   assert.equal(headerValue('/(.*)', 'X-Frame-Options'), 'SAMEORIGIN');
   assert.equal(headerValue('/(.*)', 'Referrer-Policy'), 'strict-origin-when-cross-origin');
   assert.match(headerValue('/(.*)', 'Permissions-Policy'), /microphone=\(self\)/);
-  assert.match(headerValue('/(.*)', 'Permissions-Policy'), /camera=\(\)/);
+  // The lesson room and its recording need the camera and screen share on this
+  // origin only; third parties stay blocked.
+  assert.match(headerValue('/(.*)', 'Permissions-Policy'), /camera=\(self\)/);
+  assert.match(headerValue('/(.*)', 'Permissions-Policy'), /display-capture=\(self\)/);
+  assert.equal(/camera=\(\)/.test(headerValue('/(.*)', 'Permissions-Policy')), false);
   assert.equal(headerValue('/(.*)', 'Cross-Origin-Opener-Policy'), 'same-origin-allow-popups');
 });
 

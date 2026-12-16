@@ -6,7 +6,7 @@
  */
 
 export const ROOM_CAPACITY = 6;
-export const MESSAGE_TYPES = new Set(['hello', 'offer', 'answer', 'ice', 'media', 'chat', 'bye']);
+export const MESSAGE_TYPES = new Set(['hello', 'offer', 'answer', 'ice', 'media', 'chat', 'bye', 'record-ask', 'record-vote', 'record-start', 'record-stop']);
 export const MAX_CHAT_LENGTH = 1000;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -79,7 +79,31 @@ export function isRoomMessage(value) {
   if (value.type === 'media') {
     return typeof value.mic === 'boolean' && typeof value.cam === 'boolean' && typeof value.screen === 'boolean';
   }
+  if (value.type === 'record-ask') return Boolean(String(value.askId || '').trim());
+  if (value.type === 'record-vote') {
+    return Boolean(String(value.askId || '').trim())
+      && typeof value.agree === 'boolean'
+      && typeof value.userId === 'string';
+  }
   return true;
+}
+
+/**
+ * Recording needs a yes from everyone in the room, and each yes has to come
+ * from a signed-in account so the consent can be stored with the lesson.
+ */
+export function consentStatus(votes, peerIds) {
+  const seen = new Map();
+  for (const vote of Array.isArray(votes) ? votes : []) {
+    const peerId = String(vote?.peerId || '');
+    if (peerId) seen.set(peerId, vote);
+  }
+  const ids = (Array.isArray(peerIds) ? peerIds : []).map(String).filter(Boolean);
+  if (!ids.length) return { ready: false, waiting: [], refused: [], unsigned: [] };
+  const waiting = ids.filter((id) => !seen.has(id));
+  const refused = ids.filter((id) => seen.has(id) && seen.get(id).agree === false);
+  const unsigned = ids.filter((id) => seen.has(id) && seen.get(id).agree === true && !String(seen.get(id).userId || '').trim());
+  return { ready: !waiting.length && !refused.length && !unsigned.length, waiting, refused, unsigned };
 }
 
 export function formatDuration(totalSeconds) {
