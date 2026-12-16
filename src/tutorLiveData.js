@@ -171,33 +171,25 @@ function watchRender() {
   };
 }
 
+function interceptRoomEntry() {
+  document.addEventListener('click', (event) => {
+    if (!live || !(event.target instanceof Element)) return;
+    const roomTrigger = event.target.closest('[data-room-join]');
+    const start = event.target.closest('[data-action="start"]');
+    const path = roomTrigger ? roomPath(roomTrigger.dataset.roomJoin) : roomPath(start?.dataset.id);
+    if (!path) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.location.assign(path);
+  }, true);
+}
+
 function interceptLiveActions() {
   document.addEventListener('click', async (event) => {
     if (!live) return;
     const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
     if (!target) return;
     const action = target.dataset.action;
-
-    const roomTrigger = target.closest('[data-room-join]');
-    if (roomTrigger) {
-      const path = roomPath(roomTrigger.dataset.roomJoin);
-      if (path) {
-        event.preventDefault();
-        event.stopPropagation();
-        window.location.assign(path);
-      }
-      return;
-    }
-
-    if (action === 'start') {
-      const path = roomPath(target.dataset.id);
-      if (path) {
-        event.preventDefault();
-        event.stopPropagation();
-        window.location.assign(path);
-        return;
-      }
-    }
 
     if (action === 'reply') {
       event.preventDefault();
@@ -232,6 +224,7 @@ async function boot() {
   keepOnlyWorkspaceNotes();
   rewriteToasts();
   watchRender();
+  interceptRoomEntry();
   interceptLiveActions();
   try {
     await hydrate();
