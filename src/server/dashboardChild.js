@@ -1,13 +1,120 @@
+import { randomBytes } from 'node:crypto';
 import {
   GuardianConsentError,
+  readJsonBody,
   requireAuthenticatedProfile,
   sendApiFailure,
   sendApiJson,
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+import {
+  enforceGuardianRateLimit,
+  escapeEmailHtml,
+  getProductionOrigin,
+  hashGuardianValue,
+  normalizeEmail,
+  sendGuardianEmail,
+} from './guardianConsent.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 
 const TUTOR_ROLES = new Set(['educator', 'tutor']);
+const OPEN_STATUSES = ['pending_guardian', 'pending', 'approved'];
+const REQUEST_LIFETIME_MS = 14 * 24 * 60 * 60 * 1000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function requestTutor(admin, profile, res, body) {
+  const educatorId = typeof body.educatorId === 'string' ? body.educatorId.trim() : '';
+  if (!UUID_PATTERN.test(educatorId)) {
+    throw new GuardianConsentError(400, 'Choose a tutor from the directory.');
+  }
+  const message = typeof body.message === 'string' ? body.message.trim().slice(0, 500) : '';
+
+  await enforceGuardianRateLimit(admin, normalizeEmail(profile.email || profile.id), 'learner_tutor_request', 5, 900);
+
+  const { data: educator, error: educatorError } = await admin
+    .from('profiles')
+    .select('id,name,role,teaching_focus,tutor_directory_listed')
+    .eq('id', educatorId)
+    .maybeSingle();
+  if (educatorError) throw new GuardianConsentError(503, 'That tutor could not be checked.');
+  if (!educator || !TUTOR_ROLES.has(educator.role) || educator.tutor_directory_listed !== true) {
+    throw new GuardianConsentError(404, 'That tutor is not available for new requests.');
+  }
+
+  const { data: existing, error: existingError } = await admin
+    .from('educator_connection_requests')
+    .select('id,status')
+    .eq('child_id', profile.id)
+    .eq('educator_id', educatorId)
+    .in('status', OPEN_STATUSES)
+    .maybeSingle();
+  if (existingError) throw new GuardianConsentError(503, 'Your existing requests could not be checked.');
+  if (existing) {
+    throw new GuardianConsentError(409, existing.status === 'approved'
+      ? 'You are already connected with this tutor.'
+      : 'You already have a request open with this tutor.');
+  }
+
+  const { data: guardian, error: guardianError } = await admin
+    .from('guardian_access_requests')
+    .select('parent_email')
+    .eq('claimed_by', profile.id)
+    .eq('status', 'used')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (guardianError) throw new GuardianConsentError(503, 'Your guardian link could not be checked.');
+  if (!guardian?.parent_email) {
+    throw new GuardianConsentError(409, 'A parent or guardian must approve tutor requests for this account. Ask your guardian to link your account first.');
+  }
+  const guardianEmail = normalizeEmail(guardian.parent_email);
+
+  const approvalToken = randomBytes(32).toString('hex');
+  const { data: created, error: insertError } = await admin
+    .from('educator_connection_requests')
+    .insert({
+      educator_id: educatorId,
+      child_id: profile.id,
+      guardian_request_id: null,
+      approval_token_hash: null,
+      status: 'pending_guardian',
+      expires_at: new Date(Date.now() + REQUEST_LIFETIME_MS).toISOString(),
+      decided_at: null,
+      initiated_by: 'learner',
+      learner_message: message || null,
+      guardian_email: guardianEmail,
+      guardian_token_hash: hashGuardianValue(approvalToken),
+    })
+    .select('id')
+    .maybeSingle();
+  if (insertError) {
+    if (insertError.code === '23505') {
+      throw new GuardianConsentError(409, 'You already have a request open with this tutor.');
+    }
+    throw new GuardianConsentError(503, 'Your request could not be saved.');
+  }
+
+  const approvalUrl = `${getProductionOrigin()}/guardian-connection.html?token=${approvalToken}`;
+  try {
+    await sendGuardianEmail({
+      to: guardianEmail,
+      subject: `${profile.name || 'Your learner'} asked to connect with ${educator.name || 'a tutor'}`,
+      text: `${profile.name || 'Your learner'} asked to connect with ${educator.name || 'a tutor'} on Idilewa.${message ? ` Their note: ${message}` : ''} Approve or decline here: ${approvalUrl} This link expires in 14 days.`,
+      html: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Idilewa guardian approval</title><body style="margin:0;background:#f3f6f1;color:#20372b;font:16px/1.6 Arial,Helvetica,sans-serif"><main style="max-width:600px;margin:32px auto;background:#fff;padding:32px;border:1px solid #e4ebe2;border-radius:18px"><p style="color:#28734d;font-weight:bold;letter-spacing:1px">IDÍLẸ́WÀ · GUARDIAN APPROVAL</p><h1 style="color:#173f32;font-size:24px">A tutor request needs your decision</h1><p><strong>${escapeEmailHtml(profile.name || 'Your learner')}</strong> asked to connect with <strong>${escapeEmailHtml(educator.name || 'a tutor')}</strong>${educator.teaching_focus ? ` (${escapeEmailHtml(educator.teaching_focus)})` : ''}.</p>${message ? `<p style="background:#f4f8f4;border-radius:12px;padding:12px 14px">“${escapeEmailHtml(message)}”</p>` : ''}<p>No tutor can see this request until you approve it.</p><p><a href="${escapeEmailHtml(approvalUrl)}" style="display:inline-block;background:#087744;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:bold">Review the request</a></p><p style="font-size:13px;color:#718076">This link expires in 14 days. If you did not expect it, you can ignore this email.</p><p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p></main></body></html>`,
+    });
+  } catch {
+    await admin.from('educator_connection_requests').delete().eq('id', created?.id || '').eq('status', 'pending_guardian');
+    throw new GuardianConsentError(503, 'We could not reach your guardian just now. Please try again later.');
+  }
+  await admin
+    .from('educator_connection_requests')
+    .update({ guardian_notified_at: new Date().toISOString() })
+    .eq('id', created?.id || '');
+
+  return sendApiJson(res, 202, {
+    message: `Request sent to your guardian. Once ${educator.name || 'your tutor'} is approved, your tutor can reply.`,
+  });
+}
 
 function mapMeeting(meeting) {
   return {
@@ -37,6 +144,14 @@ export default async function handler(req, res) {
   try {
     const { admin, profile } = await requireAuthenticatedProfile(req, ['child']);
 
+    if (req.method === 'POST') {
+      const body = readJsonBody(req);
+      if (body.action === 'request-tutor') {
+        return await requestTutor(admin, profile, res, body);
+      }
+      throw new GuardianConsentError(400, 'Unknown action.');
+    }
+
     const [
       { data: meetingRows, error: meetingError },
       { data: connectionRows, error: connectionError },
@@ -44,6 +159,7 @@ export default async function handler(req, res) {
       { data: codeRows, error: codeError },
       { data: voiceRows, error: voiceError },
       { data: guardianRow, error: guardianError },
+      { data: directoryRows, error: directoryError },
     ] = await Promise.all([
       admin
         .from('educator_zoom_meetings')
@@ -81,9 +197,17 @@ export default async function handler(req, res) {
           .eq('id', profile.parent_consent_request_id)
           .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
+      admin
+        .from('profiles')
+        .select('id,name,bio,teaching_focus,teaching_language,tutor_directory_listed')
+        .in('role', ['educator', 'tutor'])
+        .eq('tutor_directory_listed', true)
+        .neq('id', profile.id)
+        .order('name', { ascending: true })
+        .limit(50),
     ]);
 
-    if (meetingError || connectionError || progressError || codeError || voiceError || guardianError) {
+    if (meetingError || connectionError || progressError || codeError || voiceError || guardianError || directoryError) {
       throw new GuardianConsentError(503, 'Your learning dashboard could not be loaded.');
     }
 
@@ -125,6 +249,19 @@ export default async function handler(req, res) {
         decidedAt: row.decided_at || null,
       }));
 
+    const connectedIds = new Set(
+      connections.filter((row) => OPEN_STATUSES.includes(row.status)).map((row) => row.educator_id),
+    );
+    const directory = (directoryRows || [])
+      .filter((tutor) => !connectedIds.has(tutor.id))
+      .map((tutor) => ({
+        id: tutor.id,
+        name: tutor.name || 'Tutor',
+        bio: tutor.bio || '',
+        teachingFocus: tutor.teaching_focus || '',
+        teachingLanguage: tutor.teaching_language || '',
+      }));
+
     const analytics = buildLearnerAnalytics({
       learners: [profile],
       progress: progressRows || [],
@@ -145,6 +282,7 @@ export default async function handler(req, res) {
       },
       tutors,
       requests,
+      directory,
       progress: {
         completedLessons: analytics.completedLessons,
         codingSessions: analytics.codingSessions,

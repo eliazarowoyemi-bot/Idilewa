@@ -5,6 +5,7 @@ import { consentConfirmationHandler, registerChildHandler } from '../../src/serv
 import contactHandler from '../../src/server/contactHandler.js';
 import emailTestHandler from '../../src/server/emailTestHandler.js';
 import familyTasksHandler from '../../src/server/familyTasksHandler.js';
+import guardianConnectionHandler from '../../src/server/guardianConnectionDecision.js';
 import { sendGuardianJson } from '../../src/server/guardianConsent.js';
 
 const handlers = {
@@ -15,6 +16,7 @@ const handlers = {
   contact: contactHandler,
   consent: consentConfirmationHandler,
   'family-tasks': familyTasksHandler,
+  connection: guardianConnectionHandler,
   'email-test': emailTestHandler,
 };
 

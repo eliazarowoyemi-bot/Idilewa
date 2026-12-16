@@ -5,6 +5,7 @@ const LOGIN = '/learner-login.html';
 const NAV = [
   { id: 'overview', label: 'Overview', icon: '⌂' },
   { id: 'tutors', label: 'My Tutors', icon: '♧' },
+  { id: 'directory', label: 'Find a Tutor', icon: '⚲' },
   { id: 'requests', label: 'Connection Requests', icon: '◎' },
   { id: 'lessons', label: 'My Lessons', icon: '▦' },
   { id: 'classroom', label: 'Live Classroom', icon: '◉' },
@@ -22,6 +23,8 @@ const state = {
   error: '',
   page: 'overview',
   lessonId: null,
+  requestTutorId: null,
+  sending: false,
 };
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -71,6 +74,7 @@ function upcoming() {
 }
 
 const STATUS_COPY = {
+  pending_guardian: 'Waiting for your guardian',
   pending: 'Waiting for your tutor',
   approved: 'Approved',
   declined: 'Declined',
@@ -79,6 +83,7 @@ const STATUS_COPY = {
 };
 
 const STATUS_CLASS = {
+  pending_guardian: 'pill pending',
   pending: 'pill pending',
   approved: 'pill',
   declined: 'pill neutral',
@@ -150,6 +155,34 @@ function tutorsPage() {
       <div class="actions">${btn('Message', 'unsupported', '', '', ' data-feature="messages"')}${btn('Book a lesson', 'unsupported', '', '', ' data-feature="booking"')}</div>
     </section>`).join('');
   return `${hero('My tutors', 'My Tutors', 'Each tutor here approved your family connection.')}
+    <div class="grid">${cards}</div>`;
+}
+
+function requestFormPage(tutor) {
+  return `${hero('Tutor request', 'Ask to connect', 'Your parent or guardian approves this first. The tutor sees nothing until they do.')}
+    ${card(`Request ${tutor.name}`, `<label class="field"><span>What would you like help with? (optional)</span>
+        <textarea id="tutor-message" maxlength="500" rows="4" placeholder="For example: I want to practise Yoruba tones."></textarea></label>
+      <p class="muted"><small>Your guardian reads this note before deciding. 500 characters at most.</small></p>
+      <div class="actions">${btn(state.sending ? 'Sending…' : 'Send to my guardian', 'send-request', '', 'primary', ` data-id="${esc(tutor.id)}"${state.sending ? ' disabled' : ''}`)}${btn('Cancel', 'cancel-request')}</div>`)}`;
+}
+
+function directoryPage() {
+  const directory = state.data?.directory || [];
+  if (state.requestTutorId) {
+    const tutor = directory.find((row) => row.id === state.requestTutorId);
+    if (tutor) return requestFormPage(tutor);
+  }
+  if (!directory.length) {
+    return `${hero('Find a tutor', 'Find a Tutor', 'Tutors appear here as they join Idilewa.')}
+      ${emptyState('No tutors to show right now', 'New tutors are added regularly. Ask your guardian to check again soon.', btn('Back to overview', 'go', 'overview'))}`;
+  }
+  const cards = directory.map((tutor) => `<section class="card">
+      <h2>${esc(tutor.name)}</h2>
+      <p class="muted">${esc(tutor.teachingFocus || 'Tutor')}${tutor.teachingLanguage ? ` · ${esc(tutor.teachingLanguage)}` : ''}</p>
+      ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : ''}
+      <div class="actions">${btn('Ask to connect', 'request-tutor', '', 'primary', ` data-id="${esc(tutor.id)}"`)}</div>
+    </section>`).join('');
+  return `${hero('Find a tutor', 'Find a Tutor', 'Every request goes to your parent or guardian first. No tutor can see it until they approve.')}
     <div class="grid">${cards}</div>`;
 }
 
@@ -280,6 +313,7 @@ function profilePage() {
 const PAGES = {
   overview: overviewPage,
   tutors: tutorsPage,
+  directory: directoryPage,
   requests: requestsPage,
   lessons: lessonsPage,
   classroom: classroomPage,
@@ -333,6 +367,40 @@ function openLesson(id) {
   state.lessonId = id;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function sendTutorRequest(id) {
+  if (state.sending) return;
+  const message = document.getElementById('tutor-message')?.value?.trim() || '';
+  state.sending = true;
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const response = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'request-tutor', educatorId: id, message }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    if (!response.ok) throw new Error(data.error || 'Your request could not be sent.');
+    state.requestTutorId = null;
+    toast(data.message || 'Request sent to your guardian.');
+    await load();
+    go('requests');
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'Your request could not be sent.');
+  } finally {
+    state.sending = false;
+    render();
+  }
 }
 
 function join(id) {
@@ -389,6 +457,15 @@ document.addEventListener('click', (event) => {
     case 'go': go(target.dataset.page || 'overview'); break;
     case 'open-lesson': openLesson(target.dataset.id); break;
     case 'join': join(target.dataset.id); break;
+    case 'request-tutor':
+      state.requestTutorId = target.dataset.id || null;
+      render();
+      break;
+    case 'cancel-request':
+      state.requestTutorId = null;
+      render();
+      break;
+    case 'send-request': void sendTutorRequest(target.dataset.id || ''); break;
     case 'refresh': void load(); break;
     case 'unsupported':
       toast(target.dataset.feature === 'booking'

@@ -25,9 +25,31 @@ function jsonResponse(body, status = 200) {
   });
 }
 
+const learnerRow = {
+  id: learnerId,
+  email: 'learner@example.com',
+  name: 'Túndé',
+  role: 'child',
+  points: 120,
+  streak: 4,
+  parent_consent_request_id: 'guardian-request-id',
+};
+
+const educatorRow = {
+  id: educatorId,
+  name: 'Adéọlá Bakare',
+  bio: 'Patient Yorùbá tutor.',
+  teaching_focus: 'Conversation',
+  teaching_language: 'yoruba',
+  role: 'educator',
+  email: 'tutor@example.com',
+  tutor_directory_listed: true,
+};
+
 function mockBackendFetch({ role = 'child', connections = [], meetings = [], progress = [], guardian = null } = {}) {
   const previousFetch = globalThis.fetch;
   const calls = [];
+  const learnerProfile = { ...learnerRow, role };
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(input);
     calls.push({ url, init });
@@ -35,28 +57,22 @@ function mockBackendFetch({ role = 'child', connections = [], meetings = [], pro
       return jsonResponse({ id: learnerId, email: 'learner@example.com', email_confirmed_at: '2026-01-01T00:00:00.000Z' });
     }
     if (url.pathname === '/rest/v1/profiles') {
-      if (url.searchParams.get('id')?.startsWith('in.(')) {
-        return jsonResponse([{
-          id: educatorId,
-          name: 'Adéọlá Bakare',
-          bio: 'Patient Yorùbá tutor.',
-          teaching_focus: 'Conversation',
-          teaching_language: 'yoruba',
-          role: 'educator',
-          email: 'tutor@example.com',
-        }]);
-      }
-      return jsonResponse({
-        id: learnerId,
-        email: 'learner@example.com',
-        name: 'Túndé',
-        role,
-        points: 120,
-        streak: 4,
-        parent_consent_request_id: 'guardian-request-id',
-      });
+      const idFilter = url.searchParams.get('id') || '';
+      const roleFilter = url.searchParams.get('role') || '';
+      if (roleFilter.startsWith('in.(')) return jsonResponse([educatorRow]);
+      if (idFilter.startsWith('in.(')) return jsonResponse([educatorRow]);
+      if (idFilter.startsWith('eq.')) return jsonResponse(idFilter.includes(educatorId) ? educatorRow : learnerProfile);
+      return jsonResponse(learnerProfile);
     }
-    if (url.pathname === '/rest/v1/educator_connection_requests') return jsonResponse(connections);
+    if (url.pathname === '/rest/v1/rpc/guardian_rate_limit') return jsonResponse(true);
+    if (url.origin === 'https://api.brevo.com') return jsonResponse({ messageId: 'test-message' });
+    if (url.pathname === '/rest/v1/educator_connection_requests') {
+      const method = (init.method || 'GET').toUpperCase();
+      if (method === 'POST') return jsonResponse({ id: connectionId });
+      if (method === 'PATCH') return jsonResponse({ id: connectionId });
+      if (method === 'DELETE') return jsonResponse([]);
+      return jsonResponse(connections);
+    }
     if (url.pathname === '/rest/v1/educator_zoom_meetings') return jsonResponse(meetings);
     if (url.pathname === '/rest/v1/progress') return jsonResponse(progress);
     if (url.pathname === '/rest/v1/code_submissions') return jsonResponse([{ user_id: learnerId, created_at: '2026-12-01T10:00:00.000Z' }]);
@@ -70,10 +86,12 @@ function mockBackendFetch({ role = 'child', connections = [], meetings = [], pro
 }
 
 function withTestSecrets() {
-  const names = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY'];
+  const names = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'GUARDIAN_TOKEN_SECRET', 'APP_BASE_URL'];
   const previous = new Map(names.map((name) => [name, process.env[name]]));
   process.env.SUPABASE_URL = 'https://supabase.test';
   process.env.SUPABASE_SECRET_KEY = 'test-service-role-key';
+  process.env.GUARDIAN_TOKEN_SECRET = 'test-only-secret-that-is-at-least-32-characters';
+  process.env.APP_BASE_URL = 'https://idilewa.com';
   return () => {
     for (const [name, value] of previous) {
       if (value === undefined) delete process.env[name];
@@ -167,6 +185,7 @@ test('learner dashboard returns approved tutors, requests, progress and lessons'
     const payload = JSON.stringify(response.body);
     assert.doesNotMatch(payload, /tutor@example\.com/);
     assert.doesNotMatch(payload, /start_url|zoom\.us\/s\//);
+    assert.deepEqual(response.body.directory, [], 'connected tutors leave the directory');
   } finally {
     backend.restore();
     restoreSecrets();
@@ -183,6 +202,98 @@ test('learner dashboard with no connections still returns an empty dashboard', a
     assert.deepEqual(response.body.tutors, []);
     assert.deepEqual(response.body.requests, []);
     assert.deepEqual(response.body.zoomMeetings, []);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('learner can ask a guardian to approve a tutor', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch({ guardian: { parent_email: 'Parent@Example.com' } });
+  const response = createResponse();
+  try {
+    await handler({
+      method: 'POST',
+      url: '/api/dashboard/child',
+      headers: { authorization: 'Bearer test.session.token' },
+      body: { action: 'request-tutor', educatorId, message: 'Please help me with Yorùbá tones.' },
+    }, response);
+
+    assert.equal(response.statusCode, 202);
+    assert.match(response.body.message, /guardian/i);
+
+    const insert = backend.calls.find(({ url, init }) => url.pathname === '/rest/v1/educator_connection_requests'
+      && (init.method || 'GET').toUpperCase() === 'POST');
+    assert.ok(insert, 'the request is stored');
+    const payload = JSON.parse(insert.init.body);
+    assert.equal(payload.status, 'pending_guardian');
+    assert.equal(payload.initiated_by, 'learner');
+    assert.equal(payload.guardian_email, 'parent@example.com');
+    assert.equal(payload.learner_message, 'Please help me with Yorùbá tones.');
+    assert.equal(payload.decided_at, null);
+    assert.match(payload.guardian_token_hash, /^[0-9a-f]{64}$/);
+
+    const email = backend.calls.find(({ url }) => url.origin === 'https://api.brevo.com');
+    assert.ok(email, 'the guardian is emailed');
+    const emailBody = JSON.parse(email.init.body);
+    assert.equal(emailBody.to[0].email, 'parent@example.com');
+    assert.match(emailBody.htmlContent, /guardian-connection\.html\?token=[0-9a-f]{64}/);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('learner tutor request needs a linked guardian', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch({ guardian: null });
+  const response = createResponse();
+  try {
+    await handler({
+      method: 'POST',
+      url: '/api/dashboard/child',
+      headers: { authorization: 'Bearer test.session.token' },
+      body: { action: 'request-tutor', educatorId },
+    }, response);
+    assert.equal(response.statusCode, 409);
+    assert.match(response.body.error, /parent or guardian/i);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('learner tutor request rejects an unknown tutor', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch({ guardian: { parent_email: 'parent@example.com' } });
+  const response = createResponse();
+  try {
+    await handler({
+      method: 'POST',
+      url: '/api/dashboard/child',
+      headers: { authorization: 'Bearer test.session.token' },
+      body: { action: 'request-tutor', educatorId: 'not-a-uuid' },
+    }, response);
+    assert.equal(response.statusCode, 400);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('learner dashboard rejects unknown actions', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch();
+  const response = createResponse();
+  try {
+    await handler({
+      method: 'POST',
+      url: '/api/dashboard/child',
+      headers: { authorization: 'Bearer test.session.token' },
+      body: { action: 'delete-everything' },
+    }, response);
+    assert.equal(response.statusCode, 400);
   } finally {
     backend.restore();
     restoreSecrets();

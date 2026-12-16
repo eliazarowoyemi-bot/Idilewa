@@ -40,6 +40,7 @@ const nativeAppPages = new Set([
   'educator-portal',
   'faq',
   'family-tasks',
+  'guardian-connection',
   'learner-login',
   'learner-portal',
   'login',

@@ -10,7 +10,7 @@ const routes = [
   'keepers',
   'kids', 'languages', 'lesson', 'lesson-room', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
   'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'pricing', 'kids-signup', 'payment', 'profile',
-  'trainer', 'educator-portal', 'tutor-login', 'tutor-signup', 'learner-portal', 'learner-login', 'voices', 'voice_lessons', 'creative-studio',
+  'trainer', 'educator-portal', 'tutor-login', 'tutor-signup', 'learner-portal', 'learner-login', 'guardian-connection', 'voices', 'voice_lessons', 'creative-studio',
   'development-center', 'milestone-achievement', 'onboarding', 'mathematics-champions',
 ];
 

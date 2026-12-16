@@ -63,12 +63,14 @@ test('auth code endpoint validates methods and malformed requests', async () => 
 test('password recovery email is sent by Supabase Auth for the account email', async () => {
   const envNames = [
     'SUPABASE_URL',
+    'SUPABASE_SECRET_KEY',
     'SUPABASE_SERVICE_ROLE_KEY',
     'GUARDIAN_TOKEN_SECRET',
   ];
   const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
   const originalFetch = globalThis.fetch;
   const requests = [];
+  delete process.env.SUPABASE_SECRET_KEY;
   process.env.SUPABASE_URL = 'https://test-project.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
   process.env.GUARDIAN_TOKEN_SECRET = 'test-only-secret-that-is-at-least-32-characters';
