@@ -2176,20 +2176,18 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
    ========================================================================== */
 :root {
   /* brand ramp: replaces 789 near-duplicate greens with 6 steps */
-  --id-forest-900: #0e2a20;
-  --id-forest-800: #15382a;
-  --id-forest-600: #2d6a4f;
-  --id-leaf: #40916c;
-  --id-leaf-soft: #e9f2ec;
-  --id-clay-soft: #f5ede4;
+  --id-forest-900: #15241c; /* site dark green, 16 uses */
+  --id-forest-800: #122e22; /* pricing --gd */
+  --id-leaf-soft: #e8f6f0; /* pale green, 19 uses */
+  --id-clay-soft: #fff8e8; /* warm tint, 4 uses */
 
   /* semantic */
-  --id-ok: #2d6a4f;
-  --id-ok-soft: #e9f2ec;
-  --id-warn: #8a5a00;
-  --id-warn-soft: #fff4dc;
-  --id-danger: #a32c32;
-  --id-danger-soft: #fdecec;
+  --id-ok: #136443; /* 20 uses */
+  --id-ok-soft: #e8f6f0; /* 19 uses */
+  --id-warn: #b97812; /* ochre, 4 uses */
+  --id-warn-soft: #fff8e8; /* 4 uses */
+  --id-danger: #a63c30; /* brick, 2 uses */
+  --id-danger-soft: #fff2ef; /* 2 uses */
 
   /* type scale: 9 steps replace 280 font sizes */
   --id-fs-2xs: 11px;
@@ -2237,7 +2235,7 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   --id-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --id-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --id-ease-tap: cubic-bezier(0.2, 0, 0, 1);
-  --id-ring: 0 0 0 3px rgba(45, 106, 79, 0.28);
+  --id-ring: 0 0 0 3px rgba(27, 67, 50, 0.28);
 }
 
 /* Dark tokens apply only to surfaces that opted into the .id-page shell, so
@@ -2434,7 +2432,7 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
 .id-field input:hover, .id-field textarea:hover { border-color: color-mix(in srgb, var(--id-ink-primary) 30%, transparent); }
 .id-field input:focus, .id-field textarea:focus, .id-field select:focus {
   outline: none;
-  border-color: var(--id-forest-600);
+  border-color: var(--id-leaf);
   box-shadow: var(--id-ring);
 }
 .id-field.is-invalid input,
@@ -2543,7 +2541,7 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   padding: var(--id-s-4);
   border: 1px solid var(--id-border-hairline);
   border-radius: var(--id-r-lg);
-  background: var(--id-surface-well);
+  background: var(--id-leaf-soft);
   box-shadow: none;
   margin: 0 0 var(--id-s-4);
 }
@@ -2563,7 +2561,8 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   width: min(34vw, 220px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--id-leaf) 14%, #fff);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(27, 67, 50, 0.08);
 }
 .art__figure { width: 72%; height: auto; color: var(--id-brand-primary); display: block; }
 .pricing-page .plans { margin-top: 18px; }
