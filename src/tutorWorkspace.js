@@ -106,9 +106,13 @@ function meetings() {
 
 function renderSidebar() {
   $('side').innerHTML = '<div class="eyebrow">Tutor navigation</div>' + SECTIONS.map(([name, icon]) => {
-    const count = name === 'Connection Requests' && state.requests.length ? ' · ' + state.requests.length : '';
+    const count = name === 'Connection Requests' && state.requests.length
+      ? '<span class="cnt">' + state.requests.length + '</span>'
+      : '';
     const active = state.page === name ? 'active' : '';
-    return '<button type="button" data-action="nav" data-id="' + esc(name) + '" class="' + active + '"><span class="ico" aria-hidden="true">' + icon + '</span>' + esc(name) + count + '</button>';
+    return '<button type="button" data-action="nav" data-id="' + esc(name) + '" class="' + active + '">'
+      + '<span class="ico" aria-hidden="true">' + icon + '</span>'
+      + '<span class="lbl">' + esc(name) + '</span>' + count + '</button>';
   }).join('');
 }
 

@@ -6,6 +6,7 @@ import { LAYOUT_FIX_CSS, mapTutorDashboard } from '../src/tutorLiveData.js';
 
 const bridge = await readFile(new URL('../src/tutorLiveData.js', import.meta.url), 'utf8');
 const page = await readFile(new URL('../educator-portal.html', import.meta.url), 'utf8');
+const workspaceSource = await readFile(new URL('../src/tutorWorkspace.js', import.meta.url), 'utf8');
 
 const payload = {
   educator: { name: 'Tutor Bisi' },
@@ -127,23 +128,43 @@ test('the page keeps the V3 layout and loses the prototype notice', () => {
 test('tapping a nav item cannot resize it on phones', () => {
   assert.match(bridge, /idilewa-tutor-layout-fixes/);
   assert.match(bridge, /installLayoutFixes\(\);/);
-  assert.match(LAYOUT_FIX_CSS, /-webkit-text-size-adjust:100%/);
+  assert.match(LAYOUT_FIX_CSS, /-webkit-text-size-adjust:none/);
   assert.match(LAYOUT_FIX_CSS, /touch-action:manipulation/);
   assert.match(LAYOUT_FIX_CSS, /-webkit-tap-highlight-color:transparent/);
   assert.match(LAYOUT_FIX_CSS, /\.side button\{[^}]*font-size:15px/);
-  assert.match(LAYOUT_FIX_CSS, /\.side button\{[^}]*line-height:1\.55/);
+  assert.match(LAYOUT_FIX_CSS, /\.side button\{[^}]*line-height:1\.3/);
   assert.match(LAYOUT_FIX_CSS, /\.side button\{[^}]*padding:9px 14px/);
   assert.match(LAYOUT_FIX_CSS, /transform:none!important/);
   assert.match(LAYOUT_FIX_CSS, /zoom:1!important/);
   assert.doesNotMatch(LAYOUT_FIX_CSS, /font-size:1[6-9]px|font-size:[2-9]\dpx/);
 });
 
-test('the focus ring on a nav item stays inside it', () => {
-  assert.match(LAYOUT_FIX_CSS, /\.side button:focus-visible\{outline:none;box-shadow:inset 0 0 0 2px/);
+test('every nav row keeps one fixed height in every state', () => {
+  assert.match(page, /\.side button\{[^}]*height:42px[^}]*min-height:42px/);
+  assert.match(page, /\.side button:hover,\.side button:active,\.side button:focus,\.side button\.active\{[^}]*height:42px/);
+  assert.match(page, /\.side button \.lbl\{[^}]*white-space:nowrap/);
+  assert.match(page, /\.side button \.lbl\{[^}]*text-overflow:ellipsis/);
+  assert.match(LAYOUT_FIX_CSS, /height:42px!important/);
+  assert.match(LAYOUT_FIX_CSS, /max-height:42px!important/);
 });
 
-test('the supplied page markup is not edited to carry the fix', () => {
+test('the nav label and the request count are separate so the row cannot wrap', () => {
+  assert.match(page, /<span class="lbl">'\+esc\(s\)\+'<\/span>/);
+  assert.match(page, /<span class="cnt">'\+pending\(\)\.length\+'<\/span>/);
+  assert.match(page, /\.side button \.cnt\{[^}]*flex:0 0 auto/);
+  assert.match(workspaceSource, /<span class="lbl">' \+ esc\(name\) \+ '<\/span>/);
+  assert.match(workspaceSource, /<span class="cnt">' \+ state\.requests\.length \+ '<\/span>/);
+});
+
+test('the focus ring on a nav item stays inside it', () => {
+  assert.match(LAYOUT_FIX_CSS, /\.side button:focus\{outline:none!important\}/);
+  assert.match(LAYOUT_FIX_CSS, /\.side button:focus-visible\{outline:none!important;box-shadow:inset 0 0 0 2px/);
+  assert.match(page, /\.side button:focus\{outline:none\}/);
+  assert.match(page, /\.side button:focus-visible\{outline:none;box-shadow:inset 0 0 0 2px/);
+});
+
+test('the page carries the row metrics the bridge then re-asserts', () => {
+  assert.match(page, /text-size-adjust:none/);
+  assert.match(page, /touch-action:manipulation/);
   assert.doesNotMatch(page, /idilewa-tutor-layout-fixes/);
-  assert.doesNotMatch(page, /text-size-adjust/);
-  assert.doesNotMatch(page, /touch-action/);
 });

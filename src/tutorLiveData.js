@@ -26,27 +26,34 @@ const LIVE_TOAST_REWRITES = [
   [/^Demo reset$/, 'Workspace reset.'],
 ];
 
-// The nav is rebuilt on every click. On phones that let the browser re-inflate
+// The nav is rebuilt on every click, so browsers get a fresh chance to re-inflate
 // text (text-size-adjust:auto), re-arm double-tap zoom (touch-action:auto) and
-// paint a tap highlight, so the items appear to grow after a tap. Pinning the
-// metrics and handing taps to the page keeps every item the same size.
+// paint a tap highlight or a user-agent focus ring. Every one of those makes the
+// item that was just tapped look bigger than its neighbours. Pinning one row
+// height, one line of text and one focus treatment keeps all twelve identical.
 export const LAYOUT_FIX_CSS = `
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:none;text-size-adjust:none}
+body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-color:transparent}
 .side button,.main button,.main summary,.tabs button,.day,summary{
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
 }
 .side button{
-  font-size:15px;line-height:1.55;font-weight:650;letter-spacing:normal;
-  padding:9px 14px;box-sizing:border-box;
-  transform:none!important;zoom:1!important;
+  height:42px!important;min-height:42px!important;max-height:42px!important;
+  font-size:15px!important;line-height:1.3!important;font-weight:650!important;
+  letter-spacing:normal!important;padding:9px 14px!important;box-sizing:border-box;
+  border-width:0!important;transform:none!important;zoom:1!important;
+  -webkit-text-size-adjust:none;text-size-adjust:none;
 }
 .side button:hover,.side button:active,.side button:focus,.side button.active{
-  font-size:15px;line-height:1.55;font-weight:650;padding:9px 14px;
+  height:42px!important;min-height:42px!important;max-height:42px!important;
+  font-size:15px!important;line-height:1.3!important;font-weight:650!important;
+  padding:9px 14px!important;border-width:0!important;
   transform:none!important;zoom:1!important;
 }
-.side button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #45b873}
+.side button .lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side button:focus{outline:none!important}
+.side button:focus-visible{outline:none!important;box-shadow:inset 0 0 0 2px #45b873}
 `;
 
 function installLayoutFixes() {
