@@ -38,8 +38,10 @@ body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-c
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
 }
+.side{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important}
 .side button{
   height:42px!important;min-height:42px!important;max-height:42px!important;
+  flex:0 0 42px!important;overflow:hidden!important;white-space:nowrap!important;
   font-size:15px!important;line-height:1.3!important;font-weight:650!important;
   letter-spacing:normal!important;padding:9px 14px!important;box-sizing:border-box;
   border-width:0!important;transform:none!important;zoom:1!important;
@@ -47,6 +49,7 @@ body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-c
 }
 .side button:hover,.side button:active,.side button:focus,.side button.active{
   height:42px!important;min-height:42px!important;max-height:42px!important;
+  flex:0 0 42px!important;overflow:hidden!important;
   font-size:15px!important;line-height:1.3!important;font-weight:650!important;
   padding:9px 14px!important;border-width:0!important;
   transform:none!important;zoom:1!important;
@@ -54,6 +57,13 @@ body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-c
 .side button .lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side button:focus{outline:none!important}
 .side button:focus-visible{outline:none!important;box-shadow:inset 0 0 0 2px #45b873}
+@media(max-width:850px){
+  .side{flex-direction:row!important;align-items:center!important;gap:5px!important}
+  .side button,.side button:hover,.side button:active,.side button:focus,.side button.active{
+    flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;
+    height:42px!important;min-height:42px!important;max-height:42px!important;
+  }
+}
 `;
 
 function installLayoutFixes() {

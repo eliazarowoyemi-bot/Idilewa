@@ -148,6 +148,19 @@ test('every nav row keeps one fixed height in every state', () => {
   assert.match(LAYOUT_FIX_CSS, /max-height:42px!important/);
 });
 
+test('the nav column pins each row so no state can stretch it', () => {
+  assert.match(page, /\.side\{[^}]*flex-direction:column/);
+  assert.match(page, /\.side button\{[^}]*flex:0 0 42px[^}]*overflow:hidden/);
+  assert.match(page, /\.side button:hover,\.side button:active,\.side button:focus,\.side button\.active\{[^}]*flex:0 0 42px/);
+  assert.match(page, /nav-rows-pinned-v2/);
+  assert.match(page, /\.side button,\.side button:hover,\.side button:active,\.side button:focus,\.side button\.active\{[^}]*flex:0 0 auto/);
+  assert.match(LAYOUT_FIX_CSS, /flex:0 0 42px!important/);
+  assert.match(LAYOUT_FIX_CSS, /overflow:hidden!important/);
+  assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)/);
+  assert.match(LAYOUT_FIX_CSS, /flex-direction:row!important/);
+  assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{[\s\S]*?\.side button,\.side button:hover,\.side button:active,\.side button:focus,\.side button\.active\{[\s\S]*?flex:0 0 auto!important/);
+});
+
 test('the nav label and the request count are separate so the row cannot wrap', () => {
   assert.match(page, /<span class="lbl">'\+esc\(s\)\+'<\/span>/);
   assert.match(page, /<span class="cnt">'\+pending\(\)\.length\+'<\/span>/);
