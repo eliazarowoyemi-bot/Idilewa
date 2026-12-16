@@ -25,7 +25,24 @@ const state = {
   lessonId: null,
   requestTutorId: null,
   sending: false,
+  saving: false,
+  profileErrors: {},
 };
+
+const LANGUAGES = [
+  ['yoruba', 'Yorùbá'], ['igbo', 'Igbo'], ['hausa', 'Hausa'],
+  ['pidgin', 'Nigerian Pidgin'], ['kiswahili', 'Kiswahili'], ['other', 'Another language'],
+];
+const LEVELS = [
+  ['beginner', 'Just starting'], ['intermediate', 'I know some basics'], ['advanced', 'I want to go deeper'],
+];
+const TIME_SLOTS = [
+  ['weekday_morning', 'Weekday mornings'], ['weekday_afternoon', 'Weekday afternoons'],
+  ['weekday_evening', 'Weekday evenings'], ['weekend_morning', 'Weekend mornings'],
+  ['weekend_afternoon', 'Weekend afternoons'],
+];
+const OBJECTIVES = ['Speak with confidence', 'Read and write', 'Connect with heritage', 'Prepare for exams'];
+const CATEGORY_LABEL = { child: 'Child (under 18)', adult: 'Adult (18+)' };
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -159,11 +176,14 @@ function tutorsPage() {
 }
 
 function requestFormPage(tutor) {
-  return `${hero('Tutor request', 'Ask to connect', 'Your parent or guardian approves this first. The tutor sees nothing until they do.')}
+  const child = state.data?.permissions?.requiresGuardianApproval !== false;
+  return `${hero('Tutor request', 'Ask to connect', child
+    ? 'Your parent or guardian approves this first. The tutor sees nothing until they do.'
+    : 'This goes straight to your tutor. They accept or decline it, then appear under My Tutors.')}
     ${card(`Request ${tutor.name}`, `<label class="field"><span>What would you like help with? (optional)</span>
         <textarea id="tutor-message" maxlength="500" rows="4" placeholder="For example: I want to practise Yoruba tones."></textarea></label>
-      <p class="muted"><small>Your guardian reads this note before deciding. 500 characters at most.</small></p>
-      <div class="actions">${btn(state.sending ? 'Sending…' : 'Send to my guardian', 'send-request', '', 'primary', ` data-id="${esc(tutor.id)}"${state.sending ? ' disabled' : ''}`)}${btn('Cancel', 'cancel-request')}</div>`)}`;
+      <p class="muted"><small>${child ? 'Your guardian reads this note before deciding.' : 'Your tutor reads this note.'} 500 characters at most.</small></p>
+      <div class="actions">${btn(state.sending ? 'Sending…' : (child ? 'Send to my guardian' : 'Send request'), 'send-request', '', 'primary', ` data-id="${esc(tutor.id)}"${state.sending ? ' disabled' : ''}`)}${btn('Cancel', 'cancel-request')}</div>`)}`;
 }
 
 function directoryPage() {
@@ -182,7 +202,10 @@ function directoryPage() {
       ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : ''}
       <div class="actions">${btn('Ask to connect', 'request-tutor', '', 'primary', ` data-id="${esc(tutor.id)}"`)}</div>
     </section>`).join('');
-  return `${hero('Find a tutor', 'Find a Tutor', 'Every request goes to your parent or guardian first. No tutor can see it until they approve.')}
+  const child = state.data?.permissions?.requiresGuardianApproval !== false;
+  return `${hero('Find a tutor', 'Find a Tutor', child
+    ? 'Every request goes to your parent or guardian first. No tutor can see it until they approve.'
+    : 'Request any tutor directly. They accept or decline, then appear under My Tutors.')}
     <div class="grid">${cards}</div>`;
 }
 
@@ -292,6 +315,98 @@ function progressPage() {
     ${card('Recent lessons', recent || '<p class="muted">Completed lessons will appear here.</p>')}`;
 }
 
+function categoryBanner() {
+  const category = state.data?.category || 'child';
+  const child = category === 'child';
+  return `<div class="card" style="background:${child ? '#e8f6f0' : '#fff8e8'}">
+      <p class="eyebrow">Stage 2 · Learner category</p>
+      <h2>${esc(CATEGORY_LABEL[category] || 'Learner')}</h2>
+      <p class="muted">${child
+        ? 'Your dashboard is set up for a child account. A parent or guardian approves tutor connections, bookings and classroom invitations before they happen.'
+        : 'Your dashboard is set up for an adult account. You contact tutors, book lessons and join classrooms yourself.'}</p>
+      <p class="muted"><small>Your category comes from your account and cannot be changed here. A guardian must ask Idilewa support to change it.</small></p>
+    </div>`;
+}
+
+function options(list, selected) {
+  return list.map(([value, label]) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
+}
+
+function setupPage() {
+  const profile = state.data?.learnerProfile || {};
+  const errors = state.profileErrors || {};
+  const errorList = Object.values(errors).length
+    ? `<div class="status error" role="alert"><strong>A few details are still needed.</strong><ul>${Object.values(errors).map((message) => `<li>${esc(message)}</li>`).join('')}</ul></div>`
+    : '';
+  return `${hero('Stage 3 · Learning profile', 'Set up your learning', 'Two minutes now means your dashboard, tutor matches and lesson times fit you.')}
+    ${categoryBanner()}
+    ${errorList}
+    <form class="card" id="learning-profile" novalidate>
+      <h2>What you want to learn</h2>
+      <label class="field"><span>Subject</span>
+        <input name="subject" maxlength="60" required value="${esc(profile.subject || '')}" placeholder="Yorùbá conversation"></label>
+      <label class="field"><span>Language</span>
+        <select name="language" required>${options(LANGUAGES, profile.language || '')}</select></label>
+      <label class="field"><span>Level</span>
+        <select name="level" required>${options(LEVELS, profile.level || 'beginner')}</select></label>
+      <label class="field"><span>Your goal (optional)</span>
+        <textarea name="goal" rows="3" maxlength="140" placeholder="I want to speak with my grandmother in Yorùbá.">${esc(profile.goal || '')}</textarea></label>
+      <fieldset class="field"><legend>Objectives</legend>
+        ${OBJECTIVES.map((objective) => `<label class="check"><input type="checkbox" name="objective" value="${esc(objective)}"${(profile.objectives || []).includes(objective) ? ' checked' : ''}> ${esc(objective)}</label>`).join('')}
+      </fieldset>
+      <fieldset class="field"><legend>Preferred lesson times</legend>
+        ${TIME_SLOTS.map(([value, label]) => `<label class="check"><input type="checkbox" name="times" value="${esc(value)}"${(profile.preferredTimes || []).includes(value) ? ' checked' : ''}> ${esc(label)}</label>`).join('')}
+      </fieldset>
+      <div class="actions">
+        ${btn(state.saving ? 'Saving…' : 'Save my learning profile', 'save-profile', '', 'primary', state.saving ? ' disabled' : '')}
+      </div>
+    </form>`;
+}
+
+async function saveProfile() {
+  const form = el('learning-profile');
+  if (!form) return;
+  const data = new FormData(form);
+  state.saving = true;
+  state.profileErrors = {};
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const response = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        action: 'save-profile',
+        profile: {
+          subject: String(data.get('subject') || ''),
+          language: String(data.get('language') || ''),
+          level: String(data.get('level') || ''),
+          goal: String(data.get('goal') || ''),
+          objectives: data.getAll('objective').map(String),
+          preferredTimes: data.getAll('times').map(String),
+        },
+      }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      state.profileErrors = payload.fields || {};
+      throw new Error(payload.error || 'Your learning profile could not be saved.');
+    }
+    state.data.learnerProfile = payload.learnerProfile;
+    state.page = 'overview';
+    toast(payload.message || 'Your learning profile is saved.');
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'Your learning profile could not be saved.');
+  } finally {
+    state.saving = false;
+    render();
+  }
+}
+
 function unsupportedPage(title, copy) {
   return `${hero(title, title, copy)}
     ${emptyState(`${title} is not open yet`, 'This area needs new storage and tutor tools before it can show real information. It stays switched off so nothing here is invented.', btn('Back to overview', 'go', 'overview'))}`;
@@ -312,6 +427,7 @@ function profilePage() {
 
 const PAGES = {
   overview: overviewPage,
+  setup: setupPage,
   tutors: tutorsPage,
   directory: directoryPage,
   requests: requestsPage,
@@ -347,8 +463,11 @@ function render() {
   if (learner) {
     el('identityName').textContent = learner.name || 'Learner';
     el('identityAvatar').textContent = (learner.name || 'L').slice(0, 2).toUpperCase();
-    el('identityRole').textContent = learner.guardianManaged ? 'Guardian-managed learner' : 'Learner account';
+    const category = state.data?.category === 'adult' ? 'Adult profile' : 'Child profile';
+    el('identityRole').textContent = learner.guardianManaged ? `${category} · guardian managed` : category;
   }
+  const needsSetup = state.data?.learnerProfile && state.data.learnerProfile.complete === false;
+  if (needsSetup && state.page !== 'setup') state.page = 'setup';
   el('main').innerHTML = state.page === 'lesson-detail'
     ? lessonDetailPage(state.lessonId)
     : (PAGES[state.page] || overviewPage)();
@@ -466,6 +585,7 @@ document.addEventListener('click', (event) => {
       render();
       break;
     case 'send-request': void sendTutorRequest(target.dataset.id || ''); break;
+    case 'save-profile': void saveProfile(); break;
     case 'refresh': void load(); break;
     case 'unsupported':
       toast(target.dataset.feature === 'booking'

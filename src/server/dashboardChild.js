@@ -16,6 +16,13 @@ import {
   sendGuardianEmail,
 } from './guardianConsent.js';
 import { lessonRoomUrl } from './lessonRoom.js';
+import {
+  canSwitchTo,
+  categoryForRole,
+  describeProfile,
+  normalizeLearnerProfile,
+  permissionsFor,
+} from './learnerProfile.js';
 
 const TUTOR_ROLES = new Set(['educator', 'tutor']);
 const OPEN_STATUSES = ['pending_guardian', 'pending', 'approved'];
@@ -53,6 +60,38 @@ async function requestTutor(admin, profile, res, body) {
     throw new GuardianConsentError(409, existing.status === 'approved'
       ? 'You are already connected with this tutor.'
       : 'You already have a request open with this tutor.');
+  }
+
+  const category = categoryForRole(profile.role);
+  if (category === 'adult') {
+    const { data: direct, error: directError } = await admin
+      .from('educator_connection_requests')
+      .insert({
+        educator_id: educatorId,
+        child_id: profile.id,
+        guardian_request_id: null,
+        approval_token_hash: null,
+        status: 'pending',
+        expires_at: new Date(Date.now() + REQUEST_LIFETIME_MS).toISOString(),
+        decided_at: null,
+        initiated_by: 'learner',
+        learner_message: message || null,
+        guardian_email: null,
+        guardian_token_hash: null,
+      })
+      .select('id')
+      .maybeSingle();
+    if (directError) {
+      if (directError.code === '23505') {
+        throw new GuardianConsentError(409, 'You already have a request open with this tutor.');
+      }
+      throw new GuardianConsentError(503, 'Your request could not be saved.');
+    }
+    return sendApiJson(res, 201, {
+      status: 'pending',
+      requestId: direct?.id || null,
+      message: `Request sent to ${educator.name || 'your tutor'}. They accept or decline it, then appear under My Tutors.`,
+    });
   }
 
   const { data: guardian, error: guardianError } = await admin
@@ -116,6 +155,53 @@ async function requestTutor(admin, profile, res, body) {
   });
 }
 
+async function readLearnerMetadata(admin, userId) {
+  try {
+    const { data } = await admin.auth.admin.getUserById(userId);
+    return data?.user?.user_metadata || {};
+  } catch {
+    return {};
+  }
+}
+
+async function saveLearnerProfile(admin, profile, res, body) {
+  const normalized = normalizeLearnerProfile(body.profile || body);
+  if (!normalized.ok) {
+    return sendApiJson(res, 422, { error: 'A few details are still needed.', fields: normalized.errors });
+  }
+  const metadata = await readLearnerMetadata(admin, profile.id);
+  const { error } = await admin.auth.admin.updateUserById(profile.id, {
+    user_metadata: {
+      ...metadata,
+      learnerProfile: { ...normalized.value, updatedAt: new Date().toISOString() },
+    },
+  });
+  if (error) throw new GuardianConsentError(503, 'Your learning profile could not be saved.');
+  return sendApiJson(res, 200, {
+    learnerProfile: describeProfile(normalized.value),
+    message: 'Your learning profile is saved. Your dashboard now follows it.',
+  });
+}
+
+async function switchLearnerProfile(admin, profile, res, body) {
+  const targetId = typeof body.profileId === 'string' ? body.profileId.trim() : '';
+  if (!UUID_PATTERN.test(targetId)) throw new GuardianConsentError(400, 'Choose a learner profile.');
+  if (targetId === profile.id) {
+    return sendApiJson(res, 200, { activeProfileId: profile.id, switched: false });
+  }
+  const { data: target, error } = await admin
+    .from('profiles')
+    .select('id,name,role')
+    .eq('id', targetId)
+    .maybeSingle();
+  if (error) throw new GuardianConsentError(503, 'That learner profile could not be checked.');
+  if (!target) throw new GuardianConsentError(404, 'That learner profile is not available.');
+  if (!canSwitchTo({ actorRole: profile.role, targetCategory: categoryForRole(target.role), linked: false })) {
+    throw new GuardianConsentError(403, 'You are not allowed to open that learner profile.');
+  }
+  return sendApiJson(res, 200, { activeProfileId: target.id, switched: true });
+}
+
 function mapMeeting(meeting) {
   return {
     id: meeting.id,
@@ -142,12 +228,18 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { admin, profile } = await requireAuthenticatedProfile(req, ['child']);
+    const { admin, profile } = await requireAuthenticatedProfile(req, ['child', 'adult']);
 
     if (req.method === 'POST') {
       const body = readJsonBody(req);
       if (body.action === 'request-tutor') {
         return await requestTutor(admin, profile, res, body);
+      }
+      if (body.action === 'save-profile') {
+        return await saveLearnerProfile(admin, profile, res, body);
+      }
+      if (body.action === 'switch-profile') {
+        return await switchLearnerProfile(admin, profile, res, body);
       }
       throw new GuardianConsentError(400, 'Unknown action.');
     }
@@ -262,6 +354,10 @@ export default async function handler(req, res) {
         teachingLanguage: tutor.teaching_language || '',
       }));
 
+    const category = categoryForRole(profile.role) || 'child';
+    const metadata = await readLearnerMetadata(admin, profile.id);
+    const learnerProfile = describeProfile(metadata.learnerProfile);
+
     const analytics = buildLearnerAnalytics({
       learners: [profile],
       progress: progressRows || [],
@@ -279,7 +375,12 @@ export default async function handler(req, res) {
         joinedAt: analytics.joinedAt,
         guardianManaged: Boolean(guardianRow?.parent_email),
         guardianAlias: guardianRow?.learner_alias || '',
+        category,
       },
+      category,
+      permissions: permissionsFor(category),
+      learnerProfile,
+      switchable: [{ id: profile.id, name: profile.name || 'Learner', category }],
       tutors,
       requests,
       directory,
