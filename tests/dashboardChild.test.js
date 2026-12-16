@@ -87,6 +87,13 @@ function mockBackendFetch({ role = 'child', connections = [], meetings = [], pro
       if (method === 'DELETE') return jsonResponse([]);
       return jsonResponse([]);
     }
+    if (url.pathname === '/rest/v1/tutor_messages') {
+      const method = (init.method || 'GET').toUpperCase();
+      if (method === 'POST') return jsonResponse({ id: 'message-id', status: 'pending_guardian' });
+      if (method === 'PATCH') return jsonResponse({ id: 'message-id', status: 'pending_guardian' });
+      if (method === 'DELETE') return jsonResponse([]);
+      return jsonResponse([]);
+    }
     if (url.pathname.startsWith('/auth/v1/admin/users/')) {
       return jsonResponse({ user: { id: learnerId, user_metadata: {} } });
     }

@@ -76,6 +76,7 @@ function meetingStatus(meeting) {
 }
 
 function canJoin(meeting) {
+  if (meeting.authorised === false) return false;
   return meetingStatus(meeting) === 'live' && Boolean(meeting.joinUrl || meeting.roomUrl);
 }
 
@@ -255,11 +256,16 @@ function lessonDetailPage(id) {
   const action = canJoin(meeting)
     ? btn('Join live classroom', 'join', '', 'primary', ` data-id="${esc(meeting.id)}"`)
     : '';
-  const note = status === 'live'
+  const guardianNote = meeting.authorisationStatus === 'declined'
+    ? 'Your guardian declined this classroom invitation, so it cannot be opened.'
+    : meeting.authorised === false
+      ? 'Your guardian has been asked to authorise this classroom invitation. The join button appears once they approve.'
+      : '';
+  const note = guardianNote || (status === 'live'
     ? 'Your tutor has started this lesson. You can join now.'
     : status === 'completed'
       ? 'This lesson has finished. Your tutor’s feedback appears in your progress.'
-      : 'The join button appears when your tutor starts the lesson.';
+      : 'The join button appears when your tutor starts the lesson.');
   return `${hero('Lesson', meeting.topic || 'Lesson', fmt(meeting.startAt))}
     ${card('Lesson details', `
       <div class="row"><span>When</span><strong>${esc(fmt(meeting.startAt))}</strong></div>
@@ -502,6 +508,101 @@ async function saveBooking() {
   }
 }
 
+const MESSAGE_STATUS = {
+  pending_guardian: 'Waiting for your guardian',
+  sent: 'Sent',
+  declined: 'Declined',
+};
+
+function messagesPage() {
+  if (state.data?.messagesAvailable === false) {
+    return `${hero('Stage 8 · Messaging', 'Messages', 'Messaging with your tutors.')}
+      ${emptyState('Messaging is not open yet', 'Messaging needs one database update before it can carry real messages. Your tutors, bookings and progress all still work.', btn('Back to overview', 'go', 'overview'))}`;
+  }
+  const tutors = state.data?.tutors || [];
+  const child = state.data?.permissions?.requiresGuardianApproval !== false;
+  const messages = state.data?.messages || [];
+  const templates = state.data?.messageTemplates || [];
+  if (!tutors.length) {
+    return `${hero('Stage 8 · Messaging', 'Messages', 'You can message a tutor once they accept your request.')}
+      ${emptyState('No approved tutors yet', 'Find a tutor and send a request. Messaging opens when they accept.', btn('Find a tutor', 'go', 'directory'))}`;
+  }
+  const list = messages.length
+    ? `<div class="grid">${messages.map((message) => `<section class="card">
+        <h2>${esc(message.topicLabel)}</h2>
+        <p class="muted">${esc(message.tutorName)} · ${esc(dayLabel(message.createdAt))}</p>
+        <p>${esc(message.body)}</p>
+        <p><span class="badge">${esc(MESSAGE_STATUS[message.status] || message.status)}</span></p>
+        ${message.awaitingGuardian ? '<p class="muted"><small>Your guardian reads this before your tutor can.</small></p>' : ''}
+      </section>`).join('')}</div>`
+    : '<p class="muted">No messages yet. Choose a starting point below and make it yours.</p>';
+  return `${hero('Stage 8 · Messaging', 'Messages', child
+    ? 'Keep it about learning. Your guardian reads every message before your tutor does.'
+    : 'Keep it about learning objectives, availability and bookings.')}
+    <form class="card" id="tutor-message" novalidate>
+      <h2>Write to a tutor</h2>
+      <label class="field"><span>Tutor</span>
+        <select name="educatorId" required>${tutors.map((tutor) => `<option value="${esc(tutor.id)}">${esc(tutor.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>What is this about?</span>
+        <select name="topic">
+          <option value="objectives">Learning objectives</option>
+          <option value="availability">Availability</option>
+          <option value="booking">Booking a lesson</option>
+          <option value="other">Something else</option>
+        </select></label>
+      <label class="field"><span>Message</span>
+        <textarea name="body" rows="5" maxlength="600" required placeholder="Write a short, clear message."></textarea></label>
+      <div class="actions">
+        ${templates.map((template, index) => btn(template.label, 'use-template', '', '', ` data-template="${index}"`)).join('')}
+      </div>
+      <div class="actions">${btn(state.saving ? 'Sending…' : (child ? 'Send to my guardian' : 'Send message'), 'send-message', '', 'primary', state.saving ? ' disabled' : '')}</div>
+    </form>
+    ${card('Your messages', list)}`;
+}
+
+async function saveMessage() {
+  const form = el('tutor-message');
+  if (!form) return;
+  const data = new FormData(form);
+  state.saving = true;
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const response = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        action: 'send-message',
+        educatorId: String(data.get('educatorId') || ''),
+        message: { topic: String(data.get('topic') || ''), body: String(data.get('body') || '') },
+      }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || 'That message could not be sent.');
+    toast(payload.notice || 'Message sent.');
+    await load();
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'That message could not be sent.');
+  } finally {
+    state.saving = false;
+    render();
+  }
+}
+
+function useTemplate(index) {
+  const template = (state.data?.messageTemplates || [])[Number(index)];
+  const form = el('tutor-message');
+  if (!template || !form) return;
+  const body = form.querySelector('[name="body"]');
+  const topic = form.querySelector('[name="topic"]');
+  if (body) body.value = template.body;
+  if (topic) topic.value = template.topic;
+}
+
 function unsupportedPage(title, copy) {
   return `${hero(title, title, copy)}
     ${emptyState(`${title} is not open yet`, 'This area needs new storage and tutor tools before it can show real information. It stays switched off so nothing here is invented.', btn('Back to overview', 'go', 'overview'))}`;
@@ -533,7 +634,7 @@ const PAGES = {
   profile: profilePage,
   homework: () => unsupportedPage('Homework', 'Homework set by your tutor will appear here.'),
   assessments: () => unsupportedPage('Assessments', 'Assessment scores will appear here.'),
-  messages: () => unsupportedPage('Messages', 'Messages with your approved tutors will appear here.'),
+  messages: messagesPage,
 };
 
 function renderNav() {
@@ -683,6 +784,8 @@ document.addEventListener('click', (event) => {
     case 'send-request': void sendTutorRequest(target.dataset.id || ''); break;
     case 'save-profile': void saveProfile(); break;
     case 'book-lesson': void saveBooking(); break;
+    case 'send-message': void saveMessage(); break;
+    case 'use-template': useTemplate(target.dataset.template); break;
     case 'refresh': void load(); break;
     case 'unsupported':
       toast(target.dataset.feature === 'booking'

@@ -9,6 +9,14 @@ import { buildLearnerAnalytics } from './dashboardData.js';
 import { createZoomMeeting } from './zoom.js';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
+import {
+  escapeEmailHtml,
+  getProductionOrigin,
+  hashGuardianValue,
+  normalizeEmail,
+  sendGuardianEmail,
+} from './guardianConsent.js';
+import { randomBytes } from 'node:crypto';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -17,6 +25,65 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+const BOOKING_DURATIONS = new Set([30, 45, 60, 90]);
+
+/**
+ * Stage 10. A classroom invitation for a child is not authorised until a
+ * guardian approves it, so the invitation writes an authorisation row that
+ * points at the meeting and emails the guardian a signed link.
+ */
+async function requestGuardianMeetingAuthorisation(admin, invitation) {
+  if (!invitation.meetingId || !invitation.learnerId) return null;
+  const guardianEmail = normalizeEmail(invitation.parentEmail || '');
+  if (!guardianEmail) return null;
+  try {
+    const { data: learner, error } = await admin
+      .from('profiles')
+      .select('role,name')
+      .eq('id', invitation.learnerId)
+      .maybeSingle();
+    if (error || learner?.role !== 'child') return null;
+
+    const token = randomBytes(32).toString('hex');
+    const { data: created, error: insertError } = await admin
+      .from('lesson_bookings')
+      .insert({
+        learner_id: invitation.learnerId,
+        educator_id: invitation.educatorId,
+        connection_request_id: null,
+        subject: invitation.topic.slice(0, 60),
+        objective: invitation.details ? invitation.details.slice(0, 140) : null,
+        starts_at: invitation.startsAt,
+        // The meeting keeps its own length; the authorisation row only needs a
+        // value the booking duration check accepts.
+        duration_minutes: BOOKING_DURATIONS.has(invitation.durationMinutes) ? invitation.durationMinutes : 30,
+        status: 'pending_guardian',
+        guardian_email: guardianEmail,
+        guardian_token_hash: hashGuardianValue(token),
+        meeting_id: invitation.meetingId,
+      })
+      .select('id')
+      .maybeSingle();
+    if (insertError) throw insertError;
+
+    const approvalUrl = `${getProductionOrigin()}/guardian-connection.html?token=${token}`;
+    await sendGuardianEmail({
+      to: guardianEmail,
+      subject: `${invitation.tutorName || 'A tutor'} invited ${learner.name || 'your learner'} to a live classroom`,
+      text: `${invitation.tutorName || 'A tutor'} sent a classroom invitation for ${invitation.topic} on ${invitation.startsAt}.${invitation.details ? ` They will cover: ${invitation.details}` : ''} Approve or decline here: ${approvalUrl} This link expires in 14 days.`,
+      html: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Idilewa classroom invitation</title><body style="margin:0;background:#f3f6f1;color:#20372b;font:16px/1.6 Arial,Helvetica,sans-serif"><main style="max-width:600px;margin:32px auto;background:#fff;padding:32px;border:1px solid #e4ebe2;border-radius:18px"><p style="color:#28734d;font-weight:bold;letter-spacing:1px">IDÍLẸ́WÀ · CLASSROOM INVITATION</p><h1 style="color:#173f32;font-size:24px">A classroom invitation needs your decision</h1><p><strong>${escapeEmailHtml(invitation.tutorName || 'A tutor')}</strong> invited <strong>${escapeEmailHtml(learner.name || 'your learner')}</strong> to <strong>${escapeEmailHtml(invitation.topic)}</strong> on ${escapeEmailHtml(invitation.startsAt)}.</p>${invitation.details ? `<p style="background:#f4f8f4;border-radius:12px;padding:12px 14px">“${escapeEmailHtml(invitation.details)}”</p>` : ''}<p>The join button stays locked until you approve this invitation.</p><p><a href="${escapeEmailHtml(approvalUrl)}" style="display:inline-block;background:#087744;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:bold">Review the invitation</a></p><p style="font-size:13px;color:#718076">This link expires in 14 days. If you did not expect it, you can ignore this email.</p><p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p></main></body></html>`,
+    });
+    await admin
+      .from('lesson_bookings')
+      .update({ guardian_notified_at: new Date().toISOString() })
+      .eq('id', created?.id || '');
+    return created?.id || null;
+  } catch (error) {
+    console.error('[dashboard/educator] Guardian classroom authorisation could not be requested.', error);
+    return null;
+  }
 }
 
 export default async function handler(req, res) {
@@ -455,6 +522,17 @@ export default async function handler(req, res) {
       } catch (saveError) {
         console.error('[dashboard/educator] Zoom meeting was created but could not be saved.', saveError);
       }
+      await requestGuardianMeetingAuthorisation(admin, {
+        meetingId: persistedId,
+        educatorId: profile.id,
+        learnerId: recipients.childId,
+        parentEmail: recipients.parentEmail,
+        tutorName: profile.name,
+        topic: learnerName ? `${topic} · ${learnerName}` : topic,
+        details,
+        startsAt: startAt.toISOString(),
+        durationMinutes,
+      });
       const roomUrl = persistedId ? lessonRoomUrl(persistedId) : '';
       const lessonTopic = learnerName ? `${topic} · ${learnerName}` : topic;
       const emailResult = await sendZoomLessonEmails(

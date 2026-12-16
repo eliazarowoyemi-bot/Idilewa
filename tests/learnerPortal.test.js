@@ -35,10 +35,14 @@ test('live classroom join is gated on the tutor starting the lesson', () => {
 });
 
 test('unsupported learner areas stay switched off instead of showing sample content', () => {
-  for (const area of ['Homework', 'Assessments', 'Messages']) {
-    assert.match(workspaceSource, new RegExp(`${area} set by your tutor|${area} scores|Messages with your approved tutors`));
-  }
+  assert.match(workspaceSource, /Homework set by your tutor will appear here\./);
+  assert.match(workspaceSource, /Assessment scores will appear here\./);
   assert.match(workspaceSource, /It stays switched off so nothing here is invented/);
+});
+
+test('messaging is a real surface now, still gated by the guardian', () => {
+  assert.match(workspaceSource, /messages: messagesPage/);
+  assert.match(workspaceSource, /Your guardian reads every message before your tutor does/);
 });
 
 test('learner sign in page authenticates with Supabase and honours the next path', () => {

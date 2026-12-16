@@ -20,9 +20,16 @@ import {
   bookingStatusFor,
   isMissingTable,
   mapBooking,
+  meetingAuthorisation,
   normalizeBooking,
   VISIBLE_STATUSES,
 } from './lessonBooking.js';
+import {
+  mapMessage,
+  MESSAGE_TEMPLATES,
+  messageStatusFor,
+  normalizeMessage,
+} from './tutorMessages.js';
 import {
   canSwitchTo,
   categoryForRole,
@@ -264,6 +271,88 @@ async function bookLesson(admin, profile, res, body) {
   });
 }
 
+async function sendMessage(admin, profile, res, body) {
+  const category = categoryForRole(profile.role);
+  if (!category) throw new GuardianConsentError(403, 'Only learner accounts can message tutors.');
+
+  const normalized = normalizeMessage(body.message || body);
+  if (!normalized.ok) {
+    return sendApiJson(res, 422, { error: 'That message needs a few changes.', fields: normalized.errors });
+  }
+
+  const educatorId = typeof body.educatorId === 'string' ? body.educatorId.trim() : '';
+  if (!UUID_PATTERN.test(educatorId)) throw new GuardianConsentError(400, 'Choose one of your approved tutors.');
+
+  const { data: connection, error: connectionError } = await admin
+    .from('educator_connection_requests')
+    .select('id,status')
+    .eq('child_id', profile.id)
+    .eq('educator_id', educatorId)
+    .eq('status', 'approved')
+    .maybeSingle();
+  if (connectionError) throw new GuardianConsentError(503, 'Your tutors could not be checked.');
+  if (!connection) throw new GuardianConsentError(403, 'You can message approved tutors only.');
+
+  await enforceGuardianRateLimit(admin, normalizeEmail(profile.email || profile.id), 'tutor_message', 20, 900);
+
+  const status = messageStatusFor(category);
+  const guardianEmail = category === 'child' ? await guardianEmailFor(admin, profile) : '';
+  if (category === 'child' && !guardianEmail) {
+    throw new GuardianConsentError(409, 'A parent or guardian must link your account before you can message a tutor.');
+  }
+
+  const approvalToken = category === 'child' ? randomBytes(32).toString('hex') : null;
+  const { data: created, error: insertError } = await admin
+    .from('tutor_messages')
+    .insert({
+      learner_id: profile.id,
+      educator_id: educatorId,
+      connection_request_id: connection.id,
+      topic: normalized.value.topic,
+      body: normalized.value.body,
+      status,
+      guardian_email: guardianEmail || null,
+      guardian_token_hash: approvalToken ? hashGuardianValue(approvalToken) : null,
+    })
+    .select('id,status')
+    .maybeSingle();
+
+  if (insertError) {
+    if (isMissingTable(insertError)) {
+      throw new GuardianConsentError(503, 'Tutor messaging is not switched on yet. Please try again later.');
+    }
+    throw new GuardianConsentError(503, 'Your message could not be sent.');
+  }
+
+  if (category === 'child') {
+    const approvalUrl = `${getProductionOrigin()}/guardian-connection.html?token=${approvalToken}`;
+    try {
+      await sendGuardianEmail({
+        to: guardianEmail,
+        subject: `${profile.name || 'Your learner'} wrote a message to a tutor`,
+        text: `${profile.name || 'Your learner'} wrote this to a tutor: "${normalized.value.body}" Approve or decline here: ${approvalUrl} This link expires in 14 days.`,
+        html: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Idilewa message approval</title><body style="margin:0;background:#f3f6f1;color:#20372b;font:16px/1.6 Arial,Helvetica,sans-serif"><main style="max-width:600px;margin:32px auto;background:#fff;padding:32px;border:1px solid #e4ebe2;border-radius:18px"><p style="color:#28734d;font-weight:bold;letter-spacing:1px">IDÍLẸ́WÀ · MESSAGE APPROVAL</p><h1 style="color:#173f32;font-size:24px">A message needs your decision</h1><p><strong>${escapeEmailHtml(profile.name || 'Your learner')}</strong> wrote a message about <strong>${escapeEmailHtml(normalized.value.topic)}</strong>.</p><p style="background:#f4f8f4;border-radius:12px;padding:12px 14px">“${escapeEmailHtml(normalized.value.body)}”</p><p>Your tutor cannot read this until you approve it.</p><p><a href="${escapeEmailHtml(approvalUrl)}" style="display:inline-block;background:#087744;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:bold">Review the message</a></p><p style="font-size:13px;color:#718076">This link expires in 14 days. If you did not expect it, you can ignore this email.</p><p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p></main></body></html>`,
+      });
+    } catch {
+      await admin.from('tutor_messages').delete().eq('id', created?.id || '');
+      throw new GuardianConsentError(503, 'We could not reach your guardian just now. Please try again later.');
+    }
+    await admin
+      .from('tutor_messages')
+      .update({ guardian_notified_at: new Date().toISOString() })
+      .eq('id', created?.id || '');
+    return sendApiJson(res, 202, {
+      message: { id: created?.id, status: 'pending_guardian' },
+      notice: 'Sent to your guardian. Your tutor reads it once your guardian approves it.',
+    });
+  }
+
+  return sendApiJson(res, 201, {
+    message: { id: created?.id, status: 'sent' },
+    notice: 'Message sent to your tutor.',
+  });
+}
+
 async function readLearnerMetadata(admin, userId) {
   try {
     const { data } = await admin.auth.admin.getUserById(userId);
@@ -347,6 +436,9 @@ export default async function handler(req, res) {
       if (body.action === 'book-lesson') {
         return await bookLesson(admin, profile, res, body);
       }
+      if (body.action === 'send-message') {
+        return await sendMessage(admin, profile, res, body);
+      }
       if (body.action === 'save-profile') {
         return await saveLearnerProfile(admin, profile, res, body);
       }
@@ -420,7 +512,7 @@ export default async function handler(req, res) {
     {
       const { data, error } = await admin
         .from('lesson_bookings')
-        .select('id,educator_id,subject,objective,starts_at,duration_minutes,status,decided_at,created_at')
+        .select('id,educator_id,subject,objective,starts_at,duration_minutes,status,decided_at,created_at,meeting_id')
         .eq('learner_id', profile.id)
         .in('status', VISIBLE_STATUSES)
         .order('starts_at', { ascending: false })
@@ -430,6 +522,23 @@ export default async function handler(req, res) {
         bookingAvailable = false;
       } else {
         bookingRows = data || [];
+      }
+    }
+
+    let messageRows = [];
+    let messagesAvailable = true;
+    {
+      const { data, error } = await admin
+        .from('tutor_messages')
+        .select('id,educator_id,topic,body,status,created_at')
+        .eq('learner_id', profile.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) {
+        if (!isMissingTable(error)) throw new GuardianConsentError(503, 'Your messages could not be loaded.');
+        messagesAvailable = false;
+      } else {
+        messageRows = data || [];
       }
     }
 
@@ -447,6 +556,10 @@ export default async function handler(req, res) {
 
     const educatorById = new Map(educators.map((educator) => [educator.id, educator]));
     const bookings = bookingRows.map((row) => mapBooking(row, educatorById));
+    const messages = messageRows.map((row) => mapMessage(row, educatorById));
+    const bookingsByMeetingId = new Map(
+      bookingRows.filter((row) => row.meeting_id).map((row) => [row.meeting_id, row]),
+    );
     const tutors = connections
       .filter((row) => row.status === 'approved' && educatorById.has(row.educator_id))
       .map((row) => {
@@ -513,6 +626,9 @@ export default async function handler(req, res) {
       learnerProfile,
       bookings,
       bookingAvailable,
+      messages,
+      messagesAvailable,
+      messageTemplates: MESSAGE_TEMPLATES,
       switchable: [{ id: profile.id, name: profile.name || 'Learner', category }],
       tutors,
       requests,
@@ -525,7 +641,10 @@ export default async function handler(req, res) {
         recentActivity: analytics.recentActivity,
         weeklyActivity: analytics.weeklyActivity,
       },
-      zoomMeetings: (meetingRows || []).map(mapMeeting),
+      zoomMeetings: (meetingRows || []).map((meeting) => ({
+        ...mapMeeting(meeting),
+        ...meetingAuthorisation({ category, meetingId: meeting.id, bookingsByMeetingId }),
+      })),
     });
   } catch (error) {
     return sendApiFailure(res, error, 'dashboard/child');

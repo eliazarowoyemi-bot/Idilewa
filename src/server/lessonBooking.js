@@ -77,3 +77,20 @@ export function isMissingTable(error) {
   if (!error) return false;
   return error.code === '42P01' || error.code === 'PGRST205' || /does not exist|schema cache/i.test(error.message || '');
 }
+
+/**
+ * Stage 10: a classroom invitation is authorised per meeting.
+ * An adult's invitation is authorised the moment the tutor sends it. A child's
+ * invitation is authorised only once a guardian approves the booking row that
+ * points at that meeting.
+ */
+export function meetingAuthorisation({ category, meetingId, bookingsByMeetingId = new Map() }) {
+  if (category !== 'child') return { authorised: true, authorisationStatus: 'not_required' };
+  const booking = bookingsByMeetingId.get(meetingId);
+  if (!booking) return { authorised: false, authorisationStatus: 'pending_guardian' };
+  if (booking.status === 'confirmed') return { authorised: true, authorisationStatus: 'approved' };
+  if (booking.status === 'declined' || booking.status === 'cancelled') {
+    return { authorised: false, authorisationStatus: booking.status };
+  }
+  return { authorised: false, authorisationStatus: booking.status };
+}

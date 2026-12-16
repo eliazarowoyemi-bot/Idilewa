@@ -38,7 +38,7 @@ async function loadRequest(admin, token) {
   const tokenHash = hashGuardianValue(token);
   const { data: booking, error: bookingError } = await admin
     .from('lesson_bookings')
-    .select('id,learner_id,educator_id,status,subject,objective,starts_at,duration_minutes,created_at,guardian_email')
+    .select('id,learner_id,educator_id,status,subject,objective,starts_at,duration_minutes,created_at,guardian_email,meeting_id')
     .eq('guardian_token_hash', tokenHash)
     .maybeSingle();
   if (bookingError && !isMissingTable(bookingError)) {
@@ -52,11 +52,27 @@ async function loadRequest(admin, token) {
       learner_message: booking.objective || '',
     };
   }
+  const { data: message, error: messageError } = await admin
+    .from('tutor_messages')
+    .select('id,learner_id,educator_id,status,topic,body,created_at,guardian_email')
+    .eq('guardian_token_hash', tokenHash)
+    .maybeSingle();
+  if (messageError && !isMissingTable(messageError)) {
+    throw new GuardianConsentError(503, 'That approval link could not be checked.');
+  }
+  if (message) {
+    return {
+      ...message,
+      kind: 'message',
+      expires_at: new Date(new Date(message.created_at).getTime() + BOOKING_LIFETIME_MS).toISOString(),
+      learner_message: message.body,
+    };
+  }
   throw new GuardianConsentError(404, 'That approval link is invalid or already used.');
 }
 
 async function describe(admin, request) {
-  const learnerId = request.kind === 'booking' ? request.learner_id : request.child_id;
+  const learnerId = request.kind === 'booking' || request.kind === 'message' ? request.learner_id : request.child_id;
   const [{ data: learner }, { data: tutor }] = await Promise.all([
     admin.from('profiles').select('name').eq('id', learnerId).maybeSingle(),
     admin.from('profiles').select('name,teaching_focus').eq('id', request.educator_id).maybeSingle(),
@@ -69,12 +85,16 @@ async function describe(admin, request) {
     expiresAt: request.expires_at,
     kind: request.kind || 'connection',
   };
+  if (request.kind === 'message') {
+    return { ...base, messageTopic: request.topic || 'other' };
+  }
   if (request.kind !== 'booking') return base;
   return {
     ...base,
     subject: request.subject || '',
     startsAt: request.starts_at,
     durationMinutes: request.duration_minutes,
+    meetingInvitation: Boolean(request.meeting_id),
   };
 }
 
@@ -125,10 +145,32 @@ export default async function handler(req, res) {
     }
 
     const now = new Date();
+    if (request.kind === 'message') {
+      const { data: updatedMessage, error: messageUpdateError } = await admin
+        .from('tutor_messages')
+        .update(decision === 'approve'
+          ? { status: 'sent', guardian_approved_at: now.toISOString(), guardian_token_hash: null }
+          : { status: 'declined', guardian_approved_at: now.toISOString(), guardian_token_hash: null })
+        .eq('id', request.id)
+        .eq('status', 'pending_guardian')
+        .select('id,status')
+        .maybeSingle();
+      if (messageUpdateError) throw new GuardianConsentError(503, 'Your decision could not be saved.');
+      if (!updatedMessage) throw new GuardianConsentError(409, 'This message has already been decided.');
+      return sendGuardianJson(res, 200, {
+        status: updatedMessage.status,
+        decided: true,
+        decision,
+        ...(await describe(admin, request)),
+      });
+    }
+
     if (request.kind === 'booking') {
       const bookingUpdate = decision === 'approve'
         ? {
-          status: 'pending_tutor',
+          // A meeting invitation is already scheduled by the tutor, so guardian
+          // approval authorises it outright instead of queueing for the tutor.
+          status: request.meeting_id ? 'confirmed' : 'pending_tutor',
           guardian_approved_at: now.toISOString(),
           guardian_token_hash: null,
           decided_by: 'guardian',

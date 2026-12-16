@@ -105,7 +105,7 @@ test('a child booking emails the guardian; an adult booking does not', () => {
 test('the guardian link decides a booking without touching connection requests', () => {
   assert.match(decision, /from\('lesson_bookings'\)/);
   assert.match(decision, /kind: 'booking'/);
-  assert.match(decision, /status: 'pending_tutor'/);
+  assert.match(decision, /status: request\.meeting_id \? 'confirmed' : 'pending_tutor'/);
   assert.match(decision, /\.eq\('status', 'pending_guardian'\)/);
   assert.match(decision, /This booking has already been decided\./);
 });
