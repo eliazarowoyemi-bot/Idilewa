@@ -2240,8 +2240,10 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   --id-ring: 0 0 0 3px rgba(45, 106, 79, 0.28);
 }
 
+/* Dark tokens apply only to surfaces that opted into the .id-page shell, so
+   legacy pages keep their light design instead of half-flipping. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  .id-page {
     --id-surface-canvas: #0b1410;
     --id-surface-card: #111c17;
     --id-surface-well: #16241e;
