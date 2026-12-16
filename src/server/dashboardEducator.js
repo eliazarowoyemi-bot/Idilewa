@@ -17,6 +17,8 @@ import {
   sendGuardianEmail,
 } from './guardianConsent.js';
 import { randomBytes } from 'node:crypto';
+import { isMissingTable } from './lessonBooking.js';
+import { mapFeedback, normalizeFeedback } from './lessonFeedback.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -220,8 +222,72 @@ export default async function handler(req, res) {
     });
     const learnerById = new Map(analytics.map((learner) => [learner.id, learner]));
 
+    let meetings = [];
+    let feedback = [];
+    let feedbackAvailable = true;
+    {
+      const { data: meetingRows } = await admin
+        .from('educator_zoom_meetings')
+        .select('id,topic,start_at,duration_minutes,learner_name,started_at,ended_at')
+        .eq('educator_id', profile.id)
+        .order('start_at', { ascending: false })
+        .limit(50);
+      meetings = (meetingRows || []).map((meeting) => ({
+        id: meeting.id,
+        topic: meeting.topic,
+        startsAt: meeting.start_at,
+        durationMinutes: meeting.duration_minutes,
+        learnerName: meeting.learner_name || '',
+        startedAt: meeting.started_at || null,
+        endedAt: meeting.ended_at || null,
+        canGiveFeedback: new Date(meeting.start_at).getTime() <= Date.now(),
+      }));
+      const { data: feedbackRows, error: feedbackError } = await admin
+        .from('lesson_feedback')
+        .select('id,meeting_id,learner_id,attendance,summary,next_steps,homework_title,homework_body,homework_due,created_at')
+        .eq('educator_id', profile.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (feedbackError) {
+        if (!isMissingTable(feedbackError)) throw new GuardianConsentError(503, 'Lesson feedback could not be loaded.');
+        feedbackAvailable = false;
+      } else {
+        feedback = (feedbackRows || []).map(mapFeedback);
+      }
+    }
+
+    let messages = [];
+    let messagesAvailable = true;
+    {
+      const { data, error } = await admin
+        .from('tutor_messages')
+        .select('id,learner_id,topic,body,status,created_at')
+        .eq('educator_id', profile.id)
+        .eq('status', 'sent')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error) {
+        if (!isMissingTable(error)) throw new GuardianConsentError(503, 'Your messages could not be loaded.');
+        messagesAvailable = false;
+      } else {
+        messages = (data || []).map((row) => ({
+          id: row.id,
+          learnerId: row.learner_id,
+          learner: learnerNames.get(row.learner_id) || learnerById.get(row.learner_id)?.name || 'Learner',
+          topic: row.topic,
+          body: row.body,
+          createdAt: row.created_at,
+        }));
+      }
+    }
+
     return sendApiJson(res, 200, {
       educator: { name: profile.name || 'Educator' },
+      messages,
+      messagesAvailable,
+      meetings,
+      feedback,
+      feedbackAvailable,
       learners: analytics,
       requests: validConnections.map((connection) => {
         const teaching = teachingByConnection.get(connection.id);
@@ -468,6 +534,53 @@ export default async function handler(req, res) {
         console.error('[dashboard/educator] Tutor Zoom lesson email could not be sent.', error);
         return { sent: false };
       }
+    }
+
+    if (action === 'submit-feedback') {
+      const meetingId = typeof body.meetingId === 'string' ? body.meetingId.trim() : '';
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(meetingId)) {
+        throw new GuardianConsentError(400, 'Choose the lesson this feedback belongs to.');
+      }
+      const normalized = normalizeFeedback(body.feedback || body);
+      if (!normalized.ok) {
+        return sendApiJson(res, 422, { error: 'That feedback needs a few changes.', fields: normalized.errors });
+      }
+      const { data: meeting, error: meetingError } = await admin
+        .from('educator_zoom_meetings')
+        .select('id,child_id,start_at')
+        .eq('id', meetingId)
+        .eq('educator_id', profile.id)
+        .maybeSingle();
+      if (meetingError) throw new GuardianConsentError(503, 'That lesson could not be checked.');
+      if (!meeting) throw new GuardianConsentError(404, 'That lesson is not one of yours.');
+      if (new Date(meeting.start_at).getTime() > Date.now()) {
+        throw new GuardianConsentError(409, 'Feedback opens once the lesson has started.');
+      }
+      const { data: saved, error: saveError } = await admin
+        .from('lesson_feedback')
+        .upsert({
+          meeting_id: meetingId,
+          learner_id: meeting.child_id,
+          educator_id: profile.id,
+          attendance: normalized.value.attendance,
+          summary: normalized.value.summary,
+          next_steps: normalized.value.nextSteps || null,
+          homework_title: normalized.value.homeworkTitle || null,
+          homework_body: normalized.value.homeworkBody || null,
+          homework_due: normalized.value.homeworkDue,
+        }, { onConflict: 'meeting_id' })
+        .select('id,meeting_id,attendance,summary,next_steps,homework_title,homework_body,homework_due,created_at')
+        .maybeSingle();
+      if (saveError) {
+        if (isMissingTable(saveError)) throw new GuardianConsentError(503, 'Lesson feedback is not switched on yet.');
+        throw new GuardianConsentError(503, 'That feedback could not be saved.');
+      }
+      return sendApiJson(res, 200, {
+        feedback: mapFeedback(saved),
+        message: normalized.value.homeworkBody
+          ? 'Feedback saved. Your learner can see the homework on their dashboard.'
+          : 'Feedback saved.',
+      });
     }
 
     if (zoomActions.has(action) || action.includes('zoom')) {

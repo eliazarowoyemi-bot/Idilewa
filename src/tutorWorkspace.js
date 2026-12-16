@@ -24,6 +24,11 @@ const state = {
   requests: [],
   teachingRequests: [],
   profile: { name: '', bio: '', teaching_focus: '', teaching_language: 'yoruba' },
+  messages: [],
+  messagesAvailable: true,
+  meetings: [],
+  feedback: [],
+  feedbackAvailable: true,
   page: 'Overview',
   selected: '',
   bookingFor: '',
@@ -253,6 +258,62 @@ function profilePage() {
     + '<div class="actions"><button type="submit">Save availability</button></div></form></section>';
 }
 
+function homeworkPage() {
+  if (state.feedbackAvailable === false) {
+    return hero('Homework', 'Lesson feedback')
+      + '<section class="card"><h2>Feedback is not open yet</h2><p class="muted">Lesson feedback needs one database update before it can be saved. Your learners, lessons and calendar all still work.</p></section>';
+  }
+  const open = (state.meetings || []).filter((meeting) => meeting.canGiveFeedback);
+  const saved = state.feedback || [];
+  const form = open.length
+    ? '<form id="feedbackForm" class="card">'
+      + '<h2>Record a lesson</h2>'
+      + '<label class="field"><span>Lesson</span><select name="meetingId">'
+      + open.map((meeting) => '<option value="' + esc(meeting.id) + '">' + esc(meeting.topic || 'Lesson') + (meeting.learnerName ? ' · ' + esc(meeting.learnerName) : '') + ' · ' + esc(fmt(meeting.startsAt)) + '</option>').join('')
+      + '</select></label>'
+      + '<label class="field"><span>Attendance</span><select name="attendance"><option value="attended">Attended</option><option value="late">Late</option><option value="missed">Missed</option></select></label>'
+      + '<label class="field"><span>How it went</span><textarea name="summary" rows="3" maxlength="1000" required placeholder="What the learner did well, and what to work on."></textarea></label>'
+      + '<label class="field"><span>Next steps</span><textarea name="nextSteps" rows="2" maxlength="1000" placeholder="Optional"></textarea></label>'
+      + '<label class="field"><span>Homework title</span><input name="homeworkTitle" maxlength="120" placeholder="Optional"></label>'
+      + '<label class="field"><span>Homework</span><textarea name="homeworkBody" rows="3" maxlength="1000" placeholder="Optional"></textarea></label>'
+      + '<label class="field"><span>Homework due</span><input type="date" name="homeworkDue"></label>'
+      + '<button type="submit">Save feedback</button>'
+      + '</form>'
+    : '<section class="card"><h2>No lessons to record yet</h2><p class="muted">Feedback opens once a lesson has started.</p></section>';
+  const list = saved.length
+    ? '<div class="grid">' + saved.map((item) => '<section class="card">'
+      + '<h2>' + esc(fmt(item.createdAt)) + ' · ' + esc(item.attendance) + '</h2>'
+      + '<p>' + esc(item.summary) + '</p>'
+      + (item.nextSteps ? '<p class="muted"><small>Next: ' + esc(item.nextSteps) + '</small></p>' : '')
+      + (item.hasHomework ? '<p class="muted"><small>Homework: ' + esc(item.homeworkTitle || item.homeworkBody) + '</small></p>' : '')
+      + '</section>').join('') + '</div>'
+    : '<p class="muted">No feedback recorded yet.</p>';
+  return hero('Homework', 'Lesson feedback')
+    + form
+    + '<h2>Recorded feedback</h2>'
+    + list;
+}
+
+function messagesPage() {
+  if (state.messagesAvailable === false) {
+    return hero('Messages', 'Messages')
+      + '<section class="card"><h2>Messaging is not open yet</h2><p class="muted">Messaging needs one database update before learners can reach you. Your learners, lessons and calendar all still work.</p></section>';
+  }
+  const messages = state.messages || [];
+  if (!messages.length) {
+    return hero('Messages', 'Messages')
+      + '<section class="card"><h2>No messages yet</h2><p class="muted">Messages learners send you appear here once a guardian approves them, or straight away for adult learners.</p></section>';
+  }
+  const rows = messages.map((message) => '<section class="card">'
+    + '<h2>' + esc(message.learner) + ' · ' + esc(String(message.topic || 'message')) + '</h2>'
+    + '<p class="muted">' + esc(fmt(message.createdAt)) + '</p>'
+    + '<p>' + esc(message.body) + '</p>'
+    + '</section>').join('');
+  return hero('Messages', 'Messages')
+    + '<p class="muted">Every message here has already passed the guardian gate for child learners.</p>'
+    + '<div class="grid">' + rows + '</div>';
+}
+
 function notificationsPage() {
   return hero('Notifications', 'Requests and decisions that need your attention.')
     + card('Pending connection requests', state.requests.length
@@ -277,8 +338,9 @@ function renderMain() {
     'Lesson Calendar': calendarPage,
     'Live Classroom': classroomPage,
     'Lesson Planner': () => unavailable('Lesson Planner', 'Lesson planning is not enabled yet.'),
+    Messages: messagesPage,
     Assessments: () => unavailable('Assessments', 'Assessments are not enabled yet.'),
-    Homework: () => unavailable('Homework', 'Homework assignment is not enabled yet.'),
+    Homework: homeworkPage,
     Earnings: () => unavailable('Earnings', 'Payouts and commission reporting are not enabled yet.'),
     'Profile & Availability': profilePage,
     Notifications: notificationsPage,
@@ -316,6 +378,11 @@ async function loadDashboard() {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data?.error || 'Your tutor workspace could not be loaded.');
     state.educator = data.educator || {};
+    state.messages = Array.isArray(data.messages) ? data.messages : [];
+    state.messagesAvailable = data.messagesAvailable !== false;
+    state.meetings = Array.isArray(data.meetings) ? data.meetings : [];
+    state.feedback = Array.isArray(data.feedback) ? data.feedback : [];
+    state.feedbackAvailable = data.feedbackAvailable !== false;
     const analytics = Array.isArray(data.learners) ? data.learners : [];
     const byId = new Map(analytics.map((item) => [item.id, item]));
     const requests = Array.isArray(data.requests) ? data.requests : [];
@@ -438,6 +505,49 @@ document.addEventListener('submit', async (event) => {
       if (submit) {
         submit.disabled = false;
         submit.textContent = 'Create Zoom lesson and email family';
+      }
+    }
+    return;
+  }
+  if (form.id === 'feedbackForm') {
+    event.preventDefault();
+    if (state.busy) return;
+    const data = new FormData(form);
+    const submit = form.querySelector('button[type="submit"]');
+    state.busy = true;
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Saving…';
+    }
+    try {
+      const token = await getSessionAccessToken();
+      const response = await fetch('/api/dashboard/educator', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'submit-feedback',
+          meetingId: String(data.get('meetingId') || ''),
+          feedback: {
+            attendance: String(data.get('attendance') || 'attended'),
+            summary: String(data.get('summary') || ''),
+            nextSteps: String(data.get('nextSteps') || ''),
+            homeworkTitle: String(data.get('homeworkTitle') || ''),
+            homeworkBody: String(data.get('homeworkBody') || ''),
+            homeworkDue: String(data.get('homeworkDue') || ''),
+          },
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload?.error || 'That feedback could not be saved.');
+      toast(payload?.message || 'Feedback saved.');
+      await loadDashboard();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'That feedback could not be saved.');
+    } finally {
+      state.busy = false;
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = 'Save feedback';
       }
     }
     return;

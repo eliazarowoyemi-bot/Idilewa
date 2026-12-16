@@ -35,8 +35,9 @@ test('live classroom join is gated on the tutor starting the lesson', () => {
 });
 
 test('unsupported learner areas stay switched off instead of showing sample content', () => {
-  assert.match(workspaceSource, /Homework set by your tutor will appear here\./);
   assert.match(workspaceSource, /Assessment scores will appear here\./);
+  assert.match(workspaceSource, /homework: homeworkPage/);
+  assert.match(workspaceSource, /Stage 12 · Complete a lesson/);
   assert.match(workspaceSource, /It stays switched off so nothing here is invented/);
 });
 

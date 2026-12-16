@@ -50,6 +50,9 @@ function mockBackendFetch({ connection = null } = {}) {
     if (url.pathname === '/rest/v1/guardian_access_requests') {
       return jsonResponse([]);
     }
+    if (['/rest/v1/tutor_messages', '/rest/v1/lesson_feedback', '/rest/v1/educator_zoom_meetings'].includes(url.pathname)) {
+      return jsonResponse([]);
+    }
     throw new Error(`Unexpected mocked request: ${url.pathname} ${init.method || 'GET'}`);
   };
   return { calls, restore() { globalThis.fetch = previousFetch; } };
@@ -217,7 +220,7 @@ test('educator dashboard returns approved child and parent bios', async () => {
       return jsonResponse(init.method === 'GET' ? [connection] : []);
     }
     if (url.pathname === '/rest/v1/guardian_access_requests') return jsonResponse([guardian]);
-    if (['/rest/v1/progress', '/rest/v1/code_submissions', '/rest/v1/voice_submissions', '/rest/v1/tutor_teaching_requests'].includes(url.pathname)) {
+    if (['/rest/v1/progress', '/rest/v1/code_submissions', '/rest/v1/voice_submissions', '/rest/v1/tutor_teaching_requests', '/rest/v1/tutor_messages', '/rest/v1/lesson_feedback', '/rest/v1/educator_zoom_meetings'].includes(url.pathname)) {
       return jsonResponse([]);
     }
     throw new Error(`Unexpected mocked request: ${url.pathname} ${init.method || 'GET'}`);

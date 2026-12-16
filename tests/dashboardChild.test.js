@@ -87,6 +87,9 @@ function mockBackendFetch({ role = 'child', connections = [], meetings = [], pro
       if (method === 'DELETE') return jsonResponse([]);
       return jsonResponse([]);
     }
+    if (url.pathname === '/rest/v1/lesson_feedback') {
+      return jsonResponse([]);
+    }
     if (url.pathname === '/rest/v1/tutor_messages') {
       const method = (init.method || 'GET').toUpperCase();
       if (method === 'POST') return jsonResponse({ id: 'message-id', status: 'pending_guardian' });

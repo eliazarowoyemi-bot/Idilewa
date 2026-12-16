@@ -24,6 +24,7 @@ import {
   normalizeBooking,
   VISIBLE_STATUSES,
 } from './lessonBooking.js';
+import { mapFeedback } from './lessonFeedback.js';
 import {
   mapMessage,
   MESSAGE_TEMPLATES,
@@ -525,6 +526,23 @@ export default async function handler(req, res) {
       }
     }
 
+    let feedbackRows = [];
+    let feedbackAvailable = true;
+    {
+      const { data, error } = await admin
+        .from('lesson_feedback')
+        .select('id,meeting_id,educator_id,attendance,summary,next_steps,homework_title,homework_body,homework_due,created_at')
+        .eq('learner_id', profile.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) {
+        if (!isMissingTable(error)) throw new GuardianConsentError(503, 'Your lesson feedback could not be loaded.');
+        feedbackAvailable = false;
+      } else {
+        feedbackRows = data || [];
+      }
+    }
+
     let messageRows = [];
     let messagesAvailable = true;
     {
@@ -557,6 +575,11 @@ export default async function handler(req, res) {
     const educatorById = new Map(educators.map((educator) => [educator.id, educator]));
     const bookings = bookingRows.map((row) => mapBooking(row, educatorById));
     const messages = messageRows.map((row) => mapMessage(row, educatorById));
+    const feedback = feedbackRows.map((row) => ({
+      ...mapFeedback(row),
+      tutorName: educatorById.get(row.educator_id)?.name || 'Your tutor',
+    }));
+    const homework = feedback.filter((row) => row.hasHomework);
     const bookingsByMeetingId = new Map(
       bookingRows.filter((row) => row.meeting_id).map((row) => [row.meeting_id, row]),
     );
@@ -628,6 +651,9 @@ export default async function handler(req, res) {
       bookingAvailable,
       messages,
       messagesAvailable,
+      feedback,
+      homework,
+      feedbackAvailable,
       messageTemplates: MESSAGE_TEMPLATES,
       switchable: [{ id: profile.id, name: profile.name || 'Learner', category }],
       tutors,

@@ -603,6 +603,33 @@ function useTemplate(index) {
   if (topic) topic.value = template.topic;
 }
 
+function homeworkPage() {
+  if (state.data?.feedbackAvailable === false) {
+    return `${hero('Stage 12 · Complete a lesson', 'Homework', 'Tutor feedback and homework.')}
+      ${emptyState('Homework is not open yet', 'Tutor feedback needs one database update before it can be saved. Your lessons and progress all still work.', btn('Back to overview', 'go', 'overview'))}`;
+  }
+  const homework = state.data?.homework || [];
+  const feedback = state.data?.feedback || [];
+  const homeworkCards = homework.length
+    ? `<div class="grid">${homework.map((item) => `<section class="card">
+        <h2>${esc(item.homeworkTitle || 'Homework')}</h2>
+        <p class="muted">${esc(item.tutorName)}${item.homeworkDue ? ` · due ${esc(item.homeworkDue)}` : ''}</p>
+        <p>${esc(item.homeworkBody)}</p>
+      </section>`).join('')}</div>`
+    : '<p class="muted">No homework set yet. It appears here after your tutor marks a lesson complete.</p>';
+  const feedbackCards = feedback.length
+    ? `<div class="grid">${feedback.slice(0, 5).map((item) => `<section class="card">
+        <h2>${esc(dayLabel(item.createdAt))}</h2>
+        <p class="muted">${esc(item.tutorName)} · ${esc(item.attendance)}</p>
+        <p>${esc(item.summary)}</p>
+        ${item.nextSteps ? `<p class="muted"><small>Next: ${esc(item.nextSteps)}</small></p>` : ''}
+      </section>`).join('')}</div>`
+    : '<p class="muted">No feedback yet.</p>';
+  return `${hero('Stage 12 · Complete a lesson', 'Homework and feedback', 'What your tutor asked you to do next, and what they said about your last lesson.')}
+    ${card('Homework', homeworkCards)}
+    ${card('Recent feedback', feedbackCards)}`;
+}
+
 function unsupportedPage(title, copy) {
   return `${hero(title, title, copy)}
     ${emptyState(`${title} is not open yet`, 'This area needs new storage and tutor tools before it can show real information. It stays switched off so nothing here is invented.', btn('Back to overview', 'go', 'overview'))}`;
@@ -632,7 +659,7 @@ const PAGES = {
   classroom: classroomPage,
   progress: progressPage,
   profile: profilePage,
-  homework: () => unsupportedPage('Homework', 'Homework set by your tutor will appear here.'),
+  homework: homeworkPage,
   assessments: () => unsupportedPage('Assessments', 'Assessment scores will appear here.'),
   messages: messagesPage,
 };
