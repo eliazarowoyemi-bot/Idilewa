@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { mapTutorDashboard } from '../src/tutorDashboardMapping.js';
+import { LAYOUT_FIX_CSS, mapTutorDashboard } from '../src/tutorLiveData.js';
 
 const bridge = await readFile(new URL('../src/tutorLiveData.js', import.meta.url), 'utf8');
 const page = await readFile(new URL('../educator-portal.html', import.meta.url), 'utf8');
@@ -122,4 +122,28 @@ test('the page keeps the V3 layout and loses the prototype notice', () => {
   assert.match(page, /summary-grid/);
   assert.doesNotMatch(page, /Standalone tutor prototype/);
   assert.doesNotMatch(page, /Sample data and simulated services/);
+});
+
+test('tapping a nav item cannot resize it on phones', () => {
+  assert.match(bridge, /idilewa-tutor-layout-fixes/);
+  assert.match(bridge, /installLayoutFixes\(\);/);
+  assert.match(LAYOUT_FIX_CSS, /-webkit-text-size-adjust:100%/);
+  assert.match(LAYOUT_FIX_CSS, /touch-action:manipulation/);
+  assert.match(LAYOUT_FIX_CSS, /-webkit-tap-highlight-color:transparent/);
+  assert.match(LAYOUT_FIX_CSS, /\.side button\{[^}]*font-size:15px/);
+  assert.match(LAYOUT_FIX_CSS, /\.side button\{[^}]*line-height:1\.55/);
+  assert.match(LAYOUT_FIX_CSS, /\.side button\{[^}]*padding:9px 14px/);
+  assert.match(LAYOUT_FIX_CSS, /transform:none!important/);
+  assert.match(LAYOUT_FIX_CSS, /zoom:1!important/);
+  assert.doesNotMatch(LAYOUT_FIX_CSS, /font-size:1[6-9]px|font-size:[2-9]\dpx/);
+});
+
+test('the focus ring on a nav item stays inside it', () => {
+  assert.match(LAYOUT_FIX_CSS, /\.side button:focus-visible\{outline:none;box-shadow:inset 0 0 0 2px/);
+});
+
+test('the supplied page markup is not edited to carry the fix', () => {
+  assert.doesNotMatch(page, /idilewa-tutor-layout-fixes/);
+  assert.doesNotMatch(page, /text-size-adjust/);
+  assert.doesNotMatch(page, /touch-action/);
 });

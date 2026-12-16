@@ -25,6 +25,37 @@ const LIVE_TOAST_REWRITES = [
   [/^Demo reset$/, 'Workspace reset.'],
 ];
 
+// The nav is rebuilt on every click. On phones that let the browser re-inflate
+// text (text-size-adjust:auto), re-arm double-tap zoom (touch-action:auto) and
+// paint a tap highlight, so the items appear to grow after a tap. Pinning the
+// metrics and handing taps to the page keeps every item the same size.
+export const LAYOUT_FIX_CSS = `
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent}
+.side button,.main button,.main summary,.tabs button,.day,summary{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.side button{
+  font-size:15px;line-height:1.55;font-weight:650;letter-spacing:normal;
+  padding:9px 14px;box-sizing:border-box;
+  transform:none!important;zoom:1!important;
+}
+.side button:hover,.side button:active,.side button:focus,.side button.active{
+  font-size:15px;line-height:1.55;font-weight:650;padding:9px 14px;
+  transform:none!important;zoom:1!important;
+}
+.side button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #45b873}
+`;
+
+function installLayoutFixes() {
+  if (document.getElementById('idilewa-tutor-layout-fixes')) return;
+  const style = document.createElement('style');
+  style.id = 'idilewa-tutor-layout-fixes';
+  style.textContent = LAYOUT_FIX_CSS;
+  document.head.appendChild(style);
+}
+
 function readNotes() {
   try {
     const parsed = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}');
@@ -149,6 +180,7 @@ function interceptLiveActions() {
 async function boot() {
   if (typeof document === 'undefined') return;
   if (typeof state === 'undefined' || typeof render !== 'function' || typeof toast !== 'function') return;
+  installLayoutFixes();
   keepOnlyWorkspaceNotes();
   rewriteToasts();
   watchRender();
