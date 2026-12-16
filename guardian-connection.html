@@ -3,75 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F9FBF9">
+<meta name="theme-color" content="#FAFAF9">
 <meta name="robots" content="noindex">
+<meta name="description" content="Approve or decline a tutor request from your learner.">
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
 <title>Guardian approval | Idilewa</title>
-<style>
-*{box-sizing:border-box}
-:root{--ink:#193b2c;--mut:#597064;--green:#087744;--dark:#06472f;--bg:#f3f8f4;--line:#d6e6da}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,Segoe UI,sans-serif;display:grid;place-items:center;padding:24px 16px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-main{width:100%;max-width:480px}
-.brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:18px;font-size:26px;font-weight:850;letter-spacing:-.02em;color:var(--green)}
-.brandmark{width:42px;height:42px;border-radius:14px;background:var(--dark);color:#fff;display:grid;place-items:center}
-.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.03)}
-.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.13em;font-weight:800;color:var(--mut);margin:0 0 6px}
-h1{font-size:24px;letter-spacing:-.02em;margin:0 0 6px}
-p{margin:0 0 14px;color:var(--mut);font-size:15px}
-.summary{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 16px;background:#f8fbf8}
-.summary dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:14px}
-.summary dt{color:var(--mut);font-weight:650}
-.summary dd{margin:0;color:var(--ink);font-weight:600}
-.note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#eef6f0;color:#2c5340;font-size:14px}
-.actions{display:grid;gap:10px;margin-top:4px}
-.actions[hidden],.summary[hidden]{display:none}
-button{min-height:48px;border-radius:12px;font-weight:700;font-size:16px;cursor:pointer;transition:transform 150ms cubic-bezier(.2,0,0,1),background 150ms}
-button:active{transform:scale(.98)}
-button:focus-visible{outline:3px solid #45b873;outline-offset:2px}
-button[disabled]{opacity:.6;cursor:not-allowed}
-.primary{border:1px solid var(--green);background:var(--green);color:#fff}
-.primary:hover{background:var(--dark)}
-.secondary{border:1px solid #bfd5c6;background:#fff;color:var(--dark)}
-.secondary:hover{background:#eef6f0}
-.status{margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1px solid #e7b6b9;background:#fdf0f0;color:#8d2228;font-size:14px}
-.status[hidden]{display:none}
-.status.ok{border-color:#c6e5d0;background:#e8f5ed;color:#22563c}
-.safety{margin-top:16px;padding:12px 14px;border:1px solid #c6e5d0;background:#e8f5ed;border-radius:12px;font-size:13px;color:#2c5340}
-</style>
+<link rel="stylesheet" href="/design-system.css">
+<script type="module" src="/src/uiSystem.js"></script>
 </head>
-<body>
-<main>
-  <div class="brand"><span class="brandmark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg></span>Ìdíléwa</div>
-  <section class="card">
-    <p class="eyebrow">Guardian approval</p>
+<body class="id-page id-page--center">
+<main class="id-shell">
+  <a class="id-brand" href="/" aria-label="Idilewa home">
+    <span class="id-brand__mark" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11m0 4.5L6 10m6 3.5 6-5M5.5 10C2 6 7.5 2.5 12 5.5 16.5 2.5 22 6 18.5 10c0 3.5-4.5 4.5-6.5 3.5-2 1-6.5 0-6.5-3.5Z"/></svg>
+    </span>
+    Ìdíléwa
+  </a>
+
+  <section class="id-card id-card--lg" data-stagger>
+    <p class="id-eyebrow">Guardian approval</p>
     <h1 id="title">Checking this request…</h1>
-    <p id="lead">One moment while we look up the tutor request.</p>
-    <div id="status" class="status" role="alert" hidden></div>
-    <div id="summary" class="summary" hidden>
-      <dl>
-        <dt>Learner</dt><dd id="learner">—</dd>
-        <dt>Tutor</dt><dd id="tutor">—</dd>
-        <dt>Focus</dt><dd id="focus">—</dd>
+    <p class="id-lede" id="lead">One moment while we look up the tutor request.</p>
+
+    <div id="status" class="id-alert" role="alert" hidden></div>
+
+    <div id="summary" class="id-well" hidden>
+      <dl class="id-summary">
+        <div><dt>Learner</dt><dd id="learner">—</dd></div>
+        <div><dt>Tutor</dt><dd id="tutor">—</dd></div>
+        <div><dt>Focus</dt><dd id="focus">—</dd></div>
       </dl>
-      <p id="note" class="note" hidden></p>
+      <p id="note" class="id-quote" hidden></p>
     </div>
-    <div id="actions" class="actions" hidden>
-      <button id="approve" class="primary" type="button">Approve this tutor</button>
-      <button id="decline" class="secondary" type="button">Decline</button>
+
+    <div id="skeleton" class="id-stack" aria-hidden="true">
+      <div class="id-skeleton id-skeleton--line"></div>
+      <div class="id-skeleton id-skeleton--block"></div>
     </div>
-    <p class="safety" id="safety">No tutor can see this request until you approve it. You can change your mind later from your family dashboard.</p>
+
+    <div id="actions" class="id-stack" hidden>
+      <button id="approve" class="id-btn id-btn--primary id-btn--block" type="button" data-press>Approve this tutor</button>
+      <button id="decline" class="id-btn id-btn--secondary id-btn--block" type="button" data-press>Decline</button>
+    </div>
+
+    <p class="id-note" id="safety">No tutor can see this request until you approve it. You can change your mind later from your family dashboard.</p>
   </section>
 </main>
+
 <script type="module">
+import { toast } from './src/uiSystem.js';
+
 const params = new URLSearchParams(location.search);
 const token = (params.get('token') || '').trim();
 const el = (id) => document.getElementById(id);
-const setStatus = (message, ok = false) => {
+
+function setStatus(message, tone = 'danger') {
   const node = el('status');
   node.textContent = message;
-  node.classList.toggle('ok', ok);
+  node.className = tone === 'ok' ? 'id-alert id-alert--ok' : 'id-alert id-alert--danger';
   node.hidden = !message;
-};
+}
 
 async function readJson(response) {
   try { return await response.json(); } catch { return {}; }
@@ -91,23 +82,29 @@ function renderSummary(data) {
 function showDecided(decision) {
   el('actions').hidden = true;
   el('safety').hidden = true;
+  el('skeleton').hidden = true;
   if (decision === 'approve') {
     el('title').textContent = 'Approved. Thank you.';
     el('lead').textContent = 'The tutor can now see this request and reply to your learner.';
-    setStatus('You approved this connection.', true);
+    setStatus('You approved this connection.', 'ok');
   } else if (decision === 'decline') {
     el('title').textContent = 'Declined.';
     el('lead').textContent = 'No tutor was contacted. Your learner can ask about another tutor at any time.';
-    setStatus('You declined this connection.', true);
-  } else {
-    el('title').textContent = 'This request was already decided.';
-    el('lead').textContent = 'Open your family dashboard to review current tutor connections.';
+    setStatus('You declined this connection.', 'ok');
+  }
+}
+
+function setBusy(busy) {
+  for (const id of ['approve', 'decline']) {
+    const button = el(id);
+    button.classList.toggle('is-loading', busy && id === 'approve');
+    if (busy) button.setAttribute('disabled', '');
+    else button.removeAttribute('disabled');
   }
 }
 
 async function decide(decision) {
-  el('approve').disabled = true;
-  el('decline').disabled = true;
+  setBusy(true);
   try {
     const response = await fetch('/api/guardian/connection', {
       method: 'POST',
@@ -119,8 +116,8 @@ async function decide(decision) {
     showDecided(decision);
   } catch (error) {
     setStatus(error.message || 'That decision could not be saved.');
-    el('approve').disabled = false;
-    el('decline').disabled = false;
+    toast(error.message || 'That decision could not be saved.', { tone: 'error' });
+    setBusy(false);
   }
 }
 
@@ -129,6 +126,7 @@ el('decline').addEventListener('click', () => decide('decline'));
 
 (async () => {
   if (!token) {
+    el('skeleton').hidden = true;
     el('title').textContent = 'This link is incomplete.';
     el('lead').textContent = 'Open the link from your approval email again.';
     setStatus('The approval token is missing.');
@@ -137,21 +135,21 @@ el('decline').addEventListener('click', () => decide('decline'));
   try {
     const response = await fetch(`/api/guardian/connection?token=${encodeURIComponent(token)}`, { headers: { Accept: 'application/json' } });
     const data = await readJson(response);
+    el('skeleton').hidden = true;
     if (!response.ok) throw new Error(data.error || 'That approval link could not be loaded.');
     renderSummary(data);
     if (data.decided) {
-      showDecided(data.status === 'declined' ? 'decline' : '');
-      el('title').textContent = data.status === 'declined'
-        ? 'You declined this request.'
-        : 'This request is already approved.';
+      el('actions').hidden = true;
+      el('safety').hidden = true;
+      el('title').textContent = data.status === 'declined' ? 'You declined this request.' : 'This request is already approved.';
       el('lead').textContent = 'Nothing else is needed from you.';
-      setStatus('', true);
       return;
     }
     el('title').textContent = 'Approve this tutor request?';
     el('lead').textContent = 'Your learner asked to connect with this tutor on Idilewa.';
     el('actions').hidden = false;
   } catch (error) {
+    el('skeleton').hidden = true;
     el('title').textContent = 'We could not open this request.';
     el('lead').textContent = 'The link may have expired or already been used.';
     setStatus(error.message || 'That approval link could not be loaded.');

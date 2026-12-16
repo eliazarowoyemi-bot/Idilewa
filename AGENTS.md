@@ -39,3 +39,16 @@ All future changes must follow these rules. The design system lives in `design-s
 ## Microcopy
 
 - Warm, parent-friendly language. No cold technical jargon.
+
+## UI System (Phase A, live)
+
+`design-system.css` is the single source of truth. New work extends it; it does not add a parallel stylesheet.
+
+- Tokens: `--id-*` only. Scales: `--id-s-1…16` (4px base), `--id-fs-2xs…4xl`, `--id-r-sm…pill`, `--id-e-1…3`, `--id-dur-1…4`, `--id-ease-out|in-out|tap`, `--id-ring`.
+- Brand ramp: `--id-forest-900/800/600`, `--id-leaf`, `--id-leaf-soft`, `--id-clay-soft`. No new greens.
+- Primitives: `.id-btn` (`--primary/--secondary/--ghost/--danger`, `--block`, `--sm`, `.is-loading`), `.id-field` (`.is-invalid`, `__hint`, `__error`), `.id-card`, `.id-alert`, `.id-badge`, `.id-skeleton`, `.id-empty`, `.id-toast`, `.id-stack`, `.id-well`, `.id-summary`.
+- Legacy `.card`/`.btn` rules stay untouched. Adopting a page is a markup change, never a cascade override.
+- Motion lives in `src/motion.js` (zero deps, Web Animations API + rAF springs). Hooks: `data-press`, `data-stagger`, `data-tilt`, `data-countup`, `data-sheet`. Feedback helpers live in `src/uiSystem.js` (`toast`, `setFieldError`, `clearFieldError`, `setButtonLoading`).
+- Performance rule: animate `transform`/`opacity` only. `tests/uiSystem.test.js` fails the build if any keyframe animates width, height, top, left, margin, padding, box-shadow or filter.
+- Every interactive control is 44–48px minimum, inputs are 16px minimum, and `prefers-reduced-motion` is honoured by CSS and by every motion export.
+- Emoji are not icons. Use stroked SVG at 1.75px.
