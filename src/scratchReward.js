@@ -1,3 +1,5 @@
+import { fetchLearnerRewardStats } from './learnerRewardEligibility.js';
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const STORAGE_KEY = 'idilewa-daily-scratch-reward';
@@ -8,20 +10,13 @@ function todayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function completedStageCount() {
-  try {
-    const all = JSON.parse(localStorage.getItem('idilewa-progress') || '{}');
-    return Object.values(all).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
-  } catch (_) {
-    return 0;
-  }
-}
+let lessonsForCoins = 0;
 
 function rewardCoinsForToday() {
   const key = todayKey();
   let hash = 0;
   for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-  const bonus = Math.min(20, completedStageCount() * 2);
+  const bonus = Math.min(20, lessonsForCoins * 2);
   return 30 + (hash % 40) + bonus;
 }
 
@@ -44,66 +39,6 @@ function injectStyles() {
   const style = document.createElement('style');
   style.id = 'id-scratch-style';
   style.textContent = `
-    .id-scratch-entry {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 0 0 18px;
-      padding: 14px 16px;
-      border-radius: 20px;
-      background: #FFFFFF;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
-    }
-    .id-scratch-entry__coin {
-      display: grid;
-      place-items: center;
-      width: 48px;
-      height: 48px;
-      flex: 0 0 auto;
-      border-radius: 16px;
-      background: linear-gradient(160deg, #FBEBC2 0%, #F6D48C 100%);
-    }
-    .id-scratch-entry__coin svg { width: 32px; height: 32px; display: block; }
-    .id-scratch-entry__copy { flex: 1; min-width: 0; }
-    .id-scratch-entry__copy strong {
-      display: block;
-      font-size: 15px;
-      letter-spacing: -0.01em;
-      color: #0F172A;
-    }
-    .id-scratch-entry__copy span {
-      display: block;
-      margin-top: 2px;
-      font-size: 12.5px;
-      line-height: 1.4;
-      color: #475569;
-    }
-    .id-scratch-entry__btn {
-      flex: 0 0 auto;
-      min-height: 44px;
-      padding: 0 16px;
-      border: 0;
-      border-radius: 9999px;
-      background: #1b4332;
-      color: #FFFFFF;
-      font: inherit;
-      font-size: 13.5px;
-      font-weight: 800;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
-    }
-    .id-scratch-entry__btn:hover { background: #143528; }
-    .id-scratch-entry__btn:active { transform: scale(0.98); }
-    .id-scratch-entry__btn:focus-visible { outline: 3px solid #b08968; outline-offset: 2px; }
-    @media (max-width: 460px) {
-      .id-scratch-entry { flex-wrap: wrap; }
-      .id-scratch-entry__copy { min-width: calc(100% - 64px); }
-      .id-scratch-entry__btn { width: 100%; }
-    }
-
     .id-scratch {
       position: fixed;
       inset: 0;
@@ -337,7 +272,6 @@ function injectStyles() {
       .id-scratch__coin--small { width: 68px; height: 68px; left: 90px; top: 86px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .id-scratch-entry__btn,
       .id-scratch,
       .id-scratch__card,
       .id-scratch__canvas,
@@ -363,31 +297,6 @@ function coinSvg(variant) {
     <ellipse cx="50" cy="46" rx="18" ry="16.5" fill="#F2A91F"/>
     ${variant === 'big' ? '<circle cx="76" cy="24" r="3" fill="#FFF7D6"/><path d="M30 34c6-8 14-12 22-12" stroke="#FFF2C2" stroke-width="3" fill="none" stroke-linecap="round"/>' : '<path d="M64 34c5-3 9-4 14-3" stroke="#FFF2C2" stroke-width="3" fill="none" stroke-linecap="round"/>'}
   </svg>`;
-}
-
-function entryCoinSvg() {
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <ellipse cx="50" cy="52" rx="40" ry="38" fill="#E9A21E"/>
-    <ellipse cx="50" cy="46" rx="40" ry="38" fill="#F6B93B"/>
-    <ellipse cx="50" cy="46" rx="29" ry="27" fill="#FFD46B"/>
-    <path d="M40 46h20M50 36v20" stroke="#B9770A" stroke-width="6" stroke-linecap="round"/>
-  </svg>`;
-}
-
-function buildEntry() {
-  const entry = document.createElement('section');
-  entry.className = 'id-scratch-entry';
-  entry.id = 'idScratchEntry';
-  entry.setAttribute('aria-label', 'Daily reward');
-  entry.innerHTML = `
-    <span class="id-scratch-entry__coin" aria-hidden="true">${entryCoinSvg()}</span>
-    <div class="id-scratch-entry__copy">
-      <strong>Daily reward</strong>
-      <span id="idScratchEntryCopy">Scratch today's gold card to reveal your coins.</span>
-    </div>
-    <button type="button" class="id-scratch-entry__btn" id="idScratchOpen">Scratch now</button>
-  `;
-  return entry;
 }
 
 function buildOverlay() {
@@ -447,7 +356,6 @@ function buildConfetti(count) {
   return html;
 }
 
-let entryEl = null;
 let overlay = null;
 let canvas = null;
 let ctx = null;
@@ -581,19 +489,6 @@ function launchConfetti() {
   window.setTimeout(() => { layer.innerHTML = ''; }, 3000);
 }
 
-function updateEntryState(claim) {
-  if (!entryEl) return;
-  const copy = entryEl.querySelector('#idScratchEntryCopy');
-  const btn = entryEl.querySelector('#idScratchOpen');
-  if (claim) {
-    copy.textContent = `You unlocked ${claim.coins} coins today. Come back tomorrow for more.`;
-    btn.textContent = 'See reward';
-  } else {
-    copy.textContent = "Scratch today's gold card to reveal your coins.";
-    btn.textContent = 'Scratch now';
-  }
-}
-
 function reveal({ fresh }) {
   if (revealed) return;
   revealed = true;
@@ -607,7 +502,6 @@ function reveal({ fresh }) {
     ? 'Come back tomorrow to scratch another card.'
     : 'You already scratched today. Come back tomorrow for more.';
   overlay.querySelector('#idScratchDone').disabled = false;
-  updateEntryState({ coins: claimedCoins });
   if (fresh) launchConfetti();
 }
 
@@ -631,7 +525,6 @@ function openOverlay() {
     overlay.querySelector('#idScratchUnlocked').textContent = 'Unlocked';
     overlay.querySelector('#idScratchNote').textContent = 'You already scratched today. Come back tomorrow for more.';
     overlay.querySelector('#idScratchDone').disabled = false;
-    updateEntryState(claim);
   } else {
     paintCoating();
     overlay.querySelector('#idScratchNote').textContent = 'Come back tomorrow to scratch another card.';
@@ -652,7 +545,6 @@ function closeOverlay() {
   overlay.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
   if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
-  else entryEl?.querySelector('#idScratchOpen')?.focus();
 }
 
 function wireScratch() {
@@ -711,6 +603,40 @@ function wireScratch() {
   });
 }
 
+const SPLASH_POLL_MS = 400;
+const SPLASH_MAX_WAIT_MS = 30000;
+
+/** The homepage splash hides everything else, so the card waits for it to end. */
+function whenSplashFinished() {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const check = () => {
+      const locked = document.documentElement.classList.contains('id-splash-lock');
+      if (!locked || Date.now() - started > SPLASH_MAX_WAIT_MS) {
+        resolve();
+        return;
+      }
+      window.setTimeout(check, SPLASH_POLL_MS);
+    };
+    check();
+  });
+}
+
+/**
+ * The card is a reward for a learner who has finished a lesson. Anonymous
+ * visitors, tutors, guardians and learners with nothing completed never see it,
+ * and a learner who already scratched today is not asked again.
+ */
+async function openRewardForEligibleLearner() {
+  if (readClaim()) return;
+  const stats = await fetchLearnerRewardStats();
+  if (!stats) return;
+  await whenSplashFinished();
+  if (readClaim()) return;
+  lessonsForCoins = stats.lessons;
+  openOverlay();
+}
+
 function boot() {
   if (window.__idilewaScratchBooted) return;
   window.__idilewaScratchBooted = true;
@@ -745,27 +671,10 @@ function boot() {
     }
   });
 
-  function mountEntry() {
-    if (entryEl && entryEl.isConnected) return;
-    const home = document.getElementById('home');
-    if (!home) return;
-    const hero = home.querySelector('.hero.id-hero');
-    if (!hero) return;
-    entryEl = buildEntry();
-    hero.insertAdjacentElement('afterend', entryEl);
-    updateEntryState(readClaim());
-    entryEl.querySelector('#idScratchOpen').addEventListener('click', openOverlay);
-  }
-
-  function ensureEntry() {
-    mountEntry();
-  }
-
-  const root = document.getElementById('main') || document.body;
-  const observer = new MutationObserver(() => window.requestAnimationFrame(ensureEntry));
-  observer.observe(root, { childList: true, subtree: true });
-  ensureEntry();
+  void openRewardForEligibleLearner();
 }
+
+window.openScratchReward = () => openOverlay();
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', boot, { once: true });
