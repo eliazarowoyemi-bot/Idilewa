@@ -3849,7 +3849,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (!user?.id || (user.role !== 'educator' && user.role !== 'tutor')) return;
     if (tutorProfileMediaState.userId !== user.id) synchronizeTutorAccountCaches(user.id);
     if (tutorProfileMediaState.loading) return;
-    if (!force && tutorProfileMediaState.loadedAt && Date.now() - tutorProfileMediaState.loadedAt < 50 * 60 * 1000) return;
+    if (!force && tutorProfileMediaState.loadedAt && Date.now() - tutorProfileMediaState.loadedAt < 50 * 60 * 1000) {
+      applyTutorProfileMedia();
+      return;
+    }
 
     const sequence = ++tutorProfileMediaLoadSequence;
     tutorProfileMediaState = { ...tutorProfileMediaState, loading: true, error: '' };
@@ -4013,6 +4016,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           </aside>
         </section>
       </main>
+      <section class="id-tutor-family-bios" aria-label="Parent and child profiles">
+        <header><h2>Parent and child profiles</h2><small>Bios from your approved learners and their parents</small></header>
+        <div class="id-tutor-bio-grid">
+          ${(() => {
+            if (!hasDashboardData) return '<p class="id-tutor-history-empty">Loading parent and child bios…</p>';
+            if (!learners.length) return '<p class="id-tutor-history-empty">Approved learner and parent bios will appear here.</p>';
+            return learners.map((learner) => `<article class="id-tutor-bio-card">
+              <div><span class="id-tutor-bio-role">Child</span><h3>${esc(learner.name || 'Learner')}</h3><p>${esc(learner.bio || 'No child bio added yet.')}</p></div>
+              <div><span class="id-tutor-bio-role">Parent</span><h3>${esc(learner.parentName || 'Parent')}</h3><p>${esc(learner.parentBio || 'No parent bio added yet.')}</p></div>
+            </article>`).join('');
+          })()}
+        </div>
+      </section>
       <section class="id-tutor-teaching-requests" aria-label="Teaching requests" data-teaching-requests>
         <header><h2>Teaching requests</h2><small>Accept or reject learners who want you to teach them</small></header>
         <div class="id-tutor-teaching-requests-list">
@@ -4147,13 +4163,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       if (!image.naturalWidth || !image.naturalHeight) throw new Error('This image has no usable dimensions.');
 
       const maxDimension = kind === 'avatar' ? 640 : 1920;
-      const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+      const squareAvatar = kind === 'avatar';
+      const sourceWidth = squareAvatar ? Math.min(image.naturalWidth, image.naturalHeight) : image.naturalWidth;
+      const sourceHeight = squareAvatar ? sourceWidth : image.naturalHeight;
+      const sourceX = squareAvatar ? Math.round((image.naturalWidth - sourceWidth) / 2) : 0;
+      const sourceY = squareAvatar ? Math.round((image.naturalHeight - sourceHeight) * 0.3) : 0;
+      const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
       const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Your browser could not prepare this image.');
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
 
       for (const quality of [0.82, 0.68, 0.54]) {
         let output = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
@@ -7711,6 +7732,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       mainElement.classList.add('route-enter');
     }
     ensureSingleSharedFooter();
+    if (page.startsWith('tutor')) applyTutorProfileMedia();
     syncBreadcrumbScroll();
     if (page === 'ai-conversation') initializeAiConversation();
     if (page === 'owe' && ['meaning', 'story', 'reflection'].includes(params.section)) {

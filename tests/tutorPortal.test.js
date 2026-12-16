@@ -170,4 +170,12 @@ test('educator profiles and private images are scoped to the signed-in tutor', (
   assert.match(tutorProfileMigrationSource, /CREATE POLICY "Educators can read their own tutor profile media"[\s\S]*?auth\.uid\(\)::TEXT/);
   assert.match(tutorProfileMigrationSource, /CREATE POLICY "Educators can upload their own tutor profile media"[\s\S]*?auth\.uid\(\)::TEXT/);
   assert.match(tutorProfileMigrationSource, /CREATE POLICY "Educators can remove their own tutor profile media"[\s\S]*?auth\.uid\(\)::TEXT/);
+  assert.match(appSource, /if \(!force && tutorProfileMediaState\.loadedAt[\s\S]*?applyTutorProfileMedia\(\);/);
+  assert.match(appSource, /if \(page\.startsWith\('tutor'\)\) applyTutorProfileMedia\(\);/);
+  assert.match(styleSource, /\.id-tutor-hero-photo\.has-background \.id-tutor-cover-placeholder \{ display: none; \}/);
+  assert.match(styleSource, /\.id-tutor-avatar, \.id-tutor-profile-photo, \.tutor-profile-avatar \{[^}]*overflow: hidden/s);
+  assert.match(styleSource, /\.id-tutor-avatar img, \.id-tutor-profile-photo img, \.tutor-profile-avatar img \{[^}]*object-fit: cover/s);
+  assert.match(appSource, /id-tutor-family-bios/);
+  assert.match(appSource, /parentBio/);
+  assert.match(appSource, /const squareAvatar = kind === 'avatar'/);
 });

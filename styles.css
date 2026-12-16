@@ -15464,3 +15464,20 @@ button.family-reference-notifications { border: 0; padding: 0; cursor: pointer; 
 .zoom-lesson-waiting-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 999px; background: #b08968; animation: idWaitingPulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 @keyframes idWaitingPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) { .zoom-lesson-waiting-dot { animation: none; } }
+
+/* Tutor profile media and family bios */
+.id-tutor-hero-photo [data-tutor-cover-image] { z-index: 1; }
+.id-tutor-hero-photo.has-background .id-tutor-cover-placeholder { display: none; }
+.id-tutor-avatar, .id-tutor-profile-photo, .tutor-profile-avatar { position: relative; padding: 0; overflow: hidden; }
+.id-tutor-avatar img, .id-tutor-profile-photo img, .tutor-profile-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; object-position: 50% 25%; }
+.id-tutor-family-bios { margin-top: 20px; padding: 22px 20px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 18px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03); }
+.id-tutor-family-bios > header { margin-bottom: 14px; }
+.id-tutor-family-bios h2 { margin: 0; color: #0F172A; font-size: 18px; letter-spacing: -0.02em; }
+.id-tutor-family-bios header small { display: block; margin-top: 4px; color: #475569; font-size: 13px; }
+.id-tutor-bio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.id-tutor-bio-card { display: grid; gap: 12px; padding: 16px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 16px; background: #FAFAF9; }
+.id-tutor-bio-card > div { min-width: 0; }
+.id-tutor-bio-role { display: inline-block; margin-bottom: 4px; color: #1b4332; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.id-tutor-bio-card h3 { margin: 0 0 4px; color: #0F172A; font-size: 15px; }
+.id-tutor-bio-card p { margin: 0; color: #475569; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 620px) { .id-tutor-family-bios { padding: 18px 14px; } }

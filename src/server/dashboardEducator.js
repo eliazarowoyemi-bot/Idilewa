@@ -46,7 +46,7 @@ export default async function handler(req, res) {
     if (requestIds.length) {
       const { data, error } = await admin
         .from('guardian_access_requests')
-        .select('id,learner_alias,status,claimed_by')
+        .select('id,learner_alias,status,claimed_by,parent_email')
         .in('id', requestIds);
       if (error) throw new GuardianConsentError(503, 'Connection consent details could not be loaded.');
       guardianRequests = data || [];
@@ -59,12 +59,14 @@ export default async function handler(req, res) {
     const approved = validConnections.filter((item) => item.status === 'approved');
     const childIds = [...new Set(approved.map((item) => item.child_id))];
     let learnerProfiles = [];
+    let parentProfileByEmail = new Map();
+    let approvedGuardianByChild = new Map();
     let progress = [];
     let codeSubmissions = [];
     let voiceSubmissions = [];
     if (childIds.length) {
       const { data: profiles, error: profilesError } = await admin.from('profiles')
-        .select('id,name,role,points,streak,created_at,parent_consent_request_id')
+        .select('id,name,role,bio,points,streak,created_at,parent_consent_request_id')
         .in('id', childIds)
         .eq('role', 'child');
       if (profilesError) throw new GuardianConsentError(503, 'Learner accounts could not be checked.');
@@ -100,6 +102,22 @@ export default async function handler(req, res) {
         voiceSubmissions = voiceRows || [];
       }
       learnerProfiles = validProfiles;
+      const guardianByChild = new Map();
+      for (const connection of approved) {
+        const guardian = guardianById.get(connection.guardian_request_id);
+        const parentEmail = String(guardian?.parent_email || '').trim().toLowerCase();
+        if (parentEmail) guardianByChild.set(connection.child_id, { ...guardian, parent_email: parentEmail });
+      }
+      const parentEmails = [...new Set([...guardianByChild.values()].map((guardian) => guardian.parent_email))];
+      if (parentEmails.length) {
+        const { data: parents, error: parentsError } = await admin.from('profiles')
+          .select('id,name,email,role,bio')
+          .in('email', parentEmails)
+          .eq('role', 'parent');
+        if (parentsError) throw new GuardianConsentError(503, 'Parent profiles could not be loaded.');
+        parentProfileByEmail = new Map((parents || []).map((parent) => [String(parent.email || '').trim().toLowerCase(), parent]));
+      }
+      approvedGuardianByChild = guardianByChild;
     }
 
     const { data: teachingRequestRows, error: teachingRequestError } = await admin
@@ -113,12 +131,26 @@ export default async function handler(req, res) {
     const teachingByConnection = new Map(teachingRequests.map((item) => [item.connection_request_id, item]));
 
     const learnerNames = new Map(guardianRequests.map((request) => [request.claimed_by, request.learner_alias]));
+    const learnerBioById = new Map(learnerProfiles.map((learner) => [
+      learner.id,
+      typeof learner.bio === 'string' ? learner.bio.trim().slice(0, 500) : '',
+    ]));
     const analytics = buildLearnerAnalytics({
       learners: learnerProfiles,
       progress,
       codeSubmissions,
       voiceSubmissions,
-    }).map((learner) => ({ ...learner, name: learnerNames.get(learner.id) || 'Learner' }));
+    }).map((learner) => {
+      const guardian = approvedGuardianByChild.get(learner.id);
+      const parent = parentProfileByEmail.get(String(guardian?.parent_email || '').trim().toLowerCase());
+      return {
+        ...learner,
+        name: learnerNames.get(learner.id) || 'Learner',
+        bio: learnerBioById.get(learner.id) || '',
+        parentName: parent?.name || '',
+        parentBio: parent?.bio || '',
+      };
+    });
     const learnerById = new Map(analytics.map((learner) => [learner.id, learner]));
 
     return sendApiJson(res, 200, {

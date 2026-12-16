@@ -165,6 +165,77 @@ test('rejecting a teaching request does not mutate the guardian connection', asy
   }
 });
 
+test('educator dashboard returns approved child and parent bios', async () => {
+  const restoreSecrets = withTestSecrets();
+  const previousFetch = globalThis.fetch;
+  const childId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const guardianId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const connection = {
+    id: requestId,
+    child_id: childId,
+    educator_id: educatorId,
+    guardian_request_id: guardianId,
+    status: 'approved',
+    created_at: new Date().toISOString(),
+  };
+  const guardian = {
+    id: guardianId,
+    learner_alias: 'Ada',
+    status: 'used',
+    claimed_by: childId,
+    parent_email: 'parent@example.com',
+  };
+  const childProfile = {
+    id: childId,
+    name: 'Ada',
+    role: 'child',
+    bio: 'I love Yoruba stories and songs.',
+    points: 4,
+    streak: 2,
+    created_at: new Date().toISOString(),
+    parent_consent_request_id: guardianId,
+  };
+  const parentProfile = {
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    name: 'Ada Parent',
+    email: 'parent@example.com',
+    role: 'parent',
+    bio: 'We practise family language every evening.',
+  };
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(input);
+    if (url.pathname === '/auth/v1/user') {
+      return jsonResponse({ id: educatorId, email: 'tutor@example.com', email_confirmed_at: '2026-01-01T00:00:00.000Z' });
+    }
+    if (url.pathname === '/rest/v1/profiles') {
+      const role = url.searchParams.get('role');
+      if (role === 'eq.child') return jsonResponse([childProfile]);
+      if (role === 'eq.parent') return jsonResponse([parentProfile]);
+      return jsonResponse({ id: educatorId, email: 'tutor@example.com', name: 'Tutor', role: 'educator', points: 0, streak: 0, parent_consent_request_id: null });
+    }
+    if (url.pathname === '/rest/v1/educator_connection_requests') {
+      return jsonResponse(init.method === 'GET' ? [connection] : []);
+    }
+    if (url.pathname === '/rest/v1/guardian_access_requests') return jsonResponse([guardian]);
+    if (['/rest/v1/progress', '/rest/v1/code_submissions', '/rest/v1/voice_submissions', '/rest/v1/tutor_teaching_requests'].includes(url.pathname)) {
+      return jsonResponse([]);
+    }
+    throw new Error(`Unexpected mocked request: ${url.pathname} ${init.method || 'GET'}`);
+  };
+  const response = createResponse();
+  try {
+    await handler({ method: 'GET', headers: { authorization: 'Bearer test.session.token' }, url: '/api/dashboard/educator' }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.learners.length, 1);
+    assert.equal(response.body.learners[0].bio, 'I love Yoruba stories and songs.');
+    assert.equal(response.body.learners[0].parentName, 'Ada Parent');
+    assert.equal(response.body.learners[0].parentBio, 'We practise family language every evening.');
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreSecrets();
+  }
+});
+
 test('POST with unsupported action returns 400', async () => {
   const restoreSecrets = withTestSecrets();
   const backend = mockBackendFetch();

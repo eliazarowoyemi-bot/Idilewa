@@ -123,6 +123,9 @@ function mountBottomNavigation() {
 }
 
 function init() {
+  // The educator portal is a full-screen workspace. It does not use the public footer or mobile tabs.
+  const portalPath = window.location.pathname.replace(/\/+$/, '');
+  if (portalPath.endsWith('/educator-portal') || portalPath.endsWith('/educator-portal.html')) return;
   replaceHeaderBranding();
   mountFooter();
   mountBottomNavigation();
