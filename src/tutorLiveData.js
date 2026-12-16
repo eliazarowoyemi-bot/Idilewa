@@ -22,6 +22,7 @@ const LIVE_TOAST_REWRITES = [
   [/^Record saved$/, 'Saved to this workspace only.'],
   [/^Demo concern recorded$/, 'Concern noted in this workspace only.'],
   [/^Demo guardian approved invitation$/, 'Marked approved in this workspace only.'],
+  [/^Scheduled entry time simulated$/, 'Entry unlocked. Your room is ready when you are.'],
   [/^Demo reset$/, 'Workspace reset.'],
 ];
 
@@ -95,8 +96,34 @@ async function fetchLiveDashboard() {
   return data;
 }
 
+const MEETING_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function roomPath(meetingId) {
+  const id = String(meetingId || '').trim().toLowerCase();
+  return MEETING_ID.test(id) ? `/lesson-room?room=${encodeURIComponent(id)}` : '';
+}
+
+function addRoomButtons() {
+  const active = document.querySelector('#side button.active');
+  if (!active || !/Live Classroom/.test(active.textContent)) return;
+  document.querySelectorAll('.main .card').forEach((card) => {
+    const actions = card.querySelector('.actions');
+    if (!actions || card.querySelector('[data-room-join]')) return;
+    const trigger = actions.querySelector('[data-action="start"], [data-action="demoTime"]');
+    const path = roomPath(trigger?.dataset.id);
+    if (!path) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'primary';
+    button.dataset.roomJoin = trigger.dataset.id;
+    button.textContent = 'Open lesson room';
+    actions.appendChild(button);
+  });
+}
+
 function decorateLivePage() {
   if (!live) return;
+  addRoomButtons();
   document.querySelectorAll('main details.card > summary').forEach((summary) => {
     if (summary.textContent.trim() === 'Prototype controls') summary.parentElement.hidden = true;
   });
@@ -150,6 +177,27 @@ function interceptLiveActions() {
     const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
     if (!target) return;
     const action = target.dataset.action;
+
+    const roomTrigger = target.closest('[data-room-join]');
+    if (roomTrigger) {
+      const path = roomPath(roomTrigger.dataset.roomJoin);
+      if (path) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.location.assign(path);
+      }
+      return;
+    }
+
+    if (action === 'start') {
+      const path = roomPath(target.dataset.id);
+      if (path) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.location.assign(path);
+        return;
+      }
+    }
 
     if (action === 'reply') {
       event.preventDefault();

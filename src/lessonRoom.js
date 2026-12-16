@@ -1,39 +1,51 @@
-const STYLE_ID = 'id-lesson-room-style';
+import { isSupabaseConfigured, supabase } from './supabaseClient.js';
+import {
+  MAX_CHAT_LENGTH,
+  ROOM_CAPACITY,
+  createPeerId,
+  describeMediaError,
+  describePeerState,
+  describeRoomPhase,
+  formatDuration,
+  iceServers,
+  initials,
+  isRoomMessage,
+  readRoomId,
+  roomChannelName,
+  roomPhase,
+  roomShareUrl,
+  sanitizeName,
+  shouldInitiate,
+} from './liveRoomSignaling.js';
 
-function injectStyle() {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = `
-    .lesson-room-root{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box;background:#FAFAF9;color:#0F172A;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
-    .lesson-room-card{width:100%;max-width:520px;background:#FFFFFF;border:1px solid rgba(15,23,42,0.08);border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.03);padding:24px;box-sizing:border-box}
-    .lesson-room-brand{display:flex;align-items:center;gap:10px;margin-bottom:20px}
-    .lesson-room-mark{width:36px;height:36px;border-radius:9999px;background:#1b4332;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
-    .lesson-room-brand strong{font-size:17px;letter-spacing:-0.02em}
-    .lesson-room-status{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9999px;background:#F3F4F6;color:#475569;font-size:13px;font-weight:600;margin-bottom:14px}
-    .lesson-room-status-dot{width:8px;height:8px;border-radius:9999px;background:#b08968}
-    .lesson-room-status.is-live{background:#ecfdf5;color:#1b4332}
-    .lesson-room-status.is-live .lesson-room-status-dot{background:#1b4332;animation:lessonRoomPulse 1.6s cubic-bezier(0.22,1,0.36,1) infinite}
-    .lesson-room-status.is-ended{background:#F3F4F6;color:#475569}
-    @keyframes lessonRoomPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
-    .lesson-room-title{margin:0 0 6px;font-size:24px;letter-spacing:-0.02em;line-height:1.25}
-    .lesson-room-sub{margin:0 0 18px;color:#475569;font-size:15px}
-    .lesson-room-details{display:grid;gap:10px;margin:0 0 20px;padding:16px;background:#F3F4F6;border-radius:14px}
-    .lesson-room-details div{display:flex;flex-direction:column;gap:2px}
-    .lesson-room-details dt{font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:#475569;font-weight:600}
-    .lesson-room-details dd{margin:0;font-size:15px;color:#0F172A;word-break:break-word}
-    .lesson-room-join{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:12px;background:#1b4332;color:#FFFFFF;font-size:16px;font-weight:600;text-decoration:none;border:none;cursor:pointer;transition:transform 150ms cubic-bezier(0.2,0,0,1),opacity 150ms cubic-bezier(0.22,1,0.36,1)}
-    .lesson-room-join:active{transform:scale(0.98)}
-    .lesson-room-join:focus-visible{outline:2px solid rgba(27,67,50,0.35);outline-offset:2px}
-    .lesson-room-join[aria-disabled="true"]{opacity:.55;pointer-events:none}
-    .lesson-room-note{margin:14px 0 0;font-size:13px;color:#475569;text-align:center}
-    .lesson-room-error{margin:0 0 12px;font-size:15px;color:#0F172A}
-    .lesson-room-home{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(15,23,42,0.08);background:#FFFFFF;color:#0F172A;font-size:15px;font-weight:600;text-decoration:none}
-    .lesson-room-loading{color:#475569;font-size:15px;text-align:center}
-    @media (prefers-reduced-motion: reduce){.lesson-room-status.is-live .lesson-room-status-dot{animation:none}.lesson-room-join{transition:none}}
-  `;
-  document.head.appendChild(style);
-}
+const STYLE_ID = 'id-lesson-room-style';
+const ROOT_ID = 'lesson-room-root';
+
+const state = {
+  phase: 'loading',
+  room: null,
+  roomId: '',
+  panel: 'none',
+  chat: [],
+  joinedAt: 0,
+  me: { id: createPeerId(), name: 'Guest', mic: true, cam: true, screen: false, stream: null, error: '' },
+  peers: new Map(),
+  screenTrack: null,
+  channel: null,
+  timer: 0,
+};
+
+const ICONS = {
+  mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  micOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3v8l-6-3z"/></svg>',
+  camOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3v8l-6-3zM3 3l18 18"/></svg>',
+  screen: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+  people: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a3 3 0 0 1 0 6M18 20a5 5 0 0 0-2-4"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>',
+  leave: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+};
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -44,85 +56,827 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function formatWhen(value) {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return 'Time to be confirmed';
-  return date.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+function root() {
+  return document.getElementById(ROOT_ID);
 }
 
-function statusInfo(room) {
-  if (room.endedAt) return { text: 'Lesson ended', className: 'is-ended' };
-  if (room.startedAt) return { text: 'Lesson in progress', className: 'is-live' };
-  return { text: 'Waiting for others to join', className: '' };
+function injectStyle() {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = STYLE_ID;
+  style.textContent = `
+    :root{--id-forest:#1b4332;--id-clay:#b08968;--id-ink:#0F172A;--id-muted:#475569;--id-canvas:#FAFAF9;--id-card:#FFFFFF;--id-well:#F3F4F6;--id-line:rgba(15,23,42,0.08);--id-ease:cubic-bezier(0.22,1,0.36,1)}
+    html,body{margin:0;padding:0;background:var(--id-canvas);color:var(--id-ink);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    body{font-family:"Inter","Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
+    button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .room-root{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}
+    .room-root [hidden]{display:none!important}
+    .room-top{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--id-card);border-bottom:1px solid var(--id-line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+    .room-mark{width:38px;height:38px;border-radius:12px;background:var(--id-forest);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+    .room-brand{display:flex;flex-direction:column;min-width:0}
+    .room-brand strong{font-size:16px;letter-spacing:-0.02em;line-height:1.2}
+    .room-brand small{font-size:12px;color:var(--id-muted)}
+    .room-meta{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+    .room-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:9999px;background:var(--id-well);color:var(--id-muted);font-size:12.5px;font-weight:650;white-space:nowrap}
+    .room-pill .dot{width:8px;height:8px;border-radius:9999px;background:var(--id-clay)}
+    .room-pill.is-open{background:#ecfdf3;color:#14532d}
+    .room-pill.is-open .dot{background:#15803d;animation:roomPulse 1.8s var(--id-ease) infinite}
+    .room-pill.is-ended{background:var(--id-well);color:var(--id-muted)}
+    .room-timer{font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;color:var(--id-forest);background:#ecfdf3;border-radius:9999px;padding:6px 12px}
+    .room-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px 20px 20px;box-sizing:border-box;max-width:1440px;width:100%;margin:0 auto}
+    .room-body.no-panel{grid-template-columns:minmax(0,1fr)}
+    .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;align-content:start;min-width:0}
+    .tile{position:relative;background:#0d2318;border-radius:18px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;min-height:180px;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.03)}
+    .tile video{width:100%;height:100%;object-fit:cover;display:block;background:#0d2318}
+    .tile.is-hidden video{display:none}
+    .tile-avatar{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#1b4332,#0d2318 70%)}
+    .tile-avatar span{width:74px;height:74px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700;letter-spacing:-0.02em}
+    .tile-bar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(6,24,15,0.62);color:#fff;font-size:12.5px;font-weight:600;backdrop-filter:blur(6px)}
+    .tile-bar .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tile-badges{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}
+    .tile-badges svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+    .tile-status{position:absolute;top:10px;left:10px;font-size:11.5px;font-weight:650;letter-spacing:0.02em;padding:4px 9px;border-radius:9999px;background:rgba(6,24,15,0.62);color:#fff}
+    .tile-needs-tap{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,24,15,0.55);color:#fff;font-size:14px;font-weight:650;border:0;cursor:pointer}
+    .room-side{background:var(--id-card);border:1px solid var(--id-line);border-radius:20px;display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 150px);overflow:hidden}
+    .room-side h2{margin:0;padding:16px 18px 10px;font-size:15px;letter-spacing:-0.02em}
+    .room-side-body{overflow:auto;padding:0 18px 16px;flex:1}
+    .person-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--id-line);font-size:14px}
+    .person-row:last-child{border-bottom:0}
+    .person-avatar{width:34px;height:34px;border-radius:9999px;background:var(--id-well);color:var(--id-forest);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+    .person-row .badges{margin-left:auto;display:flex;gap:6px;color:var(--id-muted)}
+    .person-row .badges svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .chat-list{display:flex;flex-direction:column;gap:10px}
+    .chat-item{background:var(--id-well);border-radius:14px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere}
+    .chat-item.mine{background:#e8f6ec}
+    .chat-item b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:0.05em;color:var(--id-muted);margin-bottom:3px}
+    .chat-form{display:flex;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--id-line)}
+    .chat-form input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--id-line);background:var(--id-canvas);padding:0 12px;font-size:16px;color:var(--id-ink)}
+    .chat-form input:focus-visible{outline:2px solid rgba(27,67,50,0.35);outline-offset:1px}
+    .chat-form button{height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--id-forest);color:#fff;font-weight:650;cursor:pointer}
+    .controls{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--id-card);border-top:1px solid var(--id-line);position:sticky;bottom:0;z-index:4}
+    .ctrl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;padding:0 16px;border-radius:9999px;border:1px solid var(--id-line);background:var(--id-card);color:var(--id-ink);font-size:14px;font-weight:650;cursor:pointer;transition:background 150ms var(--id-ease),border-color 150ms var(--id-ease),transform 150ms var(--id-ease)}
+    .ctrl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .ctrl:hover{background:var(--id-well)}
+    .ctrl:active{transform:scale(0.98)}
+    .ctrl:focus-visible{outline:2px solid rgba(27,67,50,0.35);outline-offset:2px}
+    .ctrl.is-off{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+    .ctrl.is-on{background:#ecfdf3;border-color:#bbf7d0;color:#14532d}
+    .ctrl.danger{background:#991b1b;border-color:#991b1b;color:#fff}
+    .ctrl.danger:hover{background:#7f1d1d}
+    .ctrl .label{display:inline}
+    .room-card{width:100%;max-width:520px;margin:48px auto;background:var(--id-card);border:1px solid var(--id-line);border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.03);padding:24px;box-sizing:border-box}
+    .room-card h1{margin:0 0 8px;font-size:24px;letter-spacing:-0.02em;line-height:1.25}
+    .room-card p{margin:0 0 14px;color:var(--id-muted);font-size:15px}
+    .room-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--id-line);background:var(--id-card);color:var(--id-ink);font-size:15px;font-weight:650;text-decoration:none;cursor:pointer;transition:transform 150ms var(--id-ease),background 150ms var(--id-ease)}
+    .btn.primary{background:var(--id-forest);border-color:var(--id-forest);color:#fff}
+    .btn:active{transform:scale(0.98)}
+    .btn:focus-visible{outline:2px solid rgba(27,67,50,0.35);outline-offset:2px}
+    .prejoin{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr);gap:20px;max-width:1080px;margin:24px auto;padding:0 20px;box-sizing:border-box;width:100%}
+    .preview{position:relative;background:#0d2318;border-radius:20px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
+    .preview video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+    .preview .preview-off{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#1b4332,#0d2318 70%);color:#cde7d6;font-size:14px;font-weight:600}
+    .prejoin-side{background:var(--id-card);border:1px solid var(--id-line);border-radius:20px;padding:22px;box-sizing:border-box}
+    .prejoin-side h1{margin:0 0 6px;font-size:22px;letter-spacing:-0.02em;line-height:1.25}
+    .prejoin-side .sub{margin:0 0 16px;color:var(--id-muted);font-size:14.5px}
+    .field{display:grid;gap:6px;margin:0 0 14px;font-size:13px;font-weight:650;color:var(--id-muted)}
+    .field input{height:46px;border-radius:12px;border:1px solid var(--id-line);background:var(--id-canvas);padding:0 12px;font-size:16px;color:var(--id-ink);font-weight:500}
+    .field input:focus-visible{outline:2px solid rgba(27,67,50,0.35);outline-offset:1px}
+    .prejoin-toggles{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+    .hint{margin:0 0 14px;font-size:13.5px;color:var(--id-muted)}
+    .hint.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
+    .note{margin:14px 0 0;font-size:12.5px;color:var(--id-muted)}
+    .room-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:var(--id-forest);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:20;max-width:calc(100vw - 32px);box-sizing:border-box}
+    @keyframes roomPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+    @media (max-width:900px){.room-body{grid-template-columns:minmax(0,1fr);padding:12px}.room-side{max-height:44dvh}.prejoin{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 12px;margin:12px auto}.prejoin-side{padding:18px}}
+    @media (max-width:560px){.room-top{padding:10px 12px;gap:8px}.room-brand small{display:none}.room-timer{font-size:12px;padding:5px 10px}.ctrl .label{display:none}.ctrl{padding:0 14px}.stage{grid-template-columns:minmax(0,1fr)}.tile{min-height:160px}.room-card{margin:16px auto;padding:18px}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  `;
+  document.head.appendChild(style);
 }
 
-function renderRoom(room) {
-  const status = statusInfo(room);
-  const ended = Boolean(room.endedAt);
-  return `<section class="lesson-room-card" aria-live="polite">
-    <div class="lesson-room-brand"><span class="lesson-room-mark" aria-hidden="true">Ì</span><strong>Ìdíléwa</strong></div>
-    <span class="lesson-room-status ${status.className}"><span class="lesson-room-status-dot" aria-hidden="true"></span>${escapeHtml(status.text)}</span>
-    <h1 class="lesson-room-title">${escapeHtml(room.topic || 'Idilewa lesson')}</h1>
-    <p class="lesson-room-sub">${room.learnerName ? `${escapeHtml(room.learnerName)} · ` : ''}${escapeHtml(formatWhen(room.startAt))} · ${Number(room.durationMinutes) || 30} minutes</p>
-    <dl class="lesson-room-details">
-      ${room.details ? `<div><dt>What will be taught</dt><dd>${escapeHtml(room.details)}</dd></div>` : ''}
-      ${room.password ? `<div><dt>Passcode</dt><dd>${escapeHtml(room.password)}</dd></div>` : ''}
-    </dl>
-    ${room.joinUrl && !ended
-      ? `<a class="lesson-room-join" href="${escapeHtml(room.joinUrl)}" target="_blank" rel="noopener">${room.startedAt ? 'Join Zoom lesson now' : 'Open Zoom lesson'} <span aria-hidden="true">→</span></a>`
-      : ''}
-    <p class="lesson-room-note">${ended ? 'This lesson has ended. Thank you for learning with Idilewa.' : room.startedAt ? 'Your tutor is in the room. Join now.' : 'Keep this page open. The room opens Zoom. The lesson starts when your tutor joins.'}</p>
-  </section>`;
+function toast(message) {
+  document.querySelector('.room-toast')?.remove();
+  const node = document.createElement('div');
+  node.className = 'room-toast';
+  node.setAttribute('role', 'status');
+  node.textContent = message;
+  document.body.appendChild(node);
+  window.setTimeout(() => node.remove(), 3200);
 }
 
-function renderError(message) {
-  return `<section class="lesson-room-card">
-    <div class="lesson-room-brand"><span class="lesson-room-mark" aria-hidden="true">Ì</span><strong>Ìdíléwa</strong></div>
-    <p class="lesson-room-error">${escapeHtml(message)}</p>
-    <a class="lesson-room-home" href="https://idilewa.com/">Go to Idilewa</a>
-  </section>`;
+async function loadRoom(roomId) {
+  const response = await fetch(`/api/dashboard/lesson-room?room=${encodeURIComponent(roomId)}`, {
+    headers: { Accept: 'application/json' },
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload?.room) {
+    throw new Error(payload?.error || 'This lesson room was not found.');
+  }
+  return payload.room;
 }
 
-async function loadRoom(root, roomId, isRefresh = false) {
-  if (!isRefresh) root.innerHTML = '<p class="lesson-room-loading">Opening your lesson room…</p>';
+async function suggestedName() {
+  if (!isSupabaseConfigured || !supabase) return '';
   try {
-    const response = await fetch(`/api/dashboard/lesson-room?room=${encodeURIComponent(roomId)}`, {
-      headers: { Accept: 'application/json' },
-    });
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !result?.room) {
-      root.innerHTML = renderError(typeof result?.error === 'string' ? result.error : 'This lesson room could not be loaded.');
-      return null;
-    }
-    root.innerHTML = renderRoom(result.room);
-    return result.room;
-  } catch (error) {
-    if (!isRefresh) root.innerHTML = renderError('This lesson room could not be loaded. Check your internet connection and try again.');
-    return null;
+    const { data } = await supabase.auth.getSession();
+    const user = data?.session?.user;
+    if (!user) return '';
+    const meta = user.user_metadata || {};
+    return sanitizeName(meta.full_name || meta.name || meta.display_name || user.email || '', '');
+  } catch (_) {
+    return '';
   }
 }
 
-function start() {
-  const root = document.getElementById('lesson-room-root');
-  if (!root) return;
-  injectStyle();
-  const params = new URLSearchParams(window.location.search);
-  const roomId = (params.get('room') || '').trim();
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roomId)) {
-    root.innerHTML = renderError('This lesson room link is not valid. Open the link from your email again.');
+function roomHeader() {
+  const room = state.room || {};
+  const phase = roomPhase(room);
+  return `
+    <header class="room-top">
+      <div class="room-mark" aria-hidden="true">Ì</div>
+      <div class="room-brand">
+        <strong>${escapeHtml(room.topic || 'Idilewa lesson')}</strong>
+        <small>${escapeHtml(room.learnerName ? `Lesson with ${room.learnerName}` : 'Idilewa live room')}</small>
+      </div>
+      <div class="room-meta">
+        <span class="room-pill ${phase === 'open' ? 'is-open' : phase === 'ended' ? 'is-ended' : ''}"><span class="dot"></span>${escapeHtml(describeRoomPhase(phase))}</span>
+        <span class="room-timer" id="roomTimer">00:00</span>
+      </div>
+    </header>`;
+}
+
+function tileFor(id) {
+  return document.querySelector(`[data-tile="${id}"]`);
+}
+
+function ensureTile(id, name, local) {
+  const stage = document.getElementById('roomStage');
+  if (!stage) return null;
+  const existing = tileFor(id);
+  if (existing) return existing;
+  const tile = document.createElement('div');
+  tile.className = 'tile is-hidden';
+  tile.dataset.tile = id;
+  tile.innerHTML = `
+    <video autoplay playsinline ${local ? 'muted' : ''}></video>
+    <div class="tile-avatar" aria-hidden="true"><span>${escapeHtml(initials(name))}</span></div>
+    <span class="tile-status"></span>
+    <div class="tile-bar"><span class="name"></span><span class="tile-badges"></span></div>`;
+  stage.appendChild(tile);
+  return tile;
+}
+
+function badgeMarkup(peer) {
+  return `${peer.mic ? ICONS.mic : ICONS.micOff}${peer.cam ? ICONS.cam : ICONS.camOff}`;
+}
+
+function applyTile(id, { name, stream, mic, cam, status, local }) {
+  const tile = ensureTile(id, name, local);
+  if (!tile) return;
+  const video = tile.querySelector('video');
+  const hasVideoTrack = Boolean(stream) && stream.getVideoTracks().length > 0;
+  const showVideo = hasVideoTrack && cam;
+  if (stream && video.srcObject !== stream) {
+    video.srcObject = stream;
+    video.play().catch(() => {
+      if (tile.querySelector('.tile-needs-tap')) return;
+      const tap = document.createElement('button');
+      tap.type = 'button';
+      tap.className = 'tile-needs-tap';
+      tap.textContent = hasVideoTrack ? 'Tap to start video' : 'Tap to start audio';
+      tap.addEventListener('click', () => { video.play().catch(() => {}); tap.remove(); }, { once: true });
+      tile.appendChild(tap);
+    });
+  }
+  if (!stream) {
+    video.srcObject = null;
+    tile.querySelector('.tile-needs-tap')?.remove();
+  }
+  tile.classList.toggle('is-hidden', !showVideo);
+  tile.querySelector('.name').textContent = name;
+  tile.querySelector('.tile-avatar span').textContent = initials(name);
+  tile.querySelector('.tile-badges').innerHTML = badgeMarkup({ mic, cam });
+  const statusNode = tile.querySelector('.tile-status');
+  statusNode.textContent = status || '';
+  statusNode.style.display = status ? '' : 'none';
+}
+
+function syncStage() {
+  if (!document.getElementById('roomStage')) return;
+  applyTile(state.me.id, {
+    name: `${state.me.name} (you)`,
+    stream: state.me.cam || state.me.screen ? state.me.stream : null,
+    mic: state.me.mic,
+    cam: state.me.cam || state.me.screen,
+    status: '',
+    local: true,
+  });
+  for (const peer of state.peers.values()) {
+    applyTile(peer.id, {
+      name: peer.name,
+      stream: peer.stream,
+      mic: peer.mic,
+      cam: peer.cam,
+      status: peer.connectionState === 'connected' ? '' : describePeerState(peer.connectionState),
+      local: false,
+    });
+  }
+  for (const tile of [...document.querySelectorAll('.tile')]) {
+    const id = tile.dataset.tile;
+    if (id === state.me.id) continue;
+    if (!state.peers.has(id)) tile.remove();
+  }
+  renderPanel();
+}
+
+function personRow(name, { mic, cam, me }) {
+  return `<div class="person-row">
+    <span class="person-avatar" aria-hidden="true">${escapeHtml(initials(name))}</span>
+    <span>${escapeHtml(name)}${me ? ' (you)' : ''}</span>
+    <span class="badges">${mic ? ICONS.mic : ICONS.micOff}${cam ? ICONS.cam : ICONS.camOff}</span>
+  </div>`;
+}
+
+function renderPanel() {
+  const panel = document.getElementById('roomPanel');
+  const body = document.getElementById('roomBody');
+  if (!panel || !body) return;
+  const open = state.panel !== 'none';
+  panel.hidden = !open;
+  body.classList.toggle('no-panel', !open);
+  if (!open) return;
+  if (state.panel === 'people') {
+    const peers = [...state.peers.values()];
+    panel.innerHTML = `
+      <h2>In this lesson · ${peers.length + 1}</h2>
+      <div class="room-side-body">
+        ${personRow(state.me.name, { mic: state.me.mic, cam: state.me.cam, me: true })}
+        ${peers.map((peer) => personRow(peer.name, { mic: peer.mic, cam: peer.cam })).join('')}
+        ${peers.length ? '' : '<p class="hint" style="padding-top:12px">Waiting for the others to join. Copy the room link to invite them.</p>'}
+        ${peers.length + 1 > ROOM_CAPACITY ? `<p class="hint warn">This room is busy. Up to ${ROOM_CAPACITY} people join smoothly.</p>` : ''}
+      </div>`;
     return;
   }
-  void loadRoom(root, roomId).then((room) => {
-    if (!room || room.endedAt) return;
-    const timer = window.setInterval(async () => {
-      const next = await loadRoom(root, roomId, true);
-      if (next?.endedAt) window.clearInterval(timer);
-    }, 20_000);
+  panel.innerHTML = `
+    <h2>Lesson chat</h2>
+    <div class="room-side-body">
+      <div class="chat-list" id="roomChat">
+        ${state.chat.length ? state.chat.map((item) => `
+          <div class="chat-item ${item.mine ? 'mine' : ''}"><b>${escapeHtml(item.name)}</b>${escapeHtml(item.text)}</div>`).join('')
+        : '<p class="hint">Messages here are only for this lesson. They are not saved.</p>'}
+      </div>
+    </div>
+    <form class="chat-form" id="roomChatForm">
+      <input id="roomChatInput" name="message" maxlength="${MAX_CHAT_LENGTH}" placeholder="Message the room" autocomplete="off" aria-label="Message the room" />
+      <button type="submit">Send</button>
+    </form>`;
+  document.getElementById('roomChatForm')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = document.getElementById('roomChatInput');
+    const text = String(input?.value || '').trim().slice(0, MAX_CHAT_LENGTH);
+    if (!text) return;
+    input.value = '';
+    state.chat.push({ name: state.me.name, text, mine: true });
+    sendSignal({ type: 'chat', text });
+    renderPanel();
   });
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', start);
-} else {
-  start();
+function controlsMarkup() {
+  return `
+    <button type="button" class="ctrl ${state.me.mic ? 'is-on' : 'is-off'}" data-room-action="mic" aria-pressed="${state.me.mic}">${state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${state.me.mic ? 'Mute' : 'Unmute'}</span></button>
+    <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="cam" aria-pressed="${state.me.cam}">${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${state.me.cam ? 'Stop video' : 'Start video'}</span></button>
+    <button type="button" class="ctrl ${state.me.screen ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${state.me.screen}">${ICONS.screen}<span class="label">${state.me.screen ? 'Stop share' : 'Share'}</span></button>
+    <button type="button" class="ctrl ${state.panel === 'people' ? 'is-on' : ''}" data-room-action="people" aria-pressed="${state.panel === 'people'}">${ICONS.people}<span class="label">People</span></button>
+    <button type="button" class="ctrl ${state.panel === 'chat' ? 'is-on' : ''}" data-room-action="chat" aria-pressed="${state.panel === 'chat'}">${ICONS.chat}<span class="label">Chat</span></button>
+    <button type="button" class="ctrl" data-room-action="invite">${ICONS.link}<span class="label">Copy link</span></button>
+    <button type="button" class="ctrl danger" data-room-action="leave">${ICONS.leave}<span class="label">Leave</span></button>`;
 }
+
+function renderRoom() {
+  const node = root();
+  if (!node) return;
+  node.innerHTML = `
+    <div class="room-root">
+      ${roomHeader()}
+      <div class="room-body no-panel" id="roomBody">
+        <div class="stage" id="roomStage" aria-label="Lesson participants"></div>
+        <aside class="room-side" id="roomPanel" aria-label="Lesson panel" hidden></aside>
+      </div>
+      <div class="controls" role="toolbar" aria-label="Lesson controls">${controlsMarkup()}</div>
+    </div>`;
+  syncStage();
+}
+
+function attachPreview() {
+  const video = document.getElementById('previewVideo');
+  const off = document.getElementById('previewOff');
+  if (!video) return;
+  const stream = state.me.stream;
+  const show = Boolean(stream) && state.me.cam;
+  video.srcObject = show ? stream : null;
+  if (show) video.play().catch(() => {});
+  if (off) off.hidden = show;
+  video.style.visibility = show ? 'visible' : 'hidden';
+}
+
+function renderPrejoin(hint = '') {
+  const room = state.room || {};
+  const node = root();
+  if (!node) return;
+  node.innerHTML = `
+    <div class="room-root">
+      ${roomHeader()}
+      <div class="prejoin">
+        <div class="preview">
+          <video id="previewVideo" autoplay playsinline muted></video>
+          <div class="preview-off" id="previewOff" hidden>Camera is off</div>
+        </div>
+        <div class="prejoin-side">
+          <h1>Join the lesson</h1>
+          <p class="sub">${escapeHtml(room.learnerName ? `Lesson with ${room.learnerName}` : 'Your Idilewa lesson')}${room.durationMinutes ? ` · ${Number(room.durationMinutes)} minutes` : ''}</p>
+          <label class="field">Your name<input id="roomNameInput" maxlength="40" autocomplete="name" value="${escapeHtml(state.me.name === 'Guest' ? '' : state.me.name)}" placeholder="How others will see you" /></label>
+          <div class="prejoin-toggles">
+            <button type="button" class="ctrl ${state.me.mic ? 'is-on' : 'is-off'}" data-room-action="preview-mic" aria-pressed="${state.me.mic}">${state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${state.me.mic ? 'Microphone on' : 'Microphone off'}</span></button>
+            <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="preview-cam" aria-pressed="${state.me.cam}">${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${state.me.cam ? 'Camera on' : 'Camera off'}</span></button>
+          </div>
+          ${hint ? `<p class="hint warn">${escapeHtml(hint)}</p>` : ''}
+          <div class="room-actions">
+            <button type="button" class="btn primary" data-room-action="join">Join lesson</button>
+            <a class="btn" href="/">Back to Idilewa</a>
+          </div>
+          <p class="note">This lesson runs inside Idilewa. Nothing opens outside idilewa.com.</p>
+        </div>
+      </div>
+    </div>`;
+  attachPreview();
+}
+
+function renderNotice({ title, message, actions = '' }) {
+  const node = root();
+  if (!node) return;
+  node.innerHTML = `
+    <div class="room-root">
+      ${state.room ? roomHeader() : ''}
+      <div class="room-card">
+        <h1>${escapeHtml(title)}</h1>
+        <p>${escapeHtml(message)}</p>
+        <div class="room-actions">${actions}<a class="btn" href="/">Back to Idilewa</a></div>
+      </div>
+    </div>`;
+}
+
+function showError(message) {
+  state.phase = 'error';
+  renderNotice({
+    title: 'This room is not open',
+    message: message || 'The lesson room could not be opened.',
+    actions: '<button type="button" class="btn primary" data-room-action="reload">Try again</button>',
+  });
+}
+
+function showLeft() {
+  state.phase = 'left';
+  renderNotice({
+    title: 'You left the lesson',
+    message: 'The room stays open for the others. You can come back at any time.',
+    actions: '<button type="button" class="btn primary" data-room-action="rejoin">Rejoin lesson</button>',
+  });
+}
+
+async function ensureMedia({ video = true, audio = true } = {}) {
+  if (state.me.stream) return state.me.stream;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    state.me.error = 'This browser cannot share a camera or microphone.';
+    return null;
+  }
+  try {
+    state.me.stream = await navigator.mediaDevices.getUserMedia({
+      video: video ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } : false,
+      audio: audio ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true } : false,
+    });
+  } catch (error) {
+    state.me.error = describeMediaError(error);
+    state.me.cam = false;
+    try {
+      state.me.stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+    } catch (_) {
+      state.me.stream = null;
+    }
+  }
+  if (state.me.stream) {
+    const audioTrack = state.me.stream.getAudioTracks()[0];
+    const videoTrack = state.me.stream.getVideoTracks()[0];
+    if (audioTrack) audioTrack.enabled = state.me.mic;
+    if (videoTrack) videoTrack.enabled = state.me.cam;
+    else state.me.cam = false;
+  }
+  return state.me.stream;
+}
+
+function sendSignal(payload) {
+  const channel = state.channel;
+  if (!channel) return;
+  void channel.send({ type: 'broadcast', event: 'signal', payload: { ...payload, from: state.me.id } });
+}
+
+function broadcastMedia() {
+  sendSignal({ type: 'media', mic: state.me.mic, cam: state.me.cam, screen: state.me.screen });
+}
+
+function peerEntry(id, extra = {}) {
+  const existing = state.peers.get(id);
+  if (existing) {
+    if (extra.name) existing.name = extra.name;
+    return existing;
+  }
+  const entry = {
+    id,
+    name: 'Learner',
+    mic: true,
+    cam: true,
+    screen: false,
+    stream: null,
+    connectionState: 'connecting',
+    pendingIce: [],
+    ...extra,
+  };
+  state.peers.set(id, entry);
+  return entry;
+}
+
+function peerConnection(id) {
+  const entry = peerEntry(id);
+  if (entry.pc) return entry.pc;
+  const pc = new RTCPeerConnection({ iceServers: iceServers(import.meta.env || {}) });
+  entry.pc = pc;
+  const audioTrack = state.me.stream?.getAudioTracks()[0] || null;
+  const videoTrack = state.me.stream?.getVideoTracks()[0] || null;
+  entry.audioSender = audioTrack
+    ? pc.addTrack(audioTrack, state.me.stream)
+    : pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
+  entry.videoSender = videoTrack
+    ? pc.addTrack(videoTrack, state.me.stream)
+    : pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
+  if (state.screenTrack) void entry.videoSender.replaceTrack(state.screenTrack);
+
+  pc.onicecandidate = (event) => {
+    if (!event.candidate) return;
+    sendSignal({ type: 'ice', to: id, candidate: event.candidate.toJSON ? event.candidate.toJSON() : event.candidate });
+  };
+  pc.ontrack = (event) => {
+    const [stream] = event.streams;
+    entry.stream = stream || new MediaStream([event.track]);
+    syncStage();
+  };
+  pc.onconnectionstatechange = () => {
+    entry.connectionState = pc.connectionState;
+    if (pc.connectionState === 'failed') {
+      try { pc.restartIce(); } catch (_) { /* the browser keeps retrying */ }
+    }
+    syncStage();
+  };
+  return pc;
+}
+
+async function offerTo(id) {
+  const pc = peerConnection(id);
+  if (pc.signalingState !== 'stable') return;
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  sendSignal({ type: 'offer', to: id, sdp: pc.localDescription });
+}
+
+async function flushIce(peer) {
+  const queued = peer.pendingIce || [];
+  peer.pendingIce = [];
+  for (const candidate of queued) {
+    try {
+      await peer.pc.addIceCandidate(candidate);
+    } catch (_) { /* a stale candidate is safe to ignore */ }
+  }
+}
+
+function dropPeer(id) {
+  const peer = state.peers.get(id);
+  if (!peer) return;
+  try { peer.pc?.close(); } catch (_) { /* already closed */ }
+  state.peers.delete(id);
+  syncStage();
+}
+
+async function handleSignal(message) {
+  if (!message || message.from === state.me.id) return;
+  if (message.to && message.to !== state.me.id) return;
+  if (!isRoomMessage(message)) return;
+  const from = message.from;
+
+  if (message.type === 'chat') {
+    state.chat.push({ name: state.peers.get(from)?.name || 'Guest', text: message.text, mine: false });
+    if (state.panel === 'chat') renderPanel();
+    return;
+  }
+  if (message.type === 'media') {
+    const peer = state.peers.get(from);
+    if (!peer) return;
+    peer.mic = message.mic;
+    peer.cam = message.cam;
+    peer.screen = message.screen;
+    syncStage();
+    return;
+  }
+  if (message.type === 'bye') {
+    dropPeer(from);
+    return;
+  }
+  if (message.type === 'hello') {
+    const announced = sanitizeName(message.name, '');
+    peerEntry(from, announced ? { name: announced } : {});
+    syncStage();
+    if (shouldInitiate(state.me.id, from)) void offerTo(from);
+    return;
+  }
+  if (message.type === 'offer') {
+    peerEntry(from);
+    const pc = peerConnection(from);
+    await pc.setRemoteDescription(message.sdp);
+    await flushIce(state.peers.get(from));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    sendSignal({ type: 'answer', to: from, sdp: pc.localDescription });
+    syncStage();
+    return;
+  }
+  if (message.type === 'answer') {
+    const peer = state.peers.get(from);
+    if (!peer?.pc || peer.pc.signalingState !== 'have-local-offer') return;
+    await peer.pc.setRemoteDescription(message.sdp);
+    await flushIce(peer);
+    syncStage();
+    return;
+  }
+  if (message.type === 'ice') {
+    const peer = state.peers.get(from);
+    if (!peer) return;
+    if (!peer.pc?.remoteDescription) {
+      peer.pendingIce.push(message.candidate);
+      return;
+    }
+    try {
+      await peer.pc.addIceCandidate(message.candidate);
+    } catch (_) { /* a stale candidate is safe to ignore */ }
+  }
+}
+
+async function connectChannel() {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('The live room service is not available right now.');
+  }
+  const channel = supabase.channel(roomChannelName(state.roomId), {
+    config: { presence: { key: state.me.id }, broadcast: { self: false } },
+  });
+  state.channel = channel;
+
+  channel.on('presence', { event: 'sync' }, () => {
+    const present = channel.presenceState();
+    for (const id of Object.keys(present)) {
+      if (id === state.me.id) continue;
+      const meta = Array.isArray(present[id]) ? present[id][0] : null;
+      const announced = sanitizeName(meta?.name, '');
+      const peer = peerEntry(id, announced ? { name: announced } : {});
+      if (meta) {
+        peer.mic = meta.mic !== false;
+        peer.cam = meta.cam !== false;
+        peer.screen = Boolean(meta.screen);
+      }
+      if (!peer.pc && shouldInitiate(state.me.id, id)) void offerTo(id);
+    }
+    for (const id of [...state.peers.keys()]) {
+      if (!present[id]) dropPeer(id);
+    }
+    syncStage();
+  });
+  channel.on('broadcast', { event: 'signal' }, ({ payload }) => { void handleSignal(payload); });
+
+  await new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      reject(new Error('The lesson room could not connect. Check your connection and try again.'));
+    }, 15000);
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        window.clearTimeout(timer);
+        resolve();
+        return;
+      }
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        window.clearTimeout(timer);
+        reject(new Error('The lesson room could not connect. Check your connection and try again.'));
+      }
+    });
+  });
+
+  await channel.track({ name: state.me.name, mic: state.me.mic, cam: state.me.cam, screen: state.me.screen });
+  sendSignal({ type: 'hello', name: state.me.name });
+}
+
+function startTimer() {
+  window.clearInterval(state.timer);
+  state.timer = window.setInterval(() => {
+    const node = document.getElementById('roomTimer');
+    if (!node) return;
+    node.textContent = formatDuration((Date.now() - state.joinedAt) / 1000);
+  }, 1000);
+}
+
+async function join() {
+  const input = document.getElementById('roomNameInput');
+  state.me.name = sanitizeName(input?.value || state.me.name, 'Guest');
+  const button = document.querySelector('[data-room-action="join"]');
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Joining…';
+  }
+  try {
+    await ensureMedia({ video: state.me.cam, audio: state.me.mic });
+    await connectChannel();
+    state.phase = 'live';
+    state.joinedAt = Date.now();
+    renderRoom();
+    startTimer();
+    if (state.me.error) toast(state.me.error);
+  } catch (error) {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Join lesson';
+    }
+    toast(error instanceof Error ? error.message : 'The lesson room could not be opened.');
+  }
+}
+
+function toggleMic() {
+  state.me.mic = !state.me.mic;
+  const track = state.me.stream?.getAudioTracks()[0];
+  if (track) track.enabled = state.me.mic;
+  broadcastMedia();
+  renderRoom();
+}
+
+function toggleCam() {
+  state.me.cam = !state.me.cam;
+  const track = state.me.stream?.getVideoTracks()[0];
+  if (track) track.enabled = state.me.cam;
+  broadcastMedia();
+  renderRoom();
+}
+
+function stopScreen() {
+  const track = state.screenTrack;
+  state.screenTrack = null;
+  const camera = state.me.stream?.getVideoTracks()[0] || null;
+  for (const peer of state.peers.values()) {
+    if (peer.videoSender) void peer.videoSender.replaceTrack(camera);
+  }
+  if (track) track.stop();
+  state.me.screen = false;
+  broadcastMedia();
+  renderRoom();
+}
+
+async function toggleScreen() {
+  if (state.me.screen) {
+    stopScreen();
+    return;
+  }
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    toast('This browser cannot share a screen.');
+    return;
+  }
+  try {
+    const display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false });
+    state.screenTrack = display.getVideoTracks()[0];
+    state.screenTrack.addEventListener('ended', () => stopScreen());
+    for (const peer of state.peers.values()) {
+      if (peer.videoSender) await peer.videoSender.replaceTrack(state.screenTrack);
+    }
+    state.me.screen = true;
+    broadcastMedia();
+    renderRoom();
+  } catch (_) {
+    /* the person closed the picker */
+  }
+}
+
+function leave({ silent = false } = {}) {
+  sendSignal({ type: 'bye' });
+  for (const peer of state.peers.values()) {
+    try { peer.pc?.close(); } catch (_) { /* already closed */ }
+  }
+  state.peers.clear();
+  window.clearInterval(state.timer);
+  const channel = state.channel;
+  state.channel = null;
+  if (channel) {
+    void channel.untrack().finally(() => { if (supabase) void supabase.removeChannel(channel); });
+  }
+  if (state.screenTrack) state.screenTrack.stop();
+  state.screenTrack = null;
+  for (const track of state.me.stream?.getTracks() || []) track.stop();
+  state.me.stream = null;
+  state.me.screen = false;
+  if (!silent) showLeft();
+}
+
+function togglePanel(panel) {
+  state.panel = state.panel === panel ? 'none' : panel;
+  const controls = document.querySelector('.controls');
+  if (controls) controls.innerHTML = controlsMarkup();
+  renderPanel();
+}
+
+async function copyInvite() {
+  const link = roomShareUrl(window.location.origin, state.roomId);
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('Room link copied. It opens inside Idilewa.');
+  } catch (_) {
+    toast(link);
+  }
+}
+
+function onAction(action) {
+  switch (action) {
+    case 'join': void join(); break;
+    case 'mic': toggleMic(); break;
+    case 'cam': toggleCam(); break;
+    case 'screen': void toggleScreen(); break;
+    case 'people': togglePanel('people'); break;
+    case 'chat': togglePanel('chat'); break;
+    case 'invite': void copyInvite(); break;
+    case 'leave': leave(); break;
+    case 'rejoin': void boot(); break;
+    case 'reload': window.location.reload(); break;
+    case 'preview-mic': {
+      state.me.mic = !state.me.mic;
+      const track = state.me.stream?.getAudioTracks()[0];
+      if (track) track.enabled = state.me.mic;
+      renderPrejoin(state.me.error);
+      break;
+    }
+    case 'preview-cam': {
+      state.me.cam = !state.me.cam;
+      const track = state.me.stream?.getVideoTracks()[0];
+      if (track) track.enabled = state.me.cam;
+      if (state.me.cam && !state.me.stream) void ensureMedia().then(() => renderPrejoin(state.me.error));
+      else renderPrejoin(state.me.error);
+      break;
+    }
+    default: break;
+  }
+}
+
+function bind() {
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('[data-room-action]') : null;
+    if (!target) return;
+    event.preventDefault();
+    onAction(target.dataset.roomAction);
+  });
+  window.addEventListener('pagehide', () => leave({ silent: true }));
+}
+
+async function boot() {
+  injectStyle();
+  const node = root();
+  if (!node) return;
+  state.roomId = readRoomId(window.location.search);
+  if (!state.roomId) {
+    showError('Open the lesson room link your tutor sent you.');
+    return;
+  }
+  state.phase = 'loading';
+  node.innerHTML = '<div class="room-card"><h1>Opening your lesson room…</h1><p>One moment.</p></div>';
+  try {
+    state.room = await loadRoom(state.roomId);
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'This lesson room could not be opened.');
+    return;
+  }
+  if (state.room.endedAt) {
+    state.phase = 'ended';
+    renderNotice({
+      title: 'This lesson has ended',
+      message: 'The tutor closed this room. Ask them for a new lesson time if you need to continue.',
+    });
+    return;
+  }
+  state.me.name = (await suggestedName()) || 'Guest';
+  state.phase = 'prejoin';
+  renderPrejoin();
+  void ensureMedia().then(() => {
+    if (state.phase === 'prejoin') renderPrejoin(state.me.error);
+  });
+}
+
+bind();
+void boot();

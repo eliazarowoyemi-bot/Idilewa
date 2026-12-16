@@ -57,6 +57,8 @@ export default async function handler(req, res) {
     return sendApiJson(res, 404, { error: 'This lesson room was not found.' });
   }
 
+  // The room never hands out an external meeting link or passcode: the lesson
+  // itself happens inside idilewa.com.
   return sendApiJson(res, 200, {
     room: {
       id: meeting.id,
@@ -65,8 +67,6 @@ export default async function handler(req, res) {
       learnerName: meeting.learner_name,
       startAt: meeting.start_at,
       durationMinutes: meeting.duration_minutes,
-      joinUrl: meeting.join_url,
-      password: meeting.meeting_password,
       startedAt: meeting.started_at,
       endedAt: meeting.ended_at,
     },

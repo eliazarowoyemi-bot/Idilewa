@@ -1,0 +1,144 @@
+/**
+ * Pure helpers for the in-app lesson room.
+ *
+ * The room is a WebRTC mesh that signals over a Supabase Realtime channel, so
+ * everything here stays free of DOM and network code and can be tested.
+ */
+
+export const ROOM_CAPACITY = 6;
+export const MESSAGE_TYPES = new Set(['hello', 'offer', 'answer', 'ice', 'media', 'chat', 'bye']);
+export const MAX_CHAT_LENGTH = 1000;
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const DEFAULT_STUN = ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'];
+
+export function readRoomId(search) {
+  const params = new URLSearchParams(String(search || ''));
+  const raw = String(params.get('room') || params.get('id') || '').trim();
+  return UUID_PATTERN.test(raw) ? raw.toLowerCase() : '';
+}
+
+export function roomChannelName(roomId) {
+  const id = String(roomId || '').trim().toLowerCase();
+  return UUID_PATTERN.test(id) ? `lesson-room:${id}` : '';
+}
+
+export function createPeerId(random = Math.random) {
+  const noise = Math.floor(Math.abs(random()) * 1e9).toString(36);
+  return `p${noise}${Date.now().toString(36).slice(-4)}`;
+}
+
+export function sanitizeName(value, fallback = 'Guest') {
+  const clean = String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return clean || fallback;
+}
+
+export function initials(name) {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2);
+  if (!parts.length) return '·';
+  return parts.map((part) => part[0].toUpperCase()).join('');
+}
+
+/** The peer with the smaller id offers, so two peers never offer at once. */
+export function shouldInitiate(myId, theirId) {
+  const mine = String(myId || '');
+  const theirs = String(theirId || '');
+  if (!mine || !theirs || mine === theirs) return false;
+  return mine < theirs;
+}
+
+export function iceServers(env = {}) {
+  const servers = [{ urls: DEFAULT_STUN }];
+  const urls = String(env.VITE_TURN_URL || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (urls.length) {
+    const username = String(env.VITE_TURN_USERNAME || '').trim();
+    const credential = String(env.VITE_TURN_CREDENTIAL || '').trim();
+    servers.push({ urls, ...(username ? { username, credential } : {}) });
+  }
+  return servers;
+}
+
+export function isRoomMessage(value) {
+  if (!value || typeof value !== 'object') return false;
+  if (!MESSAGE_TYPES.has(value.type)) return false;
+  if (value.type === 'chat') {
+    const text = typeof value.text === 'string' ? value.text.trim() : '';
+    return text.length > 0 && text.length <= MAX_CHAT_LENGTH;
+  }
+  if (value.type === 'ice') return Boolean(value.candidate);
+  if (value.type === 'offer' || value.type === 'answer') {
+    return Boolean(value.sdp) && typeof value.sdp === 'object';
+  }
+  if (value.type === 'media') {
+    return typeof value.mic === 'boolean' && typeof value.cam === 'boolean' && typeof value.screen === 'boolean';
+  }
+  return true;
+}
+
+export function formatDuration(totalSeconds) {
+  const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  const pad = (value) => String(value).padStart(2, '0');
+  return hours ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${pad(minutes)}:${pad(rest)}`;
+}
+
+export function roomShareUrl(origin, roomId) {
+  const id = String(roomId || '').trim().toLowerCase();
+  if (!UUID_PATTERN.test(id)) return '';
+  const base = String(origin || '').replace(/\/+$/, '');
+  return `${base}/lesson-room?room=${encodeURIComponent(id)}`;
+}
+
+export function describeMediaError(error) {
+  const name = String(error?.name || '');
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'Your browser blocked the camera and microphone. Allow them in the address bar, then try again.';
+  }
+  if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') {
+    return 'No camera or microphone was found. You can still join and listen.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'Another app is using your camera or microphone. Close it, then try again.';
+  }
+  return 'Your camera and microphone could not start. You can still join and listen.';
+}
+
+export function describePeerState(connectionState) {
+  switch (connectionState) {
+    case 'connected': return 'Connected';
+    case 'connecting': return 'Connecting…';
+    case 'disconnected': return 'Reconnecting…';
+    case 'failed': return 'Connection lost';
+    case 'closed': return 'Left';
+    default: return 'Waiting…';
+  }
+}
+
+/** Where the lesson is in its life, from the tutor's point of view. */
+export function roomPhase(room, now = Date.now()) {
+  if (!room) return 'unknown';
+  if (room.endedAt) return 'ended';
+  const start = Date.parse(room.startAt || '');
+  if (!Number.isFinite(start)) return 'scheduled';
+  if (now - start > 30 * 60 * 1000) return 'ended';
+  if (now >= start - 5 * 60 * 1000) return 'open';
+  return 'scheduled';
+}
+
+export function describeRoomPhase(phase) {
+  switch (phase) {
+    case 'ended': return 'Lesson ended';
+    case 'open': return 'Room open';
+    case 'scheduled': return 'Starts soon';
+    default: return 'Lesson room';
+  }
+}
