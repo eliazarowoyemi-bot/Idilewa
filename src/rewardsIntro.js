@@ -1,4 +1,9 @@
+import { supabase } from './supabaseClient.js';
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const LEARNER_ROLES = new Set(['child', 'adult']);
+const EMPTY_STATS = { xp: 0, lessons: 0, streak: 0 };
 
 function injectStyles() {
   if (document.getElementById('rewards-intro-style')) return;
@@ -24,12 +29,23 @@ function injectStyles() {
     .rewards-close { position: absolute; top: 18px; right: 18px; background: transparent; border: 1px solid #3a3a4a; color: #aaa; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 12px; }
     .rewards-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; color: #d4af37; }
     .rewards-sub { font-size: 13px; color: #9aa; text-align: center; margin-bottom: 16px; max-width: 320px; }
+    .achievement-list { display: grid; gap: 8px; margin-top: 10px; }
+    .achievement { display: flex; align-items: center; gap: 10px; background: #14141f; border: 1px solid #2a2a3a; border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #e8e8ef; }
   `;
   document.head.appendChild(style);
 }
 
 const LANGS = ['Yorùbá', 'Igbo', 'Hausa', 'Kiswahili', 'Pidgin'];
-const ICONS = ['🇳🇬', '🌍', '📚', '🎯', '⭐', '💡', '🔥', '🏆'];
+
+/** Badges come from the learner's own numbers, never from an assumption. */
+function earnedAchievements(stats) {
+  const list = [];
+  if (stats.lessons >= 1) list.push(['🎯', 'First lesson completed']);
+  if (stats.lessons >= 5) list.push(['📚', 'Five lessons completed']);
+  if (stats.lessons >= 10) list.push(['🏆', 'Ten lessons completed']);
+  if (stats.streak >= 7) list.push(['🔥', 'Seven-day learning streak']);
+  return list;
+}
 
 function buildModal() {
   injectStyles();
@@ -46,13 +62,13 @@ function buildModal() {
       <div class="rewards-step active" data-step="0">
         <div>
           <div class="rewards-title">Your reward stats</div>
-          <div class="rewards-sub">Track your learning progress and rewards</div>
+          <div class="rewards-sub">Your own progress, earned by completing lessons</div>
           <div class="reward-card">
             <div class="label">Total XP</div>
-            <div class="stat" data-count="1240">0</div>
+            <div class="stat" data-stat="xp" data-count="0">0</div>
             <div style="display:flex;gap:16px;margin-top:12px">
-              <div><div class="label">Lessons</div><div class="stat" style="font-size:18px" data-count="24">0</div></div>
-              <div><div class="label">Streak</div><div class="stat" style="font-size:18px" data-count="7">0</div></div>
+              <div><div class="label">Lessons</div><div class="stat" style="font-size:18px" data-stat="lessons" data-count="0">0</div></div>
+              <div><div class="label">Streak</div><div class="stat" style="font-size:18px" data-stat="streak" data-count="0">0</div></div>
             </div>
           </div>
         </div>
@@ -69,10 +85,8 @@ function buildModal() {
       <div class="rewards-step" data-step="2">
         <div>
           <div class="rewards-title">Achievements</div>
-          <div class="rewards-sub">Badges unlocked along the way</div>
-          <div class="icon-row">
-            ${ICONS.map((ic) => `<div class="icon-chip">${ic}</div>`).join('')}
-          </div>
+          <div class="rewards-sub">Badges you have earned so far</div>
+          <div class="achievement-list" data-achievements></div>
           <button class="rewards-cta" type="button">Continue to dashboard</button>
         </div>
       </div>
@@ -84,6 +98,23 @@ function buildModal() {
   const steps = modal.querySelectorAll('.rewards-step');
   const dots = modal.querySelectorAll('.rewards-dots button');
 
+  function paintStats() {
+    modal.querySelectorAll('[data-stat]').forEach((el) => {
+      el.textContent = String(parseInt(el.dataset.count, 10) || 0);
+    });
+  }
+
+  function applyStats(stats) {
+    const safe = stats || EMPTY_STATS;
+    modal.querySelector('[data-stat="xp"]').dataset.count = String(Math.max(0, Number(safe.xp) || 0));
+    modal.querySelector('[data-stat="lessons"]').dataset.count = String(Math.max(0, Number(safe.lessons) || 0));
+    modal.querySelector('[data-stat="streak"]').dataset.count = String(Math.max(0, Number(safe.streak) || 0));
+    paintStats();
+    modal.querySelector('[data-achievements]').innerHTML = earnedAchievements(safe)
+      .map(([icon, label]) => `<div class="achievement"><span aria-hidden="true">${icon}</span><span>${label}</span></div>`)
+      .join('');
+  }
+
   function showStep(n) {
     current = Math.max(0, Math.min(steps.length - 1, n));
     steps.forEach((s, i) => s.classList.toggle('active', i === current));
@@ -92,33 +123,31 @@ function buildModal() {
   }
 
   function animateStep(n) {
-    if (reducedMotion) return;
-    if (typeof gsap === 'undefined') return;
+    if (reducedMotion || typeof window.gsap === 'undefined') return;
+    const gsap = window.gsap;
     if (n === 0) {
-      // count up stats
-      modal.querySelectorAll('[data-count]').forEach((el) => {
-        const target = parseInt(el.dataset.count, 10);
+      modal.querySelectorAll('[data-stat]').forEach((el) => {
+        const target = parseInt(el.dataset.count, 10) || 0;
         const obj = { v: 0 };
         gsap.to(obj, { v: target, duration: 1.2, ease: 'power2.out', onUpdate: () => { el.textContent = Math.floor(obj.v); } });
       });
     } else if (n === 1) {
       const cards = modal.querySelectorAll('.stack-card');
-      cards.forEach((c, i) => {
-        gsap.set(c, { x: 0, y: 0, rotationY: 0, z: 0, opacity: 0, scale: 0.85 });
-      });
+      cards.forEach((c) => { gsap.set(c, { x: 0, y: 0, rotationY: 0, z: 0, opacity: 0, scale: 0.85 }); });
       cards.forEach((c, i) => {
         const spread = (i - (cards.length - 1) / 2) * 18;
         const lift = Math.abs(i - (cards.length - 1) / 2) * 6;
         gsap.to(c, { x: spread * 4, y: -lift * 2, rotationY: (i - 2) * 8, z: i * 10, opacity: 1, scale: 1, duration: 0.9, delay: i * 0.08, ease: 'elastic.out(1, 0.6)' });
       });
     } else if (n === 2) {
-      const chips = modal.querySelectorAll('.icon-chip');
-      gsap.set(chips, { opacity: 0, y: 20, x: -30 });
-      gsap.to(chips, { opacity: 1, y: 0, x: 0, duration: 0.5, stagger: { each: 0.06, from: 'start' }, ease: 'power3.out' });
+      const rows = modal.querySelectorAll('.achievement');
+      gsap.set(rows, { opacity: 0, y: 20, x: -30 });
+      gsap.to(rows, { opacity: 1, y: 0, x: 0, duration: 0.5, stagger: { each: 0.06, from: 'start' }, ease: 'power3.out' });
     }
   }
 
-  function open() {
+  function open(stats) {
+    applyStats(stats);
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
     showStep(0);
@@ -126,16 +155,12 @@ function buildModal() {
   function close() {
     modal.classList.remove('open');
     document.body.style.overflow = '';
-    if (window.location.hash !== '#/index' && !window.location.hash) {
-      // noop
-    }
   }
 
   modal.querySelector('.rewards-close').addEventListener('click', close);
   modal.querySelector('.rewards-cta').addEventListener('click', close);
   dots.forEach((d) => d.addEventListener('click', () => showStep(parseInt(d.dataset.step, 10))));
 
-  // swipe support
   let startX = 0;
   modal.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
   modal.addEventListener('touchend', (e) => {
@@ -154,29 +179,66 @@ function getInstance() {
   return instance;
 }
 
-function autoOpen() {
+/**
+ * The reward card belongs to a learner who has finished a lesson. Anonymous
+ * visitors, tutors, guardians and learners with nothing completed all get null
+ * here, and null means the card is never shown.
+ */
+export async function fetchLearnerRewardStats() {
+  if (!supabase) return null;
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData?.session?.user?.id;
+    if (!userId) return null;
+
+    const [profileResult, progressResult] = await Promise.all([
+      supabase.from('profiles').select('role,points,streak').eq('id', userId).maybeSingle(),
+      supabase.from('progress').select('lesson_id').eq('user_id', userId).limit(500),
+    ]);
+    if (profileResult.error || progressResult.error || !profileResult.data) return null;
+
+    const role = String(profileResult.data.role || '').toLowerCase();
+    if (!LEARNER_ROLES.has(role)) return null;
+
+    const lessons = new Set((progressResult.data || []).map((row) => row.lesson_id).filter(Boolean)).size;
+    if (lessons < 1) return null;
+
+    return {
+      xp: Math.max(0, Number(profileResult.data.points) || 0),
+      lessons,
+      streak: Math.max(0, Number(profileResult.data.streak) || 0),
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function ensureGsap() {
+  return new Promise((resolve) => {
+    if (window.gsap) return resolve();
+    import('gsap').then((m) => { window.gsap = m.gsap || m.default; resolve(); }).catch(() => resolve());
+  });
+}
+
+async function autoOpen() {
   if (sessionStorage.getItem('rewardsIntroShown')) return;
+  const stats = await fetchLearnerRewardStats();
+  if (!stats) return;
   sessionStorage.setItem('rewardsIntroShown', '1');
-  const { open } = getInstance();
-  open();
+  await ensureGsap();
+  getInstance().open(stats);
 }
 
 function boot() {
-  const ensureGsap = (cb) => {
-    if (window.gsap) { cb(); return; }
-    import('gsap').then((m) => { window.gsap = m.gsap || m.default; cb(); }).catch(() => cb());
-  };
-  const start = () => {
-    ensureGsap(() => {
-      // open after intro finishes or fallback
-      window.addEventListener('idilewa:intro:done', () => { window.setTimeout(autoOpen, 400); }, { once: true });
-      window.setTimeout(() => { autoOpen(); }, 6000);
-    });
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-  else start();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { void autoOpen(); }, { once: true });
+  } else {
+    void autoOpen();
+  }
 }
 boot();
 
-// Expose for manual reopen
-window.openRewardsIntro = () => { const { open } = getInstance(); open(); };
+window.openRewardsIntro = async () => {
+  const stats = (await fetchLearnerRewardStats()) || EMPTY_STATS;
+  getInstance().open(stats);
+};
