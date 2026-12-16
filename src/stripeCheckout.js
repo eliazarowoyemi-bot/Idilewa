@@ -92,7 +92,9 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
     }
   }
 
-  const payLabel = method === 'bank' ? 'Pay by Bank Transfer' : 'Pay Securely';
+  const payLabel = method === 'bank'
+    ? 'Pay by Bank Transfer'
+    : method === 'link' ? 'Pay with Stripe' : 'Pay Securely';
   return React.createElement('form', {
     className: 'stripe-payment-form',
     onSubmit: handleSubmit,

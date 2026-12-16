@@ -47,11 +47,64 @@ const paymentMethodTabs = document.getElementById('paymentMethodTabs');
 const payByBankButton = document.getElementById('payByBankBtn');
 const stripeCheckoutTitle = document.getElementById('stripeCheckoutTitle');
 const stripeCheckoutPlaceholder = document.getElementById('stripeCheckoutPlaceholder');
+const paymentMethodGuide = document.getElementById('paymentMethodGuide');
 const PAYMENT_METHODS = {
-  card: { title: 'Card Details' },
-  link: { title: 'Stripe to Stripe' },
-  bank: { title: 'Bank Transfer' },
-  other: { title: 'Other Payment Methods' },
+  card: {
+    title: 'Card Details',
+    summary: 'Pay with Visa, Mastercard or American Express. Your card details go directly to Stripe.',
+    steps: [
+      'Complete Your details and learning session in the order summary if a field is empty.',
+      'Enter your card number, expiry date, security code and billing address in the secure box below.',
+      'Click Pay Securely. Stripe confirms the payment and your subscription starts.',
+    ],
+    lockedSteps: [
+      'Sign in to your parent account, or create one.',
+      'Link and verify a learner account if you have not done so.',
+      'Return to this page. The card entry boxes will appear below.',
+    ],
+  },
+  link: {
+    title: 'Stripe to Stripe',
+    summary: 'Pay faster with Link by Stripe. Stripe keeps your card safe and can save it for your next payment.',
+    steps: [
+      'Complete Your details and learning session in the order summary if a field is empty.',
+      'In the secure box below, enter the email linked to Stripe and follow the prompts to use your saved card or add a new one.',
+      'Click Pay with Stripe. Stripe confirms the payment and your subscription starts.',
+    ],
+    lockedSteps: [
+      'Sign in to your parent account, or create one.',
+      'Link and verify a learner account if you have not done so.',
+      'Return to this page. Choose Stripe to see the steps and secure form below.',
+    ],
+  },
+  bank: {
+    title: 'Bank Transfer',
+    summary: 'Pay from a US bank account. Bank transfer works with USD payments only.',
+    steps: [
+      'Check that the Currency in the order summary is USD.',
+      'In the secure box below, choose your bank and follow the prompts to sign in to your bank.',
+      'Click Pay by Bank Transfer. Stripe confirms the payment and your subscription starts.',
+    ],
+    lockedSteps: [
+      'Sign in to your parent account, or create one.',
+      'Link and verify a learner account if you have not done so.',
+      'Return to this page. Choose Bank to see the bank transfer form below.',
+    ],
+  },
+  other: {
+    title: 'Other Payment Methods',
+    summary: 'Pick Card, Stripe or Bank inside the secure box below. Each option shows its own fields.',
+    steps: [
+      'Complete Your details and learning session in the order summary if a field is empty.',
+      'In the secure box below, choose Card, Stripe or Bank. The fields change to match your choice.',
+      'Click Pay Securely. Stripe confirms the payment and your subscription starts.',
+    ],
+    lockedSteps: [
+      'Sign in to your parent account, or create one.',
+      'Link and verify a learner account if you have not done so.',
+      'Return to this page. Choose Other to compare Card, Stripe and Bank below.',
+    ],
+  },
 };
 let quote;
 let paymentMethod = 'card';
@@ -103,6 +156,108 @@ function setCardNotice(message) {
   if (!stripeCheckoutPlaceholder) return;
   stripeCheckoutPlaceholder.textContent = message || '';
   stripeCheckoutPlaceholder.hidden = !message;
+}
+
+function guideNotesForState() {
+  const notes = [];
+  if (paymentMethod === 'bank' && quote && !bankTransferAvailable()) {
+    notes.push('Bank transfer works with USD payments only. Change the currency to USD, or pick Card or Stripe.');
+  }
+  if (!sessionReady) return notes;
+  if (!parentReady) {
+    notes.push('Only a parent account can enter payment details and pay. Sign in or create a parent account to continue.');
+    return notes;
+  }
+  if (!bookingOptionsReady && linkedLearnerCount === undefined) {
+    notes.push('Checking your linked learners and open tutor times…');
+    return notes;
+  }
+  if (linkedLearnerCount === 0) {
+    notes.push('Link and verify a learner account to enter payment details and pay.');
+    return notes;
+  }
+  if (bookingOptionsReady && slotsByDate.size === 0) {
+    notes.push('No tutor times are open right now. Refresh available times to continue.');
+    return notes;
+  }
+  if (!contactFieldsAreValid()) {
+    notes.push('Enter your cardholder name, email and phone in Your details above. The secure fields appear here as soon as your details are complete.');
+  }
+  return notes;
+}
+
+function guideActionsForState() {
+  const actions = [];
+  if (!sessionReady) return actions;
+  if (!parentReady) {
+    actions.push({ href: '/parents.html#/parent-login', label: 'Sign in as a parent', primary: true });
+    actions.push({ href: '/parents.html#/parent-signup', label: 'Create a parent account' });
+    return actions;
+  }
+  if (linkedLearnerCount === 0) {
+    actions.push({ href: '/parents.html#/parent-dashboard', label: 'Open family dashboard', primary: true });
+  } else if (bookingOptionsReady && slotsByDate.size === 0) {
+    actions.push({ action: 'refresh', label: 'Refresh available times', primary: true });
+  }
+  if (paymentMethod === 'bank' && !bankTransferAvailable()) {
+    actions.push({ action: 'usd', label: 'Switch to USD', primary: !actions.length });
+  } else if (autoCheckoutBlocked && bookingOptionsReady && linkedLearnerCount > 0
+    && slotsByDate.size > 0 && contactFieldsAreValid()) {
+    actions.push({ action: 'retry', label: 'Try secure form again', primary: !actions.length });
+  }
+  return actions;
+}
+
+function createGuideAction({ href, action, label, primary }) {
+  const element = href ? document.createElement('a') : document.createElement('button');
+  element.className = `method-guide-action${primary ? ' is-primary' : ''}`;
+  element.textContent = label;
+  if (href) {
+    element.href = href;
+  } else {
+    element.type = 'button';
+    element.dataset.guideAction = action;
+  }
+  return element;
+}
+
+function renderMethodGuide() {
+  if (!paymentMethodGuide) return;
+  const copy = PAYMENT_METHODS[paymentMethod] || PAYMENT_METHODS.card;
+  const notes = guideNotesForState();
+  const steps = parentReady ? copy.steps : copy.lockedSteps;
+  const actions = guideActionsForState();
+  const nodes = [];
+
+  const summary = document.createElement('p');
+  summary.className = 'method-guide-summary';
+  summary.textContent = copy.summary;
+  nodes.push(summary);
+
+  for (const note of notes) {
+    const paragraph = document.createElement('p');
+    paragraph.className = 'method-guide-note';
+    paragraph.textContent = note;
+    nodes.push(paragraph);
+  }
+
+  const list = document.createElement('ol');
+  list.className = 'method-guide-steps';
+  for (const step of steps) {
+    const item = document.createElement('li');
+    item.textContent = step;
+    list.append(item);
+  }
+  nodes.push(list);
+
+  if (actions.length) {
+    const actionRow = document.createElement('div');
+    actionRow.className = 'method-guide-actions';
+    actionRow.append(...actions.map(createGuideAction));
+    nodes.push(actionRow);
+  }
+
+  paymentMethodGuide.replaceChildren(...nodes);
 }
 
 function addFamilyDashboardLink() {
@@ -239,30 +394,45 @@ function applyPaymentMethod() {
     const selected = tab.dataset.paymentMethod === paymentMethod;
     tab.classList.toggle('is-selected', selected);
     tab.setAttribute('aria-checked', String(selected));
-    const isBank = tab.dataset.paymentMethod === 'bank';
-    tab.disabled = isBank && !bankAvailable;
-    if (isBank) tab.title = bankAvailable ? '' : 'Bank transfer is available for USD payments only.';
+    tab.disabled = submitting;
+    if (tab.dataset.paymentMethod === 'bank') {
+      tab.title = bankAvailable ? '' : 'Bank transfer is available for USD payments only.';
+    }
   }
   stripeCheckoutTitle.textContent = copy.title;
-  payByBankButton.disabled = !bankAvailable || submitting || checkoutComplete;
+  payByBankButton.disabled = submitting || checkoutComplete;
+  payByBankButton.title = bankAvailable ? '' : 'Bank transfer is available for USD payments only.';
+  renderMethodGuide();
+}
+
+function clearStripeForm() {
+  unmountStripeCheckout?.();
+  unmountStripeCheckout = undefined;
+  stripeMounted = false;
+  checkoutCreated = false;
+  setCardNotice('');
 }
 
 function selectPaymentMethod(method) {
-  if (!PAYMENT_METHODS[method] || method === paymentMethod) return;
-  if (method === 'bank' && !bankTransferAvailable()) return;
+  if (!PAYMENT_METHODS[method] || method === paymentMethod || submitting) return;
   paymentMethod = method;
   autoCheckoutBlocked = false;
-  applyPaymentMethod();
-  if (checkoutCreated && !checkoutComplete && !submitting) void startCheckout({ auto: true });
+  if (checkoutCreated || stripeMounted) clearStripeForm();
+  const bankUnavailable = paymentMethod === 'bank' && !bankTransferAvailable();
+  updatePaymentControls();
+  showStatus(bankUnavailable
+    ? 'Bank transfer works with USD payments only. Change the currency to USD, or pick Card or Stripe.'
+    : '', bankUnavailable ? 'error' : '');
 }
 
 /**
  * Starts checkout on its own as soon as a parent has a plan, a learner, a
- * session time and contact details. This shows the secure card input boxes
+ * session time and contact details. This shows the secure payment input boxes
  * straight away, as on the payment design.
  */
 function maybeStartCheckout() {
   if (!parentReady || !quote || !bookingOptionsReady || checkoutComplete || submitting || checkoutCreated || autoCheckoutBlocked) return;
+  if (paymentMethod === 'bank' && !bankTransferAvailable()) return;
   if (!learnerSelect.value || !sessionTimeSelect.value || !contactFieldsAreValid()) return;
   void startCheckout({ auto: true });
 }
@@ -440,8 +610,7 @@ async function initialize() {
         checkoutLoading.hidden = true;
         checkoutContent.hidden = false;
         paymentMethodPanel.hidden = false;
-        parentAuthLinks.hidden = false;
-        setCardNotice('Sign in to your verified parent account to confirm this payment.');
+        setCardNotice('');
         applyPaymentMethod();
         showStatus('Sign in to your verified parent account to confirm this payment.');
         return;
@@ -459,12 +628,9 @@ async function initialize() {
       checkoutLoading.hidden = true;
       checkoutContent.hidden = false;
       paymentMethodPanel.hidden = false;
-      parentAuthLinks.hidden = false;
       form.hidden = true;
+      setCardNotice('');
       applyPaymentMethod();
-      setCardNotice(user
-        ? 'Only a parent account can enter card details and pay. Switch to your parent account to continue.'
-        : 'Sign in with your parent account to enter card details and pay securely.');
       showStatus('');
       return;
     }
@@ -477,11 +643,13 @@ async function initialize() {
     paymentMethodPanel.hidden = false;
     applyPaymentMethod();
     if (options.learnerCount === 0) {
-      setCardNotice('Link and verify a learner account to enter card details and pay.');
+      setCardNotice('');
+      applyPaymentMethod();
       showStatus('Link and verify a learner account with your parent profile before booking a session.', 'error');
       addFamilyDashboardLink();
     } else if (options.slotCount === 0) {
-      setCardNotice('No tutor times are open right now. Refresh availability to enter card details.');
+      setCardNotice('');
+      applyPaymentMethod();
       showStatus('There are no available tutor times in the next 60 days. Refresh availability or try again later.', 'error', 'booking');
     } else {
       form.hidden = false;
@@ -550,8 +718,10 @@ retryBookingButton.addEventListener('click', async () => {
       showStatus('');
       updatePaymentControls();
     }
+    applyPaymentMethod();
   } catch (error) {
     showStatus(error instanceof Error ? error.message : 'Available session times could not be refreshed.', 'error', 'booking');
+    applyPaymentMethod();
   } finally {
     retryBookingButton.disabled = false;
     retryBookingButton.textContent = 'Refresh available times';
@@ -652,24 +822,41 @@ async function startCheckout({ auto = false } = {}) {
 paymentMethodTabs?.addEventListener('click', (event) => {
   const tab = event.target.closest('[data-payment-method]');
   if (!tab || tab.disabled) return;
-  if (!parentReady) {
-    showStatus('Sign in with a verified parent account to choose a payment method.', 'error');
-    return;
-  }
   selectPaymentMethod(tab.dataset.paymentMethod);
 });
 
+paymentMethodGuide?.addEventListener('click', (event) => {
+  const control = event.target.closest('[data-guide-action]');
+  if (!control) return;
+  const action = control.dataset.guideAction;
+  if (action === 'refresh') {
+    retryBookingButton.click();
+  } else if (action === 'usd') {
+    if (currencySelect) currencySelect.value = 'USD';
+    void refreshQuote();
+  } else if (action === 'retry') {
+    autoCheckoutBlocked = false;
+    setCardNotice('Preparing secure card entry…');
+    updatePaymentControls();
+  }
+});
+
 payByBankButton?.addEventListener('click', () => {
+  if (submitting || checkoutComplete) return;
   if (!bankTransferAvailable()) {
-    showStatus('Bank transfer is available for USD payments only. Choose the Card method to pay.', 'error');
+    showStatus('Bank transfer works with USD payments only. Change the currency to USD, or pick Card or Stripe.', 'error');
     return;
   }
   if (!parentReady) {
     showStatus('Sign in with a verified parent account to pay by bank transfer.', 'error');
     return;
   }
-  paymentMethod = 'bank';
-  applyPaymentMethod();
+  autoCheckoutBlocked = false;
+  if (paymentMethod !== 'bank' || checkoutCreated || stripeMounted) {
+    paymentMethod = 'bank';
+    if (checkoutCreated || stripeMounted) clearStripeForm();
+    applyPaymentMethod();
+  }
   void startCheckout();
 });
 
