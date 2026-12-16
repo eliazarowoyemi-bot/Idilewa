@@ -79,7 +79,7 @@ const PAYMENT_METHODS = {
   },
   bank: {
     title: 'Bank Transfer',
-    summary: 'Pay from a US bank account. Bank transfer works with USD payments only.',
+    summary: 'Pay from a US bank account.',
     steps: [
       'Check that the Currency in the order summary is USD.',
       'In the secure box below, choose your bank and follow the prompts to sign in to your bank.',
@@ -418,7 +418,7 @@ function selectPaymentMethod(method) {
   paymentMethod = method;
   autoCheckoutBlocked = false;
   if (checkoutCreated || stripeMounted) clearStripeForm();
-  const bankUnavailable = paymentMethod === 'bank' && !bankTransferAvailable();
+  const bankUnavailable = parentReady && paymentMethod === 'bank' && !bankTransferAvailable();
   updatePaymentControls();
   showStatus(bankUnavailable
     ? 'Bank transfer works with USD payments only. Change the currency to USD, or pick Card or Stripe.'
