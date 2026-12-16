@@ -480,29 +480,6 @@ export async function beginEducatorGoogleSignup({
   }
 }
 
-/**
- * Completes Google sign-in with the ID token from Google Identity Services.
- * The popup shows idilewa.com instead of the Supabase project URL.
- */
-export async function signInWithGoogleIdentity({ token, nonce }) {
-  const client = requireSupabase();
-  if (typeof token !== 'string' || !token.trim()) {
-    throw new Error('Google sign-in did not return a secure credential. Please try again.');
-  }
-  const { data, error } = await client.auth.signInWithIdToken({
-    provider: 'google',
-    token: token.trim(),
-    ...(typeof nonce === 'string' && nonce ? { nonce } : {}),
-  });
-  if (error) {
-    throw new Error('Google sign-in could not be verified. Please try again.', { cause: error });
-  }
-  if (!data?.session) {
-    throw new Error('Google sign-in did not return a signed-in session. Please try again.');
-  }
-  return data.session;
-}
-
 export async function signInWithGoogle({
   redirectRoute = 'tutor-login',
   returnToHomepage = false,

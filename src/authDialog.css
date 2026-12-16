@@ -635,24 +635,6 @@
   line-height: 1.45;
 }
 
-.id-auth-google-slot {
-  display: grid;
-  justify-items: center;
-  min-height: 44px;
-}
-
-.id-auth-google-slot:empty {
-  display: none;
-}
-
-.id-auth-google-slot iframe {
-  max-width: 100%;
-}
-
-.id-auth-google[data-google-mode="gsi"] [data-auth-google-action] {
-  display: none;
-}
-
 .id-auth-privacy {
   margin: 19px 0 0;
   color: #475569;
