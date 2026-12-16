@@ -7,6 +7,7 @@ const NAV = [
   { id: 'tutors', label: 'My Tutors', icon: '♧' },
   { id: 'directory', label: 'Find a Tutor', icon: '⚲' },
   { id: 'requests', label: 'Connection Requests', icon: '◎' },
+  { id: 'book', label: 'Book a Lesson', icon: '▣' },
   { id: 'lessons', label: 'My Lessons', icon: '▦' },
   { id: 'classroom', label: 'Live Classroom', icon: '◉' },
   { id: 'progress', label: 'Learning Progress', icon: '▥' },
@@ -407,6 +408,100 @@ async function saveProfile() {
   }
 }
 
+const BOOKING_STATUS = {
+  pending_guardian: 'Waiting for your guardian',
+  pending_tutor: 'Waiting for your tutor',
+  confirmed: 'Confirmed',
+  declined: 'Declined',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
+};
+
+function bookingsList() {
+  const bookings = state.data?.bookings || [];
+  if (!bookings.length) {
+    return `<p class="muted">No bookings yet. Your first booking appears here as soon as you send it.</p>`;
+  }
+  return `<div class="grid">${bookings.map((booking) => `<section class="card">
+      <h2>${esc(booking.subject || 'Lesson')}</h2>
+      <p class="muted">${esc(booking.tutorName)} · ${esc(dayLabel(booking.startsAt))} · ${esc(booking.durationMinutes)} minutes</p>
+      <p><span class="badge">${esc(BOOKING_STATUS[booking.status] || booking.status)}</span></p>
+      ${booking.objective ? `<p class="muted">${esc(booking.objective)}</p>` : ''}
+      ${booking.needsGuardian ? '<p class="muted"><small>Your guardian has been asked to approve this booking. The tutor cannot see it until they do.</small></p>' : ''}
+    </section>`).join('')}</div>`;
+}
+
+function bookPage() {
+  if (state.data?.bookingAvailable === false) {
+    return `${hero('Stage 9 · Book a lesson', 'Book a Lesson', 'Lesson booking is being switched on.')}
+      ${emptyState('Booking is not open yet', 'Lesson booking needs one database update before it can take real bookings. Nothing is lost: your tutors, requests and progress all still work.', btn('Back to overview', 'go', 'overview'))}`;
+  }
+  const tutors = state.data?.tutors || [];
+  const child = state.data?.permissions?.requiresGuardianApproval !== false;
+  if (!tutors.length) {
+    return `${hero('Stage 9 · Book a lesson', 'Book a Lesson', 'You can book once a tutor has accepted your request.')}
+      ${emptyState('No approved tutors yet', 'Find a tutor, send a request, and book a lesson as soon as they accept.', btn('Find a tutor', 'go', 'directory'))}`;
+  }
+  return `${hero('Stage 9 · Book a lesson', 'Book a Lesson', child
+    ? 'Choose a time that suits you. Your guardian approves the booking before your tutor sees it.'
+    : 'Choose a time that suits you. Your tutor confirms the booking.')}
+    <form class="card" id="lesson-booking" novalidate>
+      <h2>Lesson details</h2>
+      <label class="field"><span>Tutor</span>
+        <select name="educatorId" required>${tutors.map((tutor) => `<option value="${esc(tutor.id)}">${esc(tutor.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>Subject</span>
+        <input name="subject" maxlength="60" required value="${esc(state.data?.learnerProfile?.subject || '')}" placeholder="Yorùbá conversation"></label>
+      <label class="field"><span>Learning objective (optional)</span>
+        <textarea name="objective" rows="2" maxlength="140" placeholder="Practise greetings and tones."></textarea></label>
+      <label class="field"><span>Date and time</span>
+        <input type="datetime-local" name="startsAt" required></label>
+      <label class="field"><span>Duration</span>
+        <select name="durationMinutes">${[30, 45, 60, 90].map((minutes) => `<option value="${minutes}"${minutes === 45 ? ' selected' : ''}>${minutes} minutes</option>`).join('')}</select></label>
+      <div class="actions">${btn(state.saving ? 'Sending…' : (child ? 'Send to my guardian' : 'Request this lesson'), 'book-lesson', '', 'primary', state.saving ? ' disabled' : '')}</div>
+    </form>
+    ${card('Your bookings', bookingsList())}`;
+}
+
+async function saveBooking() {
+  const form = el('lesson-booking');
+  if (!form) return;
+  const data = new FormData(form);
+  const startsAtRaw = String(data.get('startsAt') || '');
+  const startsAt = startsAtRaw ? new Date(startsAtRaw) : null;
+  state.saving = true;
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const response = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        action: 'book-lesson',
+        educatorId: String(data.get('educatorId') || ''),
+        booking: {
+          subject: String(data.get('subject') || ''),
+          objective: String(data.get('objective') || ''),
+          startsAt: startsAt && !Number.isNaN(startsAt.getTime()) ? startsAt.toISOString() : '',
+          durationMinutes: Number(data.get('durationMinutes')),
+        },
+      }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || 'That booking could not be sent.');
+    toast(payload.message || 'Your booking has been sent.');
+    await load();
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'That booking could not be sent.');
+  } finally {
+    state.saving = false;
+    render();
+  }
+}
+
 function unsupportedPage(title, copy) {
   return `${hero(title, title, copy)}
     ${emptyState(`${title} is not open yet`, 'This area needs new storage and tutor tools before it can show real information. It stays switched off so nothing here is invented.', btn('Back to overview', 'go', 'overview'))}`;
@@ -428,6 +523,7 @@ function profilePage() {
 const PAGES = {
   overview: overviewPage,
   setup: setupPage,
+  book: bookPage,
   tutors: tutorsPage,
   directory: directoryPage,
   requests: requestsPage,
@@ -586,6 +682,7 @@ document.addEventListener('click', (event) => {
       break;
     case 'send-request': void sendTutorRequest(target.dataset.id || ''); break;
     case 'save-profile': void saveProfile(); break;
+    case 'book-lesson': void saveBooking(); break;
     case 'refresh': void load(); break;
     case 'unsupported':
       toast(target.dataset.feature === 'booking'

@@ -17,6 +17,13 @@ import {
 } from './guardianConsent.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 import {
+  bookingStatusFor,
+  isMissingTable,
+  mapBooking,
+  normalizeBooking,
+  VISIBLE_STATUSES,
+} from './lessonBooking.js';
+import {
   canSwitchTo,
   categoryForRole,
   describeProfile,
@@ -155,6 +162,108 @@ async function requestTutor(admin, profile, res, body) {
   });
 }
 
+async function guardianEmailFor(admin, profile) {
+  const { data, error } = await admin
+    .from('guardian_access_requests')
+    .select('parent_email')
+    .eq('claimed_by', profile.id)
+    .eq('status', 'used')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new GuardianConsentError(503, 'Your guardian link could not be checked.');
+  return normalizeEmail(data?.parent_email || '');
+}
+
+async function bookLesson(admin, profile, res, body) {
+  const category = categoryForRole(profile.role);
+  if (!category) throw new GuardianConsentError(403, 'Only learner accounts can book lessons.');
+
+  const normalized = normalizeBooking(body.booking || body);
+  if (!normalized.ok) {
+    return sendApiJson(res, 422, { error: 'That booking needs a few changes.', fields: normalized.errors });
+  }
+
+  const educatorId = typeof body.educatorId === 'string' ? body.educatorId.trim() : '';
+  if (!UUID_PATTERN.test(educatorId)) throw new GuardianConsentError(400, 'Choose one of your approved tutors.');
+
+  const { data: connection, error: connectionError } = await admin
+    .from('educator_connection_requests')
+    .select('id,status')
+    .eq('child_id', profile.id)
+    .eq('educator_id', educatorId)
+    .eq('status', 'approved')
+    .maybeSingle();
+  if (connectionError) throw new GuardianConsentError(503, 'Your tutors could not be checked.');
+  if (!connection) throw new GuardianConsentError(403, 'You can book lessons with approved tutors only.');
+
+  await enforceGuardianRateLimit(admin, normalizeEmail(profile.email || profile.id), 'lesson_booking', 10, 900);
+
+  const status = bookingStatusFor(category);
+  const guardianEmail = category === 'child' ? await guardianEmailFor(admin, profile) : '';
+  if (category === 'child' && !guardianEmail) {
+    throw new GuardianConsentError(409, 'A parent or guardian must link your account before you can book a lesson.');
+  }
+
+  const approvalToken = category === 'child' ? randomBytes(32).toString('hex') : null;
+  const { data: created, error: insertError } = await admin
+    .from('lesson_bookings')
+    .insert({
+      learner_id: profile.id,
+      educator_id: educatorId,
+      connection_request_id: connection.id,
+      subject: normalized.value.subject,
+      objective: normalized.value.objective || null,
+      starts_at: normalized.value.startsAt,
+      duration_minutes: normalized.value.durationMinutes,
+      status,
+      guardian_email: guardianEmail || null,
+      guardian_token_hash: approvalToken ? hashGuardianValue(approvalToken) : null,
+      decided_at: null,
+      decided_by: null,
+    })
+    .select('id,status,starts_at,duration_minutes')
+    .maybeSingle();
+
+  if (insertError) {
+    if (isMissingTable(insertError)) {
+      throw new GuardianConsentError(503, 'Lesson booking is not switched on yet. Please try again later.');
+    }
+    if (insertError.code === '23505') {
+      throw new GuardianConsentError(409, 'You already have a booking at that time with this tutor.');
+    }
+    throw new GuardianConsentError(503, 'Your booking could not be saved.');
+  }
+
+  if (category === 'child') {
+    const approvalUrl = `${getProductionOrigin()}/guardian-connection.html?token=${approvalToken}`;
+    try {
+      await sendGuardianEmail({
+        to: guardianEmail,
+        subject: `${profile.name || 'Your learner'} asked to book a lesson`,
+        text: `${profile.name || 'Your learner'} asked to book a ${normalized.value.durationMinutes} minute lesson on ${normalized.value.startsAt}.${normalized.value.objective ? ` Objective: ${normalized.value.objective}` : ''} Approve or decline here: ${approvalUrl} This link expires in 14 days.`,
+        html: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Idilewa lesson approval</title><body style="margin:0;background:#f3f6f1;color:#20372b;font:16px/1.6 Arial,Helvetica,sans-serif"><main style="max-width:600px;margin:32px auto;background:#fff;padding:32px;border:1px solid #e4ebe2;border-radius:18px"><p style="color:#28734d;font-weight:bold;letter-spacing:1px">IDÍLẸ́WÀ · LESSON APPROVAL</p><h1 style="color:#173f32;font-size:24px">A lesson booking needs your decision</h1><p><strong>${escapeEmailHtml(profile.name || 'Your learner')}</strong> asked to book a ${normalized.value.durationMinutes} minute <strong>${escapeEmailHtml(normalized.value.subject)}</strong> lesson on ${escapeEmailHtml(normalized.value.startsAt)}.</p>${normalized.value.objective ? `<p style="background:#f4f8f4;border-radius:12px;padding:12px 14px">“${escapeEmailHtml(normalized.value.objective)}”</p>` : ''}<p>No tutor sees this booking until you approve it.</p><p><a href="${escapeEmailHtml(approvalUrl)}" style="display:inline-block;background:#087744;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:bold">Review the booking</a></p><p style="font-size:13px;color:#718076">This link expires in 14 days. If you did not expect it, you can ignore this email.</p><p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p></main></body></html>`,
+      });
+    } catch {
+      await admin.from('lesson_bookings').delete().eq('id', created?.id || '');
+      throw new GuardianConsentError(503, 'We could not reach your guardian just now. Please try again later.');
+    }
+    await admin
+      .from('lesson_bookings')
+      .update({ guardian_notified_at: new Date().toISOString() })
+      .eq('id', created?.id || '');
+    return sendApiJson(res, 202, {
+      booking: { id: created?.id, status: 'pending_guardian' },
+      message: 'Sent to your guardian. The tutor sees the booking once your guardian approves it.',
+    });
+  }
+
+  return sendApiJson(res, 201, {
+    booking: { id: created?.id, status: 'pending_tutor' },
+    message: 'Booking sent to your tutor. They confirm or decline it, then it appears under My Lessons.',
+  });
+}
+
 async function readLearnerMetadata(admin, userId) {
   try {
     const { data } = await admin.auth.admin.getUserById(userId);
@@ -235,6 +344,9 @@ export default async function handler(req, res) {
       if (body.action === 'request-tutor') {
         return await requestTutor(admin, profile, res, body);
       }
+      if (body.action === 'book-lesson') {
+        return await bookLesson(admin, profile, res, body);
+      }
       if (body.action === 'save-profile') {
         return await saveLearnerProfile(admin, profile, res, body);
       }
@@ -303,6 +415,24 @@ export default async function handler(req, res) {
       throw new GuardianConsentError(503, 'Your learning dashboard could not be loaded.');
     }
 
+    let bookingRows = [];
+    let bookingAvailable = true;
+    {
+      const { data, error } = await admin
+        .from('lesson_bookings')
+        .select('id,educator_id,subject,objective,starts_at,duration_minutes,status,decided_at,created_at')
+        .eq('learner_id', profile.id)
+        .in('status', VISIBLE_STATUSES)
+        .order('starts_at', { ascending: false })
+        .limit(50);
+      if (error) {
+        if (!isMissingTable(error)) throw new GuardianConsentError(503, 'Your bookings could not be loaded.');
+        bookingAvailable = false;
+      } else {
+        bookingRows = data || [];
+      }
+    }
+
     const connections = connectionRows || [];
     const educatorIds = [...new Set(connections.map((row) => row.educator_id).filter(Boolean))];
     let educators = [];
@@ -316,6 +446,7 @@ export default async function handler(req, res) {
     }
 
     const educatorById = new Map(educators.map((educator) => [educator.id, educator]));
+    const bookings = bookingRows.map((row) => mapBooking(row, educatorById));
     const tutors = connections
       .filter((row) => row.status === 'approved' && educatorById.has(row.educator_id))
       .map((row) => {
@@ -380,6 +511,8 @@ export default async function handler(req, res) {
       category,
       permissions: permissionsFor(category),
       learnerProfile,
+      bookings,
+      bookingAvailable,
       switchable: [{ id: profile.id, name: profile.name || 'Learner', category }],
       tutors,
       requests,

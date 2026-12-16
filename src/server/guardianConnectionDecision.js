@@ -1,3 +1,4 @@
+import { BOOKING_LIFETIME_MS, isMissingTable } from './lessonBooking.js';
 import {
   createGuardianAdmin,
   enforceGuardianRateLimit,
@@ -31,21 +32,49 @@ async function loadRequest(admin, token) {
     .eq('guardian_token_hash', hashGuardianValue(token))
     .maybeSingle();
   if (error) throw new GuardianConsentError(503, 'That approval link could not be checked.');
-  if (!data) throw new GuardianConsentError(404, 'That approval link is invalid or already used.');
-  return data;
+  if (data) return data;
+
+  // The same link format also carries lesson bookings (stage 9).
+  const tokenHash = hashGuardianValue(token);
+  const { data: booking, error: bookingError } = await admin
+    .from('lesson_bookings')
+    .select('id,learner_id,educator_id,status,subject,objective,starts_at,duration_minutes,created_at,guardian_email')
+    .eq('guardian_token_hash', tokenHash)
+    .maybeSingle();
+  if (bookingError && !isMissingTable(bookingError)) {
+    throw new GuardianConsentError(503, 'That approval link could not be checked.');
+  }
+  if (booking) {
+    return {
+      ...booking,
+      kind: 'booking',
+      expires_at: new Date(new Date(booking.created_at).getTime() + BOOKING_LIFETIME_MS).toISOString(),
+      learner_message: booking.objective || '',
+    };
+  }
+  throw new GuardianConsentError(404, 'That approval link is invalid or already used.');
 }
 
 async function describe(admin, request) {
+  const learnerId = request.kind === 'booking' ? request.learner_id : request.child_id;
   const [{ data: learner }, { data: tutor }] = await Promise.all([
-    admin.from('profiles').select('name').eq('id', request.child_id).maybeSingle(),
+    admin.from('profiles').select('name').eq('id', learnerId).maybeSingle(),
     admin.from('profiles').select('name,teaching_focus').eq('id', request.educator_id).maybeSingle(),
   ]);
-  return {
+  const base = {
     learnerAlias: learner?.name || 'Your learner',
     tutorName: tutor?.name || 'A tutor',
     tutorFocus: tutor?.teaching_focus || '',
     message: request.learner_message || '',
     expiresAt: request.expires_at,
+    kind: request.kind || 'connection',
+  };
+  if (request.kind !== 'booking') return base;
+  return {
+    ...base,
+    subject: request.subject || '',
+    startsAt: request.starts_at,
+    durationMinutes: request.duration_minutes,
   };
 }
 
@@ -96,6 +125,38 @@ export default async function handler(req, res) {
     }
 
     const now = new Date();
+    if (request.kind === 'booking') {
+      const bookingUpdate = decision === 'approve'
+        ? {
+          status: 'pending_tutor',
+          guardian_approved_at: now.toISOString(),
+          guardian_token_hash: null,
+          decided_by: 'guardian',
+        }
+        : {
+          status: 'declined',
+          decided_at: now.toISOString(),
+          guardian_approved_at: now.toISOString(),
+          guardian_token_hash: null,
+          decided_by: 'guardian',
+        };
+      const { data: updatedBooking, error: bookingUpdateError } = await admin
+        .from('lesson_bookings')
+        .update(bookingUpdate)
+        .eq('id', request.id)
+        .eq('status', 'pending_guardian')
+        .select('id,status')
+        .maybeSingle();
+      if (bookingUpdateError) throw new GuardianConsentError(503, 'Your decision could not be saved.');
+      if (!updatedBooking) throw new GuardianConsentError(409, 'This booking has already been decided.');
+      return sendGuardianJson(res, 200, {
+        status: updatedBooking.status,
+        decided: true,
+        decision,
+        ...(await describe(admin, request)),
+      });
+    }
+
     const update = decision === 'approve'
       ? {
         status: 'pending',
