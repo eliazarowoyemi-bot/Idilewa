@@ -14,6 +14,7 @@ import {
   sendGuardianEmail,
 } from './guardianConsent.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+import { lessonRoomUrl } from './lessonRoom.js';
 import { createChildLoginCodeEmail } from './welcomeEmail.js';
 
 async function approveGuardianRequest(admin, profile, res, body) {
@@ -248,6 +249,7 @@ export default async function handler(req, res) {
         details: meeting.details,
         learnerName: meeting.learner_name,
         joinUrl: meeting.join_url,
+        roomUrl: lessonRoomUrl(meeting.id),
         startUrl: meeting.start_url,
         password: meeting.meeting_password,
         startAt: meeting.start_at,

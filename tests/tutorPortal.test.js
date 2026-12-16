@@ -135,8 +135,10 @@ test('tutor dashboard creates Zoom lessons inline with details and a copyable li
     assert.match(appSource, new RegExp(`name="${field}"`));
   }
   assert.match(appSource, /What will you teach\?/);
-  assert.match(appSource, /data-action="copy-zoom-link" data-copy-url/);
-  assert.match(appSource, /navigator\.clipboard\?\.writeText[\s\S]*?navigator\.clipboard\.writeText\(value\)/);
+  assert.doesNotMatch(appSource, /data-action="copy-zoom-link"/);
+  assert.match(appSource, /data-action="send-zoom-meeting-email"/);
+  assert.match(appSource, /Send to parent and child/);
+  assert.match(appSource, /Waiting for others to join/);
   assert.match(appSource, /showZoomLessonReady\(lesson\)/);
   assert.doesNotMatch(appSource, /window\.location\.assign\(zoomUrl\)/);
   assert.match(styleSource, /\.zoom-lesson-copy-field/);

@@ -3711,8 +3711,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             if (!meetings.length) return '';
             return `<section class="profile-progress-panel" aria-labelledby="profile-zoom-title"><div class="profile-panel-heading"><div><span class="section-kicker">Zoom lessons</span><h3 id="profile-zoom-title">Your scheduled lessons</h3><p>Join your tutor at the start time.</p></div><span class="profile-progress-icon">${icon('video', 21)}</span></div><ul class="profile-activity-list">${meetings.map((meeting) => {
               const when = new Date(meeting.startAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-              const status = meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Scheduled';
-              return `<li><span class="profile-activity-icon">${icon('video', 16)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(when)} · ${esc(status)}</small>${meeting.details ? `<small>${esc(meeting.details)}</small>` : ''}${meeting.password ? `<small>Passcode: ${esc(meeting.password)}</small>` : ''}</div>${meeting.joinUrl ? `<a class="text-link" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">Join ${icon('arrow', 13)}</a>` : ''}</li>`;
+              const status = meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Waiting for others to join';
+              return `<li><span class="profile-activity-icon">${icon('video', 16)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(when)} · ${esc(status)}</small>${meeting.details ? `<small>${esc(meeting.details)}</small>` : ''}${meeting.password ? `<small>Passcode: ${esc(meeting.password)}</small>` : ''}</div>${meeting.joinUrl ? `<a class="text-link" href="${esc(meeting.roomUrl || meeting.joinUrl)}" target="_blank" rel="noopener">Open lesson room ${icon('arrow', 13)}</a>` : ''}</li>`;
             }).join('')}</ul></section>`;
           })()}
           <div class="profile-content-grid">
@@ -5219,7 +5219,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function meetingStatusText(meeting) {
-    return meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Scheduled';
+    return meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Waiting for others to join';
   }
 
   function meetingWhenText(value) {
@@ -5241,7 +5241,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <small>${viewer === 'parent' && meeting.learnerName ? `${esc(meeting.learnerName)} · ` : ''}${esc(meetingWhenText(meeting.startAt))} · ${Number(meeting.durationMinutes) || 30} min · ${esc(status)}</small>
           ${meeting.details ? `<p>${esc(meeting.details)}</p>` : ''}
           ${meeting.password ? `<small>Passcode: <b>${esc(meeting.password)}</b></small>` : ''}
-          ${meeting.joinUrl ? `<a class="meeting-notif-join" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">${status === 'In progress' ? 'Join now' : 'Join Zoom lesson'} ${icon('arrow', 13)}</a>` : ''}
+          ${meeting.joinUrl ? `<a class="meeting-notif-join" href="${esc(meeting.roomUrl || meeting.joinUrl)}" target="_blank" rel="noopener">${status === 'In progress' ? 'Join now' : 'Open lesson room'} ${icon('arrow', 13)}</a>` : ''}
         </div>
       </li>`;
     }).join('')}</ul>`;
@@ -5255,7 +5255,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <button type="button" class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
       <div class="modal-icon">${icon('bell', 22)}</div>
       <h2 id="meetingNotifTitle">Zoom lesson notifications</h2>
-      <p>${isParent ? 'Your tutor shared these lesson links with your family. Open a link at the start time to join.' : 'Your tutor shared these lesson links with you. Open a link at the start time to join.'}</p>
+      <p>${isParent ? 'Your tutor shared these lesson rooms with your family. Open the lesson room at the start time.' : 'Your tutor shared these lesson rooms with you. Open the lesson room at the start time.'}</p>
       ${renderMeetingNotificationList(meetings, viewer)}
       <button type="button" class="button button-primary modal-done" data-action="close-modal">Close ${icon('check', 15)}</button>
     </section></div>`;
@@ -5272,7 +5272,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ${meeting.details ? `<p>${esc(meeting.details)}</p>` : ''}
         ${meeting.password ? `<small>Passcode: <b>${esc(meeting.password)}</b></small>` : ''}
       </div>
-      ${meeting.joinUrl ? `<a class="meeting-notif-join" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">${meeting.startedAt ? 'Join now' : 'Join meeting'} ${icon('arrow', 13)}</a>` : ''}
+      ${meeting.joinUrl ? `<a class="meeting-notif-join" href="${esc(meeting.roomUrl || meeting.joinUrl)}" target="_blank" rel="noopener">${meeting.startedAt ? 'Join now' : 'Open lesson room'} ${icon('arrow', 13)}</a>` : ''}
     </article>`).join('')}</section>`;
   }
 
@@ -5281,8 +5281,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (!meetings.length) return '';
     return `<section class="family-panel" aria-labelledby="family-zoom-meetings-heading"><div class="family-section-heading"><div><span class="family-eyebrow">Zoom lessons</span><h2 id="family-zoom-meetings-heading">Scheduled lessons and meeting links</h2></div></div><ul class="family-activity-list">${meetings.map((meeting) => {
       const when = new Date(meeting.startAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      const status = meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Scheduled';
-      return `<li><span class="family-activity-dot">${icon('video', 12)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(meeting.learnerName || 'Learner')} · ${esc(when)} · ${esc(status)}${meeting.notified ? ' · family notified' : ''}</small>${meeting.details ? `<small>${esc(meeting.details)}</small>` : ''}${meeting.password ? `<small>Passcode: ${esc(meeting.password)}</small>` : ''}${meeting.joinUrl ? ` <a class="family-text-link" href="${esc(meeting.joinUrl)}" target="_blank" rel="noopener">Join ${icon('arrow', 12)}</a>` : ''}</div></li>`;
+      const status = meeting.endedAt ? 'Ended' : meeting.startedAt ? 'In progress' : 'Waiting for others to join';
+      return `<li><span class="family-activity-dot">${icon('video', 12)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(meeting.learnerName || 'Learner')} · ${esc(when)} · ${esc(status)}${meeting.notified ? ' · family notified' : ''}</small>${meeting.details ? `<small>${esc(meeting.details)}</small>` : ''}${meeting.password ? `<small>Passcode: ${esc(meeting.password)}</small>` : ''}${meeting.joinUrl ? ` <a class="family-text-link" href="${esc(meeting.roomUrl || meeting.joinUrl)}" target="_blank" rel="noopener">Open lesson room ${icon('arrow', 12)}</a>` : ''}</div></li>`;
     }).join('')}</ul></section>`;
   }
 
@@ -7804,15 +7804,25 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     });
   }
 
+  function zoomLessonStatusText(lesson) {
+    if (lesson?.endedAt) return 'Ended';
+    if (lesson?.startedAt) return 'In progress';
+    return 'Waiting for others to join';
+  }
+
   function renderTutorZoomLessons() {
     const lessons = getTutorZoomLessons();
     if (!lessons.length) {
-      return `<div class="id-tutor-zoom-lessons"><h3>Your Zoom lessons</h3><p class="id-tutor-zoom-empty">No Zoom lesson yet. Create one and its link stays here for you to copy and share.</p></div>`;
+      return `<div class="id-tutor-zoom-lessons"><h3>Your Zoom lessons</h3><p class="id-tutor-zoom-empty">No Zoom lesson yet. Create one and send it to the parent and child.</p></div>`;
     }
-    return `<div class="id-tutor-zoom-lessons"><h3>Your Zoom lessons</h3><div class="id-tutor-zoom-lesson-list">${lessons.map((lesson) => `<article class="id-tutor-zoom-lesson">
-      <div class="id-tutor-zoom-lesson-copy"><strong>${esc(lesson.topic || 'Idilewa lesson')}</strong><small>${esc(lesson.learner ? `${lesson.learner} · ` : '')}${esc(formatZoomLessonTime(lesson.startAt))} · ${Number(lesson.durationMinutes) || 30} min</small></div>
-      <div class="id-tutor-zoom-lesson-actions"><button type="button" class="id-tutor-secondary" data-action="copy-zoom-link" data-copy-url="${esc(lesson.joinUrl)}">${icon('copy', 15)} <span>Copy link</span></button>${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">Email link</button>` : ''}<button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start</button></div>
-    </article>`).join('')}</div></div>`;
+    return `<div class="id-tutor-zoom-lessons"><h3>Your Zoom lessons</h3><div class="id-tutor-zoom-lesson-list">${lessons.map((lesson) => {
+      const hasFamily = Array.isArray(lesson.recipients) && lesson.recipients.length > 0;
+      const live = Boolean(lesson.startedAt) && !lesson.endedAt;
+      return `<article class="id-tutor-zoom-lesson">
+      <div class="id-tutor-zoom-lesson-copy"><strong>${esc(lesson.topic || 'Idilewa lesson')}</strong><small>${esc(lesson.learner ? `${lesson.learner} · ` : '')}${esc(formatZoomLessonTime(lesson.startAt))} · ${Number(lesson.durationMinutes) || 30} min</small><small class="id-tutor-zoom-status${live ? ' is-live' : ''}">${esc(zoomLessonStatusText(lesson))}</small>${lesson.roomUrl ? `<small><a class="id-tutor-zoom-room" href="${esc(lesson.roomUrl)}" target="_blank" rel="noopener">Open lesson room</a></small>` : ''}</div>
+      <div class="id-tutor-zoom-lesson-actions">${hasFamily ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">${icon('send', 15)} <span>Send to parent and child</span></button>` : '<span class="id-tutor-zoom-hint">Choose an approved learner to send.</span>'}<button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start</button></div>
+    </article>`;
+    }).join('')}</div></div>`;
   }
 
   function tutorApprovedLearners() {
@@ -7881,12 +7891,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <div><dt>When</dt><dd>${esc(formatZoomLessonTime(lesson.startAt))} · ${Number(lesson.durationMinutes) || 30} minutes</dd></div>
         ${lesson.details ? `<div><dt>What you will teach</dt><dd>${esc(lesson.details)}</dd></div>` : ''}
         ${lesson.password ? `<div><dt>Passcode</dt><dd>${esc(lesson.password)}</dd></div>` : ''}
-        ${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<div><dt>Sent to</dt><dd>${esc(lesson.recipients.join(', '))}${lesson.emailSent ? ' · email sent' : ' · email not sent'}</dd></div>` : ''}
+        ${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<div><dt>Sent to parent and child</dt><dd>${esc(lesson.recipients.join(', '))}${lesson.emailSent ? ' · email sent' : ' · email not sent'}</dd></div>` : ''}
+        <div><dt>Your copy</dt><dd>${lesson.tutorEmailSent ? 'Sent to your email' : 'Not sent'}</dd></div>
       </dl>
-      <label class="zoom-lesson-copy-label" for="zoomLessonJoinLink">Meeting link to share with the learner</label>
-      <div class="zoom-lesson-copy-field"><input id="zoomLessonJoinLink" type="text" value="${esc(lesson.joinUrl)}" readonly><button type="button" class="id-tutor-primary" data-action="copy-zoom-link" data-copy-url="${esc(lesson.joinUrl)}">${icon('copy', 16)} <span>Copy link</span></button></div>
-      <div class="zoom-lesson-actions">${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">Send by email</button>` : ''}<button type="button" class="id-tutor-secondary" data-action="close-modal">Done</button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start as host ${icon('arrow', 15)}</button></div>
-      <p class="zoom-host-fallback">The link stays on your dashboard. Use “Copy link” to share the meeting.</p>
+      <p class="zoom-lesson-waiting"><span class="zoom-lesson-waiting-dot" aria-hidden="true"></span> Waiting for others to join. The lesson starts when you click Start as host.</p>
+      <div class="zoom-lesson-actions">${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">${icon('send', 15)} <span>Send again to parent and child</span></button>` : ''}<button type="button" class="id-tutor-secondary" data-action="close-modal">Done</button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start as host ${icon('arrow', 15)}</button></div>
+      <p class="zoom-host-fallback">The meeting link went to the parent and the child by email. It also shows on their dashboards.</p>
     </section></div>`;
   }
 
@@ -7904,7 +7914,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       });
       const recipients = Array.isArray(result?.recipients) ? result.recipients : [];
       if (result?.sent) {
-        showToast(`Meeting link emailed to ${recipients.join(', ') || 'the family'}.`, 'success');
+        showToast(`Meeting link sent to ${recipients.join(', ') || 'the family'}.`, 'success');
       } else {
         showToast(result?.error || 'The meeting email could not be sent.', 'error');
       }
@@ -7920,36 +7930,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         button.disabled = false;
         button.textContent = original;
       }
-    }
-  }
-
-  async function copyZoomJoinLink(button) {
-    const value = button?.dataset.copyUrl || '';
-    if (!value) return;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(value);
-      } else {
-        const field = document.createElement('textarea');
-        field.value = value;
-        field.setAttribute('readonly', '');
-        field.style.position = 'fixed';
-        field.style.opacity = '0';
-        document.body.appendChild(field);
-        field.select();
-        document.execCommand('copy');
-        field.remove();
-      }
-      const label = button.querySelector('span');
-      if (label) {
-        const original = label.textContent;
-        label.textContent = 'Link copied';
-        window.setTimeout(() => { if (label.isConnected) label.textContent = original; }, 2000);
-      }
-      showToast('Meeting link copied. Share it with the learner.', 'success');
-    } catch (error) {
-      console.error('The Zoom meeting link could not be copied.', error);
-      showToast('The link could not be copied. Select it and copy it yourself.', 'error');
     }
   }
 
@@ -8004,6 +7984,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         startAt: startAt.toISOString(),
         durationMinutes,
         joinUrl: zoomMeeting.join_url,
+        roomUrl: typeof result?.roomUrl === 'string' ? result.roomUrl : '',
         startUrl: zoomMeeting.start_url || zoomMeeting.join_url,
         password: typeof zoomMeeting.password === 'string' ? zoomMeeting.password : '',
         childId: childId || '',
@@ -8011,12 +7992,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         zoomMeetingId: zoomMeeting.id || '',
         recipients,
         emailSent: Boolean(result?.emailSent),
+        tutorEmailSent: Boolean(result?.tutorEmailSent),
         createdAt: new Date().toISOString(),
       };
       saveTutorZoomLesson(lesson);
       render();
       showZoomLessonReady(lesson);
-      showToast('Zoom lesson created. Copy the link to share it.', 'success');
+      showToast(recipients.length
+        ? 'Zoom lesson created. The link was sent to the parent and the child.'
+        : 'Zoom lesson created. Choose an approved learner to send the link.', 'success');
     } catch (error) {
       if (isSessionExpiredError(error)) {
         render();
@@ -8313,10 +8297,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       }
       case 'create-zoom-meeting': {
         openZoomLessonDialog();
-        break;
-      }
-      case 'copy-zoom-link': {
-        void copyZoomJoinLink(el);
         break;
       }
       case 'send-zoom-meeting-email': {

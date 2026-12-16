@@ -93,7 +93,8 @@ export async function zoomWebhookHandler(req, res) {
     return sendJson(res, 405, { error: 'Method not allowed.' });
   }
 
-  const secret = process.env.ZOOM_WEBHOOK_SECRET_TOKEN?.trim();
+  const secret = process.env.ZOOM_WEBHOOK_SECRET_KEY?.trim()
+    || process.env.ZOOM_WEBHOOK_SECRET_TOKEN?.trim();
   if (!secret) {
     return sendJson(res, 503, { error: 'Zoom webhook is not configured.' });
   }

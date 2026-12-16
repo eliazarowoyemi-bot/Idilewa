@@ -5,6 +5,7 @@ import {
   sendApiFailure,
   sendApiJson,
 } from './authenticatedRequest.js';
+import { lessonRoomUrl } from './lessonRoom.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') {
@@ -29,6 +30,7 @@ export default async function handler(req, res) {
       details: meeting.details,
       learnerName: meeting.learner_name,
       joinUrl: meeting.join_url,
+      roomUrl: lessonRoomUrl(meeting.id),
       startUrl: meeting.start_url,
       password: meeting.meeting_password,
       startAt: meeting.start_at,

@@ -15456,3 +15456,11 @@ button.family-reference-notifications { border: 0; padding: 0; cursor: pointer; 
 .meeting-notif-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 16px; background: #FAFAF9; text-align: left; }
 .meeting-notif-empty { margin: 14px 0 18px; color: #475569; font-size: 14px; line-height: 1.5; }
 @media (max-width: 560px) { .meeting-notif-join { width: 100%; } .profile-heading-actions { width: 100%; justify-content: space-between; } }
+.id-tutor-zoom-status { display: inline-flex; align-items: center; gap: 6px; color: #b08968; font-weight: 700; }
+.id-tutor-zoom-status.is-live { color: #1b4332; }
+.id-tutor-zoom-room { color: #1b4332; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.id-tutor-zoom-hint { align-self: center; color: #475569; font-size: 12.5px; }
+.zoom-lesson-waiting { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; background: #F3F4F6; color: #0F172A; font-size: 14px; font-weight: 600; line-height: 1.45; }
+.zoom-lesson-waiting-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 999px; background: #b08968; animation: idWaitingPulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@keyframes idWaitingPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .zoom-lesson-waiting-dot { animation: none; } }
