@@ -2,6 +2,8 @@ import educatorDashboardHandler from '../../src/server/dashboardEducator.js';
 import parentDashboardHandler from '../../src/server/dashboardParent.js';
 import childDashboardHandler from '../../src/server/dashboardChild.js';
 import lessonRoomHandler from '../../src/server/lessonRoom.js';
+import tutorMarketplaceHandler from '../../src/server/tutorMarketplace.js';
+import tutorVerificationHandler from '../../src/server/tutorVerification.js';
 import { getApiRoutePath } from '../../src/server/apiRoutePath.js';
 import { sendApiJson } from '../../src/server/authenticatedRequest.js';
 import { guardApiRequest } from '../../src/server/requestGuard.js';
@@ -12,6 +14,23 @@ const handlers = {
   child: childDashboardHandler,
   'lesson-room': lessonRoomHandler,
 };
+
+/**
+ * The Hobby plan allows 12 serverless functions per deployment, so the public
+ * marketplace and the tutor verification routes are rewritten onto this
+ * function instead of shipping as files of their own.
+ */
+export function resolveRoute(req) {
+  const route = getApiRoutePath(req, '/api/dashboard');
+  if (route) return route;
+  const pathname = new URL(req.url || '/', 'https://idilewa.local').pathname;
+  for (const prefix of ['/api/marketplace/', '/api/verification/']) {
+    if (pathname.startsWith(prefix)) {
+      return `${prefix.slice('/api/'.length)}${pathname.slice(prefix.length)}`.replace(/\/+$/, '');
+    }
+  }
+  return '';
+}
 
 export const config = { maxDuration: 15 };
 
@@ -24,7 +43,14 @@ export default async function handler(req, res) {
     maxBodyBytes: 64 * 1024,
   });
   if (guard === undefined) return;
-  const routeHandler = handlers[getApiRoutePath(req, '/api/dashboard')];
+
+  const route = resolveRoute(req);
+  if (route === 'marketplace/tutors') return tutorMarketplaceHandler(req, res);
+  if (route.startsWith('verification/')) {
+    return tutorVerificationHandler(req, res, route.slice('verification/'.length));
+  }
+
+  const routeHandler = handlers[route];
   if (!routeHandler) return sendApiJson(res, 404, { error: 'Dashboard endpoint not found.' });
   return routeHandler(req, res);
 }

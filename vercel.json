@@ -53,6 +53,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/marketplace/:path*",
+      "destination": "/api/dashboard/marketplace/:path*"
+    },
+    {
+      "source": "/api/verification/:path*",
+      "destination": "/api/dashboard/verification/:path*"
+    },
+    {
       "source": "/onboarding/splash",
       "destination": "/onboarding.html"
     },
