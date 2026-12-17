@@ -96,6 +96,16 @@ test('the guard throttles, caps bodies and can demand a signed-in role', () => {
   assert.match(source, /skipOriginCheck/);
 });
 
+test('the devtools deterrent never costs a visitor their page', () => {
+  const source = read('src/devtoolsGuard.js');
+  // A previous version redirected anyone whose window was 160px wider than the
+  // viewport, which fired for browser sidebars, zoom and tablets.
+  assert.equal(/location\.(replace|assign|href)/.test(source), false, 'the guard must never navigate');
+  assert.equal(/setInterval/.test(source), false, 'the guard must not poll window size');
+  assert.equal(/outerWidth|outerHeight/.test(source), false, 'window-size heuristics misfire on real visitors');
+  assert.match(source, /preventDefault/, 'it should only swallow the shortcut itself');
+});
+
 test('no server secret is baked into the browser bundle', () => {
   const dist = join(repoRoot, 'dist');
   if (!existsSync(dist)) return; // the bundle is checked after a build
