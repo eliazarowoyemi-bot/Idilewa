@@ -116,3 +116,7 @@ These are load-bearing. Do not remove them to make a change easier.
 - `/api/marketplace/tutors` and `/api/verification/:action` are rewritten onto `api/dashboard/[...path].js`, which dispatches them before its dashboard routes. The `[...path]` catch-all matches **one** path segment only, so the rewrites collapse the public URL into a single segment and pass the verification action as `?action=`. Keep that dispatch order; the client keeps calling the clean URLs.
 - `nativeAppPages` in `src/standaloneAppRoutes.js` decides which HTML files build as real pages. A route missing from that set is replaced with a redirect stub, so add new pages there as well as in `vite.config.js`.
 
+
+## Homepage Splash
+
+The splash in `index.html` is a welcome, never a gate. It may hold the page for one bounce of the wordmark (about 2 seconds) and must end on a tap, a key or a touch. Do not raise the hold time and do not ship it without a skip.
