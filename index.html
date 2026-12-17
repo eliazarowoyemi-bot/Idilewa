@@ -233,11 +233,7 @@ body{background:#fff!important}.premiumFooter{background:#f5faf6;color:#173f2a;t
     @keyframes idSplashMarkIn { 0% { opacity: 0; transform: scale(0.68); } 100% { opacity: 1; transform: scale(1); } }
     @keyframes idSplashDraw { to { stroke-dashoffset: 0; } }
     @keyframes idSplashLeaf { 0% { opacity: 0; transform: scale(0.4) rotate(-30deg); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }
-    .id-splash__word { display: inline-flex; align-items: center; overflow: hidden; white-space: nowrap; width: 0; margin-left: 0; opacity: 0; transition: width 620ms cubic-bezier(0.22, 1, 0.36, 1), margin-left 620ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms linear; }
-    .id-splash.is-word .id-splash__word { margin-left: clamp(10px, 2.6vw, 16px); opacity: 1; }
-    .id-splash__word-inner { display: inline-block; font-size: clamp(38px, 10vw, 56px); line-height: 1.16; font-weight: 800; letter-spacing: -0.035em; color: #FFFFFF; transform: translateX(-14px); opacity: 0; transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms cubic-bezier(0.22, 1, 0.36, 1); }
-    .id-splash.is-word .id-splash__word-inner { transform: translateX(0); opacity: 1; transition-delay: 90ms; }
-    @media (prefers-reduced-motion: reduce) { .id-splash, .id-splash::before, .id-splash__brand, .id-splash__mark, .id-splash__ring, .id-splash__leaf, .id-splash__word, .id-splash__word-inner { animation: none !important; transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .id-splash, .id-splash::before, .id-splash__brand, .id-splash__mark, .id-splash__ring, .id-splash__leaf { animation: none !important; transition: none !important; } }
   </style><script>
   (function () {
     var root = document.documentElement;

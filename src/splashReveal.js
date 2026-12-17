@@ -1,6 +1,4 @@
 const SPLASH_DURATION_MS = 5000;
-const WORD = 'Ìdíléwa';
-
 function markSvg() {
   return `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
     <circle class="id-splash__ring" cx="32" cy="32" r="27" fill="none" stroke="#FFFFFF" stroke-width="5.5" pathLength="1" stroke-linecap="round" transform="rotate(-90 32 32)"/>
