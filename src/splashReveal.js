@@ -1,4 +1,4 @@
-const SPLASH_DURATION_MS = 10000;
+const SPLASH_DURATION_MS = 20000;
 function markSvg() {
   return `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
     <circle class="id-splash__ring" cx="32" cy="32" r="27" fill="none" stroke="#FFFFFF" stroke-width="5.5" pathLength="1" stroke-linecap="round" transform="rotate(-90 32 32)"/>
@@ -17,6 +17,7 @@ function ensureOverlay() {
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `<div class="id-splash__brand">
     <span class="id-splash__mark">${markSvg()}</span>
+    <span class="id-splash__word id-splash__title">Ìdíléwa</span>
   </div>`;
   document.body.prepend(overlay);
   return overlay;
@@ -24,6 +25,22 @@ function ensureOverlay() {
 
 function releaseLock() {
   document.documentElement.classList.remove('id-splash-lock');
+}
+
+function hasExistingUser() {
+  try {
+    return Boolean(window.localStorage && window.localStorage.getItem('idilewa_auth_user'));
+  } catch (error) {
+    return false;
+  }
+}
+
+function goToSignIn() {
+  try {
+    window.location.assign('/parents.html#/parent-login');
+  } catch (error) {
+    window.location.href = '/parents.html#/parent-login';
+  }
 }
 
 function run() {
@@ -44,11 +61,17 @@ function run() {
     window.setTimeout(() => {
       overlay.remove();
       releaseLock();
+      if (hasExistingUser()) {
+        goToSignIn();
+      }
     }, skipped ? 220 : 620);
     releaseLock();
+    if (hasExistingUser() && skipped) {
+      goToSignIn();
+    }
   }
 
-  // Brand splash stays on screen for 10 seconds before the homepage is revealed.
+  // Brand splash stays on screen for 20 seconds before the sign-in page is revealed.
   later(() => finish(false), SPLASH_DURATION_MS);
 
   overlay.addEventListener('click', () => finish(true), { once: true });
