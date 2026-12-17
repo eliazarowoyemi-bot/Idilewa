@@ -14,7 +14,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const LOGIN = '/tutor-login.html?next=' + encodeURIComponent('/educator-portal.html');
 const LANGUAGES = [['yoruba', 'Yorùbá'], ['igbo', 'Igbo'], ['hausa', 'Hausa'], ['swahili', 'Kiswahili']];
 const SECTIONS = [
-  ['Overview', '⌂'], ['Connection Requests', '◎'], ['My Learners', '♧'], ['Messages', '✉'],
+  ['Overview', '⌂'], ['Connection Requests', '◎'], ['My Learners', '♧'], ['Registered Families', '♡'], ['Messages', '✉'],
   ['Lesson Calendar', '▦'], ['Live Classroom', '◉'], ['Lesson Planner', '▤'], ['Assessments', '▥'],
   ['Homework', '✎'], ['Earnings', '£'], ['Profile & Availability', '⚙'], ['Notifications', '♢'],
 ];
@@ -24,6 +24,7 @@ const state = {
   user: null,
   educator: {},
   learners: [],
+  families: [],
   requests: [],
   teachingRequests: [],
   profile: { name: '', bio: '', teaching_focus: '', teaching_language: 'yoruba' },
@@ -185,6 +186,26 @@ function learnersPage() {
       + (learner.parentName ? '<div class="guardian-row">' + personAvatar(learner.parentName, learner.parentAvatarUrl) + '<div><small>Guardian</small><strong>' + esc(learner.parentName) + '</strong>' + (learner.parentBio ? '<p class="muted">' + esc(learner.parentBio) + '</p>' : '') + '</div></div>' : '')
       + '<div class="actions">' + btn('Book lesson', 'book', learner.childId, 'primary') + btn('View progress', 'progress', learner.childId) + '</div>',
     )).join('') + '</div>';
+}
+
+function familiesPage() {
+  const families = Array.isArray(state.families) ? state.families : [];
+  if (!families.length) {
+    return hero('Registered Families', 'Families who have joined Ìdíléwa.')
+      + card('No families yet', '<p class="muted">When a parent joins and adds a learner, their family appears here.</p>');
+  }
+  return hero('Registered Families', 'Families who have joined Ìdíléwa. Arrange lessons with a guardian to teach their learner.')
+    + '<div class="grid">' + families.map((family) => {
+      const learners = Array.isArray(family.learners) ? family.learners : [];
+      const chips = learners
+        .map((learner) => '<span class="child-chip">' + esc(learner.name) + '</span>')
+        .join('');
+      return card(family.name,
+        '<div class="person">' + personAvatar(family.name, family.avatarUrl) + '<div>' + pill('Registered family')
+        + '<br><small>' + esc(learners.length + (learners.length === 1 ? ' learner' : ' learners')) + '</small></div></div>'
+        + (family.bio ? '<p class="muted family-bio">' + esc(family.bio) + '</p>' : '')
+        + (chips ? '<div class="child-chips">' + chips + '</div>' : '<p class="muted">No learner added yet.</p>'));
+    }).join('') + '</div>';
 }
 
 function progressPage() {
@@ -354,6 +375,7 @@ function renderMain() {
     Overview: overview,
     'Connection Requests': requestsPage,
     'My Learners': learnersPage,
+    'Registered Families': familiesPage,
     Messages: () => unavailable('Messages', 'Tutor messaging is not enabled yet.'),
     'Lesson Calendar': calendarPage,
     'Live Classroom': classroomPage,
@@ -428,6 +450,7 @@ async function loadDashboard() {
     });
     state.requests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
     state.teachingRequests = Array.isArray(data.teachingRequests) ? data.teachingRequests : [];
+    state.families = Array.isArray(data.families) ? data.families : [];
   } catch (error) {
     state.error = error instanceof Error ? error.message : 'Your tutor workspace could not be loaded.';
   } finally {

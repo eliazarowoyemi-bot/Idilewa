@@ -315,3 +315,27 @@ test('a family photo reaches the learner card markup, and initials remain the fa
   assert.match(workspaceSource, /function personAvatar\(name, url\)/);
   assert.match(workspaceSource, /guardian-row/);
 });
+
+test('registered families reach the tutor page state', () => {
+  const family = {
+    id: 'family-1',
+    name: 'Amaka Okafor',
+    bio: 'Two learners at home.',
+    avatarUrl: 'https://cdn.test/parents/amaka.jpg',
+    learners: [{ id: 'learner-1', name: 'Tunde', bio: '', avatarUrl: null, ageGroup: '9_12' }],
+  };
+  const mapped = mapTutorDashboard({ ...payload, families: [family] });
+  assert.equal(mapped.families.length, 1);
+  assert.equal(mapped.families[0].name, 'Amaka Okafor');
+  assert.equal(mapped.families[0].learners[0].name, 'Tunde');
+  assert.deepEqual(mapTutorDashboard(payload).families, [], 'a payload without families still renders');
+});
+
+test('both tutor pages offer a registered families section', () => {
+  assert.match(page, /'Registered Families'/);
+  assert.match(page, /function families\(\)/);
+  assert.match(page, /familyCard/);
+  assert.match(workspaceSource, /'Registered Families': familiesPage/);
+  assert.match(workspaceSource, /function familiesPage\(\)/);
+  assert.match(modulePage, /child-chip/);
+});

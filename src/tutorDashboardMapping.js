@@ -137,6 +137,7 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
     reportVersion: 3,
     history,
     learners,
+    families: Array.isArray(source.families) ? source.families : [],
     messages,
     bookings,
     plans: Array.isArray(notes.plans) ? notes.plans : [],

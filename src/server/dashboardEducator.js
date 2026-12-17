@@ -7,6 +7,7 @@ import {
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
+import { listRegisteredFamilies } from './familyDirectory.js';
 import { createZoomMeeting } from './zoom.js';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
@@ -289,6 +290,8 @@ export default async function handler(req, res) {
       }
     }
 
+    const families = await listRegisteredFamilies(admin);
+
     return sendApiJson(res, 200, {
       educator: {
         name: profile.name || 'Educator',
@@ -302,6 +305,7 @@ export default async function handler(req, res) {
       feedback,
       feedbackAvailable,
       learners: analytics,
+      families,
       requests: validConnections.map((connection) => {
         const teaching = teachingByConnection.get(connection.id);
         return {
