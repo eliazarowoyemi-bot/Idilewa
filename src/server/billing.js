@@ -24,7 +24,7 @@ import {
   ZOOM_TIME_ZONE,
 } from './zoomScheduling.js';
 
-const STRIPE_SECRET_KEY_PATTERN = /^sk_(test|live)_[A-Za-z0-9]+$/;
+const STRIPE_SECRET_KEY_PATTERN = /^(sk|rk)_(test|live)_[A-Za-z0-9_]+$/;
 const STRIPE_PUBLISHABLE_KEY_PATTERN = /^pk_(test|live)_[A-Za-z0-9]+$/;
 const STRIPE_SESSION_ID_PATTERN = /^cs_(test_|live_)?[A-Za-z0-9]+$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -32,20 +32,66 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ASYNC_PAYMENT_RESERVATION_MS = 7 * 24 * 60 * 60 * 1_000;
 
 /**
- * Accepts the two names used for the Stripe secret key. Vercel projects
- * sometimes save the live key as STRIPE_LIVE_SECRET_KEY.
+ * The secret key names used across Vercel projects. The live key is often saved
+ * as STRIPE_LIVE_SECRET_KEY or STRIPE_SECRET_KEY_LIVE.
  */
+const STRIPE_SECRET_KEY_NAMES = [
+  'STRIPE_SECRET_KEY',
+  'STRIPE_LIVE_SECRET_KEY',
+  'STRIPE_SECRET_KEY_LIVE',
+  'STRIPE_LIVE_SECRET',
+  'STRIPE_SECRET',
+];
+
+function cleanStripeKeyValue(value) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/^[\uFEFF]+/u, '')
+    .trim()
+    .replace(/^["'`]+|["'`;]+$/g, '')
+    .trim();
+}
+
+/**
+ * Accepts a standard or restricted Stripe secret key. Values pasted into Vercel
+ * sometimes carry quotes, a BOM, spaces or a trailing newline; clean those first.
+ */
+export function normalizeStripeSecretKey(value) {
+  const cleaned = cleanStripeKeyValue(value);
+  return STRIPE_SECRET_KEY_PATTERN.test(cleaned) ? cleaned : '';
+}
+
 export function readStripeSecretKey(env = process.env) {
-  for (const name of ['STRIPE_SECRET_KEY', 'STRIPE_LIVE_SECRET_KEY', 'STRIPE_SECRET']) {
-    const value = typeof env[name] === 'string' ? env[name].trim() : '';
-    if (value) return value;
+  for (const name of STRIPE_SECRET_KEY_NAMES) {
+    const key = normalizeStripeSecretKey(env[name]);
+    if (key) return key;
   }
   return '';
 }
 
+/**
+ * Reports why checkout cannot reach Stripe without exposing key values.
+ * Only the variable name and the kind of value present are returned.
+ */
+export function stripeSecretKeyStatus(env = process.env) {
+  let problem = { status: 'missing', variable: null };
+  for (const name of STRIPE_SECRET_KEY_NAMES) {
+    const raw = cleanStripeKeyValue(env[name]);
+    if (!raw) continue;
+    if (normalizeStripeSecretKey(raw)) return { status: 'ready', variable: name };
+    if (problem.status !== 'missing') continue;
+    if (raw.startsWith('pk_')) problem = { status: 'publishable-key-in-secret-variable', variable: name };
+    else if (raw.startsWith('whsec_')) problem = { status: 'webhook-secret-in-secret-variable', variable: name };
+    else problem = { status: 'invalid-format', variable: name };
+  }
+  return problem;
+}
+
 export function createStripeClient() {
   const secretKey = readStripeSecretKey();
-  if (!secretKey || !STRIPE_SECRET_KEY_PATTERN.test(secretKey)) {
+  if (!secretKey) {
+    const { status, variable } = stripeSecretKeyStatus();
+    console.error(`[payments/checkout] Stripe secret key is not usable: ${status}${variable ? ` (${variable})` : ''}.`);
     throw new GuardianConsentError(503, 'Secure checkout is not configured. Please try again later.');
   }
   return new Stripe(secretKey, { timeout: 10_000, maxNetworkRetries: 1 });
@@ -90,8 +136,14 @@ export async function configHandler(req, res) {
     return sendApiJson(res, 405, { error: 'Method not allowed.' });
   }
   const publishableKey = readStripePublishableKey();
+  const secretKey = stripeSecretKeyStatus();
   res.setHeader('Cache-Control', 'no-store');
-  return sendApiJson(res, 200, { publishableKey: publishableKey || null });
+  return sendApiJson(res, 200, {
+    publishableKey: publishableKey || null,
+    checkoutReady: secretKey.status === 'ready',
+    secretKeyStatus: secretKey.status,
+    secretKeyVariable: secretKey.variable,
+  });
 }
 
 export function validateCheckoutContact(input = {}, profile = {}) {

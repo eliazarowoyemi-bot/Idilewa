@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatMoney, formatUsd, getPlanQuote } from '../src/billingCatalog.js';
 import { validateChildRegistration } from '../src/server/childRegistration.js';
-import { readStripePublishableKey, readStripeSecretKey,
+import { readStripePublishableKey, readStripeSecretKey, stripeSecretKeyStatus,
   validatePaidPlan,
   buildStripeCheckoutSessionParams,
   readCheckoutPaymentMethod,
@@ -69,6 +69,34 @@ test('the stripe secret key comes from either secret key name', () => {
   assert.equal(readStripeSecretKey({ STRIPE_SECRET_KEY: 'sk_live_main123' }), 'sk_live_main123');
   assert.equal(readStripeSecretKey({ STRIPE_LIVE_SECRET_KEY: ' sk_live_alt123 ' }), 'sk_live_alt123');
   assert.equal(readStripeSecretKey({}), '');
+});
+
+test('the stripe secret key is cleaned and a bad variable does not hide a good one', () => {
+  assert.equal(readStripeSecretKey({ STRIPE_LIVE_SECRET_KEY: '"sk_live_quoted123"' }), 'sk_live_quoted123');
+  assert.equal(readStripeSecretKey({ STRIPE_LIVE_SECRET_KEY: '\uFEFFsk_live_bom123\n' }), 'sk_live_bom123');
+  assert.equal(readStripeSecretKey({ STRIPE_LIVE_SECRET_KEY: 'rk_live_restricted123' }), 'rk_live_restricted123');
+  assert.equal(readStripeSecretKey({ STRIPE_SECRET_KEY_LIVE: 'sk_test_alias123' }), 'sk_test_alias123');
+  assert.equal(
+    readStripeSecretKey({ STRIPE_SECRET_KEY: 'pk_live_wrong123', STRIPE_LIVE_SECRET_KEY: 'sk_live_real123' }),
+    'sk_live_real123',
+  );
+  assert.equal(readStripeSecretKey({ STRIPE_SECRET_KEY: 'pk_live_wrong123' }), '');
+});
+
+test('checkout reports why the stripe secret key is unusable', () => {
+  assert.deepEqual(stripeSecretKeyStatus({}), { status: 'missing', variable: null });
+  assert.deepEqual(
+    stripeSecretKeyStatus({ STRIPE_LIVE_SECRET_KEY: 'sk_live_ok123' }),
+    { status: 'ready', variable: 'STRIPE_LIVE_SECRET_KEY' },
+  );
+  assert.deepEqual(
+    stripeSecretKeyStatus({ STRIPE_LIVE_SECRET_KEY: 'pk_live_wrong123' }),
+    { status: 'publishable-key-in-secret-variable', variable: 'STRIPE_LIVE_SECRET_KEY' },
+  );
+  assert.deepEqual(
+    stripeSecretKeyStatus({ STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_SECRET_KEY: 'whsec_wrong123' }),
+    { status: 'webhook-secret-in-secret-variable', variable: 'STRIPE_SECRET_KEY' },
+  );
 });
 
 test('child registration requires matching parent identity and valid consent choices', () => {
