@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { LAYOUT_FIX_CSS, mapTutorDashboard } from '../src/tutorLiveData.js';
+import { splitStart } from '../src/tutorDashboardMapping.js';
 
 const bridge = await readFile(new URL('../src/tutorLiveData.js', import.meta.url), 'utf8');
 const page = await readFile(new URL('../educator-portal.html', import.meta.url), 'utf8');
@@ -33,7 +34,7 @@ const payload = {
   ],
 };
 
-const state = mapTutorDashboard(payload);
+const state = mapTutorDashboard(payload, {}, { timeZone: 'Europe/London' });
 
 test('live learners come from approved and pending connections only', () => {
   assert.deepEqual(state.learners.map((l) => l.name), ['Kemi', 'Dara']);
@@ -45,14 +46,47 @@ test('live learners come from approved and pending connections only', () => {
   assert.equal(state.learners[0].level, 'Elementary');
 });
 
-test('live lessons map to bookings and orphan meetings are dropped', () => {
-  assert.equal(state.bookings.length, 2);
+test('live lessons keep every meeting, labelled in the tutor time zone', () => {
+  assert.equal(state.bookings.length, 3);
   assert.deepEqual(state.bookings[0], {
-    id: 'm1', learner: 'k1', date: '2026-12-20', time: '17:00', zone: 'UTC',
-    duration: 60, price: 0, goal: 'Greetings', status: 'Confirmed', invite: 'Approved',
+    id: 'm1', learner: 'k1', learnerName: 'Kemi', date: '2026-12-20', time: '17:00',
+    zone: 'Europe/London', duration: 60, price: null, goal: 'Greetings',
+    status: 'Confirmed', invite: 'Approved',
   });
   assert.equal(state.bookings[1].status, 'Completed');
   assert.equal(state.bookings[1].duration, 45);
+});
+
+test('a meeting whose learner no longer matches a connection stays visible', () => {
+  const orphan = state.bookings.find((booking) => booking.id === 'm3');
+  assert.ok(orphan, 'the lesson must not disappear from the tutor classroom');
+  assert.equal(orphan.learner, null);
+  assert.equal(orphan.learnerName, 'Nobody');
+  assert.equal(orphan.status, 'Confirmed');
+});
+
+test('lesson times are converted out of UTC instead of merely relabelled', () => {
+  assert.deepEqual(splitStart('2026-12-20T17:00:00.000Z', 'Europe/London'), { date: '2026-12-20', time: '17:00' });
+  assert.deepEqual(splitStart('2026-07-01T16:00:00.000Z', 'Europe/London'), { date: '2026-07-01', time: '17:00' });
+  assert.deepEqual(splitStart('2026-07-01T16:00:00.000Z', 'Africa/Lagos'), { date: '2026-07-01', time: '17:00' });
+  assert.deepEqual(splitStart('not a date', 'Europe/London'), { date: '', time: '' });
+});
+
+test('a zone declared by the tutor wins over the browser zone', () => {
+  const lagos = mapTutorDashboard({ ...payload, profile: { zone: 'Africa/Lagos' } }, {}, { timeZone: 'Europe/London' });
+  assert.equal(lagos.bookings[0].zone, 'Europe/London');
+  const declared = mapTutorDashboard({ ...payload, profile: { zone: 'Africa/Lagos' } });
+  assert.equal(declared.bookings[0].zone, 'Africa/Lagos');
+  assert.equal(declared.bookings[0].time, '18:00');
+});
+
+test('a real lesson price is shown and a missing one is never invented', () => {
+  const priced = mapTutorDashboard({
+    ...payload,
+    meetings: [{ ...payload.meetings[0], price: 15 }],
+  }, {}, { timeZone: 'Europe/London' });
+  assert.equal(priced.bookings[0].price, 15);
+  assert.equal(state.bookings[0].price, null);
 });
 
 test('lesson feedback becomes real learner history', () => {
@@ -198,4 +232,45 @@ test('the page carries the row metrics the bridge then re-asserts', () => {
   assert.match(page, /text-size-adjust:none/);
   assert.match(page, /touch-action:manipulation/);
   assert.doesNotMatch(page, /idilewa-tutor-layout-fixes/);
+});
+
+test('sign out lives inside the avatar menu, not loose in the header', () => {
+  assert.equal(page.includes('class="signout"'), false, 'a loose Sign out button crowds the mobile header');
+  assert.match(page, /id="accountToggle"/);
+  assert.match(page, /id="accountMenu"[^>]*role="menu"/);
+  const menu = page.slice(page.indexOf('id="accountMenu"'), page.indexOf('</header>'));
+  assert.match(menu, /data-action="signout"/, 'the menu must carry the sign out action');
+  assert.match(menu, /data-action="nav" data-id="Profile &amp; Availability"/);
+  assert.match(menu, /data-action="nav" data-id="Notifications"/);
+  assert.equal((menu.match(/role="menuitem"/g) || []).length, 3);
+});
+
+test('the account menu is a real accessible menu', () => {
+  assert.match(page, /aria-haspopup="menu"/);
+  assert.match(page, /aria-expanded="false"/);
+  assert.match(page, /aria-controls="accountMenu"/);
+  assert.match(page, /aria-labelledby="accountToggle"/);
+  assert.match(bridge, /function wireAccountMenu\(\)/);
+  assert.match(bridge, /event\.key === 'Escape'/);
+  assert.match(bridge, /event\.key === 'ArrowDown'/);
+  assert.match(bridge, /toggle\.setAttribute\('aria-expanded', 'true'\)/);
+  assert.match(bridge, /wireAccountMenu\(\);\s*wireSignOut\(\);/);
+});
+
+test('the account menu cannot push the mobile header sideways', () => {
+  assert.match(page, /\.accountMenu\{position:absolute;top:calc\(100% \+ 8px\);right:0/);
+  assert.match(page, /max-width:calc\(100vw - 24px\)/);
+  assert.match(page, /\.accountMenu\{width:min\(260px,calc\(100vw - 20px\)\)\}/);
+  assert.match(page, /\.accountMenu \.menuItem\{[^}]*min-height:44px/);
+  assert.match(page, /@media\(prefers-reduced-motion:reduce\)\{\.accountMenu\{animation:none\}/);
+});
+
+test('live lessons render the price only when the data has one', () => {
+  assert.match(page, /let money=Number\(b\.price\)>0\?' · £'\+Number\(b\.price\)\.toFixed\(2\):''/);
+  assert.equal(/esc\(b\.duration\+' min · £'\+Number\(b\.price\)\.toFixed\(2\)\)/.test(page), false);
+});
+
+test('a lesson without a linked learner still renders a card', () => {
+  assert.match(page, /function bookingCard\(b\)\{let p=person\(b\.learner\)\|\|\{id:b\.learner\|\|b\.id,name:b\.learnerName\|\|'Learner'/);
+  assert.equal(page.includes("function bookingCard(b){let p=person(b.learner);if(!p)return '';"), false);
 });

@@ -1,16 +1,25 @@
-// Client-side deterrent only. It cannot stop a determined attacker.
-// It may also trigger for some legitimate window sizes.
-(function () {
-  let redirected = false;
-  function guard() {
-    if (redirected) return;
-    const widthGap = window.outerWidth - window.innerWidth;
-    const heightGap = window.outerHeight - window.innerHeight;
-    if (widthGap > 160 || heightGap > 160) {
-      redirected = true;
-      window.location.replace('/support.html');
-    }
-  }
-  window.addEventListener('resize', guard);
-  setInterval(guard, 1000);
-})();
+// Deterrent only. It cannot stop a determined attacker: the code a browser runs
+// is public, and tools like curl, view-source or another browser ignore all of
+// this. It also must never cost a real visitor their page, so it only swallows
+// the usual shortcuts and the right-click menu. It never navigates, reloads or
+// blocks the page.
+const BLOCKED_COMBOS = new Set(['i', 'j', 'c', 's']);
+
+export function isDevtoolsShortcut(event) {
+  if (event.key === 'F12') return true;
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
+  const key = String(event.key).toLowerCase();
+  if (event.shiftKey) return BLOCKED_COMBOS.has(key);
+  return key === 'u';
+}
+
+function swallow(event) {
+  if (!isDevtoolsShortcut(event)) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener('keydown', swallow, true);
+  document.addEventListener('contextmenu', (event) => event.preventDefault());
+}

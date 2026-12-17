@@ -16,7 +16,8 @@ function headerValue(source, key) {
 test('transport and framing headers allow only same-origin framing', () => {
   assert.equal(headerValue('/(.*)', 'Strict-Transport-Security'), 'max-age=63072000; includeSubDomains; preload');
   assert.equal(headerValue('/(.*)', 'X-Content-Type-Options'), 'nosniff');
-  assert.equal(headerValue('/(.*)', 'Content-Security-Policy'), "frame-ancestors 'self'");
+  assert.match(headerValue('/(.*)', 'Content-Security-Policy'), /frame-ancestors 'self'/);
+  assert.match(headerValue('/(.*)', 'Content-Security-Policy'), /default-src 'self'/);
   assert.equal(headerValue('/(.*)', 'X-Frame-Options'), 'SAMEORIGIN');
   assert.equal(headerValue('/(.*)', 'Referrer-Policy'), 'strict-origin-when-cross-origin');
   assert.match(headerValue('/(.*)', 'Permissions-Policy'), /microphone=\(self\)/);

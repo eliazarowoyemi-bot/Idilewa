@@ -105,6 +105,10 @@ function decorateLivePage() {
   if (role) role.textContent = 'Approved tutor · Live data';
   const avatar = document.querySelector('.identity .avatar');
   if (avatar && tutorName) avatar.textContent = tutorName.slice(0, 2).toUpperCase();
+  const menuName = document.querySelector('.accountMenu .menuHead b');
+  if (menuName && tutorName) menuName.textContent = tutorName;
+  const menuRole = document.querySelector('.accountMenu .menuHead small');
+  if (menuRole) menuRole.textContent = 'Approved tutor · Live data';
 }
 
 async function hydrate() {
@@ -157,6 +161,62 @@ function interceptRoomEntry() {
 }
 
 const TUTOR_AUTH_PAGE = '/tutor-login.html';
+
+function wireAccountMenu() {
+  const toggle = document.getElementById('accountToggle');
+  const menu = document.getElementById('accountMenu');
+  if (!toggle || !menu) return;
+  const items = () => Array.from(menu.querySelectorAll('[role="menuitem"]:not([disabled])'));
+
+  const close = (restoreFocus = false) => {
+    menu.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) toggle.focus();
+  };
+
+  const open = (focusLast = false) => {
+    menu.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    const list = items();
+    const target = focusLast ? list[list.length - 1] : list[0];
+    target?.focus();
+  };
+
+  toggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (menu.hidden) open();
+    else close(true);
+  });
+
+  menu.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('[role="menuitem"]')) close();
+  });
+
+  document.addEventListener('click', (event) => {
+    if (menu.hidden) return;
+    if (event.target instanceof Element && (menu.contains(event.target) || toggle.contains(event.target))) return;
+    close();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (menu.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close(true);
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const list = items();
+      const at = list.indexOf(document.activeElement);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const next = list[(at + step + list.length) % list.length];
+      next?.focus();
+      return;
+    }
+    if (event.key === 'Tab') close();
+  });
+}
 
 function wireSignOut() {
   document.addEventListener('click', async (event) => {
@@ -216,6 +276,7 @@ async function boot() {
   rewriteToasts();
   watchRender();
   interceptRoomEntry();
+  wireAccountMenu();
   wireSignOut();
   interceptLiveActions();
   try {

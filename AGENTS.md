@@ -52,3 +52,14 @@ All future changes must follow these rules. The design system lives in `design-s
 - Performance rule: animate `transform`/`opacity` only. `tests/uiSystem.test.js` fails the build if any keyframe animates width, height, top, left, margin, padding, box-shadow or filter.
 - Every interactive control is 44–48px minimum, inputs are 16px minimum, and `prefers-reduced-motion` is honoured by CSS and by every motion export.
 - Emoji are not icons. Use stroked SVG at 1.75px.
+
+## Security Invariants
+
+These are load-bearing. Do not remove them to make a change easier.
+
+- **Every endpoint that spends money or touches data runs through `src/server/requestGuard.js`.** It rejects foreign origins, unlisted methods and oversized bodies, and throttles each caller. Add a new endpoint → add a guard call with its own `scope`.
+- **Never call `guardian_rate_limit` outside guardian flows.** It whitelists five guardian action names and answers `false` for anything else, which throttles every caller. Use `consume_ai_conversation_rate_limit` with a 64-hex bucket hash that already contains the scope.
+- **Client code is public.** No secret, service key or server token may reach `dist/`. `tests/securityHardening.test.js` scans the bundle and fails the build.
+- **RLS is the data boundary.** `scripts/audit-public-data.mjs` probes every table with the public anon key; it must print PASS before any deploy that touches the schema.
+- **`vercel.json` owns the headers.** `/(.*)` carries HSTS, a full CSP, `frame-ancestors 'self'`, `nosniff`, CORP and the permissions policy. A new third-party script or API origin must be added to the CSP or it will be blocked.
+- **Browser deterrents must never navigate.** `src/devtoolsGuard.js` only swallows shortcut keys and the context menu. Window-size heuristics misfire on sidebars, zoom and tablets.

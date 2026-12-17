@@ -1,4 +1,5 @@
 import { handleCanvaRequest } from '../lib/canva/handler.js';
+import { guardApiRequest } from '../src/server/requestGuard.js';
 
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_TEXT_LENGTH = 2_000;
@@ -151,6 +152,14 @@ async function translateText({ apiKey, text, source, target }) {
 }
 
 export default async function handler(req, res) {
+  const guard = await guardApiRequest(req, res, {
+    methods: ['GET', 'POST'],
+    scope: 'translate',
+    limit: 40,
+    windowSeconds: 60,
+    maxBodyBytes: 32 * 1024,
+  });
+  if (guard === undefined) return undefined;
   const requestUrl = new URL(req.url || '/', 'https://idilewa.local');
   if (requestUrl.searchParams.get('service') === 'canva') {
     return handleCanvaRequest(req, res, requestUrl.searchParams.get('operation'));

@@ -168,5 +168,5 @@ test('the tutor dashboard opens the in-app room from its own buttons', () => {
   assert.match(bridge, /function interceptRoomEntry\(\)/);
   assert.match(bridge, /closest\('\[data-action="start"\]'\)/);
   assert.match(bridge, /event\.stopPropagation\(\);[\s\S]{0,80}window\.location\.assign\(path\)/);
-  assert.match(bridge, /interceptRoomEntry\(\);\s*interceptLiveActions\(\);/);
+  assert.match(bridge, /interceptRoomEntry\(\);[\s\S]{0,200}?interceptLiveActions\(\);/);
 });
