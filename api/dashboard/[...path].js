@@ -15,20 +15,24 @@ const handlers = {
   'lesson-room': lessonRoomHandler,
 };
 
+function queryValue(req, key) {
+  const value = req.query?.[key];
+  if (Array.isArray(value)) return value[0] ?? '';
+  if (typeof value === 'string') return value;
+  return new URL(req.url || '/', 'https://idilewa.local').searchParams.get(key) ?? '';
+}
+
 /**
- * The Hobby plan allows 12 serverless functions per deployment, so the public
- * marketplace and the tutor verification routes are rewritten onto this
- * function instead of shipping as files of their own.
+ * The Hobby plan allows 12 serverless functions per deployment and this
+ * catch-all matches one segment only, so the public marketplace and
+ * verification URLs are rewritten onto a single segment here.
  */
 export function resolveRoute(req) {
   const route = getApiRoutePath(req, '/api/dashboard');
   if (route) return route;
   const pathname = new URL(req.url || '/', 'https://idilewa.local').pathname;
-  for (const prefix of ['/api/marketplace/', '/api/verification/']) {
-    if (pathname.startsWith(prefix)) {
-      return `${prefix.slice('/api/'.length)}${pathname.slice(prefix.length)}`.replace(/\/+$/, '');
-    }
-  }
+  if (pathname === '/api/marketplace/tutors') return 'marketplace';
+  if (pathname.startsWith('/api/verification/')) return 'verification';
   return '';
 }
 
@@ -45,10 +49,8 @@ export default async function handler(req, res) {
   if (guard === undefined) return;
 
   const route = resolveRoute(req);
-  if (route === 'marketplace/tutors') return tutorMarketplaceHandler(req, res);
-  if (route.startsWith('verification/')) {
-    return tutorVerificationHandler(req, res, route.slice('verification/'.length));
-  }
+  if (route === 'marketplace') return tutorMarketplaceHandler(req, res);
+  if (route === 'verification') return tutorVerificationHandler(req, res, queryValue(req, 'action'));
 
   const routeHandler = handlers[route];
   if (!routeHandler) return sendApiJson(res, 404, { error: 'Dashboard endpoint not found.' });

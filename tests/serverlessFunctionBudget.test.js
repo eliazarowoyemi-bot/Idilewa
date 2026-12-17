@@ -27,16 +27,16 @@ test('the deployment stays inside the twelve-function Hobby limit', async () => 
 test('marketplace and verification URLs are rewritten onto the dashboard function', async () => {
   const config = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
   const rewrites = new Map(config.rewrites.map((rule) => [rule.source, rule.destination]));
-  assert.equal(rewrites.get('/api/marketplace/:path*'), '/api/dashboard/marketplace/:path*');
-  assert.equal(rewrites.get('/api/verification/:path*'), '/api/dashboard/verification/:path*');
+  assert.equal(rewrites.get('/api/marketplace/tutors'), '/api/dashboard/marketplace');
+  assert.equal(rewrites.get('/api/verification/:action'), '/api/dashboard/verification?action=:action');
 });
 
 test('the dashboard function routes both the rewritten and the direct path', () => {
-  assert.equal(resolveRoute({ url: '/api/marketplace/tutors' }), 'marketplace/tutors');
-  assert.equal(resolveRoute({ url: '/api/verification/status' }), 'verification/status');
-  assert.equal(resolveRoute({ url: '/api/verification/upload-url' }), 'verification/upload-url');
+  assert.equal(resolveRoute({ url: '/api/marketplace/tutors' }), 'marketplace');
+  assert.equal(resolveRoute({ url: '/api/verification/status' }), 'verification');
+  assert.equal(resolveRoute({ url: '/api/verification/fee-confirm' }), 'verification');
+  assert.equal(resolveRoute({ url: '/api/dashboard/marketplace' }), 'marketplace');
+  assert.equal(resolveRoute({ url: '/api/dashboard/verification' }), 'verification');
   assert.equal(resolveRoute({ url: '/api/dashboard/parent' }), 'parent');
-  assert.equal(resolveRoute({ url: '/api/dashboard/marketplace/tutors' }), 'marketplace/tutors');
-  assert.equal(resolveRoute({ url: '/api/dashboard/verification/fee-confirm' }), 'verification/fee-confirm');
   assert.equal(resolveRoute({ url: '/api/dashboard/nope' }), 'nope');
 });
