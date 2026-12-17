@@ -1,5 +1,6 @@
 import '../styles/site-footer.css';
 import './authDialogLoader.js';
+import './devtoolsGuard.js';
 import {
   createSiteBottomNavigationMarkup,
   createSiteBrandMarkup,
