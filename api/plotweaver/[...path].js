@@ -1,4 +1,5 @@
 import { guardApiRequest } from '../../src/server/requestGuard.js';
+import { synthesizeSpeech, transcribeAudio } from '../../src/server/voiceService.js';
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
@@ -199,6 +200,45 @@ function errorForUpstreamStatus(status) {
   return 'Idilewa could not complete this request. Check the selected language and input.';
 }
 
+
+/**
+ * The Ìdíléwa voice service runs on the Gemini key the chat already uses, so
+ * speech and transcription work without a Plotweaver entitlement. Plotweaver
+ * stays the second choice: a deployment that pays for studio voices keeps them.
+ */
+async function serveWithFreeVoiceService({ path, body, res }) {
+  if (path === 'speech') {
+    const payload = typeof body === 'string' ? JSON.parse(body) : null;
+    if (!payload?.text) return false;
+    const result = await synthesizeSpeech({
+      text: payload.text,
+      language: payload.language || 'en',
+      voiceName: typeof payload.voice === 'string' ? payload.voice : undefined,
+    });
+    res.setHeader('Content-Type', result.mimeType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Voice-Provider', 'gemini');
+    res.status(200).send(result.audio);
+    return true;
+  }
+
+  if (path === 'transcriptions') {
+    const file = body?.get?.('file');
+    if (!file || typeof file.arrayBuffer !== 'function') return false;
+    const language = body.get('language') || 'en';
+    const result = await transcribeAudio({
+      audio: Buffer.from(await file.arrayBuffer()),
+      mimeType: file.type || 'audio/webm',
+      language,
+    });
+    sendJson(res, 200, { text: result.text, model: result.model });
+    return true;
+  }
+
+  return false;
+}
+
 async function proxyRequest({ path, method, apiKey, body, contentType, searchParams, res }) {
   const upstreamUrl = new URL(`${PLOTWEAVER_BASE_URL}/${path}`);
   if (path === 'languages') {
@@ -336,6 +376,25 @@ export default async function handler(req, res) {
     }
     if (type && type !== 'builtin') {
       return sendJson(res, 400, { error: 'The public voice library only lists built-in voices.' });
+    }
+  }
+
+  if (req.method === 'POST' && (path === 'speech' || path === 'transcriptions')) {
+    try {
+      const served = await serveWithFreeVoiceService({ path, body, res });
+      if (served) return undefined;
+    } catch (error) {
+      console.error('[plotweaver] Free voice service could not answer; trying the configured provider.', {
+        path,
+        errorType: error instanceof Error ? error.name : 'UnknownError',
+      });
+      if (!apiKey) {
+        return sendJson(res, 503, {
+          error: error instanceof Error
+            ? error.message
+            : 'The Idilewa voice service could not complete this request.',
+        });
+      }
     }
   }
 

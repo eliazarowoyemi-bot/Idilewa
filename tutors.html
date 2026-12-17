@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAFAF9" />
+  <meta name="description" content="Meet Ìdíléwa tutors. Verified tutors have paid the £5 review fee, submitted every document and passed safeguarding checks." />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <title>Find a verified tutor · Ìdíléwa</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    :root{
+      --canvas:#FAFAF9;--card:#FFFFFF;--well:#F3F4F6;--ink:#0F172A;--muted:#475569;
+      --hairline:rgba(15,23,42,.08);--forest:#1b4332;--clay:#b08968;
+      --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.03);
+      --ease:cubic-bezier(.22,1,.36,1);
+    }
+    html{-webkit-text-size-adjust:100%}
+    body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+    a{color:inherit}
+    .skip-link{position:absolute;left:-9999px;top:8px;z-index:50;padding:10px 14px;border-radius:12px;background:var(--forest);color:#fff;font-weight:700}
+    .skip-link:focus{left:12px}
+    header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px clamp(14px,4vw,32px);background:rgba(250,250,249,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--hairline)}
+    .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:-.02em;font-size:20px;color:var(--forest)}
+    .brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:var(--forest);color:#fff}
+    .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .top-actions a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:var(--card);text-decoration:none;font-size:14px;font-weight:700;color:var(--ink);transition:transform 150ms var(--ease),background 150ms var(--ease)}
+    .top-actions a:hover{background:var(--well)}
+    .top-actions a.is-primary{background:var(--forest);border-color:var(--forest);color:#fff}
+    .top-actions a:active{transform:scale(.98)}
+    main{max-width:1180px;margin:0 auto;padding:clamp(18px,4vw,36px) clamp(14px,4vw,32px) 56px}
+    .hero{padding:clamp(22px,4vw,38px);border-radius:24px;border:1px solid var(--hairline);background:linear-gradient(150deg,#ffffff 0%,#f5f8f5 55%,#eef3ef 100%);box-shadow:var(--shadow)}
+    .eyebrow{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#5c7468}
+    h1{margin:0 0 12px;font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.02em}
+    .hero p{margin:0;max-width:60ch;color:var(--muted);font-size:clamp(15px,1.6vw,17px)}
+    .hero-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .stat{display:grid;gap:2px;padding:10px 14px;border-radius:14px;border:1px solid var(--hairline);background:var(--card);min-width:120px}
+    .stat b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .stat span{font-size:12px;color:var(--muted);font-weight:600}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0 6px}
+    .search{position:relative;flex:1 1 260px;min-width:0}
+    .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#64748b;pointer-events:none}
+    .search input{width:100%;min-height:48px;padding:0 14px 0 42px;border-radius:12px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font-size:16px}
+    .search input:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(27,67,50,.2);border-color:var(--forest)}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background 150ms var(--ease),transform 150ms var(--ease)}
+    .chip[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:#fff}
+    .chip:active{transform:scale(.98)}
+    section.band{position:relative;margin:26px 0 0;padding:clamp(18px,3vw,26px);border-radius:24px;border:1px solid rgba(27,67,50,.14);background:linear-gradient(180deg,#f1f6f2 0%,#fbfcfb 72%,#ffffff 100%);box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 40px rgba(27,67,50,.07)}
+    section.band::before,section.band::after{content:"";position:absolute;left:18px;right:18px;top:-9px;height:16px;border-radius:20px 20px 0 0;background:#fff;border:1px solid rgba(27,67,50,.1);z-index:0}
+    section.band::after{left:34px;right:34px;top:-17px;height:16px;background:#f6faf7}
+    section.band > *{position:relative;z-index:1}
+    .band-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .band-head h2{margin:0 0 4px;font-size:clamp(20px,2.6vw,26px);letter-spacing:-.02em}
+    .band-head p{margin:0;max-width:62ch;color:var(--muted);font-size:14px}
+    .verified-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9999px;border:1px solid rgba(27,67,50,.18);background:#e7f2ea;color:#14532d;font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+    .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+    .tutor-card{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:18px;border:1px solid var(--hairline);background:var(--card);box-shadow:var(--shadow);min-width:0;transition:transform 200ms var(--ease),box-shadow 200ms var(--ease)}
+    .tutor-card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(0,0,0,.04),0 14px 30px rgba(15,23,42,.08)}
+    .tutor-top{display:flex;align-items:center;gap:12px;min-width:0}
+    .tutor-photo{width:52px;height:52px;flex:0 0 auto;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:1px solid var(--hairline);background:var(--well);color:var(--forest);font-weight:800;font-size:15px;letter-spacing:.02em}
+    .tutor-photo img{width:100%;height:100%;object-fit:cover;display:block}
+    .tutor-id{min-width:0;display:grid;gap:3px}
+    .tutor-id h3{margin:0;font-size:16px;letter-spacing:-.01em;overflow-wrap:anywhere}
+    .tutor-id small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+    .badge{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;padding:4px 9px;border-radius:9999px;border:1px solid rgba(27,67,50,.18);background:#e7f2ea;color:#14532d;font-size:11px;font-weight:800;letter-spacing:.02em}
+    .tutor-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+    .tutor-meta{display:flex;gap:6px;flex-wrap:wrap}
+    .meta-pill{padding:3px 8px;border-radius:9999px;background:var(--well);color:#334155;font-size:11px;font-weight:700}
+    .tutor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+    .mk-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform 150ms var(--ease),background 150ms var(--ease)}
+    .mk-btn.mk-primary{background:var(--forest);border-color:var(--forest);color:#fff}
+    .mk-btn:hover{background:var(--well)}
+    .mk-btn.mk-primary:hover{background:#16382a}
+    .mk-btn:active{transform:scale(.98)}
+    .empty{padding:22px;border-radius:16px;border:1px dashed rgba(15,23,42,.14);background:#fff;text-align:center;color:var(--muted)}
+    .empty b{display:block;color:var(--ink);margin-bottom:4px}
+    .notice{margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid var(--hairline);background:var(--well);color:#334155;font-size:14px}
+    .notice a{color:var(--forest);font-weight:700}
+    .skeleton{height:150px;border-radius:18px;border:1px solid var(--hairline);background:linear-gradient(90deg,#f4f5f5 25%,#eceeed 37%,#f4f5f5 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
+    @keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+    footer.site{margin-top:40px;padding-top:20px;border-top:1px solid var(--hairline);color:var(--muted);font-size:13px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+    footer.site a{color:var(--forest);font-weight:700;text-decoration:none}
+    dialog{border:1px solid var(--hairline);border-radius:20px;padding:22px;max-width:min(460px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(15,23,42,.18)}
+    dialog::backdrop{background:rgba(15,23,42,.42)}
+    dialog h2{margin:0 0 8px;font-size:20px;letter-spacing:-.02em}
+    dialog p{margin:0 0 14px;color:var(--muted);font-size:15px}
+    dialog .row{display:flex;gap:8px;flex-wrap:wrap}
+    :focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    @media (max-width:430px){
+      .hero{padding:18px;border-radius:20px}
+      .stat{flex:1 1 46%}
+      .top-actions a{padding:0 12px;font-size:13px}
+      section.band{padding:16px;border-radius:20px}
+      .tutor-card{padding:14px}
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Ìdíléwa home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg>
+      </span>
+      Ìdíléwa
+    </a>
+    <nav class="top-actions" aria-label="Marketplace">
+      <a href="/parents">For families</a>
+      <a href="/learner-login">Learner sign in</a>
+      <a class="is-primary" href="/parents#/parent-dashboard">Parent sign in</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="marketplace-title">
+      <p class="eyebrow">Tutor marketplace</p>
+      <h1 id="marketplace-title">Find a tutor your family can trust</h1>
+      <p>Every tutor here teaches a heritage language. Verified tutors have paid the £5 review fee, sent every required document and passed identity, reference and safeguarding checks.</p>
+      <div class="hero-stats">
+        <div class="stat"><b id="stat-verified" aria-live="polite">–</b><span>Verified tutors</span></div>
+        <div class="stat"><b id="stat-total">–</b><span>Tutors listed</span></div>
+        <div class="stat"><b>£5</b><span>One-off review fee</span></div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label class="visually-hidden" for="tutor-search" style="position:absolute;left:-9999px">Search tutors</label>
+        <input id="tutor-search" type="search" placeholder="Search by name, language or focus" autocomplete="off" />
+      </div>
+      <div class="chips" id="language-chips" role="group" aria-label="Filter by language"></div>
+    </div>
+
+    <section class="band" aria-labelledby="verified-heading" id="verified-band" hidden>
+      <div class="band-head">
+        <div>
+          <h2 id="verified-heading">Verified tutors</h2>
+          <p>Badged tutors completed the full review: paid the £5 fee, submitted every document and were approved for the teaching permission shown.</p>
+        </div>
+        <span class="verified-tag">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>
+          Reviewed by Ìdíléwa
+        </span>
+      </div>
+      <div class="grid" id="verified-grid"></div>
+      <p class="empty" id="verified-empty" hidden><b>No verified tutors yet</b>Tutors appear here as soon as their review is approved. Every tutor below is still able to teach after the usual family approval.</p>
+    </section>
+
+    <section aria-labelledby="all-heading" style="margin-top:26px">
+      <div class="band-head">
+        <div>
+          <h2 id="all-heading">All tutors</h2>
+          <p>Tutors who have not completed the badge review yet. They can still be booked once your family approves the connection.</p>
+        </div>
+      </div>
+      <div class="grid" id="tutor-grid" aria-live="polite"></div>
+      <p class="empty" id="tutor-empty" hidden><b>No tutors to show</b>New tutors join every week. Check back soon or ask your family to invite a tutor.</p>
+    </section>
+
+    <p class="notice" id="load-error" hidden role="alert"></p>
+
+    <p class="notice">A badge is never the whole story. Your family approves every connection, and a tutor only sees a child’s learning record after that approval. Are you a tutor? <a href="/tutor-verification">See how to become a verified tutor</a>.</p>
+
+    <footer class="site">
+      <span>Ìdíléwa · heritage language tutorship</span>
+      <span><a href="/parents">For families</a> · <a href="/tutor-login">Tutor sign in</a> · <a href="/child-safety">Child safety</a></span>
+    </footer>
+  </main>
+
+  <dialog id="connect-dialog" aria-labelledby="connect-title">
+    <h2 id="connect-title">How connecting works</h2>
+    <p id="connect-copy">Your family sends a connection request. The tutor accepts, and only then can lessons be booked and the classroom opened.</p>
+    <div class="row">
+      <a class="mk-btn mk-primary" href="/parents#/parent-dashboard">Parent dashboard</a>
+      <a class="mk-btn" href="/learner-login">Learner sign in</a>
+      <button class="mk-btn" type="button" id="connect-close">Close</button>
+    </div>
+  </dialog>
+
+  <script type="module">
+    const state = { data: null, query: '', language: 'All' };
+
+    const els = {
+      verifiedBand: document.getElementById('verified-band'),
+      verifiedGrid: document.getElementById('verified-grid'),
+      verifiedEmpty: document.getElementById('verified-empty'),
+      tutorGrid: document.getElementById('tutor-grid'),
+      tutorEmpty: document.getElementById('tutor-empty'),
+      chips: document.getElementById('language-chips'),
+      search: document.getElementById('tutor-search'),
+      error: document.getElementById('load-error'),
+      statVerified: document.getElementById('stat-verified'),
+      statTotal: document.getElementById('stat-total'),
+      dialog: document.getElementById('connect-dialog'),
+    };
+
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[char]));
+
+    const initials = (name) => String(name || 'Tutor').trim().split(/\s+/).slice(0, 2)
+      .map((part) => part.charAt(0)).join('').toUpperCase() || 'T';
+
+    const badgeMarkup = (tutor) => (tutor.verified
+      ? `<span class="badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>${esc(tutor.badge || 'Verified tutor')}</span>`
+      : '');
+
+    function permissionPills(tutor) {
+      if (!tutor.verified) return '';
+      const pills = [];
+      if (tutor.permission?.child) pills.push('<span class="meta-pill">Children approved</span>');
+      if (tutor.permission?.adult) pills.push('<span class="meta-pill">Adults approved</span>');
+      return pills.join('');
+    }
+
+    function cardMarkup(tutor) {
+      const photo = tutor.avatarUrl
+        ? `<span class="tutor-photo"><img src="${esc(tutor.avatarUrl)}" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" /></span>`
+        : `<span class="tutor-photo">${esc(initials(tutor.name))}</span>`;
+      const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
+      return `<article class="tutor-card">
+        <div class="tutor-top">
+          ${photo}
+          <div class="tutor-id">
+            <h3>${esc(tutor.name)}</h3>
+            <small>${esc(focus || 'Ìdíléwa tutor')}</small>
+          </div>
+        </div>
+        ${badgeMarkup(tutor)}
+        ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : '<p>This tutor has not added a short introduction yet.</p>'}
+        ${permissionPills(tutor) ? `<div class="tutor-meta">${permissionPills(tutor)}</div>` : ''}
+        <div class="tutor-actions">
+          <button class="mk-btn mk-primary" type="button" data-connect="${esc(tutor.id)}" data-name="${esc(tutor.name)}">Ask to connect</button>
+        </div>
+      </article>`;
+    }
+
+    function matches(tutor) {
+      const query = state.query.trim().toLowerCase();
+      if (state.language !== 'All' && tutor.teachingLanguage !== state.language) return false;
+      if (!query) return true;
+      return [tutor.name, tutor.bio, tutor.teachingFocus, tutor.teachingLanguage]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(query));
+    }
+
+    function renderChips(tutors) {
+      const languages = [...new Set(tutors.map((tutor) => tutor.teachingLanguage).filter(Boolean))].sort();
+      const options = ['All', ...languages];
+      els.chips.replaceChildren(...options.map((language) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip';
+        button.textContent = language === 'All' ? 'All languages' : language;
+        button.setAttribute('aria-pressed', String(state.language === language));
+        button.addEventListener('click', () => {
+          state.language = language;
+          els.chips.querySelectorAll('.chip').forEach((chip) => {
+            chip.setAttribute('aria-pressed', String(chip === button));
+          });
+          render();
+        });
+        return button;
+      }));
+    }
+
+    function render() {
+      const verified = (state.data?.verified || []).filter(matches);
+      const others = (state.data?.tutors || []).filter(matches);
+      els.verifiedBand.hidden = (state.data?.verified || []).length === 0;
+      els.verifiedGrid.innerHTML = verified.map(cardMarkup).join('');
+      els.verifiedEmpty.hidden = verified.length > 0;
+      els.tutorGrid.innerHTML = others.map(cardMarkup).join('');
+      els.tutorEmpty.hidden = others.length > 0;
+      els.statVerified.textContent = String(state.data?.verifiedCount ?? 0);
+      els.statTotal.textContent = String(state.data?.total ?? 0);
+    }
+
+    async function load() {
+      els.verifiedGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+      try {
+        const response = await fetch('/api/marketplace/tutors', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload) throw new Error(payload?.error || 'The tutor list could not be loaded.');
+        state.data = payload;
+        renderChips([...(payload.verified || []), ...(payload.tutors || [])]);
+        render();
+      } catch (error) {
+        els.verifiedGrid.innerHTML = '';
+        els.tutorGrid.innerHTML = '';
+        els.error.hidden = false;
+        els.error.textContent = `${error.message} Refresh the page, or open the family dashboard to see tutors there.`;
+      }
+    }
+
+    els.search.addEventListener('input', () => {
+      state.query = els.search.value;
+      render();
+    });
+
+    document.addEventListener('click', (event) => {
+      const trigger = event.target.closest('[data-connect]');
+      if (!trigger) return;
+      const name = trigger.dataset.name || 'this tutor';
+      document.getElementById('connect-copy').textContent = `Ask your family to connect with ${name}. Your parent or guardian approves the connection first, then lessons can be booked.`;
+      els.dialog.showModal();
+    });
+
+    document.getElementById('connect-close').addEventListener('click', () => els.dialog.close());
+
+    load();
+  </script>
+</body>
+</html>

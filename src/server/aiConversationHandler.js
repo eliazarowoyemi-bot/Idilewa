@@ -11,6 +11,7 @@ import {
   parseSupportAssistantRequest,
 } from './aiConversation.js';
 import { searchSupportKnowledge } from '../supportAssistantSearch.js';
+import { getSupabaseServiceKey, resolveSupabaseSettings } from './supabaseEnv.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_KNOWLEDGE_ITEMS = 4;
@@ -41,15 +42,27 @@ function getClientIdentity(req, userId = '') {
   return `ip:${address || req.socket?.remoteAddress || 'unknown'}`;
 }
 
+export { resolveSupabaseSettings } from './supabaseEnv.js';
+
 function createServiceClient() {
-  const url = process.env.SUPABASE_URL?.trim() || process.env.SUPABASE_PUBLIC_URL?.trim();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !serviceKey) {
+  const { url, key } = resolveSupabaseSettings();
+  if (!url || !key) {
     throw new AiServiceError('The AI conversation database is not configured on this deployment.', 503);
   }
-  return createClient(url, serviceKey, {
+  return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+}
+
+const PROVIDER_LABELS = Object.freeze({
+  gemini: 'Gemini',
+  ollama: 'Ollama',
+  huggingface: 'Hugging Face',
+});
+
+function providerLabel(result) {
+  const name = PROVIDER_LABELS[result?.provider] || 'AI';
+  return `${name} \u00b7 ${result.model}`;
 }
 
 async function getAuthenticatedUser(req, database) {
@@ -102,8 +115,7 @@ function safeSourceUrl(value) {
 }
 
 async function enforceRateLimit(database, req, userId = '', maxRequests = 20) {
-  const hmacKey = process.env.AI_RATE_LIMIT_HMAC_KEY?.trim()
-    || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const hmacKey = process.env.AI_RATE_LIMIT_HMAC_KEY?.trim() || getSupabaseServiceKey();
   if (!hmacKey) {
     throw new AiServiceError('AI request protection is not configured on this deployment.', 503);
   }
@@ -299,7 +311,7 @@ export default async function handler(req, res) {
       return sendJson(res, 200, {
         reply: result.reply,
         persisted: false,
-        provider: `${result.provider === 'ollama' ? 'Ollama' : 'Gemini'} · ${result.model}`,
+        provider: providerLabel(result),
         sources,
       });
     }
@@ -331,13 +343,12 @@ export default async function handler(req, res) {
         result.reply,
       )
       : null;
-    const providerLabel = result.provider === 'ollama' ? 'Ollama' : 'Gemini';
     return sendJson(res, 200, {
       reply: result.reply,
       language: request.language,
       conversationId,
       persisted: Boolean(conversationId),
-      provider: providerLabel + ' · ' + result.model,
+      provider: providerLabel(result),
       sources: knowledge.map(({ id, title, source_name, source_url }) => ({
         id, title, name: source_name, url: source_url,
       })),

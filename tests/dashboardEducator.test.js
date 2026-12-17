@@ -256,3 +256,69 @@ test('POST with unsupported action returns 400', async () => {
     restoreSecrets();
   }
 });
+
+test('educator dashboard lists registered families with their learners', async () => {
+  const restoreSecrets = withTestSecrets();
+  const previousFetch = globalThis.fetch;
+  const parentProfile = {
+    id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    name: 'Amaka Okafor',
+    email: 'amaka@example.com',
+    role: 'parent',
+    bio: 'Two learners at home.',
+    profile_avatar_path: 'parents/amaka.jpg',
+  };
+  const childAccount = {
+    id: '99999999-9999-4999-8999-999999999999',
+    name: 'Tunde',
+    role: 'child',
+    bio: 'I like stories.',
+    profile_avatar_path: 'learners/tunde.jpg',
+  };
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(input);
+    if (url.pathname === '/auth/v1/user') {
+      return jsonResponse({ id: educatorId, email: 'tutor@example.com', email_confirmed_at: '2026-01-01T00:00:00.000Z' });
+    }
+    if (url.pathname.startsWith('/storage/v1/object/sign/tutor-profile-media')) {
+      const body = JSON.parse(init.body || '{}');
+      return jsonResponse((body.paths || []).map((path) => ({
+        path,
+        signedURL: `/object/sign/tutor-profile-media/${path}?token=signed`,
+      })));
+    }
+    if (url.pathname === '/rest/v1/profiles') {
+      if ((url.searchParams.get('id') || '').startsWith('in.(')) return jsonResponse([childAccount]);
+      if (url.searchParams.get('role') === 'eq.parent') return jsonResponse([parentProfile]);
+      if (url.searchParams.get('role') === 'eq.child') return jsonResponse([]);
+      return jsonResponse({ id: educatorId, email: 'tutor@example.com', name: 'Tutor', role: 'educator', points: 0, streak: 0, parent_consent_request_id: null });
+    }
+    if (url.pathname === '/rest/v1/children') {
+      return jsonResponse([{ id: 'managed-1', parent_user_id: parentProfile.id, name: 'Tunde', age_group: '9_12', status: 'active' }]);
+    }
+    if (url.pathname === '/rest/v1/guardian_access_requests') {
+      return jsonResponse([{ id: 'claim-1', parent_email: 'amaka@example.com', claimed_by: childAccount.id, learner_alias: 'Tunde', status: 'used' }]);
+    }
+    if (['/rest/v1/educator_connection_requests', '/rest/v1/tutor_teaching_requests', '/rest/v1/tutor_messages', '/rest/v1/lesson_feedback', '/rest/v1/educator_zoom_meetings'].includes(url.pathname)) {
+      return jsonResponse([]);
+    }
+    throw new Error(`Unexpected mocked request: ${url.pathname} ${init.method || 'GET'}`);
+  };
+  const response = createResponse();
+  try {
+    await handler({ method: 'GET', headers: { authorization: 'Bearer test.session.token' }, url: '/api/dashboard/educator' }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.families.length, 1);
+    const [family] = response.body.families;
+    assert.equal(family.name, 'Amaka Okafor');
+    assert.equal(family.bio, 'Two learners at home.');
+    assert.equal(family.avatarUrl, 'https://supabase.test/storage/v1/object/sign/tutor-profile-media/parents/amaka.jpg?token=signed');
+    assert.equal(family.learners.length, 1, 'the managed child and the claimed account are one learner');
+    assert.equal(family.learners[0].bio, 'I like stories.');
+    assert.equal(family.learners[0].avatarUrl, 'https://supabase.test/storage/v1/object/sign/tutor-profile-media/learners/tunde.jpg?token=signed');
+    assert.equal(JSON.stringify(response.body.families).includes('@'), false, 'guardian emails stay server-side');
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreSecrets();
+  }
+});

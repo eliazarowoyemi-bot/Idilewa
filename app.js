@@ -30,12 +30,10 @@ import {
   getPlotweaverLanguages,
   getRecommendedPlotweaverVoice,
   getPlotweaverVoices,
-  speakWithDeviceVoice,
-  synthesizePlotweaverSpeech,
-  transcribeWithPlotweaver,
-  translateWithPlotweaver
+  speakWithDeviceVoice
 } from './src/plotweaverClient.js';
 import { loadAiChatConversation, sendAiChatMessage } from './src/aiChatClient.js';
+import { synthesizeSpeech, transcribeSpeech, translateWithService } from './src/voiceClient.js';
 import {
   getVoicePracticeCompletionKey,
   hasVoicePracticeCompletion,
@@ -1802,7 +1800,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         return;
       }
       try {
-        const result = await transcribeWithPlotweaver(recording, language);
+        const result = await transcribeSpeech(recording, language);
         const input = document.getElementById('voice-translation-input');
         if (input) {
           input.value = result.text.slice(0, input.maxLength > 0 ? input.maxLength : 1_000);
@@ -2690,7 +2688,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   async function translateWithProvider(text, target, sourceLanguage = 'en') {
-    const result = await translateWithPlotweaver({
+    const result = await translateWithService({
       text,
       sourceLanguage,
       targetLanguage: target,
@@ -4525,7 +4523,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const controller = new AbortController();
     aiChatSpeechController = controller;
     try {
-      const audioBlob = await synthesizePlotweaverSpeech({
+      const audioBlob = await synthesizeSpeech({
         text,
         language: aiChatLanguage().textToSpeechLanguage,
         signal: controller.signal,
@@ -4539,7 +4537,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return true;
     } catch (error) {
       if (controller.signal.aborted) return false;
-      showToast(error instanceof Error ? error.message : 'Plotweaver could not play this reply.', 'error');
+      showToast(error instanceof Error ? error.message : 'Idilewa could not play this reply.', 'error');
       releaseAiChatAudio();
       return false;
     }
@@ -4735,7 +4733,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         }
         try {
           if (status) status.textContent = 'Transcribing your recording with Plotweaver…';
-          const result = await transcribeWithPlotweaver(recording, language.speechRecognitionLanguage);
+          const result = await transcribeSpeech(recording, language.speechRecognitionLanguage);
           if (!aiChatPageActive || !input?.isConnected) return;
           input.value = result.text.slice(0, input.maxLength);
           input.focus();
@@ -4785,7 +4783,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (button) button.disabled = true;
     if (thread) thread.setAttribute('aria-busy', 'true');
     try {
-      const translated = await translateWithPlotweaver({
+      const translated = await translateWithService({
         text: message.translatedText,
         sourceLanguage: aiChatLanguage().translationTarget,
         targetLanguage: 'en',
@@ -5024,6 +5022,57 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       error: '',
       cleanupWarning: '',
     };
+  }
+
+  function tutorInitials(name) {
+    return String(name || 'Tutor').trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || 'T';
+  }
+
+  function renderTutorAvatar(tutor) {
+    const url = typeof tutor?.avatarUrl === 'string' ? tutor.avatarUrl : '';
+    return url
+      ? `<span class="family-tutor-avatar"><img src="${esc(url)}" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" /></span>`
+      : `<span class="family-tutor-avatar">${esc(tutorInitials(tutor?.name))}</span>`;
+  }
+
+  const VERIFIED_BADGE = '<span class="family-tutor-verified"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>Verified</span>';
+
+  function renderTutorCard(tutor, { connected = false, learner = '' } = {}) {
+    const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
+    return `<article class="family-tutor-card">
+      ${renderTutorAvatar(tutor)}
+      <div class="family-tutor-copy">
+        <strong>${esc(tutor.name || 'Tutor')}</strong>
+        ${tutor.verified ? VERIFIED_BADGE : ''}
+        <small>${esc(focus || 'Ìdíléwa tutor')}</small>
+        ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : '<p class="family-tutor-empty">This tutor has not added a short bio yet.</p>'}
+        ${connected && learner ? `<span class="family-tutor-tag">Teaches ${esc(learner)}</span>` : ''}
+        ${connected ? '' : '<span class="family-tutor-tag">Not connected yet</span>'}
+      </div>
+    </article>`;
+  }
+
+  function renderParentTutors() {
+    const tutors = Array.isArray(parentDashboardData?.tutors) ? parentDashboardData.tutors : [];
+    const directory = Array.isArray(parentDashboardData?.tutorDirectory) ? parentDashboardData.tutorDirectory : [];
+    const connectedIds = new Set(tutors.map((tutor) => tutor.id));
+    const available = directory.filter((tutor) => !connectedIds.has(tutor.id));
+    if (parentDashboardLoading && !parentDashboardData) {
+      return '<p class="family-empty-inline">Loading your tutors…</p>';
+    }
+    const connectedBlock = tutors.length
+      ? `<div class="family-tutor-grid">${tutors.map((tutor) => renderTutorCard(tutor, { connected: true, learner: tutor.learner })).join('')}</div>`
+      : '<p class="family-empty-inline">No tutor has been connected with your family yet. Approved tutors appear here with their photo and bio.</p>';
+    const availableBlock = available.length
+      ? `<div class="family-tutor-grid">${available.map((tutor) => renderTutorCard(tutor)).join('')}</div>`
+      : '<p class="family-empty-inline">No other tutors are listed right now.</p>';
+    return `<section class="family-panel family-tutor-panel" aria-labelledby="family-tutors-heading">
+      <div class="family-section-heading"><div><span class="family-eyebrow">Your teaching team</span><h2 id="family-tutors-heading">Your tutors</h2></div><a class="family-text-link" href="/tutors">Tutor marketplace</a></div>
+      ${connectedBlock}
+      <div class="family-section-heading family-tutor-directory-heading"><div><span class="family-eyebrow">Registered on Ìdíléwa</span><h2>Tutors you can connect with</h2></div></div>
+      ${availableBlock}
+      <p class="family-privacy-note">${icon('lock', 14)} A tutor only sees a child’s learning record after you approve the connection.</p>
+    </section>`;
   }
 
   function renderParentAvatarContent(name) {
@@ -5419,7 +5468,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const requestList = parentDashboardLoading && !parentDashboardData
       ? '<p class="family-empty-inline">Loading your family updates…</p>'
       : requests.length
-      ? `<div class="family-message-requests">${requests.map((request) => `<article><span class="family-message-icon">${icon('school', 17)}</span><div><strong>${esc(request.educator || 'Educator')} · ${esc(request.learner || 'Learner')}</strong><small>Requested ${formatDashboardDate(request.requestedAt)}</small></div><span class="family-status">${esc(consentStatusLabel(request.status))}</span>${request.status === 'approved' ? `<button type="button" class="family-text-link" data-action="parent-withdraw-consent" data-id="${esc(request.id)}">Withdraw consent</button>` : ''}</article>`).join('')}</div>`
+      ? `<div class="family-message-requests">${requests.map((request) => `<article>${request.tutorAvatarUrl ? `<span class="family-message-icon family-message-photo"><img src="${esc(request.tutorAvatarUrl)}" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" /></span>` : `<span class="family-message-icon">${icon('school', 17)}</span>`}<div><strong>${esc(request.educator || 'Educator')} · ${esc(request.learner || 'Learner')}</strong><small>Requested ${formatDashboardDate(request.requestedAt)}</small></div><span class="family-status">${esc(consentStatusLabel(request.status))}</span>${request.status === 'approved' ? `<button type="button" class="family-text-link" data-action="parent-withdraw-consent" data-id="${esc(request.id)}">Withdraw consent</button>` : ''}</article>`).join('')}</div>`
       : '<p class="family-empty-inline">No tutor connection requests yet. You’ll see requests here if a tutor asks to connect with an approved learner.</p>';
     const loading = parentDashboardLoading
       ? '<div class="family-data-state" role="status">Loading your messages…</div>'
@@ -5427,7 +5476,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
     return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests and reach the Ìdíléwa team.', `<button type="button" class="family-button family-button-primary" data-action="contact-idilewa">${icon('send', 14)} Contact Idilewa</button>`)}
-      ${loading}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
+      ${loading}${renderParentTutors()}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
       <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Tutor requests are managed here. Contact Idilewa if you need help with your family account.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Email our team ${icon('arrow', 13)}</button></aside></section>`);
   }
 
@@ -6363,7 +6412,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         || state.trainer.voiceId
         || undefined;
       try {
-        const blob = await synthesizePlotweaverSpeech({ text, language, voiceId });
+        const blob = await synthesizeSpeech({ text, language, voiceId });
         const objectUrl = URL.createObjectURL(blob);
         activePlotweaverObjectUrl = objectUrl;
         activePlotweaverAudio = new Audio(objectUrl);
@@ -6523,7 +6572,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         }
         showToast('Sending your recording to Idilewa for transcription.');
         try {
-          const result = await transcribeWithPlotweaver(recording, language);
+          const result = await transcribeSpeech(recording, language);
           if (operation !== voicePracticeOperation
             || completionKey && voicePracticeRouteKey() !== completionKey) return;
           const transcript = typeof result?.text === 'string' ? result.text.trim() : '';

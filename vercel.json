@@ -53,6 +53,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/marketplace/tutors",
+      "destination": "/api/dashboard/marketplace"
+    },
+    {
+      "source": "/api/verification/:action",
+      "destination": "/api/dashboard/verification?action=:action"
+    },
+    {
       "source": "/onboarding/splash",
       "destination": "/onboarding.html"
     },

@@ -43,19 +43,25 @@ export const BILLING_CATALOG = Object.freeze({
   free: Object.freeze({
     id: 'free',
     name: 'Free Plan',
-    profileLimit: 1,
+    profileLimit: 2,
+    zoomLessons: false,
+    familyTasks: false,
     pricesUsdCents: Object.freeze({ monthly: 0, yearly: 0 }),
   }),
   premium: Object.freeze({
     id: 'premium',
     name: 'Premium Plan',
-    profileLimit: 1,
+    profileLimit: 2,
+    zoomLessons: false,
+    familyTasks: false,
     pricesUsdCents: Object.freeze({ monthly: 4_900, yearly: 49_000 }),
   }),
   family: Object.freeze({
     id: 'family',
     name: 'Family Plan',
-    profileLimit: 4,
+    profileLimit: 5,
+    zoomLessons: true,
+    familyTasks: true,
     pricesUsdCents: Object.freeze({ monthly: 2_900, yearly: 29_000 }),
   }),
 });

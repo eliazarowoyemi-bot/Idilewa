@@ -31,6 +31,7 @@ const NAVIGATION_DESTINATIONS = [
   ]],
   ['Family', [
     ['/parents.html', 'For Families'],
+    ['/tutors', 'Find a Tutor'],
     ['/family-tasks.html', 'Family Tasks'],
     ['/tutor-login.html', 'Tutorship'],
   ]],

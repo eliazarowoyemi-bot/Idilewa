@@ -64,6 +64,13 @@ function mockBackendFetch({ role = 'child', connections = [], meetings = [], pro
       if (idFilter.startsWith('eq.')) return jsonResponse(idFilter.includes(educatorId) ? educatorRow : learnerProfile);
       return jsonResponse(learnerProfile);
     }
+    if (url.pathname.startsWith('/storage/v1/object/sign/tutor-profile-media')) {
+      const body = JSON.parse(init.body || '{}');
+      return jsonResponse((body.paths || []).map((path) => ({
+        path,
+        signedURL: `/object/sign/tutor-profile-media/${path}?token=signed`,
+      })));
+    }
     if (url.pathname === '/rest/v1/rpc/guardian_rate_limit') return jsonResponse(true);
     if (url.origin === 'https://api.brevo.com') return jsonResponse({ messageId: 'test-message' });
     if (url.pathname === '/rest/v1/educator_connection_requests') {
@@ -207,6 +214,31 @@ test('learner dashboard returns approved tutors, requests, progress and lessons'
     assert.doesNotMatch(payload, /start_url|zoom\.us\/s\//);
     assert.deepEqual(response.body.directory, [], 'connected tutors leave the directory');
   } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('a tutor photo is signed for the learner, so the directory shows a face not a blank circle', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch({
+    connections: [approvedConnection],
+  });
+  const response = createResponse();
+  const previousAvatar = educatorRow.profile_avatar_path;
+  educatorRow.profile_avatar_path = 'tutors/adeola.jpg';
+  try {
+    await handler({ method: 'GET', url: '/api/dashboard/child', headers: { authorization: 'Bearer test.session.token' } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(
+      response.body.tutors[0].avatarUrl,
+      'https://supabase.test/storage/v1/object/sign/tutor-profile-media/tutors/adeola.jpg?token=signed',
+    );
+    const signCall = backend.calls.find(({ url }) => url.pathname.startsWith('/storage/v1/object/sign/tutor-profile-media'));
+    assert.ok(signCall, 'the private bucket is asked for a short-lived URL');
+    assert.match(JSON.stringify(response.body), /token=signed/);
+  } finally {
+    educatorRow.profile_avatar_path = previousAvatar;
     backend.restore();
     restoreSecrets();
   }

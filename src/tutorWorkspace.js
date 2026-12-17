@@ -14,7 +14,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const LOGIN = '/tutor-login.html?next=' + encodeURIComponent('/educator-portal.html');
 const LANGUAGES = [['yoruba', 'Yorùbá'], ['igbo', 'Igbo'], ['hausa', 'Hausa'], ['swahili', 'Kiswahili']];
 const SECTIONS = [
-  ['Overview', '⌂'], ['Connection Requests', '◎'], ['My Learners', '♧'], ['Messages', '✉'],
+  ['Overview', '⌂'], ['Connection Requests', '◎'], ['My Learners', '♧'], ['Registered Families', '♡'], ['Messages', '✉'],
   ['Lesson Calendar', '▦'], ['Live Classroom', '◉'], ['Lesson Planner', '▤'], ['Assessments', '▥'],
   ['Homework', '✎'], ['Earnings', '£'], ['Profile & Availability', '⚙'], ['Notifications', '♢'],
 ];
@@ -24,6 +24,7 @@ const state = {
   user: null,
   educator: {},
   learners: [],
+  families: [],
   requests: [],
   teachingRequests: [],
   profile: { name: '', bio: '', teaching_focus: '', teaching_language: 'yoruba' },
@@ -58,6 +59,12 @@ function fmt(iso) {
 function initials(name) {
   const parts = String(name || 'T').trim().split(/\s+/).slice(0, 2);
   return (parts.map((part) => part[0]).join('') || 'T').toUpperCase();
+}
+
+function personAvatar(name, url) {
+  return url
+    ? '<div class="avatar avatar-photo"><img src="' + esc(url) + '" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"></div>'
+    : '<div class="avatar">' + esc(initials(name)) + '</div>';
 }
 
 function pill(text) {
@@ -122,7 +129,13 @@ function renderSidebar() {
 function renderIdentity() {
   const name = state.profile.name || state.educator.name || state.user?.email || 'Tutor';
   $('identityName').textContent = name;
-  $('identityAvatar').textContent = initials(name);
+  const avatar = $('identityAvatar');
+  if (avatar) {
+    const url = typeof state.educator?.avatarUrl === 'string' ? state.educator.avatarUrl : '';
+    avatar.textContent = url ? '' : initials(name);
+    avatar.innerHTML = url ? '<img src="' + esc(url) + '" alt="" aria-hidden="true" referrerpolicy="no-referrer">' : esc(initials(name));
+    avatar.classList.toggle('avatar-photo', Boolean(url));
+  }
   $('identityRole').textContent = 'Approved tutor';
 }
 
@@ -164,14 +177,35 @@ function learnersPage() {
   }
   return hero('My Learners', 'Your approved teaching relationships. Each learner has an individual record.')
     + '<div class="grid">' + state.learners.map((learner) => card(learner.name,
-      '<div class="person"><div class="avatar">' + esc(initials(learner.name)) + '</div><div>' + pill('Approved') + '<br><small>Parent-approved learner</small></div></div>'
+      '<div class="person">' + personAvatar(learner.name, learner.avatarUrl) + '<div>' + pill('Approved') + '<br><small>Parent-approved learner</small></div></div>'
+      + (learner.bio ? '<p class="muted learner-bio">' + esc(learner.bio) + '</p>' : '')
       + metric('Completed lessons', learner.completedLessons)
       + metric('Coding sessions', learner.codingSessions)
       + metric('Voice practices', learner.voicePractices)
       + metric('Average voice score', typeof learner.voiceScore === 'number' ? learner.voiceScore + '%' : '—')
-      + (learner.parentName ? metric('Guardian', learner.parentName) : '')
+      + (learner.parentName ? '<div class="guardian-row">' + personAvatar(learner.parentName, learner.parentAvatarUrl) + '<div><small>Guardian</small><strong>' + esc(learner.parentName) + '</strong>' + (learner.parentBio ? '<p class="muted">' + esc(learner.parentBio) + '</p>' : '') + '</div></div>' : '')
       + '<div class="actions">' + btn('Book lesson', 'book', learner.childId, 'primary') + btn('View progress', 'progress', learner.childId) + '</div>',
     )).join('') + '</div>';
+}
+
+function familiesPage() {
+  const families = Array.isArray(state.families) ? state.families : [];
+  if (!families.length) {
+    return hero('Registered Families', 'Families who have joined Ìdíléwa.')
+      + card('No families yet', '<p class="muted">When a parent joins and adds a learner, their family appears here.</p>');
+  }
+  return hero('Registered Families', 'Families who have joined Ìdíléwa. Arrange lessons with a guardian to teach their learner.')
+    + '<div class="grid">' + families.map((family) => {
+      const learners = Array.isArray(family.learners) ? family.learners : [];
+      const chips = learners
+        .map((learner) => '<span class="child-chip">' + esc(learner.name) + '</span>')
+        .join('');
+      return card(family.name,
+        '<div class="person">' + personAvatar(family.name, family.avatarUrl) + '<div>' + pill('Registered family')
+        + '<br><small>' + esc(learners.length + (learners.length === 1 ? ' learner' : ' learners')) + '</small></div></div>'
+        + (family.bio ? '<p class="muted family-bio">' + esc(family.bio) + '</p>' : '')
+        + (chips ? '<div class="child-chips">' + chips + '</div>' : '<p class="muted">No learner added yet.</p>'));
+    }).join('') + '</div>';
 }
 
 function progressPage() {
@@ -341,6 +375,7 @@ function renderMain() {
     Overview: overview,
     'Connection Requests': requestsPage,
     'My Learners': learnersPage,
+    'Registered Families': familiesPage,
     Messages: () => unavailable('Messages', 'Tutor messaging is not enabled yet.'),
     'Lesson Calendar': calendarPage,
     'Live Classroom': classroomPage,
@@ -405,13 +440,17 @@ async function loadDashboard() {
         voiceScore: typeof request.averageVoiceScore === 'number' ? request.averageVoiceScore : null,
         streak: Number(extra.streak) || 0,
         bio: extra.bio || '',
+        avatarUrl: extra.avatarUrl || null,
         parentName: extra.parentName || '',
+        parentBio: extra.parentBio || '',
+        parentAvatarUrl: extra.parentAvatarUrl || null,
         zoom: request.zoomMeeting || null,
         teachingRequestId: request.teachingRequestId || null,
       };
     });
     state.requests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
     state.teachingRequests = Array.isArray(data.teachingRequests) ? data.teachingRequests : [];
+    state.families = Array.isArray(data.families) ? data.families : [];
   } catch (error) {
     state.error = error instanceof Error ? error.message : 'Your tutor workspace could not be loaded.';
   } finally {

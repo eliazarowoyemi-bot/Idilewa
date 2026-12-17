@@ -19,6 +19,7 @@ const NOTES_KEY = 'idilewa_tutor_workspace_notes';
 
 let live = false;
 let tutorName = '';
+let tutorAvatarUrl = '';
 
 const LIVE_TOAST_REWRITES = [
   [/^Proposal sent in demo$/, 'Saved to this workspace only · the family has not been emailed.'],
@@ -104,7 +105,18 @@ function decorateLivePage() {
   const role = document.querySelector('.identity small');
   if (role) role.textContent = 'Approved tutor · Live data';
   const avatar = document.querySelector('.identity .avatar');
-  if (avatar && tutorName) avatar.textContent = tutorName.slice(0, 2).toUpperCase();
+  if (avatar && tutorAvatarUrl) {
+    avatar.classList.add('avatar-photo');
+    avatar.textContent = '';
+    const img = document.createElement('img');
+    img.src = tutorAvatarUrl;
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    img.referrerPolicy = 'no-referrer';
+    avatar.append(img);
+  } else if (avatar && tutorName) {
+    avatar.textContent = tutorName.slice(0, 2).toUpperCase();
+  }
   const menuName = document.querySelector('.accountMenu .menuHead b');
   if (menuName && tutorName) menuName.textContent = tutorName;
   const menuRole = document.querySelector('.accountMenu .menuHead small');
@@ -116,6 +128,7 @@ async function hydrate() {
   if (!payload) return false;
   live = true;
   tutorName = payload.educator?.name || '';
+  tutorAvatarUrl = typeof payload.educator?.avatarUrl === 'string' ? payload.educator.avatarUrl : '';
   // eslint-disable-next-line no-global-assign
   state = mapTutorDashboard(payload, readNotes());
   render();

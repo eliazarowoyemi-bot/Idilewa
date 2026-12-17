@@ -242,7 +242,8 @@ test('sign out lives inside the avatar menu, not loose in the header', () => {
   assert.match(menu, /data-action="signout"/, 'the menu must carry the sign out action');
   assert.match(menu, /data-action="nav" data-id="Profile &amp; Availability"/);
   assert.match(menu, /data-action="nav" data-id="Notifications"/);
-  assert.equal((menu.match(/role="menuitem"/g) || []).length, 3);
+  assert.match(menu, /href="\/tutor-verification"/, 'the menu links to the verification page');
+  assert.equal((menu.match(/role="menuitem"/g) || []).length, 4);
 });
 
 test('the account menu is a real accessible menu', () => {
@@ -273,4 +274,69 @@ test('live lessons render the price only when the data has one', () => {
 test('a lesson without a linked learner still renders a card', () => {
   assert.match(page, /function bookingCard\(b\)\{let p=person\(b\.learner\)\|\|\{id:b\.learner\|\|b\.id,name:b\.learnerName\|\|'Learner'/);
   assert.equal(page.includes("function bookingCard(b){let p=person(b.learner);if(!p)return '';"), false);
+});
+
+test('an approved family shows its photo, bio and guardian; a pending request does not', () => {
+  const withFamily = mapTutorDashboard({
+    ...payload,
+    learners: [{
+      id: 'k1',
+      name: 'Kemi',
+      bio: 'Loves Yorùbá songs.',
+      avatarUrl: 'https://cdn.test/kemi.jpg',
+      parentName: 'Mrs Bakare',
+      parentBio: 'Runs a busy household.',
+      parentAvatarUrl: 'https://cdn.test/parent.jpg',
+    }],
+    requests: [
+      { id: 'c1', childId: 'k1', learner: 'Kemi', status: 'approved', completedLessons: 12 },
+      { id: 'c2', childId: 'k2', learner: 'Dara', status: 'pending', completedLessons: 0 },
+    ],
+  }, {}, { timeZone: 'Europe/London' });
+
+  const approved = withFamily.learners.find((learner) => learner.name === 'Kemi');
+  assert.equal(approved.avatarUrl, 'https://cdn.test/kemi.jpg');
+  assert.equal(approved.bio, 'Loves Yorùbá songs.');
+  assert.equal(approved.guardianName, 'Mrs Bakare');
+  assert.equal(approved.guardianAvatarUrl, 'https://cdn.test/parent.jpg');
+  assert.equal(approved.guardianBio, 'Runs a busy household.');
+  assert.equal(approved.guardian, true, 'the guardian flag survives the new fields');
+
+  const pending = withFamily.learners.find((learner) => learner.name === 'Dara');
+  assert.equal(pending.avatarUrl, null, 'a pending request stays name-only');
+  assert.equal(pending.bio, '');
+  assert.equal(pending.guardianName, '');
+});
+
+test('a family photo reaches the learner card markup, and initials remain the fallback', () => {
+  assert.match(page, /function avatar\(p\)\{[^}]*avatarUrl/);
+  assert.match(page, /avatar-photo/);
+  assert.match(page, /learner-bio/);
+  assert.match(page, /learner-guardian/);
+  assert.match(workspaceSource, /function personAvatar\(name, url\)/);
+  assert.match(workspaceSource, /guardian-row/);
+});
+
+test('registered families reach the tutor page state', () => {
+  const family = {
+    id: 'family-1',
+    name: 'Amaka Okafor',
+    bio: 'Two learners at home.',
+    avatarUrl: 'https://cdn.test/parents/amaka.jpg',
+    learners: [{ id: 'learner-1', name: 'Tunde', bio: '', avatarUrl: null, ageGroup: '9_12' }],
+  };
+  const mapped = mapTutorDashboard({ ...payload, families: [family] });
+  assert.equal(mapped.families.length, 1);
+  assert.equal(mapped.families[0].name, 'Amaka Okafor');
+  assert.equal(mapped.families[0].learners[0].name, 'Tunde');
+  assert.deepEqual(mapTutorDashboard(payload).families, [], 'a payload without families still renders');
+});
+
+test('both tutor pages offer a registered families section', () => {
+  assert.match(page, /'Registered Families'/);
+  assert.match(page, /function families\(\)/);
+  assert.match(page, /familyCard/);
+  assert.match(workspaceSource, /'Registered Families': familiesPage/);
+  assert.match(workspaceSource, /function familiesPage\(\)/);
+  assert.match(modulePage, /child-chip/);
 });

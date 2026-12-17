@@ -19,6 +19,7 @@ All future changes must follow these rules. The design system lives in `design-s
 ## Components
 
 - Buttons: Primary, Secondary, Ghost, Destructive. Active press `scale(0.98)`. Transitions `150ms cubic-bezier(0.2, 0, 0, 1)`. Loading spinners lock width.
+- Page-scoped controls: `styles/site-footer.css` ships a global `.btn` / `.primary` rule that loads after each standalone page's inline styles, so a page that reuses those names is repainted (white label on a transparent ghost). Prefix page classes instead (`tv-btn`, `mk-btn`, `is-primary`); `tests/standalonePageStyles.test.js` enforces it.
 - Inputs: `46px`-`48px` height, `12px` radius, focus ring `2px` primary/20.
 - Cards: `1px` hairline border, soft multi-layer shadow, `16px`/`20px` radius, no heavy shadows.
 - Icons: single library, stroke `1.75px`-`2px`, `16px` in buttons, `20px` in nav.
@@ -63,3 +64,46 @@ These are load-bearing. Do not remove them to make a change easier.
 - **RLS is the data boundary.** `scripts/audit-public-data.mjs` probes every table with the public anon key; it must print PASS before any deploy that touches the schema.
 - **`vercel.json` owns the headers.** `/(.*)` carries HSTS, a full CSP, `frame-ancestors 'self'`, `nosniff`, CORP and the permissions policy. A new third-party script or API origin must be added to the CSP or it will be blocked.
 - **Browser deterrents must never navigate.** `src/devtoolsGuard.js` only swallows shortcut keys and the context menu. Window-size heuristics misfire on sidebars, zoom and tablets.
+
+## AI Providers And The Voice Service
+
+- **Chat brain:** `src/server/aiConversation.js` resolves one primary provider (`AI_PROVIDER`: `gemini` default, `huggingface`, `groq`, `ollama`) and an ordered fallback list (`AI_FALLBACK_PROVIDER`, comma-separated, e.g. `groq,huggingface`). Fallbacks run only when the previous provider fails for a reason another one might not share — credentials, credits, rate limits, outage — never for a malformed request. A fallback whose key is missing is skipped, never fatal.
+- **OpenAI-compatible providers:** `src/server/openAiCompatibleChat.js` owns the payload, the model chain and the error mapping for every `/chat/completions` provider; `huggingFaceProvider.js` and `groqProvider.js` are thin wrappers. Add a new provider by writing a wrapper, not another copy of the request code.
+- **Groq:** `src/server/groqProvider.js` calls `https://api.groq.com/openai/v1` with `GROQ_API_KEY`, `GROQ_MODEL` (default `openai/gpt-oss-120b`) and `GROQ_FALLBACK_MODELS` (default `openai/gpt-oss-20b,qwen/qwen3.8-27b`). Those three are the models Groq's **free** plan serves; the Llama models moved to its Enterprise tier, so never default to `llama-*`. gpt-oss reasons before answering, so the request sets `reasoning_effort: low`.
+- **Hugging Face:** `src/server/huggingFaceProvider.js` calls the OpenAI-compatible router (`HF_BASE_URL`, default `https://router.huggingface.co`) with `HUGGING_FACE_TOKEN`, `HF_MODEL` and an optional `HF_FALLBACK_MODELS` chain. A `402` means the account has no Inference Providers credits; the error carries `code: 'AI_PROVIDER_CREDITS'`.
+- **Supabase names:** the conversation handler accepts `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` or the deployment's `NEXT_PUBLIC_SUPABASE_URL`/`VITE_SUPABASE_PROJECT_URL` and `SUPABASE_SECRET_KEY`, plus `SUPABASE_PROJECT_REF` as a last resort. Missing configuration answers `503`, never a silent empty reply.
+- **Voice service:** `api/plotweaver/[...path].js` serves translation, speech, transcription and voice cloning. `src/server/voiceService.js` runs speech, transcription and translation on the same `GEMINI_API_KEY` the chat uses (models `GEMINI_TTS_MODEL`, `GEMINI_AUDIO_MODEL`, each with a model fallback chain). Speech and transcription try that free service first, then Plotweaver with `PLOTWEAVER_API_KEY` (or the legacy `Idilewa` name); `/api/translate` prefers Plotweaver and falls back to the free service. Only the server holds keys; the browser calls `/api/plotweaver/*` and `/api/translate` through `src/voiceClient.js`.
+- **Function budget:** Vercel Hobby allows twelve serverless functions and a test enforces it. Add capability to an existing route instead of creating a new function file.
+- **Client degradation:** `src/languageLab.js` and `app.js` post chat to `/api/ai/conversation` and go through `src/voiceClient.js` (`synthesizeSpeech`, `transcribeSpeech`, `translateWithService`) for everything spoken or translated. The phrasebook `translateText` is offline and separate; do not reuse the name for the network call. Every path falls back to the curated lesson engine or the device voice, so a provider outage never leaves a learner with an empty screen.
+
+## Plan Entitlements (single source of truth)
+
+- `src/billingCatalog.js` holds the child allowance: `free` and `premium` allow **2** child profiles, `family` allows **5**, and only `family` sets `zoomLessons` and `familyTasks`.
+- `src/server/planEntitlements.js` is the only place that reads `subscriptions`. A plan counts only when its status is `active` or `trialing`; `past_due`, `canceled`, `incomplete` and `unpaid` fall back to the base allowance.
+- Child creation in `src/server/childRegistration.js` counts managed children plus children claimed through `guardian_access_requests`, then re-counts after the insert so two concurrent taps cannot exceed the plan.
+- `supabase/migrations/20261216000000_child_profile_limits_two_five.sql` keeps `create_parent_managed_child` at the same 2/5 numbers for any other caller. Do not reintroduce the old 1/4 limit.
+- Family tasks require the Family plan for a parent and for a child, checked against the parent's own subscription.
+- Pricing copy lives in `pricing.html` and `src/paymentTierMotion.js`; change it in both whenever a limit changes.
+
+## Cross-Dashboard Visibility
+
+- `src/server/profileDirectory.js` is the only place that turns a stored profile photo into a URL. Tutors keep theirs in the private `tutor-profile-media` bucket, so `signProfileAvatars` asks for a one-hour signed link; learners and parents keep a public `avatar_url`. `avatarUrlFor` prefers the signed link and falls back to `avatar_url`, then to initials in the client.
+- Signing failures are logged and swallowed. A broken photo must never take a dashboard down; the card shows initials instead.
+- `listRegisteredTutors` returns every tutor whose `tutor_directory_listed` is true (the column defaults to true, so it means "every tutor who joined, minus the ones who opted out"). Never bypass that flag to show a tutor who asked to stay hidden.
+- `/api/dashboard/child` returns `tutors` (approved connections) and `directory` (listed tutors not yet connected); both carry `avatarUrl`. `/api/dashboard/parent` returns `tutors` (approved) and `tutorDirectory`. `/api/dashboard/educator` returns `educator.avatarUrl` plus, for approved connections, `learnerBio`, `learnerAvatarUrl`, `parentName`, `parentBio` and `parentAvatarUrl`.
+- A **pending** connection stays name-only in the tutor dashboard. `src/tutorDashboardMapping.js` copies family detail only when `status === 'approved'`, which is the promise the consent copy makes to parents. Do not widen it.
+- `src/server/familyDirectory.js` builds the reverse view: every parent who signed up, with their learners. `/api/dashboard/educator` returns it as `families`. Only display name, bio, photo and each learner's name, age group and bio leave the server — a guardian email is used to match a claimed learner account and is never returned. Both tutor pages (`educator-portal.html`, `tutor-workspace.html`) render it as the "Registered Families" section.
+
+## Tutor Verification And The Marketplace
+
+- A tutor is **verified** only when three facts hold at once: `status === 'approved'`, the £5 fee is recorded, and all six required documents are on file. `isVerified` in `src/server/verificationStore.js` is the single definition. Never recompute it in a page or a component.
+- Verification records are JSON documents in the private `tutor-verification` bucket (`<tutorId>.json`). There is no SQL migration runner in this deployment, so the bucket is the store. Evidence files live under `documents/<tutorId>/` and are uploaded through a short-lived signed URL from `POST /api/verification/upload-url`.
+- Only the server reads that bucket. `publicVerification` returns `{ verified, badge, permission, reviewedAt }` and nothing else; document paths, reviewer notes and payment references never leave the API.
+- `/api/marketplace/tutors` returns `verified` first, then `tutors`. Only verified cards carry `badge: 'Verified tutor'`. Unverified tutors get `badge: ''` and `verified: false`, and the page must never render a badge for them.
+- `/api/verification/*` is tutor-only (`educator` or `tutor` role) except `config`. Reviewer routes (`queue`, `review`) require the `x-verification-admin` header to match `VERIFICATION_ADMIN_KEY`; when that variable is unset the routes answer 503 instead of falling open.
+- `tutors.html` is the public marketplace for parents and children; it is linked from the site nav, the parent dashboard tutor panel and the learner "Find a tutor" page. `tutor-verification.html` is the tutor-only requirements page and is linked from the tutor account menu (beside Profile & Availability and Sign out) and the tutor workspace header.
+- The journey to keep intact: register → application → admin review → teaching permission → badge → parent approval → booking → classroom. Teaching permission is granted per audience (`child`, `adult`); the badge needs the fee, the documents and the approval together.
+- The Vercel Hobby plan allows **12 serverless functions per deployment**, and `api/` already holds twelve. A new endpoint therefore cannot ship as its own file: add it to an existing router and rewrite the public URL in `vercel.json`. `tests/serverlessFunctionBudget.test.js` fails the suite when the count grows.
+- `/api/marketplace/tutors` and `/api/verification/:action` are rewritten onto `api/dashboard/[...path].js`, which dispatches them before its dashboard routes. The `[...path]` catch-all matches **one** path segment only, so the rewrites collapse the public URL into a single segment and pass the verification action as `?action=`. Keep that dispatch order; the client keeps calling the clean URLs.
+- `nativeAppPages` in `src/standaloneAppRoutes.js` decides which HTML files build as real pages. A route missing from that set is replaced with a redirect stub, so add new pages there as well as in `vite.config.js`.
+
