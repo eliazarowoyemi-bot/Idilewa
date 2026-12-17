@@ -5,11 +5,20 @@ import {
   RunnerConfigurationError,
   sendJson,
 } from '../../src/server/judge0.js';
+import { guardApiRequest } from '../../src/server/requestGuard.js';
 
 export const config = { maxDuration: 30 };
 
 export default async function handler(req, res) {
   const operation = typeof req.query?.operation === 'string' ? req.query.operation : 'run';
+  const guard = await guardApiRequest(req, res, {
+    methods: operation === 'languages' ? ['GET'] : ['POST'],
+    scope: 'code-run',
+    limit: operation === 'languages' ? 60 : 20,
+    windowSeconds: 60,
+    maxBodyBytes: 64 * 1024,
+  });
+  if (guard === undefined) return undefined;
   if (operation === 'languages') {
     if (req.method !== 'GET') {
       res.setHeader('Allow', 'GET');

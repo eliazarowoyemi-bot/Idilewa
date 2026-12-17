@@ -1,3 +1,4 @@
+import { guardApiRequest } from '../../src/server/requestGuard.js';
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
@@ -268,6 +269,16 @@ export default async function handler(req, res) {
     return sendJson(res, 403, { error: 'This origin is not allowed to use the Idilewa voice service.' });
   }
   if (req.method === 'OPTIONS') return res.status(204).end();
+
+  const guard = await guardApiRequest(req, res, {
+    methods: ['GET', 'POST'],
+    scope: 'plotweaver',
+    limit: 60,
+    windowSeconds: 60,
+    maxBodyBytes: 256 * 1024,
+    skipOriginCheck: true,
+  });
+  if (guard === undefined) return undefined;
 
   const { path, searchParams } = getRoute(req);
   const supportedRoute = path === 'languages'
