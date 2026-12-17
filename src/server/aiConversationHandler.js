@@ -41,15 +41,58 @@ function getClientIdentity(req, userId = '') {
   return `ip:${address || req.socket?.remoteAddress || 'unknown'}`;
 }
 
+const SUPABASE_URL_VARIABLES = [
+  'SUPABASE_URL',
+  'SUPABASE_PUBLIC_URL',
+  'NEXT_PUBLIC_SUPABASE_URL',
+  'VITE_SUPABASE_PROJECT_URL',
+];
+const SUPABASE_SERVER_KEY_VARIABLES = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'SUPABASE_SECRET_KEY',
+];
+
+function firstConfigured(variables, env = process.env) {
+  for (const name of variables) {
+    const value = env[name]?.trim();
+    if (value) return value;
+  }
+  return '';
+}
+
+/**
+ * Vercel projects commonly expose the Supabase URL and server key under the
+ * public/`SECRET_KEY` names rather than SUPABASE_URL and
+ * SUPABASE_SERVICE_ROLE_KEY, so accept every documented alias.
+ */
+export function resolveSupabaseSettings(env = process.env) {
+  const configuredUrl = firstConfigured(SUPABASE_URL_VARIABLES, env);
+  const projectRef = env.SUPABASE_PROJECT_REF?.trim();
+  return {
+    url: configuredUrl || (projectRef ? `https://${projectRef}.supabase.co` : ''),
+    key: firstConfigured(SUPABASE_SERVER_KEY_VARIABLES, env),
+  };
+}
+
 function createServiceClient() {
-  const url = process.env.SUPABASE_URL?.trim() || process.env.SUPABASE_PUBLIC_URL?.trim();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !serviceKey) {
+  const { url, key } = resolveSupabaseSettings();
+  if (!url || !key) {
     throw new AiServiceError('The AI conversation database is not configured on this deployment.', 503);
   }
-  return createClient(url, serviceKey, {
+  return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+}
+
+const PROVIDER_LABELS = Object.freeze({
+  gemini: 'Gemini',
+  ollama: 'Ollama',
+  huggingface: 'Hugging Face',
+});
+
+function providerLabel(result) {
+  const name = PROVIDER_LABELS[result?.provider] || 'AI';
+  return `${name} \u00b7 ${result.model}`;
 }
 
 async function getAuthenticatedUser(req, database) {
@@ -299,7 +342,7 @@ export default async function handler(req, res) {
       return sendJson(res, 200, {
         reply: result.reply,
         persisted: false,
-        provider: `${result.provider === 'ollama' ? 'Ollama' : 'Gemini'} · ${result.model}`,
+        provider: providerLabel(result),
         sources,
       });
     }
@@ -331,13 +374,12 @@ export default async function handler(req, res) {
         result.reply,
       )
       : null;
-    const providerLabel = result.provider === 'ollama' ? 'Ollama' : 'Gemini';
     return sendJson(res, 200, {
       reply: result.reply,
       language: request.language,
       conversationId,
       persisted: Boolean(conversationId),
-      provider: providerLabel + ' · ' + result.model,
+      provider: providerLabel(result),
       sources: knowledge.map(({ id, title, source_name, source_url }) => ({
         id, title, name: source_name, url: source_url,
       })),
