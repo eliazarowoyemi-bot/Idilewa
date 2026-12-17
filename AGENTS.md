@@ -19,6 +19,7 @@ All future changes must follow these rules. The design system lives in `design-s
 ## Components
 
 - Buttons: Primary, Secondary, Ghost, Destructive. Active press `scale(0.98)`. Transitions `150ms cubic-bezier(0.2, 0, 0, 1)`. Loading spinners lock width.
+- Page-scoped controls: `styles/site-footer.css` ships a global `.btn` / `.primary` rule that loads after each standalone page's inline styles, so a page that reuses those names is repainted (white label on a transparent ghost). Prefix page classes instead (`tv-btn`, `mk-btn`, `is-primary`); `tests/standalonePageStyles.test.js` enforces it.
 - Inputs: `46px`-`48px` height, `12px` radius, focus ring `2px` primary/20.
 - Cards: `1px` hairline border, soft multi-layer shadow, `16px`/`20px` radius, no heavy shadows.
 - Icons: single library, stroke `1.75px`-`2px`, `16px` in buttons, `20px` in nav.
