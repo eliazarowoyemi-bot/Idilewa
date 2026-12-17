@@ -2577,3 +2577,30 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   .art { display: grid; justify-items: center; margin-top: var(--id-s-4); }
   .art__disc { width: min(46vw, 180px); }
 }
+
+/* Skip link: off screen until a keyboard visitor asks for it. */
+.id-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 9999;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #1b4332;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.id-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid #b08968;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-skip-link { transition: none; }
+}
