@@ -1,4 +1,4 @@
-const SPLASH_DURATION_MS = 20000;
+const SPLASH_DURATION_MS = 5000;
 const WORD = 'Ìdíléwa';
 
 function markSvg() {
@@ -19,7 +19,6 @@ function ensureOverlay() {
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `<div class="id-splash__brand">
     <span class="id-splash__mark">${markSvg()}</span>
-    <span class="id-splash__word"><span class="id-splash__word-inner">${WORD}</span></span>
   </div>`;
   document.body.prepend(overlay);
   return overlay;
@@ -32,22 +31,12 @@ function releaseLock() {
 function run() {
   if (!document.body) return;
   const overlay = ensureOverlay();
-  const word = overlay.querySelector('.id-splash__word');
-  const wordInner = overlay.querySelector('.id-splash__word-inner');
   const timers = [];
   let finished = false;
 
   const later = (fn, ms) => {
     timers.push(window.setTimeout(fn, ms));
   };
-
-  // Start the word expansion once the mark has landed.
-  later(() => {
-    if (finished || !word || !wordInner) return;
-    const naturalWidth = Math.ceil(wordInner.getBoundingClientRect().width);
-    word.style.width = `${naturalWidth}px`;
-    overlay.classList.add('is-word');
-  }, 460);
 
   function finish(skipped) {
     if (finished) return;
