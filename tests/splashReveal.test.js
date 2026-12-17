@@ -6,8 +6,8 @@ const indexSource = await readFile(new URL('../index.html', import.meta.url), 'u
 const splashSource = await readFile(new URL('../src/splashReveal.js', import.meta.url), 'utf8');
 const footerSource = await readFile(new URL('../src/siteFooter.js', import.meta.url), 'utf8');
 
-test('homepage brand splash is rendered before the homepage and lasts 20 seconds', () => {
-  assert.match(splashSource, /const SPLASH_DURATION_MS = 20000;/);
+test('homepage brand splash is rendered before the homepage and is a short welcome', () => {
+  assert.match(splashSource, /const SPLASH_DURATION_MS = 2200;/);
   assert.doesNotMatch(splashSource, /sessionStorage/);
   assert.match(indexSource, /<body><div class="id-splash" id="idSplash"/);
   assert.ok(indexSource.indexOf('id="idSplash"') < indexSource.indexOf('<header class="premium-header'));

@@ -1,4 +1,4 @@
-const SPLASH_DURATION_MS = 20000;
+const SPLASH_DURATION_MS = 2200;
 function markSvg() {
   return `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
     <circle class="id-splash__ring" cx="32" cy="32" r="27" fill="none" stroke="#FFFFFF" stroke-width="5.5" pathLength="1" stroke-linecap="round" transform="rotate(-90 32 32)"/>
@@ -71,7 +71,7 @@ function run() {
     }
   }
 
-  // Brand splash stays on screen for 20 seconds before the sign-in page is revealed.
+  // Brand splash is a welcome (about 2.2s) and never a gate; redirect existing users after it.
   later(() => finish(false), SPLASH_DURATION_MS);
 
   overlay.addEventListener('click', () => finish(true), { once: true });
