@@ -10,11 +10,7 @@
 // Pure helpers are exported for `node --test`; browser wiring only runs when a
 // document exists.
 
-import {
-  synthesizePlotweaverSpeech,
-  transcribeWithPlotweaver,
-  translateWithPlotweaver,
-} from './plotweaverClient.js';
+import { synthesizeSpeech, transcribeSpeech, translateWithService } from './voiceClient.js';
 
 export const LAB_LANGUAGES = Object.freeze(['Yorùbá', 'Igbo', 'Hausa', 'Kiswahili']);
 
@@ -2077,7 +2073,7 @@ async function playLabSpeech(text, language) {
   const phrase = String(text ?? '').trim().slice(0, MAX_SPOKEN_REPLY);
   if (!phrase || typeof window === 'undefined') return;
   try {
-    const blob = await synthesizePlotweaverSpeech({
+    const blob = await synthesizeSpeech({
       text: phrase,
       language: languageCodeFor(language),
     });
@@ -2236,7 +2232,7 @@ async function recordTutorQuestion(button) {
     window.clearTimeout(stopTimer);
     const audio = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
     if (!audio.size) throw new Error('empty');
-    const { text } = await transcribeWithPlotweaver(audio, tutorRecordingLanguage());
+    const { text } = await transcribeSpeech(audio, tutorRecordingLanguage());
     const field = document.getElementById('chatInput');
     if (field) field.value = text;
     await sendTutorMessage();
@@ -2361,7 +2357,7 @@ async function runStudioTranslation() {
     const sourceCode = direction === 'en-native' ? 'en' : nativeCode;
     const targetCode = direction === 'en-native' ? nativeCode : 'en';
     try {
-      const live = await translateWithPlotweaver({
+      const live = await translateWithService({
         text: text.trim(),
         sourceLanguage: sourceCode,
         targetLanguage: targetCode,

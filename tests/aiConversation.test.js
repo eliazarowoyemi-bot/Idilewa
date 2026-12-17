@@ -120,9 +120,9 @@ test('AI Conversation uses language configuration for translation and speech set
   assert.match(appSource, /import \{ loadAiChatConversation, sendAiChatMessage \} from '\.\/src\/aiChatClient\.js'/);
   assert.match(appSource, /sendAiChatMessage\(\{[\s\S]*?language: aiChatLanguage\(\)\.id/);
   assert.match(appSource, /conversationId: aiConversation\.conversationId/);
-  assert.match(appSource, /synthesizePlotweaverSpeech\(\{/);
-  assert.match(appSource, /transcribeWithPlotweaver\(recording, language\.speechRecognitionLanguage\)/);
-  assert.match(appSource, /translateWithPlotweaver\(\{/);
+  assert.match(appSource, /synthesizeSpeech\(\{/);
+  assert.match(appSource, /transcribeSpeech\(recording, language\.speechRecognitionLanguage\)/);
+  assert.match(appSource, /translateWithService\(\{/);
   assert.match(appSource, /placeholder="\$\{esc\(language\.inputPlaceholder\)\}/);
   assert.match(appSource, /data-speech-recognition-locale="\$\{esc\(language\.speechRecognitionLocale\)\}"/);
   assert.match(appSource, /data-text-to-speech-locale="\$\{esc\(language\.textToSpeechLocale\)\}"/);

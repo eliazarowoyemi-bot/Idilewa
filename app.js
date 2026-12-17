@@ -30,12 +30,10 @@ import {
   getPlotweaverLanguages,
   getRecommendedPlotweaverVoice,
   getPlotweaverVoices,
-  speakWithDeviceVoice,
-  synthesizePlotweaverSpeech,
-  transcribeWithPlotweaver,
-  translateWithPlotweaver
+  speakWithDeviceVoice
 } from './src/plotweaverClient.js';
 import { loadAiChatConversation, sendAiChatMessage } from './src/aiChatClient.js';
+import { synthesizeSpeech, transcribeSpeech, translateWithService } from './src/voiceClient.js';
 import {
   getVoicePracticeCompletionKey,
   hasVoicePracticeCompletion,
@@ -1802,7 +1800,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         return;
       }
       try {
-        const result = await transcribeWithPlotweaver(recording, language);
+        const result = await transcribeSpeech(recording, language);
         const input = document.getElementById('voice-translation-input');
         if (input) {
           input.value = result.text.slice(0, input.maxLength > 0 ? input.maxLength : 1_000);
@@ -2690,7 +2688,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   async function translateWithProvider(text, target, sourceLanguage = 'en') {
-    const result = await translateWithPlotweaver({
+    const result = await translateWithService({
       text,
       sourceLanguage,
       targetLanguage: target,
@@ -4525,7 +4523,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const controller = new AbortController();
     aiChatSpeechController = controller;
     try {
-      const audioBlob = await synthesizePlotweaverSpeech({
+      const audioBlob = await synthesizeSpeech({
         text,
         language: aiChatLanguage().textToSpeechLanguage,
         signal: controller.signal,
@@ -4539,7 +4537,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return true;
     } catch (error) {
       if (controller.signal.aborted) return false;
-      showToast(error instanceof Error ? error.message : 'Plotweaver could not play this reply.', 'error');
+      showToast(error instanceof Error ? error.message : 'Idilewa could not play this reply.', 'error');
       releaseAiChatAudio();
       return false;
     }
@@ -4735,7 +4733,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         }
         try {
           if (status) status.textContent = 'Transcribing your recording with Plotweaver…';
-          const result = await transcribeWithPlotweaver(recording, language.speechRecognitionLanguage);
+          const result = await transcribeSpeech(recording, language.speechRecognitionLanguage);
           if (!aiChatPageActive || !input?.isConnected) return;
           input.value = result.text.slice(0, input.maxLength);
           input.focus();
@@ -4785,7 +4783,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (button) button.disabled = true;
     if (thread) thread.setAttribute('aria-busy', 'true');
     try {
-      const translated = await translateWithPlotweaver({
+      const translated = await translateWithService({
         text: message.translatedText,
         sourceLanguage: aiChatLanguage().translationTarget,
         targetLanguage: 'en',
@@ -6414,7 +6412,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         || state.trainer.voiceId
         || undefined;
       try {
-        const blob = await synthesizePlotweaverSpeech({ text, language, voiceId });
+        const blob = await synthesizeSpeech({ text, language, voiceId });
         const objectUrl = URL.createObjectURL(blob);
         activePlotweaverObjectUrl = objectUrl;
         activePlotweaverAudio = new Audio(objectUrl);
@@ -6574,7 +6572,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         }
         showToast('Sending your recording to Idilewa for transcription.');
         try {
-          const result = await transcribeWithPlotweaver(recording, language);
+          const result = await transcribeSpeech(recording, language);
           if (operation !== voicePracticeOperation
             || completionKey && voicePracticeRouteKey() !== completionKey) return;
           const transcript = typeof result?.text === 'string' ? result.text.trim() : '';
