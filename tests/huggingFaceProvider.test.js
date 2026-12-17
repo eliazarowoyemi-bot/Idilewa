@@ -13,7 +13,7 @@ import {
   huggingFaceModelChain,
   requestHuggingFaceReply,
 } from '../src/server/huggingFaceProvider.js';
-import { resolveSupabaseSettings } from '../src/server/aiConversationHandler.js';
+import { resolveSupabaseSettings } from '../src/server/supabaseEnv.js';
 
 const HF_TEST_CONFIG = {
   provider: 'huggingface',
