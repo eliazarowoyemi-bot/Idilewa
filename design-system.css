@@ -73,6 +73,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 
 img, svg { max-width: 100%; height: auto; }
 
+/* Stops the mobile long-press "Save image" sheet and image dragging. It cannot
+   stop a screenshot: the operating system owns that, not the page. */
+img { -webkit-user-drag: none; -webkit-touch-callout: none; }
+
 .tabular, .price, [data-tabular] {
   font-variant-numeric: tabular-nums;
 }
