@@ -25,7 +25,7 @@
     .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .top-actions a,.top-actions button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:var(--card);text-decoration:none;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;transition:transform 150ms var(--ease),background 150ms var(--ease)}
     .top-actions a:hover,.top-actions button:hover{background:var(--well)}
-    .top-actions a.primary{background:var(--forest);border-color:var(--forest);color:#fff}
+    .top-actions a.is-primary{background:var(--forest);border-color:var(--forest);color:#fff}
     main{max-width:1040px;margin:0 auto;padding:clamp(18px,4vw,34px) clamp(14px,4vw,32px) 64px}
     .hero{padding:clamp(20px,4vw,34px);border-radius:24px;border:1px solid var(--hairline);background:linear-gradient(150deg,#ffffff 0%,#f4f8f4 60%,#eaf1ec 100%);box-shadow:var(--shadow)}
     .eyebrow{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#5c7468}
@@ -63,13 +63,13 @@
     .radio-row{display:flex;gap:8px;flex-wrap:wrap}
     .radio-row label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
     .radio-row input{accent-color:var(--forest)}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--hairline);background:#fff;color:var(--ink);font:inherit;font-size:14.5px;font-weight:750;text-decoration:none;cursor:pointer;transition:transform 150ms var(--ease),background 150ms var(--ease)}
-    .btn.primary{background:var(--forest);border-color:var(--forest);color:#fff}
-    .btn.ghost{background:transparent}
-    .btn:hover{background:var(--well)}
-    .btn.primary:hover{background:#16382a}
-    .btn:active{transform:scale(.98)}
-    .btn[disabled]{opacity:.55;cursor:not-allowed}
+    .tv-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--hairline);background:#fff;color:var(--ink);font:inherit;font-size:14.5px;font-weight:750;text-decoration:none;cursor:pointer;transition:transform 150ms var(--ease),background 150ms var(--ease)}
+    .tv-btn.tv-primary{background:var(--forest);border-color:var(--forest);color:#fff}
+    .tv-btn.tv-ghost{background:transparent}
+    .tv-btn:hover{background:var(--well)}
+    .tv-btn.tv-primary:hover{background:#16382a}
+    .tv-btn:active{transform:scale(.98)}
+    .tv-btn[disabled]{opacity:.55;cursor:not-allowed}
     .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
     .note{padding:12px 14px;border-radius:14px;background:var(--well);color:#334155;font-size:13.5px;line-height:1.5}
     .note.warn{background:#fdf6e6;color:#7c5a2f}
@@ -104,7 +104,7 @@
     <nav class="top-actions" aria-label="Tutor links">
       <a href="/educator-portal">Tutor workspace</a>
       <a href="/tutors">Marketplace</a>
-      <a class="primary" href="/tutor-login" id="signin-link">Tutor sign in</a>
+      <a class="is-primary" href="/tutor-login" id="signin-link">Tutor sign in</a>
     </nav>
   </header>
 
@@ -127,8 +127,8 @@
       <p>Prepare these before you apply. A reviewer checks each one; missing items keep the badge off.</p>
       <div class="requirements" id="requirements"></div>
       <div class="actions">
-        <a class="btn ghost" href="/child-safety">Child safety policy</a>
-        <a class="btn ghost" href="/tutors">See the marketplace</a>
+        <a class="tv-btn tv-ghost" href="/child-safety">Child safety policy</a>
+        <a class="tv-btn tv-ghost" href="/tutors">See the marketplace</a>
       </div>
     </section>
 
@@ -151,8 +151,8 @@
         <div class="requirements" id="document-slots"></div>
         <p class="note" id="upload-note">Files stay in a private bucket. Reviewers see the document name and your decision, never a public link.</p>
         <div class="actions">
-          <button class="btn primary" type="submit" id="submit-application">Send application for review</button>
-          <button class="btn ghost" type="button" id="refresh-status">Refresh status</button>
+          <button class="tv-btn tv-primary" type="submit" id="submit-application">Send application for review</button>
+          <button class="tv-btn tv-ghost" type="button" id="refresh-status">Refresh status</button>
         </div>
         <p class="note error hidden" id="application-error" role="alert"></p>
         <p class="note ok hidden" id="application-success" role="status"></p>
@@ -167,7 +167,7 @@
           <strong id="fee-amount">£5.00</strong>
           <small id="fee-status">Not paid yet</small>
         </div>
-        <button class="btn primary" type="button" id="pay-fee">Pay £5 securely</button>
+        <button class="tv-btn tv-primary" type="button" id="pay-fee">Pay £5 securely</button>
       </div>
       <p class="note warn hidden" id="fee-note"></p>
     </section>
@@ -180,7 +180,7 @@
           <span>Reviewer key</span>
           <input type="password" id="reviewer-key" autocomplete="off" placeholder="Paste the reviewer key" />
         </label>
-        <button class="btn" type="button" id="reviewer-open">Open queue</button>
+        <button class="tv-btn" type="button" id="reviewer-open">Open queue</button>
       </div>
       <div class="queue" id="reviewer-queue"></div>
       <p class="note error hidden" id="reviewer-error" role="alert"></p>

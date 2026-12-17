@@ -26,7 +26,7 @@
     .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .top-actions a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:var(--card);text-decoration:none;font-size:14px;font-weight:700;color:var(--ink);transition:transform 150ms var(--ease),background 150ms var(--ease)}
     .top-actions a:hover{background:var(--well)}
-    .top-actions a.primary{background:var(--forest);border-color:var(--forest);color:#fff}
+    .top-actions a.is-primary{background:var(--forest);border-color:var(--forest);color:#fff}
     .top-actions a:active{transform:scale(.98)}
     main{max-width:1180px;margin:0 auto;padding:clamp(18px,4vw,36px) clamp(14px,4vw,32px) 56px}
     .hero{padding:clamp(22px,4vw,38px);border-radius:24px;border:1px solid var(--hairline);background:linear-gradient(150deg,#ffffff 0%,#f5f8f5 55%,#eef3ef 100%);box-shadow:var(--shadow)}
@@ -68,11 +68,11 @@
     .tutor-meta{display:flex;gap:6px;flex-wrap:wrap}
     .meta-pill{padding:3px 8px;border-radius:9999px;background:var(--well);color:#334155;font-size:11px;font-weight:700}
     .tutor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
-    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform 150ms var(--ease),background 150ms var(--ease)}
-    .btn.primary{background:var(--forest);border-color:var(--forest);color:#fff}
-    .btn:hover{background:var(--well)}
-    .btn.primary:hover{background:#16382a}
-    .btn:active{transform:scale(.98)}
+    .mk-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform 150ms var(--ease),background 150ms var(--ease)}
+    .mk-btn.mk-primary{background:var(--forest);border-color:var(--forest);color:#fff}
+    .mk-btn:hover{background:var(--well)}
+    .mk-btn.mk-primary:hover{background:#16382a}
+    .mk-btn:active{transform:scale(.98)}
     .empty{padding:22px;border-radius:16px;border:1px dashed rgba(15,23,42,.14);background:#fff;text-align:center;color:var(--muted)}
     .empty b{display:block;color:var(--ink);margin-bottom:4px}
     .notice{margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid var(--hairline);background:var(--well);color:#334155;font-size:14px}
@@ -109,7 +109,7 @@
     <nav class="top-actions" aria-label="Marketplace">
       <a href="/parents">For families</a>
       <a href="/learner-login">Learner sign in</a>
-      <a class="primary" href="/parents#/parent-dashboard">Parent sign in</a>
+      <a class="is-primary" href="/parents#/parent-dashboard">Parent sign in</a>
     </nav>
   </header>
 
@@ -174,9 +174,9 @@
     <h2 id="connect-title">How connecting works</h2>
     <p id="connect-copy">Your family sends a connection request. The tutor accepts, and only then can lessons be booked and the classroom opened.</p>
     <div class="row">
-      <a class="btn primary" href="/parents#/parent-dashboard">Parent dashboard</a>
-      <a class="btn" href="/learner-login">Learner sign in</a>
-      <button class="btn" type="button" id="connect-close">Close</button>
+      <a class="mk-btn mk-primary" href="/parents#/parent-dashboard">Parent dashboard</a>
+      <a class="mk-btn" href="/learner-login">Learner sign in</a>
+      <button class="mk-btn" type="button" id="connect-close">Close</button>
     </div>
   </dialog>
 
@@ -233,7 +233,7 @@
         ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : '<p>This tutor has not added a short introduction yet.</p>'}
         ${permissionPills(tutor) ? `<div class="tutor-meta">${permissionPills(tutor)}</div>` : ''}
         <div class="tutor-actions">
-          <button class="btn primary" type="button" data-connect="${esc(tutor.id)}" data-name="${esc(tutor.name)}">Ask to connect</button>
+          <button class="mk-btn mk-primary" type="button" data-connect="${esc(tutor.id)}" data-name="${esc(tutor.name)}">Ask to connect</button>
         </div>
       </article>`;
     }
