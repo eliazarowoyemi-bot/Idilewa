@@ -6,6 +6,7 @@ import { LAYOUT_FIX_CSS, mapTutorDashboard } from '../src/tutorLiveData.js';
 
 const bridge = await readFile(new URL('../src/tutorLiveData.js', import.meta.url), 'utf8');
 const page = await readFile(new URL('../educator-portal.html', import.meta.url), 'utf8');
+const modulePage = await readFile(new URL('../tutor-workspace.html', import.meta.url), 'utf8');
 const workspaceSource = await readFile(new URL('../src/tutorWorkspace.js', import.meta.url), 'utf8');
 const layoutFixSource = await readFile(new URL('../src/tutorLayoutFixes.js', import.meta.url), 'utf8');
 
@@ -182,6 +183,15 @@ test('the focus ring on a nav item stays inside it', () => {
   assert.match(LAYOUT_FIX_CSS, /\.side button:focus-visible\{outline:none!important;box-shadow:inset 0 0 0 2px/);
   assert.match(page, /\.side button:focus\{outline:none\}/);
   assert.match(page, /\.side button:focus-visible\{outline:none;box-shadow:inset 0 0 0 2px/);
+});
+
+test('both tutor workspace headers link the brand back to the homepage', () => {
+  for (const source of [page, modulePage]) {
+    assert.match(source, /<a class="brand" href="\/" aria-label="Idilewa home">/);
+    assert.match(source, /\.brand\{[^}]*text-decoration:none/);
+  }
+  assert.doesNotMatch(page, /<div class="brand">/);
+  assert.doesNotMatch(modulePage, /<div class="brand">/);
 });
 
 test('the page carries the row metrics the bridge then re-asserts', () => {
