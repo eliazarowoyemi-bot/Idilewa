@@ -1,0 +1,67 @@
+/*
+ * Motion layer: the quiet micro-interactions every card, photo frame and button
+ * on the site shares. Rules are written with :where() so their specificity is
+ * zero — a page that already styles its own hover keeps its version, and this
+ * layer only fills the gaps.
+ */
+
+:root {
+  --id-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --id-lift: -2px;
+}
+
+/* A linked card lifts two pixels. It never tilts. */
+:where(a.card, button.card, .card, .id-card, .tile, .featureTile, .tutorCard) {
+  transition:
+    transform 220ms var(--id-ease-out),
+    box-shadow 220ms var(--id-ease-out),
+    border-color 220ms var(--id-ease-out);
+}
+
+:where(a.card, button.card, .card, .id-card, .tile, .featureTile):hover {
+  transform: translateY(var(--id-lift));
+}
+
+/* A photograph moves inside its frame; the frame stays still. */
+:where(.card, .tile, .featureTile, .photo, .thumb):has(img) {
+  overflow: clip;
+}
+
+:where(.card, .tile, .featureTile, .photo, .thumb) img {
+  transition: transform 420ms var(--id-ease-out);
+}
+
+:where(a.card, button.card, .card, .tile, .featureTile):hover img {
+  transform: scale(1.03);
+}
+
+/* Buttons step on hover and press on click. */
+:where(button, .btn, a.btn, [role='button']):active {
+  transform: scale(0.98);
+}
+
+/* A link inside copy draws its underline instead of appearing underlined. */
+:where(p, li) a:not(.btn):not(.card) {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition: background-size 220ms var(--id-ease-out);
+}
+
+:where(p, li) a:not(.btn):not(.card):hover {
+  background-size: 100% 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(a.card, button.card, .card, .tile, .featureTile, .photo, .thumb) img,
+  :where(p, li) a:not(.btn):not(.card) {
+    transition: none;
+  }
+
+  :where(a.card, button.card, .card, .id-card, .tile, .featureTile):hover,
+  :where(a.card, button.card, .card, .tile, .featureTile):hover img,
+  :where(button, .btn, a.btn, [role='button']):active {
+    transform: none;
+  }
+}
