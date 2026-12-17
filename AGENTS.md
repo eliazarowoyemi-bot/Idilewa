@@ -16,6 +16,15 @@ All future changes must follow these rules. The design system lives in `design-s
 - Typography: headings letter-spacing `-0.02em`; body line-height `1.5`; numbers use `tabular-nums`.
 - Touch targets: buttons and inputs minimum `44px`-`48px` height. Input font size at least `16px`.
 
+## UI Polish Layer
+
+- `src/ui-polish.css` is linked last on all 56 pages and owns the shared primitives: scroll, focus, form controls, tap targets, cards, header and the drawer. It is the one place a site-wide visual fix belongs.
+- It only hardens primitives, never page layout. A page's own stylesheet keeps its structure; the polish layer makes its controls usable.
+- Rules it enforces: text inputs at 16px (iOS does not zoom on focus), 44px minimum tap targets, 20px radios and checkboxes, one visible `:focus-visible` ring, `overflow-x: clip` so no page scrolls sideways, `scroll-behavior: smooth` with `scroll-padding-top` under the header, and `prefers-reduced-motion` opt-out.
+- Dense chrome opts out with `[data-compact]` or `.ide-explorer-sidebar`; do not add another exemption without a reason.
+- `tests/uiPolish.test.js` holds these invariants. If a change needs an exception, change the test in the same commit and say why.
+- Avoid `!important` in shared sheets. `styles/readable-text.css` once used `max(12px, 0.8em)`, which multiplied the nav font-size and inflated the brand tagline to 24px. Sizes that must not scale use `rem`.
+
 ## Components
 
 - Buttons: Primary, Secondary, Ghost, Destructive. Active press `scale(0.98)`. Transitions `150ms cubic-bezier(0.2, 0, 0, 1)`. Loading spinners lock width.

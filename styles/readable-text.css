@@ -6,8 +6,18 @@
    Import with: @import "./styles/readable-text.css";
    ========================================================================== */
 
-/* Small elements grow to a readable size */
-body small { font-size: max(12px, 0.8em) !important; }
+/* Small elements grow to a readable size.
+   rem, not em: an em-based floor multiplied whatever font-size the parent had,
+   which inflated the brand tagline to 24px. */
+body small { font-size: max(12px, 0.8rem) !important; }
+
+/* The wordmark tagline is part of the logo, not body copy, so it keeps the
+   design system's 9px tracked label size. */
+body .id-brand__copy small,
+body .id-brand small {
+  font-size: 9px !important;
+  line-height: 1.2;
+}
 
 /* Labels, kickers and badges: 12px */
 .eyebrow, .heroEyebrow, .landing-eyebrow, [class*="section-kicker"],
