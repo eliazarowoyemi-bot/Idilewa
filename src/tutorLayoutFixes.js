@@ -12,7 +12,7 @@ body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-c
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
 }
-.side{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important}
+.side{display:flex!important;flex-direction:column!important;align-items:stretch!important;align-content:flex-start!important;justify-content:flex-start!important;gap:0!important}
 .side button{
   height:42px!important;min-height:42px!important;max-height:42px!important;
   flex:0 0 42px!important;overflow:hidden!important;white-space:nowrap!important;
@@ -33,12 +33,19 @@ body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-c
 .side button:focus{outline:none!important}
 .side button:focus-visible{outline:none!important;box-shadow:inset 0 0 0 2px #45b873}
 @media(max-width:850px){
-  .side{flex-direction:row!important;align-items:center!important;gap:5px!important;padding:8px!important;border-right:0!important;border-bottom:1px solid var(--line)!important}
+  /* The shell keeps a min-height of one screen. With default auto rows the
+     grid shares the spare height between the sidebar and the main panel, so
+     the nav row turns into a tall white band above the content whenever the
+     open tab has little on it. Pin the nav row to its own height and give all
+     the spare height to the main panel instead. */
+  .shell{grid-template-rows:auto 1fr!important;align-content:start!important;align-items:start!important}
+  .side{flex-direction:row!important;align-items:center!important;gap:5px!important;padding:8px!important;border-right:0!important;border-bottom:1px solid var(--line)!important;height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;align-self:start!important;overflow-x:auto!important;overflow-y:hidden!important}
   .side .eyebrow{display:none!important}
   .side button,.side button:hover,.side button:active,.side button:focus,.side button.active{
     flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;margin:0!important;
     height:42px!important;min-height:42px!important;max-height:42px!important;
   }
+  .main{align-self:stretch!important}
 }
 `;
 

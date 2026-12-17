@@ -163,6 +163,12 @@ test('the nav column pins each row so no state can stretch it', () => {
   assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{[\s\S]*?\.side button,\.side button:hover,\.side button:active,\.side button:focus,\.side button\.active\{[\s\S]*?flex:0 0 auto!important/);
 });
 
+test('the narrow shell never stretches the nav row into white space', () => {
+  assert.match(LAYOUT_FIX_CSS, /\.shell\{grid-template-rows:auto 1fr!important/);
+  assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{[\s\S]*?\.side\{[^}]*height:auto!important/);
+  assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{[\s\S]*?\.side\{[^}]*align-self:start!important/);
+});
+
 test('the nav label and the request count are separate so the row cannot wrap', () => {
   assert.match(page, /<span class="lbl">'\+esc\(s\)\+'<\/span>/);
   assert.match(page, /<span class="cnt">'\+pending\(\)\.length\+'<\/span>/);
