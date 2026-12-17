@@ -41,3 +41,12 @@ test('mobile primary navigation has four labelled destinations and one current p
   assert.equal(links.filter(([, , attributes]) => attributes.includes('aria-current="page"')).length, 1);
   assert.match(navigation, /Explore<\/span>/);
 });
+
+test('the shared footer spans the portal grid instead of being crushed into the sidebar', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const page of ['educator-portal.html', 'learner-portal.html', 'tutor-workspace.html']) {
+    const html = await readFile(new URL(`../${page}`, import.meta.url), 'utf8');
+    assert.match(html, /\.shell>footer/, `${page} must let the footer span the grid`);
+    assert.match(html, /grid-column:1\/-1/, `${page} must clear the sidebar column`);
+  }
+});

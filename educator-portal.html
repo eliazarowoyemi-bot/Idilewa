@@ -14,29 +14,53 @@
 @media(max-width:600px){.summary-grid,.report-stats{gap:8px}.summary-tile{min-height:88px;padding:12px}.summary-tile strong{font-size:25px}.summary-tile .indicator{right:10px;top:10px}.summary-tile small{font-size:12px}.skill-grid{grid-template-columns:1fr}.history-row{grid-template-columns:1fr auto;gap:4px}.history-row .history-topic{grid-column:1/-1;grid-row:2}.report-stats .card{padding:12px}.report-stats strong{font-size:21px}.grid{grid-template-columns:1fr}.side{max-width:100vw}.card,.main{min-width:0}button{overflow-wrap:anywhere}.actions button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style><style>
-/* Tutor sign out control in the header */
-.identity .signout{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:11px;background:#fff;color:#a32c32;font-weight:700;font-size:14px;white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.identity .signout:hover,.identity .signout:active{background:#fdf0f0;border-color:#e3b3b6;color:#8d2228}
-.identity .signout:focus-visible{outline:3px solid #45b873;outline-offset:2px}
-.identity .signout:disabled{opacity:.6;cursor:not-allowed}
+/* Account menu behind the avatar: keeps the mobile header to one row */
+.identity{position:relative;display:flex;align-items:center;gap:10px;min-width:0}
+.identity .who{min-width:0}
+.identity .who b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.identity .who small{color:#5b6b64;font-size:12px}
+.identity .avatarBtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:border-color 150ms cubic-bezier(.2,0,0,1),background 150ms cubic-bezier(.2,0,0,1)}
+.identity .avatarBtn:hover{background:#f6f8f6;border-color:#cfdcd3}
+.identity .avatarBtn:focus-visible{outline:3px solid #45b873;outline-offset:2px}
+.identity .avatarBtn[aria-expanded="true"]{background:#f0f7f2;border-color:#bcd7c6}
+.identity .avatarBtn .avatar{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#e8f3ec;color:#14532d;font-weight:700;font-size:14px}
+.identity .avatarBtn .chev{width:14px;height:14px;flex:0 0 auto;color:#5b6b64;transition:transform 150ms cubic-bezier(.2,0,0,1)}
+.identity .avatarBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.accountMenu{position:absolute;top:calc(100% + 8px);right:0;z-index:60;width:236px;max-width:calc(100vw - 24px);padding:6px;border:1px solid rgba(15,23,42,.08);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(15,23,42,.12);transform-origin:top right;animation:accountMenuIn 180ms cubic-bezier(.22,1,.36,1)}
+.accountMenu[hidden]{display:none}
+.accountMenu .menuHead{padding:10px 12px 8px}
+.accountMenu .menuHead b{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.accountMenu .menuHead small{color:#5b6b64;font-size:12px}
+.accountMenu .menuItem{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:11px;background:transparent;color:#0f172a;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.accountMenu .menuItem:hover,.accountMenu .menuItem:focus-visible{background:#f3f6f4;outline:none}
+.accountMenu .menuItem:focus-visible{box-shadow:inset 0 0 0 2px rgba(27,67,50,.35)}
+.accountMenu .menuItem svg{width:16px;height:16px;flex:0 0 auto;color:#5b6b64}
+.accountMenu .menuSep{height:1px;margin:6px 8px;background:rgba(15,23,42,.08)}
+.accountMenu .menuItem.isDanger{color:#a32c32}
+.accountMenu .menuItem.isDanger svg{color:#a32c32}
+.accountMenu .menuItem.isDanger:hover{background:#fdf0f0}
+.accountMenu .menuItem:disabled{opacity:.6;cursor:not-allowed}
+@keyframes accountMenuIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.accountMenu{animation:none}.identity .avatarBtn .chev{transition:none}}
 @media(max-width:560px){
  .top{padding:10px;gap:8px}
  .brand{font-size:22px;gap:8px}
  .brand small{display:none}
  .brandmark{width:38px;height:38px;border-radius:12px}
  .brandmark svg{width:22px;height:22px}
- .identity{gap:8px;min-width:0}
- .identity .avatar{width:38px;height:38px;border-radius:12px}
- .identity>div{min-width:0}
- .identity b{display:block;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
- .identity .signout{min-height:44px;padding:0 10px;font-size:13px}
+ .identity{gap:8px}
+ .identity .who b{font-size:14px}
+ .identity .who small{display:none}
+ .identity .avatarBtn{padding:4px}
+ .identity .avatarBtn .chev{display:none}
+ .accountMenu{width:min(260px,calc(100vw - 20px))}
 }
-@media(max-width:360px){
- .identity .signout{padding:0 8px;font-size:12px}
- .brand{font-size:20px}
-}
+@media(max-width:360px){.brand{font-size:20px}.identity .who{display:none}}
+</style><style>/* The shared footer is appended after <main>, which sits inside the .shell grid.
+   Without this it lands in the sidebar column and its columns collapse. */
+.shell>footer.idilewa-site-footer,.shell>footer{grid-column:1/-1;width:100%}
 </style></head><body><!--nav-rows-pinned-v2-->
-<header class="top"><a class="brand" href="/" aria-label="Idilewa home"><span class="brandmark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg></span><div>Ìdíléwa<small>Live Tutorship · Tutor Workspace</small></div></a><div class="identity"><div class="avatar">TU</div><div><b>Tutor</b><br><small>Approved tutor</small></div><button type="button" class="signout" data-action="signout" aria-label="Sign out of tutor account">Sign out</button></div></header>
+<header class="top"><a class="brand" href="/" aria-label="Idilewa home"><span class="brandmark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg></span><div>Ìdíléwa<small>Live Tutorship · Tutor Workspace</small></div></a><div class="identity"><div class="who"><b>Tutor</b><small>Approved tutor</small></div><button type="button" class="avatarBtn" id="accountToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu" aria-label="Account menu"><span class="avatar" aria-hidden="true">TU</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="accountMenu" id="accountMenu" role="menu" aria-labelledby="accountToggle" hidden><div class="menuHead"><b>Tutor</b><small>Approved tutor</small></div><button type="button" class="menuItem" role="menuitem" data-action="nav" data-id="Profile &amp; Availability"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.6-3.4 4.2-5 7.5-5s5.9 1.6 7.5 5"/></svg>Profile &amp; Availability</button><button type="button" class="menuItem" role="menuitem" data-action="nav" data-id="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5h-15S6 13 6 9Z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg>Notifications</button><div class="menuSep" role="separator"></div><button type="button" class="menuItem isDanger" role="menuitem" data-action="signout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 17l5-5-5-5"/><path d="M20 12H9"/><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/></svg>Sign out</button></div></div></header>
 <div class="shell"><aside class="side" id="side" aria-label="Tutor navigation"></aside><main id="main" class="main"></main></div><div id="toast" class="hidden" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -103,7 +127,7 @@ function go(p,id){page=p;if(id&&person(id))selected=id;render();window.scrollTo(
 function learnerCard(p){let next=bookings().filter(b=>b.learner===p.id).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];return card(p.name,'<div class="person">'+avatar(p)+'<div>'+pill(p.type+' · Approved')+'<br><small>'+esc(p.subject+' · '+p.level)+'</small></div></div><small>Learning progress · '+p.progress+'%</small>'+bar(p.progress)+'<p class="muted">'+(next?'Next: '+esc(next.date+' · '+next.time+' '+next.zone):'No upcoming lesson')+'</p>'+actions(btn('Message','chat',p.id)+btn('Book lesson','book',p.id,'primary')+btn('View progress','progress',p.id)))}
 function requestCard(p){return card(p.name,'<div class="person">'+avatar(p)+'<div>'+pill('Pending tutor approval')+'<br><small>'+esc(p.type+' · '+p.subject+' · '+p.level)+'</small></div></div>'+(p.type==='Child'?'<p class="notice">Guardian approved this connection request.</p>':'<p class="muted">Adult learner requested a connection.</p>')+'<div class="bubble"><small>Incoming request</small><br>'+esc(state.messages[p.id]?.[0]?.text||learnerPhrases[0])+'</div>'+actions(btn('Accept learner','accept',p.id,'primary')+btn('Decline','decline',p.id,'danger')))}
 function inWindow(b){if(b.demoTime)return true;try{let parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:b.zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));let now=Date.parse(parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+'Z'),start=Date.parse(b.date+'T'+b.time+'Z');return now>=start-300000&&now<start+Number(b.duration)*60000}catch{return false}}
-function bookingCard(b){let p=person(b.learner);if(!p)return '';let usable=p.status==='Approved';return card(p.name+' · '+b.goal,pill(b.status)+'<p>'+esc(b.date+' · '+b.time+' · '+b.zone)+'<br>'+esc(b.duration+' min · £'+Number(b.price).toFixed(2))+'</p><p><small>Invitation</small> '+pill(b.invite)+'</p>'+actions(
+function bookingCard(b){let p=person(b.learner)||{id:b.learner||b.id,name:b.learnerName||'Learner',status:'Approved'};let usable=p.status==='Approved';let money=Number(b.price)>0?' · £'+Number(b.price).toFixed(2):'';return card(p.name+' · '+b.goal,pill(b.status)+'<p>'+esc(b.date+' · '+b.time+' · '+b.zone)+'<br>'+esc(b.duration+' min'+money)+'</p><p><small>Invitation</small> '+pill(b.invite)+'</p>'+actions(
 (b.status==='Awaiting response'?btn('Simulate acceptance','confirmBooking',b.id,'primary'):'')+
 (usable&&b.status==='Confirmed'&&b.invite==='Not sent'?btn('Send meeting invitation','invite',b.id,'primary'):'')+
 (usable&&b.invite==='Awaiting guardian'?btn('Simulate guardian approval','approveInvite',b.id):'')+
@@ -175,7 +199,7 @@ for(let d=1;d<=count;d++){let key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d
 return hero('Lesson Calendar','Review proposals, confirmations and classroom invitations.')+
 card(first.toLocaleDateString('en-GB',{month:'long',year:'numeric'}),actions(btn('Previous','prev')+btn('Next','next'))+'<div class="calendar">'+cells+'</div>')+
 actions(btn('Propose lesson','chooseBook','','primary'))+'<br>'+card('All lessons',state.bookings.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(bookingCard).join('')||empty('No lessons yet.'))}
-function classroom(){if(session){let b=state.bookings.find(x=>x.id===session);if(!b||b.status!=='In progress'){session=null;return classroom()}let p=person(b.learner);return hero('Ìdíléwa Live Classroom','Simulated classroom · '+p.name+' · '+b.goal)+
+function classroom(){if(session){let b=state.bookings.find(x=>x.id===session);if(!b||b.status!=='In progress'){session=null;return classroom()}let p=person(b.learner)||{name:b.learnerName||'Learner'};return hero('Ìdíléwa Live Classroom','Simulated classroom · '+p.name+' · '+b.goal)+
 '<div class="grid"><div class="video"><div><div class="avatar" style="margin:auto">TA</div><b>Tutor Adéọlá</b><br><small>Camera '+(controls.cam?'on':'off')+'</small></div></div><div class="video"><div><div class="avatar" style="margin:auto">'+esc(p.name.slice(0,2))+'</div><b>'+esc(p.name)+'</b><br><small>Learner preview</small></div></div></div>'+
 card('Classroom controls','<p>Elapsed time · <b id="timer">00:00</b></p><p>'+pill('Recording off')+'</p>'+actions(btn(controls.mic?'Mute microphone':'Unmute microphone','mic')+btn(controls.cam?'Turn camera off':'Turn camera on','cam')+btn('Teaching materials','material',p.id)+btn('Report concern','report',p.id)+btn('End lesson','end',b.id,'primary'))+'<p class="sub muted">Controls are simulated. No camera, microphone or Zoom session is active.</p>')}
 return hero('Live Classroom','Send private invitations and start confirmed lessons from your tutor workspace.')+
@@ -208,8 +232,8 @@ card('Available slots','<form id="slotForm"><label class="field">Date<input name
 state.slots.map(s=>'<div class="row">'+esc(s.date+' '+s.time+' · '+s.duration+' min')+btn('Remove','removeSlot',s.id,'danger')+'</div>').join(''))}
 function earnings(){let done=state.bookings.filter(b=>b.status==='Completed'),total=done.reduce((a,b)=>a+Number(b.price),0);return hero('Tutor Earnings','Illustrative earnings from completed lessons.')+
 '<div class="grid">'+stat('£'+total.toFixed(2),'Lesson value')+stat('£'+(total*.2).toFixed(2),'Platform share · 20%')+stat('£'+(total*.8).toFixed(2),'Tutor share · 80%')+'</div>'+
-card('Completed lessons',done.map(b=>'<div class="row">'+esc(person(b.learner)?.name+' · '+b.date)+'<b>£'+(b.price*.8).toFixed(2)+'</b></div>').join('')||empty('No completed lessons yet.'))+'<div class="notice">Estimates exclude processing fees, taxes and refunds. No payments or payouts are processed.</div>'}
-function notifications(){let items=[...pending().map(p=>[p.name+' · Connection request','review',p.id]),...state.bookings.filter(b=>b.invite==='Awaiting guardian'&&b.status==='Confirmed').map(b=>[person(b.learner).name+' · Awaiting guardian invitation approval','calendar','']),...state.bookings.filter(b=>b.status==='Awaiting response').map(b=>[person(b.learner).name+' · Awaiting booking response','calendar',''])];return hero('Notifications','Review actions and status updates for your tutor account.')+card('Action centre',items.map(([t,a,id])=>'<div class="row"><span>'+esc(t)+'</span>'+btn('Review',a,id)+'</div>').join('')||empty('No pending actions.'))+card('Recent activity',state.events.slice(0,20).map(e=>'<div class="row">'+esc(e)+'</div>').join(''))}
+card('Completed lessons',done.map(b=>'<div class="row">'+esc((person(b.learner)?.name||b.learnerName||'Learner')+' · '+b.date)+'<b>'+(Number(b.price)>0?'£'+(b.price*.8).toFixed(2):'—')+'</b></div>').join('')||empty('No completed lessons yet.'))+'<div class="notice">Estimates exclude processing fees, taxes and refunds. No payments or payouts are processed.</div>'}
+function notifications(){let items=[...pending().map(p=>[p.name+' · Connection request','review',p.id]),...state.bookings.filter(b=>b.invite==='Awaiting guardian'&&b.status==='Confirmed').map(b=>[(person(b.learner)?.name||b.learnerName||'Learner')+' · Awaiting guardian invitation approval','calendar','']),...state.bookings.filter(b=>b.status==='Awaiting response').map(b=>[(person(b.learner)?.name||b.learnerName||'Learner')+' · Awaiting booking response','calendar',''])];return hero('Notifications','Review actions and status updates for your tutor account.')+card('Action centre',items.map(([t,a,id])=>'<div class="row"><span>'+esc(t)+'</span>'+btn('Review',a,id)+'</div>').join('')||empty('No pending actions.'))+card('Recent activity',state.events.slice(0,20).map(e=>'<div class="row">'+esc(e)+'</div>').join(''))}
 function render(){ $('side').innerHTML='<div class="eyebrow">Tutor navigation</div>'+sections.map(([s,ico])=>'<button type="button" data-action="nav" data-id="'+esc(s)+'" class="'+(page===s?'active':'')+'"><span class="ico" aria-hidden="true">'+ico+'</span><span class="lbl">'+esc(s)+'</span>'+(s==='Connection Requests'&&pending().length?'<span class="cnt">'+pending().length+'</span>':'')+'</button>').join('');
 let content=page==='Overview'?overview():page==='Connection Requests'?requests():page==='My Learners'?learners():page==='Messages'?chat():page==='Booking'?bookForm():page==='Lesson Calendar'?calendar():page==='Live Classroom'?classroom():['Lesson Planner','Assessments','Homework'].includes(page)?records():page==='Profile & Availability'?profile():page==='Earnings'?earnings():page==='Notifications'?notifications():page==='Learner Progress'?progressView():overview();
 $('main').innerHTML=''+content+
