@@ -1,20 +1,37 @@
+const ICONS = {
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H19"/>',
+  game: '<path d="M7 8h10a5 5 0 0 1 4.9 6l-.6 2.4A2.5 2.5 0 0 1 17 18l-2-2H9l-2 2a2.5 2.5 0 0 1-4.3-1.6L2.1 14A5 5 0 0 1 7 8z"/><path d="M7 11v3M5.5 12.5h3M15.5 11.5h.01M17.5 13.5h.01"/>',
+  palette: '<path d="M12 21a9 9 0 1 1 9-9c0 2-1.6 3-3.5 3H16a2 2 0 0 0-1.4 3.4A2 2 0 0 1 12 21z"/><circle cx="8.5" cy="10.5" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15.5" cy="10.5" r="1"/>',
+  music: '<circle cx="7" cy="17" r="3"/><circle cx="18" cy="15" r="3"/><path d="M10 17V6l11-2v11"/>',
+  code: '<path d="m9 8-4 4 4 4M15 8l4 4-4 4"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  puzzle: '<path d="M10 3h4v2.5a2 2 0 1 0 4 0V3h3v6h-2.5a2 2 0 1 0 0 4H21v8h-8v-2.5a2 2 0 1 0-4 0V21H3v-8h2.5a2 2 0 1 0 0-4H3V3h7z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18-2.6-2.8-2.6-15.2 0-18z"/>',
+  numbers: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+  story: '<path d="M12 6.5S9.5 4 4 4v14c5.5 0 8 2.5 8 2.5s2.5-2.5 8-2.5V4c-5.5 0-8 2.5-8 2.5z"/><path d="M12 6.5V20.5"/>',
+};
+
+function icon(name) {
+  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+}
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const QUICK_ACTIONS = [
-  { icon: '📖', label: 'Story', hint: 'Tell a tale', href: '/creative-studio.html' },
-  { icon: '🎮', label: 'Game', hint: 'Build a game', href: '/development-center.html' },
-  { icon: '🎨', label: 'Drawing', hint: 'Sketch ideas', href: '/creative-studio.html' },
-  { icon: '🎵', label: 'Song', hint: 'Sing a song', href: '/voice_lessons.html' },
-  { icon: '💻', label: 'Code', hint: 'Write code', href: '/development-center.html' },
-  { icon: '🎤', label: 'Voice', hint: 'Practice sounds', href: '/voice_lessons.html' },
-  { icon: '🧩', label: 'Quiz', hint: 'Test yourself', href: '/?view=academy' },
-  { icon: '🌍', label: 'Explore', hint: 'Discover culture', href: '/heritage-library' },
+  { icon: 'story', label: 'Story', hint: 'Tell a tale', href: '/creative-studio.html' },
+  { icon: 'game', label: 'Game', hint: 'Build a game', href: '/development-center.html' },
+  { icon: 'palette', label: 'Drawing', hint: 'Sketch ideas', href: '/creative-studio.html' },
+  { icon: 'music', label: 'Song', hint: 'Sing a song', href: '/voice_lessons.html' },
+  { icon: 'code', label: 'Code', hint: 'Write code', href: '/development-center.html' },
+  { icon: 'mic', label: 'Voice', hint: 'Practice sounds', href: '/voice_lessons.html' },
+  { icon: 'puzzle', label: 'Quiz', hint: 'Test yourself', href: '/?view=academy' },
+  { icon: 'globe', label: 'Explore', hint: 'Discover culture', href: '/heritage-library' },
 ];
 
 const IDEAS = [
-  { icon: '🦁', title: 'A Yorùbá story about a clever tortoise', hint: 'Story · 5 minutes' },
-  { icon: '🔢', title: 'A counting game in Igbo', hint: 'Game · 8 minutes' },
-  { icon: '🎶', title: 'A greeting song for the morning', hint: 'Song · 4 minutes' },
+  { icon: 'book', title: 'A Yorùbá story about a clever tortoise', hint: 'Story · 5 minutes', href: '/creative-studio.html' },
+  { icon: 'numbers', title: 'A counting game in Igbo', hint: 'Game · 8 minutes', href: '/?view=academy' },
+  { icon: 'music', title: 'A greeting song for the morning', hint: 'Song · 4 minutes', href: '/voice_lessons.html' },
 ];
 
 function injectStyles() {
@@ -128,7 +145,8 @@ function injectStyles() {
     .id-create-action:hover { border-color: #b08968; transform: translateY(-1px); }
     .id-create-action:active { transform: scale(0.98); }
     .id-create-action:focus-visible { outline: 2px solid #1b4332; outline-offset: 2px; }
-    .id-create-action span { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; background: #F3F4F6; font-size: 20px; }
+    .id-create-action > span:first-child { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; background: #F3F4F6; color: #1b4332; }
+    .id-create-action > span:last-child { min-width: 0; }
     .id-create-action strong { display: block; font-size: 14px; line-height: 1.2; }
     .id-create-action small { display: block; margin-top: 2px; color: #475569; font-size: 12px; }
 
@@ -172,7 +190,8 @@ function injectStyles() {
       text-decoration: none;
     }
     .id-create-ideas li a:hover { border-color: #b08968; }
-    .id-create-ideas li a > span { font-size: 20px; }
+    .id-create-ideas li a > span:first-child { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; border-radius: 10px; background: #F3F4F6; color: #1b4332; }
+    .id-create-ideas li a > span:last-child { min-width: 0; }
     .id-create-ideas strong { display: block; font-size: 13px; font-weight: 700; }
     .id-create-ideas small { display: block; margin-top: 2px; color: #475569; font-size: 12px; }
 
@@ -227,7 +246,7 @@ function buildSheet() {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <ul class="id-create-ideas" aria-label="Ideas for you">
-      ${IDEAS.map((idea) => `<li><a href="${idea.href}"><span aria-hidden="true">${idea.icon}</span><span><strong>${idea.title}</strong><small>${idea.hint}</small></span></a></li>`).join('')}
+      ${IDEAS.map((idea) => `<li><a href="${idea.href}"><span aria-hidden="true">${icon(idea.icon)}</span><span><strong>${idea.title}</strong><small>${idea.hint}</small></span></a></li>`).join('')}
     </ul>
   `;
 
@@ -273,7 +292,7 @@ function buildSheet() {
 }
 
 function actionTile(action) {
-  return `<a class="id-create-action" href="${action.href}"><span aria-hidden="true">${action.icon}</span><span><strong>${action.label}</strong><small>${action.hint}</small></span></a>`;
+  return `<a class="id-create-action" href="${action.href}"><span aria-hidden="true">${icon(action.icon)}</span><span><strong>${action.label}</strong><small>${action.hint}</small></span></a>`;
 }
 
 function boot() {
