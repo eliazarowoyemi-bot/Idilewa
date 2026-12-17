@@ -104,3 +104,34 @@ test('language cards do not depend on the visitor having an emoji font', () => {
   assert.match(html, /class="emoji"><span class="lang-mark">\$\{l\.charAt\(0\)\}<\/span>/);
   assert.match(html, /#homeLanguages \.card \.lang-mark\{/);
 });
+
+test('the motion layer is on every page, after the polish layer', () => {
+  const pages = readdirSync(root).filter((f) => f.endsWith('.html'));
+  assert.ok(pages.length >= 56, `expected every page, saw ${pages.length}`);
+  for (const page of pages) {
+    const html = readFileSync(path.join(root, page), 'utf8');
+    const motion = html.indexOf('ui-motion.css');
+    assert.ok(motion > -1, `${page} does not load the motion layer`);
+    const polish = html.indexOf('ui-polish.css');
+    if (polish > -1) assert.ok(motion > polish, `${page} loads motion before polish`);
+  }
+});
+
+test('the motion layer lifts cards, zooms photos in frame and guards reduced motion', () => {
+  const css = readFileSync(path.join(root, 'src/ui-motion.css'), 'utf8');
+  assert.match(css, /translateY\(var\(--id-lift\)\)/);
+  assert.match(css, /--id-lift: -2px/);
+  assert.match(css, /transform: scale\(1\.03\)/);
+  assert.match(css, /overflow: clip/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  // :where() keeps specificity at zero so pages keep their own hover styles
+  assert.ok(!/[^)]\s\.card:hover/.test(css), 'card hover must stay inside :where()');
+});
+
+test('create tiles use drawn icons, not emoji glyphs', () => {
+  const sheet = readFileSync(path.join(root, 'src/createSheet.js'), 'utf8');
+  assert.match(sheet, /const ICONS = \{/);
+  assert.match(sheet, /\$\{icon\(action\.icon\)\}/);
+  assert.match(sheet, /\$\{icon\(idea\.icon\)\}/);
+  assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(sheet), 'emoji left in the create sheet');
+});
