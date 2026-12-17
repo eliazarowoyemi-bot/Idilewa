@@ -684,7 +684,7 @@ const PAGES = {
 
 function renderNav() {
   const counts = state.data?.requests?.filter((row) => row.status === 'pending').length || 0;
-  el('side').innerHTML = `<p class="eyebrow">Learner navigation</p>${NAV.map((item) => {
+  el('side').innerHTML = `<button type="button" class="side-close" aria-label="Close navigation">✕ Close</button><p class="eyebrow">Learner navigation</p>${NAV.map((item) => {
     const badge = item.id === 'requests' && counts ? ` · ${counts}` : '';
     return `<button type="button" data-page="${item.id}" class="${state.page === item.id ? 'active' : ''}"><span class="ico" aria-hidden="true">${item.icon}</span><span>${esc(item.label)}${esc(badge)}</span></button>`;
   }).join('')}`;
@@ -812,6 +812,16 @@ document.addEventListener('click', (event) => {
   if (!target) return;
   if (target.dataset.page && !target.dataset.action) {
     go(target.dataset.page);
+    if (window.matchMedia('(max-width:768px)').matches) {
+      const side = document.getElementById('side');
+      const backdrop = document.getElementById('sideBackdrop');
+      const toggle = document.getElementById('sideToggle');
+      side?.classList.remove('open');
+      backdrop?.classList.remove('open');
+      backdrop?.setAttribute('hidden', '');
+      document.body.classList.remove('side-locked');
+      toggle?.setAttribute('aria-expanded', 'false');
+    }
     return;
   }
   switch (target.dataset.action) {
