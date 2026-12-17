@@ -75,6 +75,16 @@ export function sendApiFailure(res, error, label) {
   if (error instanceof GuardianConsentError) {
     return sendApiJson(res, error.statusCode, { error: error.message });
   }
-  console.error(`[${label}] Request failed.`);
+  const message = typeof error?.message === 'string'
+    ? error.message.replace(/(sk|rk)_(live|test)_[A-Za-z0-9_]+/g, '[redacted]').replace(/whsec_[A-Za-z0-9_]+/g, '[redacted]').slice(0, 500)
+    : undefined;
+  console.error(`[${label}] Request failed.`, {
+    name: error?.name,
+    type: error?.type,
+    code: error?.code,
+    statusCode: error?.statusCode,
+    requestId: error?.requestId,
+    message,
+  });
   return sendApiJson(res, 500, { error: 'The request could not be completed.' });
 }

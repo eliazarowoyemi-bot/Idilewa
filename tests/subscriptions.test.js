@@ -3,6 +3,7 @@ import test from 'node:test';
 import { formatMoney, formatUsd, getPlanQuote } from '../src/billingCatalog.js';
 import { validateChildRegistration } from '../src/server/childRegistration.js';
 import { readStripePublishableKey, readStripeSecretKey, stripeSecretKeyStatus,
+  describeCheckoutStripeError,
   validatePaidPlan,
   buildStripeCheckoutSessionParams,
   readCheckoutPaymentMethod,
@@ -206,12 +207,36 @@ test('the payment page picks one Stripe method per parent choice', () => {
 
   assert.deepEqual(build('card').allowed_payment_method_types, ['card']);
   assert.equal(build('card').metadata.payment_method, 'card');
-  assert.deepEqual(build('link').allowed_payment_method_types, ['link']);
+  assert.deepEqual(build('link').allowed_payment_method_types, ['card', 'link']);
   assert.deepEqual(build('bank').allowed_payment_method_types, ['us_bank_account']);
   assert.deepEqual(build('other').allowed_payment_method_types, ['card', 'us_bank_account', 'link']);
   assert.deepEqual(build('unknown').allowed_payment_method_types, ['card', 'us_bank_account', 'link']);
   assert.equal(readCheckoutPaymentMethod('card'), 'card');
   assert.equal(readCheckoutPaymentMethod('bitcoin'), 'other');
+});
+
+test('checkout turns Stripe failures into clear, safe messages', () => {
+  assert.equal(describeCheckoutStripeError(new Error('plain error')), null);
+  assert.match(describeCheckoutStripeError({
+    type: 'StripeAuthenticationError',
+    statusCode: 401,
+    message: 'Invalid API Key provided: sk_live_secretvalue',
+  }).message, /did not accept the live secret key/);
+  assert.match(describeCheckoutStripeError({
+    type: 'StripeInvalidRequestError',
+    statusCode: 400,
+    message: 'Your account cannot currently make live charges.',
+  }).message, /Finish Stripe account activation/);
+  assert.match(describeCheckoutStripeError({
+    type: 'StripeInvalidRequestError',
+    statusCode: 400,
+    message: 'The link payment method type requires card to also be allowed.',
+  }).message, /Stripe Link needs card payments enabled/);
+  assert.match(describeCheckoutStripeError({
+    type: 'StripeAPIError',
+    statusCode: 500,
+    message: 'Stripe is down',
+  }).message, /Stripe could not prepare the payment form/);
 });
 
 test('a subscription checkout without a session omits the zoom session metadata', () => {

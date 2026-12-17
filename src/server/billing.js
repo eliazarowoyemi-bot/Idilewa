@@ -130,6 +130,66 @@ export function readStripePublishableKey(env = process.env) {
   return '';
 }
 
+function redactStripeSecrets(value) {
+  return String(value || '').replace(/(sk|rk)_(live|test)_[A-Za-z0-9_]+/g, '[redacted]')
+    .replace(/whsec_[A-Za-z0-9_]+/g, '[redacted]');
+}
+
+function stripeErrorLog(error) {
+  return {
+    name: error?.name,
+    type: error?.type,
+    code: error?.code,
+    statusCode: error?.statusCode,
+    requestId: error?.requestId,
+    message: redactStripeSecrets(error?.message).slice(0, 500),
+  };
+}
+
+export function describeCheckoutStripeError(error) {
+  if (!error || typeof error !== 'object' || !String(error.type || '').startsWith('Stripe')) return null;
+  const message = String(error.message || '');
+  if (error.statusCode === 401 || error.type === 'StripeAuthenticationError') {
+    return new GuardianConsentError(503, 'Stripe did not accept the live secret key. Check that the Stripe key in Vercel is the live secret key for this Stripe account.');
+  }
+  if (error.statusCode === 403 || error.type === 'StripePermissionError') {
+    return new GuardianConsentError(503, 'The Stripe key does not have permission to start checkout. Use the live secret key, or allow Checkout Sessions and Customers access.');
+  }
+  if (/live charges|activate your account|account.*(disabled|review)|charges_enabled/i.test(message)) {
+    return new GuardianConsentError(503, 'Stripe is not ready for live payments yet. Finish Stripe account activation in your Stripe Dashboard, then try again.');
+  }
+  if (/\blink\b/i.test(message) && /\bcard\b/i.test(message)) {
+    return new GuardianConsentError(503, 'Stripe Link needs card payments enabled. Enable Link in your Stripe payment method settings, then try again.');
+  }
+  if (error.type === 'StripeRateLimitError') {
+    return new GuardianConsentError(503, 'Stripe is busy right now. Wait a moment and try again.');
+  }
+  return new GuardianConsentError(502, 'Stripe could not prepare the payment form. Please try again.');
+}
+
+async function stripeAccountDiagnostic(secretKey) {
+  if (secretKey.status !== 'ready') return { stripeAccountStatus: 'secret-key-not-usable' };
+  try {
+    const stripe = createStripeClient();
+    const account = await stripe.accounts.retrieve();
+    const live = readStripeSecretKey().startsWith('sk_live_') || readStripeSecretKey().startsWith('rk_live_');
+    return {
+      stripeKeyMode: live ? 'live' : 'test',
+      stripeChargesEnabled: Boolean(account?.charges_enabled),
+      stripeAccountStatus: account?.charges_enabled ? 'ready' : 'account-not-active',
+    };
+  } catch (error) {
+    console.error('[payments/config] Stripe account check failed.', stripeErrorLog(error));
+    if (error?.statusCode === 401 || error?.type === 'StripeAuthenticationError') {
+      return { stripeAccountStatus: 'key-rejected', stripeChargesEnabled: false };
+    }
+    if (error?.statusCode === 403 || error?.type === 'StripePermissionError') {
+      return { stripeAccountStatus: 'key-permission-limited', stripeChargesEnabled: null };
+    }
+    return { stripeAccountStatus: 'unreachable', stripeChargesEnabled: null };
+  }
+}
+
 export async function configHandler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -137,13 +197,17 @@ export async function configHandler(req, res) {
   }
   const publishableKey = readStripePublishableKey();
   const secretKey = stripeSecretKeyStatus();
-  res.setHeader('Cache-Control', 'no-store');
-  return sendApiJson(res, 200, {
+  const body = {
     publishableKey: publishableKey || null,
     checkoutReady: secretKey.status === 'ready',
     secretKeyStatus: secretKey.status,
     secretKeyVariable: secretKey.variable,
-  });
+  };
+  if (readQuery(req, 'diagnose') === '1') {
+    Object.assign(body, await stripeAccountDiagnostic(secretKey));
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return sendApiJson(res, 200, body);
 }
 
 export function validateCheckoutContact(input = {}, profile = {}) {
@@ -318,7 +382,8 @@ export async function bookingOptionsHandler(req, res) {
 
 const PAYMENT_METHOD_TYPES = {
   card: ['card'],
-  link: ['link'],
+  // Stripe requires card in the list whenever Link is allowed.
+  link: ['card', 'link'],
   bank: ['us_bank_account'],
   other: ['card', 'us_bank_account', 'link'],
 };
@@ -638,6 +703,11 @@ export async function checkoutHandler(req, res) {
       throw error;
     }
   } catch (error) {
+    const stripeError = describeCheckoutStripeError(error);
+    if (stripeError) {
+      console.error('[payments/checkout] Stripe request failed.', stripeErrorLog(error));
+      return sendApiFailure(res, stripeError, 'payments/checkout');
+    }
     return sendApiFailure(res, error, 'payments/checkout');
   }
 }
