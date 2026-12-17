@@ -19,7 +19,10 @@
 /* ==========================================================================
    Global normalization: apply design tokens to high-traffic surfaces
    ========================================================================== */
-html { font-size: 16px; }
+html { font-size: 16px; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
 body {
   background: var(--id-surface-canvas);
   color: var(--id-ink-primary);
@@ -2081,7 +2084,10 @@ body {
 /* ==========================================================================
    Consistency pass — moderate, uniform type and control sizes
    ========================================================================== */
-html { font-size: 16px; }
+html { font-size: 16px; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
 body { font-size: 1rem; line-height: 1.55; }
 input, select, textarea, button { font-size: 1rem; line-height: 1.4; }
 .id-nav__link, .id-popover__item, .id-drawer__links .id-popover__item { font-size: 15px; }
