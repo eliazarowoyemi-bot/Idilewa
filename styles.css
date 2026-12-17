@@ -11650,10 +11650,10 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .tutor-toggle.is-on { background: #087c58; }
 .tutor-toggle.is-on > span { transform: translateX(16px); }
 .tutor-access-page { min-height: 70vh; padding: 28px 16px; display: grid; place-items: center; background: var(--tutor-canvas); }
-.tutor-access-card { width: min(460px, 100%); padding: 28px; border: 1px solid var(--tutor-line); border-radius: 16px; background: #FFFFFF; box-shadow: 0 12px 35px rgba(23, 55, 39, .07); }
-.tutor-access-icon { width: 40px; height: 40px; margin-bottom: 14px; display: grid; place-items: center; border-radius: 12px; color: #087351; background: #e6f4e9; }
-.tutor-access-card h1 { margin: 7px 0; color: #183d32; font-size: 22px; }
-.tutor-access-card p { margin: 0 0 17px; color: #75857d; font-size: 15px; line-height: 1.6; }
+.tutor-access-card { width: min(460px, 100%); padding: 28px; border: 1px solid var(--tutor-line); border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(23, 55, 39, .08); }
+.tutor-access-icon { width: 44px; height: 44px; margin-bottom: 14px; display: grid; place-items: center; border-radius: 12px; color: #087351; background: #e6f4e9; }
+.tutor-access-card h1 { margin: 7px 0; color: #183d32; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; }
+.tutor-access-card p { margin: 0 0 17px; color: #75857d; font-size: 15px; line-height: 1.5; }
 .tutor-access-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .zoom-host-fallback { margin: 14px 0 0; color: #64748b; font-size: 12px; line-height: 1.5; }
 
