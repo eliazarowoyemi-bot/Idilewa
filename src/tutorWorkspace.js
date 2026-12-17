@@ -5,6 +5,9 @@ import {
   createEducatorZoomMeeting,
   updateEducatorProfile,
 } from './supabaseClient.js';
+import { installLayoutFixes } from './tutorLayoutFixes.js';
+
+installLayoutFixes();
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

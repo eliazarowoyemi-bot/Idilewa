@@ -7,6 +7,7 @@ import { LAYOUT_FIX_CSS, mapTutorDashboard } from '../src/tutorLiveData.js';
 const bridge = await readFile(new URL('../src/tutorLiveData.js', import.meta.url), 'utf8');
 const page = await readFile(new URL('../educator-portal.html', import.meta.url), 'utf8');
 const workspaceSource = await readFile(new URL('../src/tutorWorkspace.js', import.meta.url), 'utf8');
+const layoutFixSource = await readFile(new URL('../src/tutorLayoutFixes.js', import.meta.url), 'utf8');
 
 const payload = {
   educator: { name: 'Tutor Bisi' },
@@ -126,8 +127,9 @@ test('the page keeps the V3 layout and loses the prototype notice', () => {
 });
 
 test('tapping a nav item cannot resize it on phones', () => {
-  assert.match(bridge, /idilewa-tutor-layout-fixes/);
   assert.match(bridge, /installLayoutFixes\(\);/);
+  assert.match(layoutFixSource, /idilewa-tutor-layout-fixes/);
+  assert.match(workspaceSource, /installLayoutFixes\(\);/);
   assert.match(LAYOUT_FIX_CSS, /-webkit-text-size-adjust:none/);
   assert.match(LAYOUT_FIX_CSS, /touch-action:manipulation/);
   assert.match(LAYOUT_FIX_CSS, /-webkit-tap-highlight-color:transparent/);
