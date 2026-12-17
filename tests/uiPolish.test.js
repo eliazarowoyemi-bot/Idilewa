@@ -136,16 +136,10 @@ test('create tiles use drawn icons, not emoji glyphs', () => {
   assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(sheet), 'emoji left in the create sheet');
 });
 
-test('every rendered page offers a skip link to its main landmark', () => {
-  const pages = readdirSync(root).filter((f) => f.endsWith('.html'));
-  const missing = [];
-  for (const page of pages) {
-    const html = readFileSync(path.join(root, page), 'utf8');
-    if (html.includes('location.replace')) continue;
-    if (page === 'mathematics-champions.html' || page === 'development-center.html') continue;
-    if (!html.includes('class="id-skip-link"')) missing.push(page);
-  }
-  assert.deepEqual(missing, [], `pages without a skip link: ${missing.join(', ')}`);
+test('no page ships a skip link that can render as visible text', () => {
+  const pages = readdirSync(root).filter((file) => file.endsWith('.html'));
+  const offenders = pages.filter((file) => readFileSync(path.join(root, file), 'utf8').includes('id-skip-link'));
+  assert.deepEqual(offenders, [], `pages still carrying a skip link: ${offenders.slice(0, 3).join(', ')}`);
 });
 
 test('the skip link stays hidden until focused', () => {
