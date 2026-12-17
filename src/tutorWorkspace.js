@@ -115,7 +115,7 @@ function meetings() {
 }
 
 function renderSidebar() {
-  $('side').innerHTML = '<div class="eyebrow">Tutor navigation</div>' + SECTIONS.map(([name, icon]) => {
+  $('side').innerHTML = '<button type="button" class="side-close" aria-label="Close navigation">✕ Close</button><div class="eyebrow">Tutor navigation</div>' + SECTIONS.map(([name, icon]) => {
     const count = name === 'Connection Requests' && state.requests.length
       ? '<span class="cnt">' + state.requests.length + '</span>'
       : '';
@@ -483,6 +483,16 @@ document.addEventListener('click', (event) => {
     state.page = id;
     render();
     window.scrollTo(0, 0);
+    if (window.matchMedia('(max-width:768px)').matches) {
+      const side = document.getElementById('side');
+      const backdrop = document.getElementById('sideBackdrop');
+      const toggle = document.getElementById('sideToggle');
+      side?.classList.remove('open');
+      backdrop?.classList.remove('open');
+      backdrop?.setAttribute('hidden', '');
+      document.body.classList.remove('side-locked');
+      toggle?.setAttribute('aria-expanded', 'false');
+    }
     return;
   }
   if (action === 'refresh') {
