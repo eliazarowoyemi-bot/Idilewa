@@ -81,3 +81,26 @@ test('the brand tagline keeps its label size instead of inheriting the nav size'
   assert.match(readable, /\.id-brand__copy small,[\s\S]*?font-size: 9px !important/);
   assert.doesNotMatch(readable, /max\(12px, 0\.8em\)/);
 });
+
+test('the homepage splash is a welcome, not a gate', () => {
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  // It used to hold the whole page for 21 seconds before the visitor saw anything.
+  assert.doesNotMatch(html, /}, 21000\);/);
+  assert.match(html, /setTimeout\(dismissSplash, 2200\)/);
+  assert.match(html, /'pointerdown', 'keydown', 'touchstart'/);
+});
+
+test('no tile links to a destination it does not have', () => {
+  const sheet = readFileSync(path.join(root, 'src/createSheet.js'), 'utf8');
+  const entries = [...sheet.matchAll(/\{ icon: '[^']*', [^}]*\}/g)].map((m) => m[0]);
+  assert.ok(entries.length >= 11, `expected the tile catalog, saw ${entries.length}`);
+  for (const entry of entries) {
+    assert.match(entry, /href: '\/[^']*'/, `tile without a destination: ${entry}`);
+  }
+});
+
+test('language cards do not depend on the visitor having an emoji font', () => {
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /class="emoji"><span class="lang-mark">\$\{l\.charAt\(0\)\}<\/span>/);
+  assert.match(html, /#homeLanguages \.card \.lang-mark\{/);
+});

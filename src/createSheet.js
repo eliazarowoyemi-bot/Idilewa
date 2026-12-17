@@ -12,9 +12,9 @@ const QUICK_ACTIONS = [
 ];
 
 const IDEAS = [
-  { icon: '🦁', title: 'A Yorùbá story about a clever tortoise', hint: 'Story · 5 minutes' },
-  { icon: '🔢', title: 'A counting game in Igbo', hint: 'Game · 8 minutes' },
-  { icon: '🎶', title: 'A greeting song for the morning', hint: 'Song · 4 minutes' },
+  { icon: '🦁', title: 'A Yorùbá story about a clever tortoise', hint: 'Story · 5 minutes', href: '/creative-studio.html' },
+  { icon: '🔢', title: 'A counting game in Igbo', hint: 'Game · 8 minutes', href: '/?view=academy' },
+  { icon: '🎶', title: 'A greeting song for the morning', hint: 'Song · 4 minutes', href: '/voice_lessons.html' },
 ];
 
 function injectStyles() {
