@@ -451,7 +451,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'signout') {
-    void supabase.auth.signOut().finally(() => location.replace('/'));
+    void supabase.auth.signOut().finally(() => location.replace('/tutor-login.html'));
     return;
   }
   if (action === 'accept') {

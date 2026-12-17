@@ -1,4 +1,4 @@
-import { decideEducatorTeachingRequest, getSessionAccessToken } from './supabaseClient.js';
+import { decideEducatorTeachingRequest, getSessionAccessToken, signOut as signOutAccount } from './supabaseClient.js';
 import { mapTutorDashboard } from './tutorDashboardMapping.js';
 import { LAYOUT_FIX_CSS, installLayoutFixes } from './tutorLayoutFixes.js';
 
@@ -156,6 +156,25 @@ function interceptRoomEntry() {
   }, true);
 }
 
+const TUTOR_AUTH_PAGE = '/tutor-login.html';
+
+function wireSignOut() {
+  document.addEventListener('click', async (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-action="signout"]') : null;
+    if (!button) return;
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'Signing out…';
+    try {
+      await signOutAccount();
+    } catch (_) {
+      // The local session is cleared where possible; send the tutor to sign in again.
+    }
+    window.location.replace(TUTOR_AUTH_PAGE);
+  });
+}
+
 function interceptLiveActions() {
   document.addEventListener('click', async (event) => {
     if (!live) return;
@@ -197,6 +216,7 @@ async function boot() {
   rewriteToasts();
   watchRender();
   interceptRoomEntry();
+  wireSignOut();
   interceptLiveActions();
   try {
     await hydrate();

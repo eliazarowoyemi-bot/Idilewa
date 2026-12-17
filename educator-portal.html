@@ -13,8 +13,30 @@
 @media(max-width:1050px){.summary-grid,.report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.summary-grid,.report-stats{gap:8px}.summary-tile{min-height:88px;padding:12px}.summary-tile strong{font-size:25px}.summary-tile .indicator{right:10px;top:10px}.summary-tile small{font-size:12px}.skill-grid{grid-template-columns:1fr}.history-row{grid-template-columns:1fr auto;gap:4px}.history-row .history-topic{grid-column:1/-1;grid-row:2}.report-stats .card{padding:12px}.report-stats strong{font-size:21px}.grid{grid-template-columns:1fr}.side{max-width:100vw}.card,.main{min-width:0}button{overflow-wrap:anywhere}.actions button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style><style>
+/* Tutor sign out control in the header */
+.identity .signout{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:11px;background:#fff;color:#a32c32;font-weight:700;font-size:14px;white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.identity .signout:hover,.identity .signout:active{background:#fdf0f0;border-color:#e3b3b6;color:#8d2228}
+.identity .signout:focus-visible{outline:3px solid #45b873;outline-offset:2px}
+.identity .signout:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:560px){
+ .top{padding:10px;gap:8px}
+ .brand{font-size:22px;gap:8px}
+ .brand small{display:none}
+ .brandmark{width:38px;height:38px;border-radius:12px}
+ .brandmark svg{width:22px;height:22px}
+ .identity{gap:8px;min-width:0}
+ .identity .avatar{width:38px;height:38px;border-radius:12px}
+ .identity>div{min-width:0}
+ .identity b{display:block;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+ .identity .signout{min-height:44px;padding:0 10px;font-size:13px}
+}
+@media(max-width:360px){
+ .identity .signout{padding:0 8px;font-size:12px}
+ .brand{font-size:20px}
+}
 </style></head><body><!--nav-rows-pinned-v2-->
-<header class="top"><a class="brand" href="/" aria-label="Idilewa home"><span class="brandmark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg></span><div>Ìdíléwa<small>Live Tutorship · Tutor Workspace</small></div></a><div class="identity"><div class="avatar">TA</div><div><b>Tutor Adéọlá</b><br><small>Approved tutor · Demo</small></div></div></header>
+<header class="top"><a class="brand" href="/" aria-label="Idilewa home"><span class="brandmark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg></span><div>Ìdíléwa<small>Live Tutorship · Tutor Workspace</small></div></a><div class="identity"><div class="avatar">TA</div><div><b>Tutor Adéọlá</b><br><small>Approved tutor · Demo</small></div><button type="button" class="signout" data-action="signout" aria-label="Sign out of tutor account">Sign out</button></div></header>
 <div class="shell"><aside class="side" id="side" aria-label="Tutor navigation"></aside><main id="main" class="main"></main></div><div id="toast" class="hidden" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
