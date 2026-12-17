@@ -111,54 +111,6 @@
             <div class="total"><span>Total to pay today</span><strong id="total"></strong></div>
             <p class="charge-note" id="chargeNote" hidden></p>
             <p class="renewal-note">Next billing date: <span id="nextDate">Confirmed by Stripe after payment</span></p>
-          <form id="payForm" class="order-details" aria-labelledby="detailsTitle" aria-describedby="sessionBookingHelp" hidden>
-            <h3 class="order-details-title" id="detailsTitle">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 9a7 7 0 0 0-14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              Your details
-            </h3>
-            <fieldset class="contact-fields" id="contactFields">
-              <legend class="visually-hidden">Parent contact details</legend>
-              <div class="fields">
-                <div class="field full">
-                  <label for="parentName">Cardholder name</label>
-                  <input id="parentName" name="name" type="text" autocomplete="name" placeholder="Enter cardholder name" maxlength="100" required>
-                </div>
-                <div class="field">
-                  <label for="parentEmail">Email address</label>
-                  <input id="parentEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
-                </div>
-                <div class="field">
-                  <label for="parentPhone">Phone number</label>
-                  <input id="parentPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+1 415 555 0134" minlength="7" maxlength="25" pattern="[+0-9() .-]{7,25}" required>
-                </div>
-              </div>
-            </fieldset>
-            <fieldset class="session-booking" id="sessionBooking">
-              <legend>Book a learning session</legend>
-              <p id="sessionBookingHelp">Choose one linked learner and an available 60-minute time. Tutor availability uses Africa/Lagos; times are shown in your local timezone.</p>
-              <div class="fields">
-                <div class="field full">
-                  <label for="learnerSelect">Learner</label>
-                  <select id="learnerSelect" name="childProfileId" autocomplete="off" required>
-                    <option value="">Choose a linked learner</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="sessionDateSelect">Date</label>
-                  <select id="sessionDateSelect" name="sessionDate" autocomplete="off" required>
-                    <option value="">Choose a date</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="sessionTimeSelect">Start time</label>
-                  <select id="sessionTimeSelect" name="startAt" autocomplete="off" required disabled>
-                    <option value="">Choose a date first</option>
-                  </select>
-                </div>
-              </div>
-              <p class="session-timezone" id="sessionTimezoneHelp"></p>
-            </fieldset>
-          </form>
         </section>
         <section class="panel payment-panel" id="paymentMethodPanel" hidden aria-labelledby="paymentMethodTitle">
           <h2 class="panel-title payment-methods-title" id="paymentMethodTitle">
@@ -196,26 +148,19 @@
                 <span class="card-brand card-brand-amex" aria-hidden="true"><span>AMERICAN</span><b>EXPRESS</b></span>
               </span>
             </div>
-            <div class="method-guide" id="paymentMethodGuide"></div>
-            <p class="card-details-loading" id="stripeCheckoutPlaceholder">Preparing secure card entry…</p>
+            <p class="card-details-loading" id="stripeCheckoutPlaceholder">Preparing secure payment…</p>
             <div id="stripePaymentMount"></div>
+            <div class="auth-links" id="parentAuthLinks" hidden>
+              <a href="/parents.html#/parent-login">Sign in to your parent account</a>
+              <a href="/parents.html#/parent-signup">Create a parent account</a>
+            </div>
           </section>
-          <div class="payment-or"><span>or</span></div>
-          <button class="payment-bank-button" type="button" id="payByBankBtn">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7L12 2Zm-8 9v7H2v2h20v-2h-2v-7h-2v7h-3v-7h-2v7H8v-7H6v7H4v-7Z" fill="currentColor"/></svg>
-            Pay via Bank Transfer
-          </button>
           <p class="card-security">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z" fill="currentColor"/></svg>
             <span>Your payment is secure and protected by Stripe</span>
           </p>
           <div class="status" id="payStatus" role="status" aria-live="polite"></div>
-          <button class="btn verify-payment-btn" type="button" id="retryBookingBtn" hidden>Refresh available times</button>
           <button class="btn verify-payment-btn" type="button" id="verifyPaymentBtn" hidden>Check payment status</button>
-          <div class="auth-links" id="parentAuthLinks" hidden>
-            <a href="/parents.html#/parent-login">Sign in to your parent account</a>
-            <a href="/parents.html#/parent-signup">Create a parent account</a>
-          </div>
         </section>
       </div>
     </div>

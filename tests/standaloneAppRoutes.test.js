@@ -265,7 +265,9 @@ test('pricing, payment, and child signup use their standalone page scripts', asy
     assert.match(page, /<img class="payment-hero-image" src="\/assets\/payment-hero\.png" alt="Three children with a secure-payment shield">/);
     assert.match(page, /<h1>Complete your<br><span class="greenText">payment<\/span><\/h1>/);
     assert.match(page, /id="stripePaymentMount"/);
-    assert.match(page, /id="paymentMethodGuide"/);
+    assert.match(page, /id="parentAuthLinks"/);
+    assert.doesNotMatch(page, /id="paymentMethodGuide"/);
+    assert.doesNotMatch(page, /id="payForm"|id="learnerSelect"|id="sessionTimeSelect"/);
     for (const method of ['card', 'link', 'bank', 'other']) {
       assert.match(page, new RegExp(`data-payment-method="${method}"`));
     }
@@ -276,26 +278,22 @@ test('pricing, payment, and child signup use their standalone page scripts', asy
   assert.doesNotMatch(childSignup, /<form[^>]*action="\/api\/guardian\/children"/);
 });
 
-test('payment method tabs show their own steps and stay clickable for every visitor', async () => {
+test('payment page opens the real Stripe form for each method and never gates on a learner or session', async () => {
   const source = await readFile(resolve(rootDirectory, 'src/paymentPage.js'), 'utf8');
 
-  assert.match(source, /function renderMethodGuide\(\)/);
-  assert.match(source, /const PAYMENT_METHODS = \{[\s\S]*?card: \{[\s\S]*?title: 'Card Details'/);
-  assert.match(source, /link: \{[\s\S]*?title: 'Stripe to Stripe'/);
-  assert.match(source, /bank: \{[\s\S]*?title: 'Bank Transfer'/);
-  assert.match(source, /other: \{[\s\S]*?title: 'Other Payment Methods'/);
-  for (const step of [
-    'Enter your card number, expiry date, security code and billing address in the secure box below.',
-    'In the secure box below, enter the email linked to Stripe and follow the prompts to use your saved card or add a new one.',
-    'In the secure box below, choose your bank and follow the prompts to sign in to your bank.',
-    'In the secure box below, choose Card, Stripe or Bank. The fields change to match your choice.',
-  ]) {
-    assert.ok(source.includes(step), step);
-  }
+  assert.match(source, /const PAYMENT_METHODS = \{[\s\S]*?card: \{ title: 'Card Details' \}/);
+  assert.match(source, /link: \{ title: 'Stripe to Stripe' \}/);
+  assert.match(source, /bank: \{ title: 'Bank Transfer' \}/);
+  assert.match(source, /other: \{ title: 'Other Payment Methods' \}/);
+  assert.doesNotMatch(source, /Link and verify a learner account/);
+  assert.doesNotMatch(source, /Complete Your details and learning session/);
+  assert.doesNotMatch(source, /Enter your card number, expiry date, security code/);
+  assert.doesNotMatch(source, /renderMethodGuide|paymentMethodGuide|method-guide/);
+  assert.doesNotMatch(source, /booking-options|childProfileId|startAt/);
   assert.match(source, /selectPaymentMethod\(tab\.dataset\.paymentMethod\)/);
-  assert.doesNotMatch(source, /if \(!parentReady\) \{\s*showStatus\('Sign in with a verified parent account to choose a payment method\.'/);
   assert.match(source, /function clearStripeForm\(\)/);
-  assert.match(source, /paymentMethodGuide\?\.addEventListener\('click'/);
+  assert.match(source, /mountStripeCheckout\(stripePaymentMount/);
+  assert.match(source, /void startCheckout\(\);\s*\}\s*\} catch \(error\) \{\s*if \(attempt !== initializationAttempt\) return;/);
 });
 
 test('public FAQ and pricing pages keep the primary destinations and grouped site directory', async () => {

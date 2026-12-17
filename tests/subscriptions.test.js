@@ -186,6 +186,36 @@ test('the payment page picks one Stripe method per parent choice', () => {
   assert.equal(readCheckoutPaymentMethod('bitcoin'), 'other');
 });
 
+test('a subscription checkout without a session omits the zoom session metadata', () => {
+  const params = buildStripeCheckoutSessionParams({
+    attempt: {
+      id: 'attempt-plain',
+      parent_user_id: 'parent-plain',
+      zoom_session_id: null,
+    },
+    quote: validatePaidPlan('premium', 'monthly'),
+    origin: 'https://idilewa.com',
+    stripeCustomerId: 'cus_test_customer',
+    expiresAt: 1_900_000_000,
+    paymentMethod: 'card',
+  });
+
+  assert.equal(Object.hasOwn(params.metadata, 'zoom_session_id'), false);
+  assert.deepEqual(params.allowed_payment_method_types, ['card']);
+});
+
+test('parents can pay without a phone number, and profile details fill in the rest', () => {
+  assert.deepEqual(validateCheckoutContact({}, {
+    name: 'Parent Example',
+    email: 'PARENT@example.com',
+    phone: '',
+  }), {
+    name: 'Parent Example',
+    email: 'parent@example.com',
+    phone: '',
+  });
+});
+
 test('checkout contact details are validated and normalized before Stripe customer creation', () => {
   assert.deepEqual(validateCheckoutContact({
     customerName: '  Ìyá Example  ',

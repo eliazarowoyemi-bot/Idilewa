@@ -97,7 +97,8 @@ export async function configHandler(req, res) {
 export function validateCheckoutContact(input = {}, profile = {}) {
   const name = typeof input.customerName === 'string' ? input.customerName.trim() : profile.name?.trim();
   const email = normalizeEmail(typeof input.customerEmail === 'string' ? input.customerEmail : profile.email);
-  const phone = typeof input.customerPhone === 'string' ? input.customerPhone.trim() : '';
+  const phoneInput = typeof input.customerPhone === 'string' ? input.customerPhone.trim() : '';
+  const phone = phoneInput || (typeof profile.phone === 'string' ? profile.phone.trim() : '');
   const phoneDigits = phone.replace(/\D/g, '');
 
   if (typeof name !== 'string' || name.length < 1 || name.length > 100 || /[\u0000-\u001f\u007f]/u.test(name)) {
@@ -106,7 +107,8 @@ export function validateCheckoutContact(input = {}, profile = {}) {
   if (typeof email !== 'string' || email.length > 254 || !EMAIL_PATTERN.test(email)) {
     throw new GuardianConsentError(400, 'Enter a valid email address for your receipt.');
   }
-  if (!/^[+0-9() .-]{7,25}$/u.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+  // Phone is optional so a parent can pay right after signing up.
+  if (phone && (!/^[+0-9() .-]{7,25}$/u.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15)) {
     throw new GuardianConsentError(400, 'Enter a valid phone number, including its country code.');
   }
   return { name, email, phone };
@@ -290,7 +292,7 @@ export function buildStripeCheckoutSessionParams({ attempt, quote, origin, strip
     amount_minor_units: String(quote.chargeAmountMinorUnits),
     display_currency: quote.currency,
     display_amount_minor_units: String(quote.amountMinorUnits),
-    zoom_session_id: attempt.zoom_session_id,
+    ...(attempt.zoom_session_id ? { zoom_session_id: attempt.zoom_session_id } : {}),
     payment_method: method,
   };
   return {
@@ -322,7 +324,7 @@ async function createStripeCheckout(stripe, attempt, quote, origin, contact, pay
   const customer = await stripe.customers.create({
     name: contact.name,
     email: contact.email,
-    phone: contact.phone,
+    ...(contact.phone ? { phone: contact.phone } : {}),
     metadata: { parent_user_id: attempt.parent_user_id },
   }, { idempotencyKey: `idilewa-customer-${attempt.id}-contact-v1` });
   if (!customer?.id) {
@@ -339,20 +341,23 @@ async function createStripeCheckout(stripe, attempt, quote, origin, contact, pay
   const { error } = await attempt.admin.from('payments')
     .update({
       stripe_checkout_session_id: session.id,
+      amount_minor_units: quote.chargeAmountMinorUnits,
       currency: quote.chargeCurrency.toLowerCase(),
       status: 'pending',
       updated_at: new Date().toISOString(),
     })
     .eq('id', attempt.id);
   if (error) throw new GuardianConsentError(503, 'The checkout session could not be saved. Retry safely to continue.');
-  const { error: bookingError } = await attempt.admin.from('zoom_sessions')
-    .update({
-      reservation_expires_at: new Date(expiresAt * 1_000).toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', attempt.zoom_session_id)
-    .eq('status', 'pending');
-  if (bookingError) throw new GuardianConsentError(503, 'The selected session time could not be reserved.');
+  if (attempt.zoom_session_id) {
+    const { error: bookingError } = await attempt.admin.from('zoom_sessions')
+      .update({
+        reservation_expires_at: new Date(expiresAt * 1_000).toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', attempt.zoom_session_id)
+      .eq('status', 'pending');
+    if (bookingError) throw new GuardianConsentError(503, 'The selected session time could not be reserved.');
+  }
   return { clientSecret: session.client_secret, sessionId: session.id };
 }
 
@@ -368,18 +373,25 @@ export async function checkoutHandler(req, res) {
     const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
     const contact = validateCheckoutContact(body, profile);
     const paymentMethod = readCheckoutPaymentMethod(body.paymentMethod);
-    if (typeof body.childProfileId !== 'string' || !UUID_PATTERN.test(body.childProfileId)) {
-      throw new GuardianConsentError(400, 'Choose a linked learner for this session.');
-    }
-    const learners = await findVerifiedLearners(admin, profile);
-    if (!learners.some((learner) => learner.id === body.childProfileId)) {
-      throw new GuardianConsentError(403, 'Choose a learner linked to this parent account.');
-    }
-    let startAt;
-    try {
-      startAt = validateTutorSlotStartAt(body.startAt);
-    } catch (error) {
-      throw new GuardianConsentError(400, error.message);
+
+    // A parent can pay for a subscription at any time. A linked learner and a
+    // session time are optional: when both are sent, the checkout also reserves
+    // that session. Otherwise it is a plain subscription payment.
+    const wantsBooking = Boolean(body.childProfileId || body.startAt);
+    let startAt = null;
+    if (wantsBooking) {
+      if (typeof body.childProfileId !== 'string' || !UUID_PATTERN.test(body.childProfileId)) {
+        throw new GuardianConsentError(400, 'Choose a linked learner for this session.');
+      }
+      const learners = await findVerifiedLearners(admin, profile);
+      if (!learners.some((learner) => learner.id === body.childProfileId)) {
+        throw new GuardianConsentError(403, 'Choose a learner linked to this parent account.');
+      }
+      try {
+        startAt = validateTutorSlotStartAt(body.startAt);
+      } catch (error) {
+        throw new GuardianConsentError(400, error.message);
+      }
     }
 
     const origin = getCheckoutOrigin(req);
@@ -424,15 +436,18 @@ export async function checkoutHandler(req, res) {
     if (attempt) {
       const booking = attemptBooking;
       const sameBooking = Boolean(booking?.id
+        && wantsBooking
         && attempt.plan === quote.planId
         && attempt.billing_period === quote.billingPeriod
         && booking.child_profile_id === body.childProfileId
         && booking.start_at
         && new Date(booking.start_at).toISOString() === startAt);
-      if (!sameBooking) {
-        // The parent chose another plan, learner or session time. Close the
-        // earlier open checkout and release its reserved period, then create
-        // a fresh attempt for the new choice.
+      const sameSubscription = !wantsBooking && !booking?.id
+        && attempt.plan === quote.planId
+        && attempt.billing_period === quote.billingPeriod;
+      if (!sameBooking && !sameSubscription) {
+        // The parent chose another plan, learner, session time or payment mode.
+        // Close the earlier open checkout, then create a fresh attempt.
         if (attempt.status === 'pending' && attempt.stripe_checkout_session_id) {
           const existing = await stripe.checkout.sessions.retrieve(attempt.stripe_checkout_session_id);
           if (existing.status === 'complete') {
@@ -458,7 +473,7 @@ export async function checkoutHandler(req, res) {
 
     if (attempt) {
       const booking = attemptBooking;
-      attempt.zoom_session_id = booking.id;
+      if (booking?.id) attempt.zoom_session_id = booking.id;
       if (attempt.status === 'pending' && attempt.stripe_checkout_session_id) {
         const existing = await stripe.checkout.sessions.retrieve(attempt.stripe_checkout_session_id);
         const samePaymentMethod = (existing.metadata?.payment_method || 'other') === paymentMethod;
@@ -469,53 +484,90 @@ export async function checkoutHandler(req, res) {
           throw new GuardianConsentError(409, 'This payment is being verified. Refresh the page in a moment.');
         }
         if (existing.status === 'open') await stripe.checkout.sessions.expire(existing.id);
-        const { error: bookingExpiryError } = await admin.from('zoom_sessions')
-          .update({ status: 'expired', updated_at: new Date().toISOString() })
-          .eq('id', booking.id)
-          .eq('status', 'pending');
-        if (bookingExpiryError) throw new GuardianConsentError(503, 'The previous session reservation could not be released.');
+        if (booking?.id) {
+          const { error: bookingExpiryError } = await admin.from('zoom_sessions')
+            .update({ status: 'expired', updated_at: new Date().toISOString() })
+            .eq('id', booking.id)
+            .eq('status', 'pending');
+          if (bookingExpiryError) throw new GuardianConsentError(503, 'The previous session reservation could not be released.');
+        }
         const { error: paymentExpiryError } = await admin.from('payments')
           .update({ status: 'expired', updated_at: new Date().toISOString() })
           .eq('id', attempt.id);
         if (paymentExpiryError) throw new GuardianConsentError(503, 'The previous checkout could not be closed.');
         attempt = null;
+        attemptBooking = null;
       } else {
         throw new GuardianConsentError(409, 'Your checkout is still being prepared. Try again shortly.');
       }
     }
 
     if (!attempt) {
-      const { data, error } = await admin.rpc('create_zoom_checkout_attempt', {
-        p_parent_user_id: profile.id,
-        p_child_profile_id: body.childProfileId,
-        p_plan: quote.planId,
-        p_billing_period: quote.billingPeriod,
-        p_amount_minor_units: quote.amountMinorUnits,
-        p_start_at: startAt,
-        p_idempotency_key: randomUUID(),
-      });
-      if (error) {
-        if (error.code === 'P0001' || error.code === '23505') {
-          throw new GuardianConsentError(409, 'That session slot or checkout is no longer available. Refresh the available times and try again.');
+      if (wantsBooking) {
+        const { data, error } = await admin.rpc('create_zoom_checkout_attempt', {
+          p_parent_user_id: profile.id,
+          p_child_profile_id: body.childProfileId,
+          p_plan: quote.planId,
+          p_billing_period: quote.billingPeriod,
+          p_amount_minor_units: quote.amountMinorUnits,
+          p_start_at: startAt,
+          p_idempotency_key: randomUUID(),
+        });
+        if (error) {
+          if (error.code === 'P0001' || error.code === '23505') {
+            throw new GuardianConsentError(409, 'That session slot or checkout is no longer available. Refresh the available times and try again.');
+          }
+          throw new GuardianConsentError(503, 'The session time could not be reserved.');
         }
-        throw new GuardianConsentError(503, 'The session time could not be reserved.');
+        const reservation = Array.isArray(data) ? data[0] : data;
+        if (!reservation?.payment_id || !reservation?.zoom_session_id) {
+          throw new GuardianConsentError(503, 'The session reservation could not be prepared.');
+        }
+        attempt = {
+          id: reservation.payment_id,
+          parent_user_id: profile.id,
+          plan: quote.planId,
+          billing_period: quote.billingPeriod,
+          amount_minor_units: quote.chargeAmountMinorUnits,
+          currency: quote.chargeCurrency.toLowerCase(),
+          display_currency: quote.currency,
+          display_amount_minor_units: quote.amountMinorUnits,
+          zoom_session_id: reservation.zoom_session_id,
+          admin,
+        };
+      } else {
+        const { data, error } = await admin.from('payments')
+          .insert({
+            parent_user_id: profile.id,
+            plan: quote.planId,
+            billing_period: quote.billingPeriod,
+            amount_minor_units: quote.chargeAmountMinorUnits,
+            currency: quote.chargeCurrency.toLowerCase(),
+            idempotency_key: randomUUID(),
+            status: 'creating',
+          })
+          .select('id')
+          .maybeSingle();
+        if (error) {
+          if (error.code === '23505') {
+            throw new GuardianConsentError(409, 'Another checkout is still open. Refresh the page and try again.');
+          }
+          throw new GuardianConsentError(503, 'Your checkout could not be prepared. Please try again.');
+        }
+        if (!data?.id) throw new GuardianConsentError(503, 'Your checkout could not be prepared. Please try again.');
+        attempt = {
+          id: data.id,
+          parent_user_id: profile.id,
+          plan: quote.planId,
+          billing_period: quote.billingPeriod,
+          amount_minor_units: quote.chargeAmountMinorUnits,
+          currency: quote.chargeCurrency.toLowerCase(),
+          display_currency: quote.currency,
+          display_amount_minor_units: quote.amountMinorUnits,
+          zoom_session_id: null,
+          admin,
+        };
       }
-      const reservation = Array.isArray(data) ? data[0] : data;
-      if (!reservation?.payment_id || !reservation?.zoom_session_id) {
-        throw new GuardianConsentError(503, 'The session reservation could not be prepared.');
-      }
-      attempt = {
-        id: reservation.payment_id,
-        parent_user_id: profile.id,
-        plan: quote.planId,
-        billing_period: quote.billingPeriod,
-        amount_minor_units: quote.chargeAmountMinorUnits,
-        currency: quote.chargeCurrency.toLowerCase(),
-        display_currency: quote.currency,
-        display_amount_minor_units: quote.amountMinorUnits,
-        zoom_session_id: reservation.zoom_session_id,
-        admin,
-      };
     }
 
     try {
@@ -525,10 +577,12 @@ export async function checkoutHandler(req, res) {
         .update({ status: 'failed', updated_at: new Date().toISOString() })
         .eq('id', attempt.id)
         .eq('status', 'creating');
-      await admin.from('zoom_sessions')
-        .update({ status: 'expired', updated_at: new Date().toISOString() })
-        .eq('id', attempt.zoom_session_id)
-        .eq('status', 'pending');
+      if (attempt.zoom_session_id) {
+        await admin.from('zoom_sessions')
+          .update({ status: 'expired', updated_at: new Date().toISOString() })
+          .eq('id', attempt.zoom_session_id)
+          .eq('status', 'pending');
+      }
       throw error;
     }
   } catch (error) {
