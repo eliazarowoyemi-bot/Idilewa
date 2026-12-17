@@ -83,7 +83,7 @@ const RETRYABLE_MODEL_STATUSES = new Set([404, 429, 500, 502, 503]);
 
 async function requestModel({
   provider, baseUrl, apiKey, model, systemPrompt, message, messages,
-  fetchImpl, timeoutMs, maxTokens, temperature, creditHint,
+  fetchImpl, timeoutMs, maxTokens, temperature, creditHint, reasoningEffort,
 }) {
   let response;
   try {
@@ -99,6 +99,7 @@ async function requestModel({
         messages: toChatMessages(systemPrompt, message, messages),
         max_tokens: maxTokens,
         temperature,
+        ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
         stream: false,
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -134,12 +135,15 @@ async function requestModel({
   const reply = (typeof choice?.message?.content === 'string' ? choice.message.content : '').trim();
   if (!reply || reply.length > MAX_REPLY_LENGTH) {
     const filtered = Boolean(choice?.finish_reason === 'content_filter' || result?.error);
-    throw new AiServiceError(
+    const error = new AiServiceError(
       filtered
         ? 'That message could not be answered. Try rephrasing it.'
         : 'The AI service returned no usable reply. Please try again.',
       502,
     );
+    // A reasoning model can spend the whole budget thinking; another model may not.
+    error.retryableWithAnotherModel = !filtered;
+    throw error;
   }
 
   return {
@@ -162,6 +166,7 @@ export async function requestChatCompletion({
   timeouts = [25_000, 15_000, 12_000],
   maxTokens = DEFAULT_MAX_TOKENS,
   temperature = 0.6,
+  reasoningEffort,
   creditHint = 'The AI provider account needs credits. Add credits or switch AI_PROVIDER.',
 }) {
   const chain = modelChain(model, fallbackModels).slice(0, 3);
@@ -185,6 +190,7 @@ export async function requestChatCompletion({
         maxTokens,
         temperature,
         creditHint,
+        reasoningEffort: typeof reasoningEffort === 'function' ? reasoningEffort(modelName) : undefined,
       });
     } catch (error) {
       lastError = error;

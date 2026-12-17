@@ -1,6 +1,11 @@
 import { createGeminiEmbedding, requestGeminiReply } from './geminiProvider.js';
 import { createHuggingFaceEmbedding, requestHuggingFaceReply } from './huggingFaceProvider.js';
-import { DEFAULT_GROQ_BASE_URL, DEFAULT_GROQ_MODEL, requestGroqReply } from './groqProvider.js';
+import {
+  DEFAULT_GROQ_BASE_URL,
+  DEFAULT_GROQ_FALLBACK_MODELS,
+  DEFAULT_GROQ_MODEL,
+  requestGroqReply,
+} from './groqProvider.js';
 import { requestOllamaReply } from './ollamaProvider.js';
 
 export const AI_CONVERSATION_LANGUAGES = Object.freeze({
@@ -375,8 +380,11 @@ export function getGroqConfig(env = process.env) {
   if (!HF_MODEL_PATTERN.test(requested)) {
     throw new AiServiceError('The configured Groq model name is not valid.', 500);
   }
-  const fallbackModels = (typeof env.GROQ_FALLBACK_MODELS === 'string' ? env.GROQ_FALLBACK_MODELS.split(',') : [])
-    .map((name) => name.trim())
+  const fallbackSource = typeof env.GROQ_FALLBACK_MODELS === 'string'
+    ? env.GROQ_FALLBACK_MODELS.split(',')
+    : DEFAULT_GROQ_FALLBACK_MODELS;
+  const fallbackModels = fallbackSource
+    .map((name) => String(name).trim())
     .filter((name) => HF_MODEL_PATTERN.test(name) && name !== requested)
     .filter((name, index, list) => list.indexOf(name) === index)
     .slice(0, 3);

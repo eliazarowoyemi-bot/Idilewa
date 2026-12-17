@@ -8,18 +8,23 @@ import {
   getGroqConfig,
   resolveAiProvider,
 } from '../src/server/aiConversation.js';
-import { requestGroqReply, DEFAULT_GROQ_MODEL } from '../src/server/groqProvider.js';
+import {
+  DEFAULT_GROQ_FALLBACK_MODELS,
+  DEFAULT_GROQ_MODEL,
+  reasoningEffortFor,
+  requestGroqReply,
+} from '../src/server/groqProvider.js';
 
 const GROQ_TEST_CONFIG = {
   provider: 'groq',
   apiKey: 'groq_server_only_test_token',
   baseUrl: 'https://api.groq.com/openai/v1',
-  model: 'llama-3.3-70b-versatile',
-  fallbackModels: ['llama-3.1-8b-instant'],
+  model: 'openai/gpt-oss-120b',
+  fallbackModels: ['openai/gpt-oss-20b'],
   embeddingModel: '',
 };
 
-function chatResponse(content, model = 'llama-3.3-70b-versatile') {
+function chatResponse(content, model = 'openai/gpt-oss-120b') {
   return new Response(JSON.stringify({
     model,
     choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }],
@@ -36,7 +41,7 @@ test('Groq configuration needs a key and keeps the model name safe', () => {
   assert.equal(config.provider, 'groq');
   assert.equal(config.model, DEFAULT_GROQ_MODEL);
   assert.equal(config.baseUrl, 'https://api.groq.com/openai/v1');
-  assert.deepEqual(config.fallbackModels, []);
+  assert.deepEqual(config.fallbackModels, DEFAULT_GROQ_FALLBACK_MODELS);
 
   const withFallbacks = getGroqConfig({
     GROQ_API_KEY: 'groq-key',
@@ -47,6 +52,14 @@ test('Groq configuration needs a key and keeps the model name safe', () => {
 
   assert.throws(() => getGroqConfig({ GROQ_API_KEY: 'k', GROQ_MODEL: 'bad model!' }), /not valid/);
   assert.throws(() => getGroqConfig({ GROQ_API_KEY: 'k', GROQ_BASE_URL: 'ftp://groq.test' }), /valid URL/);
+});
+
+test('Groq defaults to models its free plan serves', () => {
+  // Llama moved to the Enterprise tier, so a free key needs the gpt-oss/Qwen chain.
+  assert.equal(DEFAULT_GROQ_MODEL, 'openai/gpt-oss-120b');
+  assert.deepEqual(DEFAULT_GROQ_FALLBACK_MODELS, ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b']);
+  assert.equal(reasoningEffortFor('openai/gpt-oss-120b'), 'low');
+  assert.equal(reasoningEffortFor('qwen/qwen3.8-27b'), undefined);
 });
 
 test('Groq is opt-in and Gemini stays the default', () => {
@@ -71,9 +84,10 @@ test('Groq replies use the OpenAI-compatible payload', async () => {
   assert.equal(received.url, 'https://api.groq.com/openai/v1/chat/completions');
   assert.equal(received.options.headers.Authorization, 'Bearer groq_server_only_test_token');
   const body = JSON.parse(received.options.body);
-  assert.equal(body.model, 'llama-3.3-70b-versatile');
+  assert.equal(body.model, 'openai/gpt-oss-120b');
   assert.deepEqual(body.messages.map((item) => item.role), ['system', 'user', 'user']);
   assert.equal(body.stream, false);
+  assert.equal(body.reasoning_effort, 'low', 'gpt-oss keeps its thinking short');
   assert.equal(result.reply, 'Good morning.');
   assert.equal(result.provider, 'groq');
 });
@@ -87,13 +101,13 @@ test('Groq walks the model chain when a model is unavailable', async () => {
     fetchImpl: async (url, options) => {
       const model = JSON.parse(options.body).model;
       seen.push(model);
-      if (model === 'llama-3.3-70b-versatile') return new Response('{}', { status: 404 });
+      if (model === 'openai/gpt-oss-120b') return new Response('{}', { status: 404 });
       return chatResponse('Hello back.', model);
     },
   });
 
-  assert.deepEqual(seen, ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']);
-  assert.equal(result.model, 'llama-3.1-8b-instant');
+  assert.deepEqual(seen, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+  assert.equal(result.model, 'openai/gpt-oss-20b');
 });
 
 test('Groq reports missing credits and rejects empty replies', async () => {
@@ -113,7 +127,7 @@ test('Groq reports missing credits and rejects empty replies', async () => {
     requestGroqReply({
       systemPrompt: 'You are Ìjìròrò.',
       message: 'Hello',
-      config: GROQ_TEST_CONFIG,
+      config: { ...GROQ_TEST_CONFIG, fallbackModels: [] },
       fetchImpl: async () => chatResponse('   '),
     }),
     /no usable reply/,
