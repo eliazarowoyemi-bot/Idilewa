@@ -6,7 +6,10 @@ const footerLinks = [
   { key: 'lessons', label: 'Lessons', href: '/?view=academy', route: 'voice_lessons', view: 'academy' },
   { key: 'code', label: 'Code', href: '/development-center.html' },
   { key: 'heritage', label: 'Heritage', href: '/heritage-library' },
-  { key: 'privacy', label: 'Privacy', href: '/parents.html#/privacy', route: 'privacy' },
+  { key: 'privacy', label: 'Privacy', href: '/privacy' },
+  { key: 'terms', label: 'Terms', href: '/terms' },
+  { key: 'support', label: 'Support', href: '/support' },
+  { key: 'deleteAccount', label: 'Delete Account', href: '/delete-account' },
 ];
 
 export function createSiteBrandMarkup() {
