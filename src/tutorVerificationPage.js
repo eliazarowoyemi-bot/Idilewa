@@ -246,9 +246,9 @@ function renderSignedOut() {
   el('application-card').innerHTML = `<h2>Sign in as a tutor</h2>
     <p>This page is for tutors. Sign in to start or track your verification.</p>
     <div class="actions">
-      <a class="btn primary" href="/tutor-login">Tutor sign in</a>
-      <a class="btn ghost" href="/tutor-signup">Create a tutor account</a>
-      <a class="btn ghost" href="/tutors">Browse tutors</a>
+      <a class="tv-btn tv-primary" href="/tutor-login">Tutor sign in</a>
+      <a class="tv-btn tv-ghost" href="/tutor-signup">Create a tutor account</a>
+      <a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a>
     </div>`;
   el('status-row').innerHTML = '<span class="status-pill is-waiting">Sign in to see your status</span>';
   el('pay-fee').disabled = true;
@@ -258,7 +258,7 @@ function renderSignedOut() {
 function renderNotTutor() {
   el('application-card').innerHTML = `<h2>This page is for tutors</h2>
     <p>The account you are signed in with is not a tutor account. If you teach on Ìdíléwa, sign in with your tutor account.</p>
-    <div class="actions"><a class="btn primary" href="/tutor-login">Switch account</a><a class="btn ghost" href="/tutors">Browse tutors</a></div>`;
+    <div class="actions"><a class="tv-btn tv-primary" href="/tutor-login">Switch account</a><a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a></div>`;
 }
 
 async function loadStatus() {
@@ -274,7 +274,9 @@ async function loadConfig() {
   } catch {
     state.config = null;
   }
-  renderFee();
+  const documents = state.config?.documents || state.config?.requirements || [];
+  if (documents.length) state.requirements = documents;
+  render();
 }
 
 async function uploadDocument(documentId, file) {
@@ -391,7 +393,7 @@ function renderReviewerQueue(applications) {
   host.innerHTML = applications.map((application) => {
     const openChecks = state.requirements
       .filter((document) => application.checks?.[document.id]?.status !== 'approved')
-      .map((document) => `<button class="btn" type="button" data-review="approve-check" data-tutor="${esc(application.tutorId)}" data-check="${esc(document.id)}">Approve ${esc(document.label)}</button>`)
+      .map((document) => `<button class="tv-btn" type="button" data-review="approve-check" data-tutor="${esc(application.tutorId)}" data-check="${esc(document.id)}">Approve ${esc(document.label)}</button>`)
       .join('');
     return `<article>
       <h3>${esc(application.name)} · ${esc(application.status)}</h3>
@@ -399,10 +401,10 @@ function renderReviewerQueue(applications) {
       <div class="checks">${checkPills(application)}</div>
       <div class="actions">
         ${openChecks}
-        <button class="btn primary" type="button" data-review="approve-teaching" data-audience="child" data-tutor="${esc(application.tutorId)}">Approve child teaching</button>
-        <button class="btn primary" type="button" data-review="approve-teaching" data-audience="adult" data-tutor="${esc(application.tutorId)}">Approve adult teaching</button>
-        <button class="btn" type="button" data-review="request-changes" data-tutor="${esc(application.tutorId)}">Request changes</button>
-        <button class="btn" type="button" data-review="suspend" data-tutor="${esc(application.tutorId)}">Suspend</button>
+        <button class="tv-btn tv-primary" type="button" data-review="approve-teaching" data-audience="child" data-tutor="${esc(application.tutorId)}">Approve child teaching</button>
+        <button class="tv-btn tv-primary" type="button" data-review="approve-teaching" data-audience="adult" data-tutor="${esc(application.tutorId)}">Approve adult teaching</button>
+        <button class="tv-btn" type="button" data-review="request-changes" data-tutor="${esc(application.tutorId)}">Request changes</button>
+        <button class="tv-btn" type="button" data-review="suspend" data-tutor="${esc(application.tutorId)}">Suspend</button>
       </div>
     </article>`;
   }).join('');
