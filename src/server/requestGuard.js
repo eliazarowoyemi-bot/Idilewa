@@ -72,19 +72,23 @@ function consumeMemoryBucket(bucket, limit, windowSeconds) {
 }
 
 /**
- * Durable per-caller throttle. Uses the Postgres counter shared by the rest of
- * the app; falls back to a per-instance counter if the database is unreachable
- * so that an outage cannot turn into an open door.
+ * Durable per-caller throttle. Uses the generic Postgres counter shared with the
+ * AI conversation endpoint, keyed by a hash that already includes the scope, and
+ * falls back to a per-instance counter if the database is unreachable so that an
+ * outage cannot turn into an open door.
+ *
+ * guardian_rate_limit is deliberately not used here: it rejects any action name
+ * outside its guardian whitelist and answers false, which would throttle every
+ * caller of every other endpoint.
  */
 export async function consumeRateLimit(req, scope, limit, windowSeconds) {
   const bucket = hashBucket(scope, getClientAddress(req));
   try {
     const { createGuardianAdmin } = await import('./guardianConsent.js');
     const admin = createGuardianAdmin();
-    const { data, error } = await admin.rpc('guardian_rate_limit', {
+    const { data, error } = await admin.rpc('consume_ai_conversation_rate_limit', {
       p_bucket_hash: bucket,
-      p_action: scope,
-      p_limit: limit,
+      p_max_requests: limit,
       p_window_seconds: windowSeconds,
     });
     if (!error && typeof data === 'boolean') return data;

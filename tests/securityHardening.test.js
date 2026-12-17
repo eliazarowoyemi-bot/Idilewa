@@ -86,9 +86,13 @@ test('the paid and privileged endpoints run through the request guard', () => {
 
 test('the guard throttles, caps bodies and can demand a signed-in role', () => {
   const source = read('src/server/requestGuard.js');
-  assert.match(source, /guardian_rate_limit/);
-  assert.match(source, /p_limit: limit/);
+  assert.match(source, /consume_ai_conversation_rate_limit/);
+  assert.match(source, /p_max_requests: limit/);
   assert.match(source, /p_window_seconds: windowSeconds/);
+  // guardian_rate_limit whitelists guardian action names and answers false for
+  // anything else, which would throttle every endpoint that used it.
+  assert.equal(/rpc\('guardian_rate_limit'/.test(source), false);
+  assert.match(source, /hashBucket\(scope, getClientAddress\(req\)\)/, 'each endpoint needs its own bucket');
   assert.match(source, /requireAuthenticatedProfile/);
   assert.match(source, /Retry-After/);
   assert.match(source, /no-store/);
