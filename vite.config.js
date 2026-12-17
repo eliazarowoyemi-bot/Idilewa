@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { createStandaloneAppPlugin, standalonePages } from './src/standaloneAppRoutes.js';
 
 const routes = [
-  'auth-callback', 'index', 'parents', 'about', 'faq', 'family-tasks', 'connect_students', 'connect_teachers', 'consent', 'course',
+  'auth-callback', 'index', 'parents', 'about', 'faq', 'family-tasks', 'connect_students', 'connect_teachers', 'consent', 'course', 'privacy', 'terms', 'support', 'delete-account',
   'ai-conversation',
   'keepers',
   'kids', 'languages', 'lesson', 'lesson-room', 'lesson-recordings', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
