@@ -1,5 +1,6 @@
 import { handleCanvaRequest } from '../lib/canva/handler.js';
 import { guardApiRequest } from '../src/server/requestGuard.js';
+import { translateText as translateWithGemini } from '../src/server/voiceService.js';
 
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_TEXT_LENGTH = 2_000;
@@ -56,6 +57,11 @@ function parseTranslationRequest(req) {
     return { error: { status: 400, message: 'Choose a supported source language.' } };
   }
   return { value: { text: body.text.trim(), source, target: body.target } };
+}
+
+/** Plotweaver failures that another provider can cover. */
+function shouldTryFreeProvider(status) {
+  return [401, 402, 403, 429, 500, 502, 503, 504].includes(Number(status));
 }
 
 function statusForUpstream(status) {
@@ -181,17 +187,46 @@ export default async function handler(req, res) {
       });
     }
 
-    if (!apiKey) {
-      return sendJson(res, 503, {
-        error: 'Machine translation is not configured on this deployment. Add PLOTWEAVER_API_KEY.',
-      });
-    }
-
     const request = parseTranslationRequest(req);
     if (request.error) {
       return sendJson(res, request.error.status, { error: request.error.message });
     }
-    const result = await translateText({ apiKey, ...request.value });
+    const freeTranslation = async () => {
+      const free = await translateWithGemini({
+        text: request.value.text,
+        sourceLanguage: request.value.source,
+        targetLanguage: request.value.target,
+      });
+      return {
+        translated: free.translatedText,
+        source: request.value.source,
+        target: request.value.target,
+        provider: free.provider,
+        machineTranslated: true,
+      };
+    };
+
+    if (!apiKey) {
+      return sendJson(res, 200, await freeTranslation(), { 'Cache-Control': 'no-store' });
+    }
+
+    let result;
+    try {
+      result = await translateText({ apiKey, ...request.value });
+    } catch (providerError) {
+      if (!shouldTryFreeProvider(providerError?.upstreamStatus)) throw providerError;
+      console.error('[translate] Plotweaver rejected the request; using the free translation service.', {
+        upstreamStatus: providerError.upstreamStatus,
+      });
+      try {
+        result = await freeTranslation();
+      } catch (freeError) {
+        // With no free provider configured, the Plotweaver reason is the
+        // actionable one, so surface that instead of a generic 503.
+        if (freeError?.code === 'AI_PROVIDER_NOT_CONFIGURED') throw providerError;
+        throw freeError;
+      }
+    }
     return sendJson(res, 200, result, { 'Cache-Control': 'no-store' });
   } catch (error) {
     const status = Number.isInteger(error?.statusCode) ? error.statusCode : 502;
@@ -199,6 +234,11 @@ export default async function handler(req, res) {
       errorType: error instanceof Error ? error.name : 'UnknownError',
       upstreamStatus: Number.isInteger(error?.upstreamStatus) ? error.upstreamStatus : null,
     });
+    if (error?.code === 'AI_PROVIDER_NOT_CONFIGURED') {
+      return sendJson(res, 503, {
+        error: 'Machine translation is not configured on this deployment. Add GEMINI_API_KEY or PLOTWEAVER_API_KEY.',
+      });
+    }
     return sendJson(res, status, {
       error: status === 429
         ? 'The translation service quota or rate limit was reached. Try again later.'

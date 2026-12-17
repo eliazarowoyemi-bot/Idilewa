@@ -19,12 +19,15 @@ function createResponse() {
   };
 }
 
-async function withTranslationMocks({ apiKey = 'test-plotweaver-key', fetchMock, run }) {
+async function withTranslationMocks({ apiKey = 'test-plotweaver-key', geminiKey = null, fetchMock, run }) {
   const previousKey = process.env.PLOTWEAVER_API_KEY;
+  const previousGeminiKey = process.env.GEMINI_API_KEY;
   const originalFetch = globalThis.fetch;
   const originalConsoleError = console.error;
   if (apiKey === null) delete process.env.PLOTWEAVER_API_KEY;
   else process.env.PLOTWEAVER_API_KEY = apiKey;
+  if (geminiKey === null) delete process.env.GEMINI_API_KEY;
+  else process.env.GEMINI_API_KEY = geminiKey;
   globalThis.fetch = fetchMock;
   console.error = () => {};
   try {
@@ -34,7 +37,15 @@ async function withTranslationMocks({ apiKey = 'test-plotweaver-key', fetchMock,
     console.error = originalConsoleError;
     if (previousKey === undefined) delete process.env.PLOTWEAVER_API_KEY;
     else process.env.PLOTWEAVER_API_KEY = previousKey;
+    if (previousGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousGeminiKey;
   }
+}
+
+function geminiTranslationResponse(text) {
+  return new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text }] } }],
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
 test('translation endpoint validates methods, configuration and request bodies', async () => {
@@ -44,9 +55,14 @@ test('translation endpoint validates methods, configuration and request bodies',
       throw new Error('Translation must not call Plotweaver without a configured key.');
     },
     run: async () => {
+      const invalid = createResponse();
+      await translateHandler({ method: 'POST', headers: {}, body: {} }, invalid);
+      assert.equal(invalid.statusCode, 400);
+
       const unconfigured = createResponse();
-      await translateHandler({ method: 'POST', headers: {}, body: {} }, unconfigured);
+      await translateHandler({ method: 'POST', headers: {}, body: { text: 'Hello', target: 'yo' } }, unconfigured);
       assert.equal(unconfigured.statusCode, 503);
+      assert.match(unconfigured.body.error, /GEMINI_API_KEY or PLOTWEAVER_API_KEY/);
 
       const method = createResponse();
       await translateHandler({ method: 'DELETE', headers: {} }, method);
@@ -137,7 +153,7 @@ test('translation endpoint sends plain text to Plotweaver and returns machine tr
   });
 });
 
-test('translation endpoint explains Plotweaver account problems instead of claiming success', async () => {
+test('translation endpoint explains Plotweaver account problems when no free service is configured', async () => {
   const cases = [
     [403, 503, /not enabled for the configured account/],
     [401, 503, /credentials/],
@@ -160,4 +176,64 @@ test('translation endpoint explains Plotweaver account problems instead of claim
       },
     });
   }
+});
+
+test('translation endpoint falls back to the free voice service when Plotweaver rejects the request', async () => {
+  let geminiCalls = 0;
+  let plotweaverCalls = 0;
+  await withTranslationMocks({
+    geminiKey: 'test-gemini-key',
+    fetchMock: async (url) => {
+      const target = String(url);
+      if (target.includes('plotweaver')) {
+        plotweaverCalls += 1;
+        return new Response('{}', { status: 403 });
+      }
+      if (target.endsWith(':generateContent')) {
+        geminiCalls += 1;
+        return geminiTranslationResponse('Ẹ káàárọ̀');
+      }
+      return new Response('{}', { status: 200 });
+    },
+    run: async () => {
+      const response = createResponse();
+      await translateHandler({
+        method: 'POST',
+        headers: {},
+        body: { text: 'Good morning', target: 'yo' },
+      }, response);
+      assert.equal(response.statusCode, 200);
+      assert.equal(plotweaverCalls, 1);
+      assert.equal(geminiCalls, 1);
+      assert.deepEqual(response.body, {
+        translated: 'Ẹ káàárọ̀',
+        source: 'en',
+        target: 'yo',
+        provider: 'Gemini',
+        machineTranslated: true,
+      });
+    },
+  });
+});
+
+test('translation endpoint works without a Plotweaver key by using the free voice service', async () => {
+  await withTranslationMocks({
+    apiKey: null,
+    geminiKey: 'test-gemini-key',
+    fetchMock: async (url) => {
+      assert.doesNotMatch(String(url), /plotweaver/);
+      return geminiTranslationResponse('Ẹ káàárọ̀');
+    },
+    run: async () => {
+      const response = createResponse();
+      await translateHandler({
+        method: 'POST',
+        headers: {},
+        body: { text: 'Good morning', target: 'yo' },
+      }, response);
+      assert.equal(response.statusCode, 200);
+      assert.equal(response.body.provider, 'Gemini');
+      assert.equal(response.body.translated, 'Ẹ káàárọ̀');
+    },
+  });
 });

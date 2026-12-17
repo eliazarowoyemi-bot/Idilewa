@@ -32,7 +32,7 @@ test('the redesigned lesson uses the supplied artwork and exposes all four langu
 });
 
 test('recording is transcribed from the active microphone and the waveform reads live audio samples', () => {
-  assert.match(appSource, /transcribeWithPlotweaver\(recording, language\)/);
+  assert.match(appSource, /transcribeSpeech\(recording, language\)/);
   assert.match(appSource, /getByteTimeDomainData\(samples\)/);
   assert.match(appSource, /cancelVoicePracticeForNavigation\(\)/);
   assert.match(appSource, /voicePracticeRouteKey\(location\)/);

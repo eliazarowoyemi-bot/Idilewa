@@ -1,5 +1,6 @@
 import { createGeminiEmbedding, requestGeminiReply } from './geminiProvider.js';
 import { createHuggingFaceEmbedding, requestHuggingFaceReply } from './huggingFaceProvider.js';
+import { DEFAULT_GROQ_BASE_URL, DEFAULT_GROQ_MODEL, requestGroqReply } from './groqProvider.js';
 import { requestOllamaReply } from './ollamaProvider.js';
 
 export const AI_CONVERSATION_LANGUAGES = Object.freeze({
@@ -186,7 +187,7 @@ export function parseSupportAssistantRequest(body) {
   return { mode: 'support', message, messages };
 }
 
-export const AI_PROVIDERS = Object.freeze(['gemini', 'ollama', 'huggingface']);
+export const AI_PROVIDERS = Object.freeze(['gemini', 'ollama', 'huggingface', 'groq']);
 export const DEFAULT_AI_PROVIDER = 'gemini';
 export const DEFAULT_GEMINI_MODEL = 'gemini-3-flash-preview';
 export const DEFAULT_OLLAMA_HOST = 'http://localhost:11434';
@@ -358,11 +359,47 @@ export function getHuggingFaceConfig(env = process.env) {
 }
 
 /**
+ * Groq configuration. OpenAI-compatible, free tier, fast open-weight models.
+ */
+export function getGroqConfig(env = process.env) {
+  const apiKey = env.GROQ_API_KEY?.trim() || '';
+  if (!apiKey) {
+    const missing = new AiServiceError(
+      'Live AI chat is not configured. Add GROQ_API_KEY to the deployment environment.',
+    );
+    missing.code = 'AI_PROVIDER_NOT_CONFIGURED';
+    throw missing;
+  }
+
+  const requested = env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL;
+  if (!HF_MODEL_PATTERN.test(requested)) {
+    throw new AiServiceError('The configured Groq model name is not valid.', 500);
+  }
+  const fallbackModels = (typeof env.GROQ_FALLBACK_MODELS === 'string' ? env.GROQ_FALLBACK_MODELS.split(',') : [])
+    .map((name) => name.trim())
+    .filter((name) => HF_MODEL_PATTERN.test(name) && name !== requested)
+    .filter((name, index, list) => list.indexOf(name) === index)
+    .slice(0, 3);
+
+  let baseUrl;
+  try {
+    const url = new URL(env.GROQ_BASE_URL?.trim() || DEFAULT_GROQ_BASE_URL);
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Unsupported protocol');
+    baseUrl = url.toString().replace(/\/+$/, '');
+  } catch (error) {
+    throw new AiServiceError('The configured Groq API host is not a valid URL.', 500, { cause: error });
+  }
+
+  return { provider: 'groq', apiKey, baseUrl, model: requested, fallbackModels, embeddingModel: '' };
+}
+
+/**
  * Resolve the configured server-side provider. Gemini remains the default.
  */
 export function getAiProviderConfig(env = process.env) {
   const provider = resolveAiProvider(env);
   if (provider === 'huggingface') return getHuggingFaceConfig(env);
+  if (provider === 'groq') return getGroqConfig(env);
   if (provider !== 'ollama') return getGeminiConfig(env);
 
   const ollamaConfig = getOllamaConfig(env);
@@ -381,16 +418,34 @@ export function getAiProviderConfig(env = process.env) {
  * other provider might not share (credentials, credits, rate limits, outage).
  * Configured with AI_FALLBACK_PROVIDER; unset means no fallback.
  */
-export function getAiFallbackConfig(primaryProvider, env = process.env) {
-  const requested = env.AI_FALLBACK_PROVIDER?.trim().toLowerCase() || '';
-  if (!requested || requested === primaryProvider || !AI_PROVIDERS.includes(requested)) return null;
-  try {
-    if (requested === 'huggingface') return getHuggingFaceConfig(env);
-    if (requested === 'gemini') return getGeminiConfig(env);
-    return getOllamaConfig(env);
-  } catch {
-    return null;
+export function getAiFallbackConfigs(primaryProvider, env = process.env) {
+  const requested = (env.AI_FALLBACK_PROVIDER || '')
+    .split(',')
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
+
+  const configs = [];
+  for (const name of requested) {
+    if (name === primaryProvider || !AI_PROVIDERS.includes(name)) continue;
+    if (configs.some((config) => config.provider === name)) continue;
+    try {
+      const config = name === 'huggingface'
+        ? getHuggingFaceConfig(env)
+        : name === 'groq'
+          ? getGroqConfig(env)
+          : name === 'gemini'
+            ? getGeminiConfig(env)
+            : getOllamaConfig(env);
+      configs.push(config);
+    } catch {
+      // A fallback that is not configured is skipped, not fatal.
+    }
   }
+  return configs;
+}
+
+export function getAiFallbackConfig(primaryProvider, env = process.env) {
+  return getAiFallbackConfigs(primaryProvider, env)[0] ?? null;
 }
 
 export async function createAiKnowledgeEmbedding(text, config, fetchImpl = globalThis.fetch) {
@@ -437,22 +492,27 @@ async function requestFromProvider({ config, ollamaFactory, ...options }) {
   if (config.provider === 'huggingface') {
     return requestHuggingFaceReply({ ...options, config });
   }
+  if (config.provider === 'groq') {
+    return requestGroqReply({ ...options, config });
+  }
   return requestGeminiReply({ ...options, config });
 }
 
 async function requestProviderReply({ config, ollamaFactory, fallbackConfig, ...options }) {
-  try {
-    return await requestFromProvider({ ...options, config, ollamaFactory });
-  } catch (error) {
-    if (!error?.retryableWithAnotherProvider) throw error;
-    const fallback = fallbackConfig ?? getAiFallbackConfig(config.provider);
-    if (!fallback) throw error;
+  const chain = fallbackConfig ? [config, fallbackConfig] : [config, ...getAiFallbackConfigs(config.provider)];
+  let firstError;
+
+  for (const [index, providerConfig] of chain.entries()) {
     try {
-      return await requestFromProvider({ ...options, config: fallback, ollamaFactory });
-    } catch (fallbackError) {
-      throw fallbackError?.statusCode === 200 ? error : fallbackError;
+      return await requestFromProvider({ ...options, config: providerConfig, ollamaFactory });
+    } catch (error) {
+      firstError ??= error;
+      const isLast = index === chain.length - 1;
+      if (isLast || !error?.retryableWithAnotherProvider) throw error;
     }
   }
+
+  throw firstError;
 }
 
 export async function generateAiConversationReply({
