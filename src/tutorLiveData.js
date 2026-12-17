@@ -8,10 +8,10 @@ export { LAYOUT_FIX_CSS } from './tutorLayoutFixes.js';
  * Bridges the Tutor Workspace V3 page (a classic script with its own `state`)
  * onto real tutor data.
  *
- * The page ships with demo data and renders it for visitors. When a tutor is
- * signed in this module replaces that state with their own learners, requests,
- * messages, lessons and feedback, then re-renders. Nothing is written back to
- * the page's storage key, so a demo visitor can never pick up a tutor's data.
+ * The page starts empty. When a tutor is signed in this module fills that state
+ * with their own learners, requests, messages, lessons and feedback, then
+ * re-renders. Nothing is written back to the page's storage key, so a visitor
+ * can never pick up a tutor's data.
  */
 
 const STORAGE_KEY = 'idilewa_tutor_v3';
@@ -221,7 +221,7 @@ async function boot() {
   try {
     await hydrate();
   } catch (_) {
-    // A visitor without a session, or a temporary API failure, keeps the demo data.
+    // A visitor without a session, or a temporary API failure, keeps the empty workspace.
   }
 }
 

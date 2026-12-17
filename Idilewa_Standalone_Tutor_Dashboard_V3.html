@@ -14,7 +14,7 @@
 @media(max-width:600px){.summary-grid,.report-stats{gap:8px}.summary-tile{min-height:88px;padding:12px}.summary-tile strong{font-size:25px}.summary-tile .indicator{right:10px;top:10px}.summary-tile small{font-size:12px}.skill-grid{grid-template-columns:1fr}.history-row{grid-template-columns:1fr auto;gap:4px}.history-row .history-topic{grid-column:1/-1;grid-row:2}.report-stats .card{padding:12px}.report-stats strong{font-size:21px}.grid{grid-template-columns:1fr}.side{max-width:100vw}.card,.main{min-width:0}button{overflow-wrap:anywhere}.actions button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
-<header class="top"><div class="brand"><span class="brandmark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg></span><div>Ìdíléwa<small>Live Tutorship · Tutor Workspace</small></div></div><div class="identity"><div class="avatar">TA</div><div><b>Tutor Adéọlá</b><br><small>Approved tutor · Demo</small></div></div></header>
+<header class="top"><div class="brand"><span class="brandmark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg></span><div>Ìdíléwa<small>Live Tutorship · Tutor Workspace</small></div></div><div class="identity"><div class="avatar">TU</div><div><b>Tutor</b><br><small>Approved tutor</small></div></div></header>
 <div class="shell"><aside class="side" id="side" aria-label="Tutor navigation"></aside><main id="main" class="main"></main></div><div id="toast" class="hidden" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -55,24 +55,8 @@ const contextReplies=[
 ['Guardian · Progress','I will share a progress summary and recommended next steps after the lesson.'],
 ['Adult · Learning fit','Thank you for sharing your learning objectives. I would be happy to support your progress.']
 ];
-function sampleHistory(){
-let topics=['Greetings and introductions','Family vocabulary','Everyday objects','Listening practice','Reading short passages','Pronunciation and tones','Conversation practice','Vocabulary review','Listening comprehension','Sentence building','Speaking practice','Progress assessment'];
-return {tunde:topics.map((topic,i)=>({date:dateOffset(-((12-i)*3)),topic,score:[42,48,51,56,60,63,65,68,70,72,75,78][i],homework:i<9?'Completed':'Not completed',attendance:'Attended'})).concat([{date:dateOffset(-40),topic:'Introductory appointment',score:null,homework:'Not assigned',attendance:'Missed'}]),
-ade:topics.slice(0,5).map((topic,i)=>({date:dateOffset(-(5-i)*4),topic,score:45+i*5,homework:i<4?'Completed':'Not completed',attendance:'Attended'})),
-amina:topics.slice(0,8).map((topic,i)=>({date:dateOffset(-(8-i)*3),topic,score:54+i*4,homework:'Completed',attendance:'Attended'}))};
-}
-
-function seed(){return {reportVersion:3,history:sampleHistory(),learners:[
-{id:'tunde',name:'Túndé',type:'Child',subject:'Yorùbá',level:'Elementary',guardian:true,status:'Approved',progress:65},
-{id:'ade',name:'Adé',type:'Child',subject:'Igbo',level:'Elementary',guardian:true,status:'Approved',progress:35},
-{id:'amina',name:'Amina',type:'Adult',subject:'Hausa',level:'Intermediate',guardian:false,status:'Approved',progress:78},
-{id:'chika',name:'Chika',type:'Child',subject:'Yorùbá',level:'Elementary',guardian:true,status:'Pending',progress:0},
-{id:'zain',name:'Zain',type:'Adult',subject:'Yorùbá',level:'Beginner',guardian:false,status:'Pending',progress:0}],
-messages:{tunde:[{by:'Guardian',text:guardianPhrases[0]}],ade:[{by:'Guardian',text:guardianPhrases[1]}],amina:[{by:'Learner',text:learnerPhrases[10]}],chika:[{by:'Guardian',text:guardianPhrases[3]}],zain:[{by:'Learner',text:learnerPhrases[3]}]},
-bookings:[{id:'b1',learner:'tunde',date:dateOffset(1),time:'17:00',zone:'Europe/London',duration:60,price:15,goal:'Conversation',status:'Confirmed',invite:'Not sent'},{id:'b2',learner:'amina',date:dateOffset(2),time:'15:00',zone:'Europe/London',duration:45,price:12,goal:'Pronunciation',status:'Confirmed',invite:'Not sent'}],
-plans:[],events:['Demo tutor workspace opened'],profile:{subjects:'Yorùbá, Igbo, Hausa',rate:15,zone:'Europe/London',hours:'Monday–Saturday, 09:00–19:00'},slots:[]}}
-let state;try{state=JSON.parse(localStorage.getItem('idilewa_tutor_v3')||'null')||seed()}catch{state=seed()}
-if(!state.history){state.history=sampleHistory();state.reportVersion=3;state.messages.tunde[0].text=guardianPhrases[0];state.messages.ade[0].text=guardianPhrases[1];}
+function seed(){return {reportVersion:3,history:{},learners:[],messages:{},bookings:[],plans:[],events:['Tutor workspace opened'],profile:{subjects:'Yorùbá, Igbo, Hausa',rate:15,zone:'Europe/London',hours:'Monday–Saturday, 09:00–19:00'},slots:[]}}
+let state = seed();
 let expanded=null;
 let page='Overview',selected='tunde',filter='All',month=new Date(),session=null,started=0,controls={mic:false,cam:false};
 const save=()=>{try{localStorage.setItem('idilewa_tutor_v3',JSON.stringify(state))}catch{}};
@@ -113,7 +97,7 @@ if(expanded==='upcoming'){title='Upcoming and Active Lessons';body=bookings().ma
 if(expanded==='completed'){title='Completed Lesson History';body=approved().map(p=>'<div class="row"><span>'+esc(p.name)+' · '+(state.history[p.id]||[]).filter(x=>x.attendance==='Attended').length+' sample lessons</span>'+btn('View progress and history','progress',p.id)+'</div>').join('')+state.bookings.filter(b=>b.status==='Completed').map(bookingCard).join('')}
 return '<section id="summaryPanel" class="section-reveal card" aria-label="'+esc(title)+'"><h2>'+esc(title)+'</h2>'+body+actions(btn('Collapse section','expand',expanded))+'</section>'
 }
-function overview(){let next=bookings().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return hero('Welcome, Tutor Adéọlá','Manage your learners, lessons and teaching activity.')+
+function overview(){let next=bookings().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));return hero('Welcome, Tutor','Manage your learners, lessons and teaching activity.')+
 '<div class="summary-grid">'+summaryTile('learners',approved().length,'Approved learners')+summaryTile('requests',pending().length,'Connection requests')+summaryTile('upcoming',next.length,'Upcoming / active lessons')+summaryTile('completed',completedCount(),'Completed lessons')+'</div>'+
 summaryPanel()+card('Next lesson',next.length?bookingCard(next[0]):empty('No confirmed lessons.'))+
 card('Tutor actions','<p class="muted">Select a summary card to view its details.</p>'+actions(btn('Open calendar','calendar')+btn('Open messages','nav','Messages')))}
