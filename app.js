@@ -5037,12 +5037,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : `<span class="family-tutor-avatar">${esc(tutorInitials(tutor?.name))}</span>`;
   }
 
+  const VERIFIED_BADGE = '<span class="family-tutor-verified"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>Verified</span>';
+
   function renderTutorCard(tutor, { connected = false, learner = '' } = {}) {
     const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
     return `<article class="family-tutor-card">
       ${renderTutorAvatar(tutor)}
       <div class="family-tutor-copy">
         <strong>${esc(tutor.name || 'Tutor')}</strong>
+        ${tutor.verified ? VERIFIED_BADGE : ''}
         <small>${esc(focus || 'Ìdíléwa tutor')}</small>
         ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : '<p class="family-tutor-empty">This tutor has not added a short bio yet.</p>'}
         ${connected && learner ? `<span class="family-tutor-tag">Teaches ${esc(learner)}</span>` : ''}
@@ -5066,7 +5069,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? `<div class="family-tutor-grid">${available.map((tutor) => renderTutorCard(tutor)).join('')}</div>`
       : '<p class="family-empty-inline">No other tutors are listed right now.</p>';
     return `<section class="family-panel family-tutor-panel" aria-labelledby="family-tutors-heading">
-      <div class="family-section-heading"><div><span class="family-eyebrow">Your teaching team</span><h2 id="family-tutors-heading">Your tutors</h2></div></div>
+      <div class="family-section-heading"><div><span class="family-eyebrow">Your teaching team</span><h2 id="family-tutors-heading">Your tutors</h2></div><a class="family-text-link" href="/tutors">Tutor marketplace</a></div>
       ${connectedBlock}
       <div class="family-section-heading family-tutor-directory-heading"><div><span class="family-eyebrow">Registered on Ìdíléwa</span><h2>Tutors you can connect with</h2></div></div>
       ${availableBlock}

@@ -9958,6 +9958,8 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-tutor-copy p { margin: 2px 0 0; color: #475569; font-size: 12px; line-height: 1.5; }
 .family-tutor-empty { font-style: italic; }
 .family-tutor-tag { margin-top: 5px; justify-self: start; padding: 3px 8px; border-radius: 9999px; color: #1b4332; background: #F3F4F6; font-size: 10px; font-weight: 750; letter-spacing: 0.02em; }
+.family-tutor-verified { margin-top: 4px; justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 7px; border: 1px solid rgba(27, 67, 50, 0.16); border-radius: 9999px; color: #14532d; background: #e9f4ed; font-size: 10px; font-weight: 800; letter-spacing: 0.02em; }
+.family-tutor-verified svg { flex: 0 0 auto; }
 .family-message-photo { overflow: hidden; }
 .family-message-photo img { width: 100%; height: 100%; display: block; object-fit: cover; }
 

@@ -8,6 +8,7 @@ import {
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
+import { verificationStatusMap } from './verificationStore.js';
 import {
   enforceGuardianRateLimit,
   escapeEmailHtml,
@@ -625,6 +626,12 @@ export default async function handler(req, res) {
         avatarUrl: avatarUrlFor(tutor, signedAvatars),
       }));
 
+    const verification = await verificationStatusMap(
+      admin,
+      [...tutors, ...directory].map((tutor) => tutor.id),
+    );
+    const withBadge = (tutor) => ({ ...tutor, verified: verification.get(tutor.id)?.verified === true });
+
     const category = categoryForRole(profile.role) || 'child';
     const metadata = await readLearnerMetadata(admin, profile.id);
     const learnerProfile = describeProfile(metadata.learnerProfile);
@@ -660,9 +667,9 @@ export default async function handler(req, res) {
       feedbackAvailable,
       messageTemplates: MESSAGE_TEMPLATES,
       switchable: [{ id: profile.id, name: profile.name || 'Learner', category }],
-      tutors,
+      tutors: tutors.map(withBadge),
       requests,
-      directory,
+      directory: directory.map(withBadge),
       progress: {
         completedLessons: analytics.completedLessons,
         codingSessions: analytics.codingSessions,

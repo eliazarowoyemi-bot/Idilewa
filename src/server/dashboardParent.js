@@ -15,6 +15,7 @@ import {
 } from './guardianConsent.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
 import { avatarUrlFor, listRegisteredTutors, signProfileAvatars } from './profileDirectory.js';
+import { verificationStatusMap } from './verificationStore.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 import { createChildLoginCodeEmail } from './welcomeEmail.js';
 
@@ -365,6 +366,11 @@ export default async function handler(req, res) {
       })
       .filter(Boolean);
     const tutorDirectory = await listRegisteredTutors(admin, { excludeId: profile.id });
+    const verification = await verificationStatusMap(
+      admin,
+      [...tutors, ...tutorDirectory].map((tutor) => tutor.id),
+    );
+    const withBadge = (tutor) => ({ ...tutor, verified: verification.get(tutor.id)?.verified === true });
     const safeRequests = (connectionRequests || [])
       .filter((request) => childNames.has(request.child_id))
       .map((request) => ({
@@ -384,8 +390,8 @@ export default async function handler(req, res) {
       guardianApprovals,
       billing,
       zoomMeetings,
-      tutors,
-      tutorDirectory,
+      tutors: tutors.map(withBadge),
+      tutorDirectory: tutorDirectory.map(withBadge),
     });
   } catch (error) {
     return sendApiFailure(res, error, 'dashboard/parent');
