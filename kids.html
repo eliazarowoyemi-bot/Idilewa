@@ -12,8 +12,8 @@ main{max-width:1150px;margin:auto;padding:12px}#home{text-align:center;padding:c
 @media(max-width:600px){header{padding:10px}main{padding:5px}#gameFrame{height:calc(100dvh - 112px);min-height:640px;border-radius:8px}nav button{font-size:12px;padding:8px}}
 </style>  <link rel="stylesheet" href="./src/ui-polish.css" />
 <link rel="stylesheet" href="./src/ui-motion.css" /></head><body>
-<header><div class="brand">🌳 Ìdíléwa <small>Kids Arcade · Learn & Play</small></div><nav><button id="homeBtn" aria-selected="true">🏠 Home</button><button id="racerBtn" aria-selected="false">🏎️ Turbo Racers</button><button id="ludoBtn" aria-selected="false">🎲 Balloon Ludo</button></nav></header>
-<main><section id="home"><h1>Choose your adventure!</h1><p>Two educational games. One fun learning arcade.</p><div class="cards">
+<a class="id-skip-link" href="#main">Skip to main content</a><header><div class="brand">🌳 Ìdíléwa <small>Kids Arcade · Learn & Play</small></div><nav><button id="homeBtn" aria-selected="true">🏠 Home</button><button id="racerBtn" aria-selected="false">🏎️ Turbo Racers</button><button id="ludoBtn" aria-selected="false">🎲 Balloon Ludo</button></nav></header>
+<main id="main"><section id="home"><h1>Choose your adventure!</h1><p>Two educational games. One fun learning arcade.</p><div class="cards">
 <div class="card"><div class="emoji">🏎️</div><h2>Turbo Racers</h2><p>Race, solve and celebrate your learning.</p><button id="launchRacer">Play Turbo Racers</button></div>
 <div class="card"><div class="emoji">🎲</div><h2>Balloon Ludo</h2><p>Play together, solve timed questions and win knowledge stars.</p><button id="launchLudo">Play Balloon Ludo</button></div></div></section>
 <section id="play"><iframe id="gameFrame" title="Ìdíléwa educational game" allow="autoplay" loading="eager"></iframe><div id="message">Your game is loaded inside this page. Use Home to choose another game.</div></section></main>
