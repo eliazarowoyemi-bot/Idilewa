@@ -1,13 +1,20 @@
-// Ìdíléwa Language Lab — deterministic (no-API) tutor, phonetics, voice mirror,
-// translation, heritage and code-reasoning engine for the homepage sections
-// (#aiChat, #learning, #studio, #heritageLab, #codeLab).
+// Ìdíléwa Language Lab — tutor, phonetics, voice mirror, translation, heritage
+// and code-reasoning engine for the homepage sections (#aiChat, #learning,
+// #studio, #heritageLab, #codeLab).
 //
-// Everything here runs from curated data and the browser's own Web Speech and
-// Web Audio APIs. No network request is made, so nothing can be fabricated as a
-// "live AI answer" and no API key is required.
+// Curated lesson data stays the source of truth for the graded exercises. The
+// AI chat, translation and voice features call the Ìdíléwa serverless APIs,
+// which hold the provider keys; every one of them falls back to the curated
+// lesson engine or the device voice when the service is unreachable.
 //
 // Pure helpers are exported for `node --test`; browser wiring only runs when a
 // document exists.
+
+import {
+  synthesizePlotweaverSpeech,
+  transcribeWithPlotweaver,
+  translateWithPlotweaver,
+} from './plotweaverClient.js';
 
 export const LAB_LANGUAGES = Object.freeze(['Yorùbá', 'Igbo', 'Hausa', 'Kiswahili']);
 
@@ -2055,22 +2062,77 @@ function tutorState() {
   };
 }
 
-function appendTutorBubble(text, { mine = false, speech = null } = {}) {
+const TUTOR_AGE_GROUP = '9-12';
+const MAX_SPOKEN_REPLY = 900;
+let tutorHistory = [];
+let tutorConversationId = '';
+let tutorBusy = false;
+let labAudio = null;
+
+/**
+ * Speak a phrase with the Ìdíléwa voice service and fall back to the device
+ * voice when the service is unreachable, so sound never silently disappears.
+ */
+async function playLabSpeech(text, language) {
+  const phrase = String(text ?? '').trim().slice(0, MAX_SPOKEN_REPLY);
+  if (!phrase || typeof window === 'undefined') return;
+  try {
+    const blob = await synthesizePlotweaverSpeech({
+      text: phrase,
+      language: languageCodeFor(language),
+    });
+    const url = URL.createObjectURL(blob);
+    if (labAudio) {
+      labAudio.pause();
+      labAudio = null;
+    }
+    labAudio = new Audio(url);
+    labAudio.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
+    await labAudio.play();
+    return;
+  } catch {
+    speakPhrase(phrase, language, 0.85);
+  }
+}
+
+function appendTutorBubble(text, { mine = false, speech = null, pending = false } = {}) {
   const log = document.getElementById('chatLog');
-  if (!log) return;
+  if (!log) return null;
   const bubble = document.createElement('div');
-  bubble.className = `chatBubble${mine ? ' mine' : ''}`;
+  bubble.className = `chatBubble${mine ? ' mine' : ''}${pending ? ' id-pending' : ''}`;
   bubble.textContent = text;
   if (!mine && speech?.text) {
     const listen = document.createElement('button');
     listen.type = 'button';
     listen.className = 'secondary id-bubble-action';
     listen.textContent = 'Hear it';
-    listen.addEventListener('click', () => speakPhrase(speech.text, speech.language || tutorState().language, 0.85));
+    listen.addEventListener('click', () => playLabSpeech(speech.text, speech.language || tutorState().language));
     bubble.appendChild(listen);
   }
   log.appendChild(bubble);
   log.scrollTop = log.scrollHeight;
+  return bubble;
+}
+
+function appendTutorNote(text) {
+  const log = document.getElementById('chatLog');
+  if (!log) return;
+  const note = document.createElement('p');
+  note.className = 'id-lab-copy id-tutor-note';
+  note.textContent = text;
+  log.appendChild(note);
+  log.scrollTop = log.scrollHeight;
+}
+
+function setTutorBusy(busy) {
+  tutorBusy = busy;
+  const send = document.querySelector('#aiChat .chatControls button.primary');
+  if (send) {
+    send.disabled = busy;
+    send.textContent = busy ? 'Thinking…' : 'Send';
+  }
+  const field = document.getElementById('chatInput');
+  if (field) field.disabled = busy;
 }
 
 function resetTutor() {
@@ -2078,9 +2140,11 @@ function resetTutor() {
   if (!log) return;
   const { language, level } = tutorState();
   log.replaceChildren();
+  tutorHistory = [];
+  tutorConversationId = '';
   const greeting = LESSON_SETS[language].greeting;
   appendTutorBubble(
-    `Ìjìròrò here, your ${language} tutor on the ${level} track.\n\nTarget: ${greeting.native}\nPronunciation: ${describeTones(greeting.native, language)}\nMeaning: ${greeting.english}\nNote: Every answer comes from the lesson knowledge base and shows these five parts. Nothing is generated live, so nothing is invented.\nYour turn: ask for vowels, consonants, tones, numbers, family words, a proverb, code reasoning, or “how do you say water?”.`,
+    `Ìjìròrò here, your ${language} tutor on the ${level} track.\n\nTarget: ${greeting.native}\nPronunciation: ${describeTones(greeting.native, language)}\nMeaning: ${greeting.english}\nNote: When the live tutor is online, answers are generated for your question and checked against the lesson notes. When it is offline, the lesson knowledge base answers instead.\nYour turn: ask for vowels, consonants, tones, numbers, family words, a proverb, code reasoning, or “how do you say water?”.`,
     { speech: { text: greeting.native, language } },
   );
   tutorStarted = true;
@@ -2092,17 +2156,111 @@ function ensureTutorWelcome() {
   if (!tutorStarted || !log.childElementCount) resetTutor();
 }
 
-function sendTutorMessage(customText) {
+async function sendTutorMessage(customText) {
   const field = document.getElementById('chatInput');
   const value = String(customText ?? field?.value ?? '').trim();
-  if (!value) return;
+  if (!value || tutorBusy) return;
   ensureTutorWelcome();
   appendTutorBubble(value, { mine: true });
   if (field && customText === undefined) field.value = '';
 
   const { language, level } = tutorState();
-  const reply = buildTutorReply(value, { language, level });
-  appendTutorBubble(reply.text, { speech: reply.speech });
+  const history = tutorHistory.slice(-12);
+  tutorHistory.push({ role: 'user', text: value });
+
+  const pending = appendTutorBubble('Ìjìròrò is thinking…', { pending: true });
+  setTutorBusy(true);
+  try {
+    const { sendAiChatMessage } = await import('./aiChatClient.js');
+    const result = await sendAiChatMessage({
+      language: languageCodeFor(language),
+      ageGroup: TUTOR_AGE_GROUP,
+      level,
+      message: value,
+      conversationId: tutorConversationId,
+      messages: history,
+    });
+    pending?.remove();
+    tutorConversationId = result.conversationId || tutorConversationId;
+    tutorHistory.push({ role: 'assistant', text: result.reply });
+    appendTutorBubble(result.reply, { speech: { text: result.reply, language } });
+  } catch (error) {
+    pending?.remove();
+    const reply = buildTutorReply(value, { language, level });
+    tutorHistory.push({ role: 'assistant', text: reply.text });
+    appendTutorBubble(reply.text, { speech: reply.speech });
+    appendTutorNote(
+      `The live tutor is unavailable right now${error?.status === 429 ? ' (too many messages)' : ''}. `
+      + 'This answer comes from the Ìdíléwa lesson notes.',
+    );
+  } finally {
+    setTutorBusy(false);
+  }
+}
+
+function tutorRecordingLanguage() {
+  return languageCodeFor(tutorState().language);
+}
+
+async function recordTutorQuestion(button) {
+  if (tutorBusy) return;
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia
+    || typeof MediaRecorder === 'undefined') {
+    appendTutorNote('This browser cannot record audio. Type your question instead.');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Listening…';
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    button.disabled = false;
+    button.textContent = 'Speak';
+    appendTutorNote('Microphone access was blocked. Allow it in your browser, or type your question.');
+    return;
+  }
+
+  const chunks = [];
+  const recorder = new MediaRecorder(stream);
+  recorder.addEventListener('dataavailable', (event) => {
+    if (event.data?.size) chunks.push(event.data);
+  });
+  const stopped = new Promise((resolve) => recorder.addEventListener('stop', resolve, { once: true }));
+  const stopTimer = window.setTimeout(() => recorder.state !== 'inactive' && recorder.stop(), 15_000);
+  recorder.start();
+
+  try {
+    await stopped;
+    window.clearTimeout(stopTimer);
+    const audio = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+    if (!audio.size) throw new Error('empty');
+    const { text } = await transcribeWithPlotweaver(audio, tutorRecordingLanguage());
+    const field = document.getElementById('chatInput');
+    if (field) field.value = text;
+    await sendTutorMessage();
+  } catch {
+    appendTutorNote('That recording could not be transcribed. Try again, or type your question.');
+  } finally {
+    window.clearTimeout(stopTimer);
+    stream.getTracks().forEach((track) => track.stop());
+    button.disabled = false;
+    button.textContent = 'Speak';
+  }
+}
+
+function wireTutorMicrophone() {
+  const controls = document.querySelector('#aiChat .chatControls');
+  if (!controls || controls.querySelector('[data-idilewa-mic]')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.dataset.idilewaMic = 'true';
+  button.textContent = 'Speak';
+  button.setAttribute('aria-label', 'Speak your question instead of typing it');
+  button.addEventListener('click', () => recordTutorQuestion(button));
+  controls.appendChild(button);
 }
 
 function wireTutor() {
@@ -2111,6 +2269,7 @@ function wireTutor() {
   section.dataset.ready = 'true';
   document.getElementById('aiLang')?.addEventListener('change', resetTutor);
   document.getElementById('aiLevel')?.addEventListener('change', resetTutor);
+  wireTutorMicrophone();
   ensureTutorWelcome();
 }
 
@@ -2171,26 +2330,49 @@ function renderTranslationDetail(result) {
     listen.className = 'secondary';
     listen.textContent = 'Hear the translation';
     listen.addEventListener('click', () => {
-      speakPhrase(result.direction === 'native-en' ? result.input : result.output, result.language, 0.85);
+      playLabSpeech(
+        result.direction === 'native-en' ? result.input : result.output,
+        result.language,
+      );
     });
     panel.appendChild(listen);
   }
 }
 
-function runStudioTranslation() {
+async function runStudioTranslation() {
   const source = document.getElementById('source');
   const target = document.getElementById('target');
   const message = document.getElementById('studioMsg');
   const language = studioLanguage();
-  const result = translatePhrase(source?.value ?? '', { language, direction: studioDirection() });
+  const text = source?.value ?? '';
+  const direction = studioDirection();
+  const result = translatePhrase(text, { language, direction });
 
   if (target) target.value = result.output;
   if (message) {
     message.textContent = result.status === 'missing'
       ? result.note
-      : `${result.statusLabel} · ${result.direction === 'en-native' ? `English to ${language}` : `${language} to English`}`;
+      : `${result.statusLabel} · ${direction === 'en-native' ? `English to ${language}` : `${language} to English`}`;
   }
   renderTranslationDetail(result);
+
+  if (text.trim()) {
+    const nativeCode = languageCodeFor(language);
+    const sourceCode = direction === 'en-native' ? 'en' : nativeCode;
+    const targetCode = direction === 'en-native' ? nativeCode : 'en';
+    try {
+      const live = await translateWithPlotweaver({
+        text: text.trim(),
+        sourceLanguage: sourceCode,
+        targetLanguage: targetCode,
+      });
+      if (target) target.value = live.translated_text;
+      if (message) message.textContent = `Live translation · ${sourceCode.toUpperCase()} to ${targetCode.toUpperCase()}`;
+    } catch {
+      // Keep the curated lesson translation already rendered above.
+    }
+  }
+
   return result;
 }
 

@@ -65,6 +65,14 @@ These are load-bearing. Do not remove them to make a change easier.
 - **`vercel.json` owns the headers.** `/(.*)` carries HSTS, a full CSP, `frame-ancestors 'self'`, `nosniff`, CORP and the permissions policy. A new third-party script or API origin must be added to the CSP or it will be blocked.
 - **Browser deterrents must never navigate.** `src/devtoolsGuard.js` only swallows shortcut keys and the context menu. Window-size heuristics misfire on sidebars, zoom and tablets.
 
+## AI Providers And The Voice Service
+
+- **Chat brain:** `src/server/aiConversation.js` resolves one primary provider (`AI_PROVIDER`: `gemini` default, `huggingface`, `ollama`) and an optional second one (`AI_FALLBACK_PROVIDER`). The fallback runs only when the primary fails for a reason the other provider might not share — credentials, credits, rate limits, outage — never for a malformed request.
+- **Hugging Face:** `src/server/huggingFaceProvider.js` calls the OpenAI-compatible router (`HF_BASE_URL`, default `https://router.huggingface.co`) with `HUGGING_FACE_TOKEN`, `HF_MODEL` and an optional `HF_FALLBACK_MODELS` chain. A `402` means the account has no Inference Providers credits; the error carries `code: 'AI_PROVIDER_CREDITS'`.
+- **Supabase names:** the conversation handler accepts `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` or the deployment's `NEXT_PUBLIC_SUPABASE_URL`/`VITE_SUPABASE_PROJECT_URL` and `SUPABASE_SECRET_KEY`, plus `SUPABASE_PROJECT_REF` as a last resort. Missing configuration answers `503`, never a silent empty reply.
+- **Voice service:** `api/plotweaver/[...path].js` proxies translation, speech, transcription and voice cloning to Plotweaver with `PLOTWEAVER_API_KEY` (or the legacy `Idilewa` name). Only the server holds the key; the browser calls `/api/plotweaver/*`.
+- **Client degradation:** `src/languageLab.js` posts chat to `/api/ai/conversation`, speech to `/api/plotweaver/speech` and translation to `/api/plotweaver/translations`. Every path falls back to the curated lesson engine or the device voice, so a provider outage never leaves a learner with an empty screen.
+
 ## Plan Entitlements (single source of truth)
 
 - `src/billingCatalog.js` holds the child allowance: `free` and `premium` allow **2** child profiles, `family` allows **5**, and only `family` sets `zoomLessons` and `familyTasks`.

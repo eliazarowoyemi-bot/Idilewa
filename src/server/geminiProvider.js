@@ -23,12 +23,20 @@ export function toGeminiContents(messages, message) {
   return [...history, { role: 'user', parts: [{ text: message }] }];
 }
 
+function providerRetryable(error) {
+  error.retryableWithAnotherProvider = true;
+  return error;
+}
+
 function geminiHttpError(status) {
   if (status === 429) {
-    return new AiServiceError('The AI service is busy. Wait a moment and try again.', 429);
+    return providerRetryable(new AiServiceError('The AI service is busy. Wait a moment and try again.', 429));
   }
   if (status === 400 || status === 401 || status === 403) {
-    return new AiServiceError('The AI service rejected this deployment\u2019s credentials. Check GEMINI_API_KEY.', 503);
+    const error = new AiServiceError('The AI service rejected this deployment\u2019s credentials. Check GEMINI_API_KEY.', 503);
+    // A malformed request would fail on any provider; only real credential
+    // rejections are worth replaying against the fallback provider.
+    return status === 400 ? error : providerRetryable(error);
   }
   if (status === 404) {
     return new AiServiceError('The configured Gemini model is unavailable. Check GEMINI_MODEL.', 503);
@@ -84,7 +92,7 @@ async function requestGeminiModel({ model, systemPrompt, message, messages, conf
     });
   } catch (error) {
     throw markRetryable(
-      new AiServiceError('The AI model host could not be reached. Try again shortly.', 503, { cause: error }),
+      providerRetryable(new AiServiceError('The AI model host could not be reached. Try again shortly.', 503, { cause: error })),
       true,
     );
   }
@@ -142,6 +150,7 @@ export async function requestGeminiReply({
     }
   }
 
+  if (lastError?.retryableWithAnotherModel) lastError.retryableWithAnotherProvider = true;
   throw lastError || new AiServiceError('The AI service could not complete this message. Try again shortly.', 503);
 }
 

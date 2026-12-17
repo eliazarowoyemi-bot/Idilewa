@@ -4,25 +4,30 @@ import { AiServiceError, MAX_AI_HISTORY_MESSAGES } from './aiConversation.js';
 const REQUEST_TIMEOUT_MS = 120_000;
 const MAX_REPLY_LENGTH = 8_000;
 
+function providerRetryable(error) {
+  error.retryableWithAnotherProvider = true;
+  return error;
+}
+
 function getOllamaError(error) {
   const status = Number(error?.status_code);
   if (status === 401 || status === 403) {
-    return new AiServiceError('The local Ollama server rejected the request. Check its local access settings.', 503, { cause: error });
+    return providerRetryable(new AiServiceError('The local Ollama server rejected the request. Check its local access settings.', 503, { cause: error }));
   }
   if (status === 404) {
     return new AiServiceError('The local Ollama model was not found. Pull the configured model and try again.', 404, { cause: error });
   }
   if (status === 429) {
-    return new AiServiceError('The local Ollama server is busy. Wait a moment and try again.', 429, { cause: error });
+    return providerRetryable(new AiServiceError('The local Ollama server is busy. Wait a moment and try again.', 429, { cause: error }));
   }
   if (status >= 400) {
     return new AiServiceError('The local Ollama server could not complete this message.', status >= 500 ? 503 : 502, { cause: error });
   }
-  return new AiServiceError(
+  return providerRetryable(new AiServiceError(
     'Could not connect to the local Ollama server. Start Ollama Desktop and verify its local API is running.',
     503,
     { cause: error },
-  );
+  ));
 }
 
 export async function requestOllamaReply({
