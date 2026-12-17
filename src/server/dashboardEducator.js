@@ -6,6 +6,7 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { createZoomMeeting } from './zoom.js';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
@@ -135,7 +136,7 @@ export default async function handler(req, res) {
     let voiceSubmissions = [];
     if (childIds.length) {
       const { data: profiles, error: profilesError } = await admin.from('profiles')
-        .select('id,name,role,bio,points,streak,created_at,parent_consent_request_id')
+        .select('id,name,role,bio,points,streak,created_at,parent_consent_request_id,profile_avatar_path,avatar_url')
         .in('id', childIds)
         .eq('role', 'child');
       if (profilesError) throw new GuardianConsentError(503, 'Learner accounts could not be checked.');
@@ -180,7 +181,7 @@ export default async function handler(req, res) {
       const parentEmails = [...new Set([...guardianByChild.values()].map((guardian) => guardian.parent_email))];
       if (parentEmails.length) {
         const { data: parents, error: parentsError } = await admin.from('profiles')
-          .select('id,name,email,role,bio')
+          .select('id,name,email,role,bio,profile_avatar_path,avatar_url')
           .in('email', parentEmails)
           .eq('role', 'parent');
         if (parentsError) throw new GuardianConsentError(503, 'Parent profiles could not be loaded.');
@@ -204,6 +205,10 @@ export default async function handler(req, res) {
       learner.id,
       typeof learner.bio === 'string' ? learner.bio.trim().slice(0, 500) : '',
     ]));
+    const signedAvatars = await signProfileAvatars(admin, [
+      ...learnerProfiles,
+      ...parentProfileByEmail.values(),
+    ]);
     const analytics = buildLearnerAnalytics({
       learners: learnerProfiles,
       progress,
@@ -212,12 +217,15 @@ export default async function handler(req, res) {
     }).map((learner) => {
       const guardian = approvedGuardianByChild.get(learner.id);
       const parent = parentProfileByEmail.get(String(guardian?.parent_email || '').trim().toLowerCase());
+      const source = learnerProfiles.find((row) => row.id === learner.id);
       return {
         ...learner,
         name: learnerNames.get(learner.id) || 'Learner',
         bio: learnerBioById.get(learner.id) || '',
+        avatarUrl: avatarUrlFor(source, signedAvatars),
         parentName: parent?.name || '',
         parentBio: parent?.bio || '',
+        parentAvatarUrl: avatarUrlFor(parent, signedAvatars),
       };
     });
     const learnerById = new Map(analytics.map((learner) => [learner.id, learner]));
@@ -282,7 +290,12 @@ export default async function handler(req, res) {
     }
 
     return sendApiJson(res, 200, {
-      educator: { name: profile.name || 'Educator' },
+      educator: {
+        name: profile.name || 'Educator',
+        bio: profile.bio || '',
+        teachingFocus: profile.teaching_focus || '',
+        avatarUrl: avatarUrlFor(profile, await signProfileAvatars(admin, [profile])),
+      },
       messages,
       messagesAvailable,
       meetings,
@@ -308,6 +321,11 @@ export default async function handler(req, res) {
             },
           } : {}),
           ...(connection.status === 'approved' ? {
+            learnerBio: learnerById.get(connection.child_id)?.bio || '',
+            learnerAvatarUrl: learnerById.get(connection.child_id)?.avatarUrl || null,
+            parentName: learnerById.get(connection.child_id)?.parentName || '',
+            parentBio: learnerById.get(connection.child_id)?.parentBio || '',
+            parentAvatarUrl: learnerById.get(connection.child_id)?.parentAvatarUrl || null,
             completedLessons: learnerById.get(connection.child_id)?.completedLessons || 0,
             codingSessions: learnerById.get(connection.child_id)?.codingSessions || 0,
             voicePractices: learnerById.get(connection.child_id)?.voicePractices || 0,

@@ -5026,6 +5026,54 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     };
   }
 
+  function tutorInitials(name) {
+    return String(name || 'Tutor').trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || 'T';
+  }
+
+  function renderTutorAvatar(tutor) {
+    const url = typeof tutor?.avatarUrl === 'string' ? tutor.avatarUrl : '';
+    return url
+      ? `<span class="family-tutor-avatar"><img src="${esc(url)}" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" /></span>`
+      : `<span class="family-tutor-avatar">${esc(tutorInitials(tutor?.name))}</span>`;
+  }
+
+  function renderTutorCard(tutor, { connected = false, learner = '' } = {}) {
+    const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
+    return `<article class="family-tutor-card">
+      ${renderTutorAvatar(tutor)}
+      <div class="family-tutor-copy">
+        <strong>${esc(tutor.name || 'Tutor')}</strong>
+        <small>${esc(focus || 'Ìdíléwa tutor')}</small>
+        ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : '<p class="family-tutor-empty">This tutor has not added a short bio yet.</p>'}
+        ${connected && learner ? `<span class="family-tutor-tag">Teaches ${esc(learner)}</span>` : ''}
+        ${connected ? '' : '<span class="family-tutor-tag">Not connected yet</span>'}
+      </div>
+    </article>`;
+  }
+
+  function renderParentTutors() {
+    const tutors = Array.isArray(parentDashboardData?.tutors) ? parentDashboardData.tutors : [];
+    const directory = Array.isArray(parentDashboardData?.tutorDirectory) ? parentDashboardData.tutorDirectory : [];
+    const connectedIds = new Set(tutors.map((tutor) => tutor.id));
+    const available = directory.filter((tutor) => !connectedIds.has(tutor.id));
+    if (parentDashboardLoading && !parentDashboardData) {
+      return '<p class="family-empty-inline">Loading your tutors…</p>';
+    }
+    const connectedBlock = tutors.length
+      ? `<div class="family-tutor-grid">${tutors.map((tutor) => renderTutorCard(tutor, { connected: true, learner: tutor.learner })).join('')}</div>`
+      : '<p class="family-empty-inline">No tutor has been connected with your family yet. Approved tutors appear here with their photo and bio.</p>';
+    const availableBlock = available.length
+      ? `<div class="family-tutor-grid">${available.map((tutor) => renderTutorCard(tutor)).join('')}</div>`
+      : '<p class="family-empty-inline">No other tutors are listed right now.</p>';
+    return `<section class="family-panel family-tutor-panel" aria-labelledby="family-tutors-heading">
+      <div class="family-section-heading"><div><span class="family-eyebrow">Your teaching team</span><h2 id="family-tutors-heading">Your tutors</h2></div></div>
+      ${connectedBlock}
+      <div class="family-section-heading family-tutor-directory-heading"><div><span class="family-eyebrow">Registered on Ìdíléwa</span><h2>Tutors you can connect with</h2></div></div>
+      ${availableBlock}
+      <p class="family-privacy-note">${icon('lock', 14)} A tutor only sees a child’s learning record after you approve the connection.</p>
+    </section>`;
+  }
+
   function renderParentAvatarContent(name) {
     const userId = getCurrentUser()?.id;
     const avatarUrl = parentProfileMediaState.userId === userId ? parentProfileMediaState.avatarUrl : '';
@@ -5419,7 +5467,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const requestList = parentDashboardLoading && !parentDashboardData
       ? '<p class="family-empty-inline">Loading your family updates…</p>'
       : requests.length
-      ? `<div class="family-message-requests">${requests.map((request) => `<article><span class="family-message-icon">${icon('school', 17)}</span><div><strong>${esc(request.educator || 'Educator')} · ${esc(request.learner || 'Learner')}</strong><small>Requested ${formatDashboardDate(request.requestedAt)}</small></div><span class="family-status">${esc(consentStatusLabel(request.status))}</span>${request.status === 'approved' ? `<button type="button" class="family-text-link" data-action="parent-withdraw-consent" data-id="${esc(request.id)}">Withdraw consent</button>` : ''}</article>`).join('')}</div>`
+      ? `<div class="family-message-requests">${requests.map((request) => `<article>${request.tutorAvatarUrl ? `<span class="family-message-icon family-message-photo"><img src="${esc(request.tutorAvatarUrl)}" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" /></span>` : `<span class="family-message-icon">${icon('school', 17)}</span>`}<div><strong>${esc(request.educator || 'Educator')} · ${esc(request.learner || 'Learner')}</strong><small>Requested ${formatDashboardDate(request.requestedAt)}</small></div><span class="family-status">${esc(consentStatusLabel(request.status))}</span>${request.status === 'approved' ? `<button type="button" class="family-text-link" data-action="parent-withdraw-consent" data-id="${esc(request.id)}">Withdraw consent</button>` : ''}</article>`).join('')}</div>`
       : '<p class="family-empty-inline">No tutor connection requests yet. You’ll see requests here if a tutor asks to connect with an approved learner.</p>';
     const loading = parentDashboardLoading
       ? '<div class="family-data-state" role="status">Loading your messages…</div>'
@@ -5427,7 +5475,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
     return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests and reach the Ìdíléwa team.', `<button type="button" class="family-button family-button-primary" data-action="contact-idilewa">${icon('send', 14)} Contact Idilewa</button>`)}
-      ${loading}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
+      ${loading}${renderParentTutors()}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
       <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Tutor requests are managed here. Contact Idilewa if you need help with your family account.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Email our team ${icon('arrow', 13)}</button></aside></section>`);
   }
 

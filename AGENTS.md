@@ -72,3 +72,11 @@ These are load-bearing. Do not remove them to make a change easier.
 - `supabase/migrations/20261216000000_child_profile_limits_two_five.sql` keeps `create_parent_managed_child` at the same 2/5 numbers for any other caller. Do not reintroduce the old 1/4 limit.
 - Family tasks require the Family plan for a parent and for a child, checked against the parent's own subscription.
 - Pricing copy lives in `pricing.html` and `src/paymentTierMotion.js`; change it in both whenever a limit changes.
+
+## Cross-Dashboard Visibility
+
+- `src/server/profileDirectory.js` is the only place that turns a stored profile photo into a URL. Tutors keep theirs in the private `tutor-profile-media` bucket, so `signProfileAvatars` asks for a one-hour signed link; learners and parents keep a public `avatar_url`. `avatarUrlFor` prefers the signed link and falls back to `avatar_url`, then to initials in the client.
+- Signing failures are logged and swallowed. A broken photo must never take a dashboard down; the card shows initials instead.
+- `listRegisteredTutors` returns every tutor whose `tutor_directory_listed` is true (the column defaults to true, so it means "every tutor who joined, minus the ones who opted out"). Never bypass that flag to show a tutor who asked to stay hidden.
+- `/api/dashboard/child` returns `tutors` (approved connections) and `directory` (listed tutors not yet connected); both carry `avatarUrl`. `/api/dashboard/parent` returns `tutors` (approved) and `tutorDirectory`. `/api/dashboard/educator` returns `educator.avatarUrl` plus, for approved connections, `learnerBio`, `learnerAvatarUrl`, `parentName`, `parentBio` and `parentAvatarUrl`.
+- A **pending** connection stays name-only in the tutor dashboard. `src/tutorDashboardMapping.js` copies family detail only when `status === 'approved'`, which is the promise the consent copy makes to parents. Do not widen it.

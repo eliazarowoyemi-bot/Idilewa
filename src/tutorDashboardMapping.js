@@ -67,6 +67,13 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
         progress: Math.max(0, Math.min(100, completed * 10)),
         connectionId: request.id,
         completedLessons: completed,
+        // Family detail arrives only for approved connections; a pending request
+        // stays name-only, exactly as the consent copy promises.
+        avatarUrl: request.status === 'approved' ? (extra.avatarUrl || null) : null,
+        bio: request.status === 'approved' ? (extra.bio || '') : '',
+        guardianName: request.status === 'approved' ? (extra.parentName || '') : '',
+        guardianAvatarUrl: request.status === 'approved' ? (extra.parentAvatarUrl || null) : null,
+        guardianBio: request.status === 'approved' ? (extra.parentBio || '') : '',
       };
     });
 

@@ -14,6 +14,7 @@ import {
   sendGuardianEmail,
 } from './guardianConsent.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+import { avatarUrlFor, listRegisteredTutors, signProfileAvatars } from './profileDirectory.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 import { createChildLoginCodeEmail } from './welcomeEmail.js';
 
@@ -267,6 +268,8 @@ export default async function handler(req, res) {
         guardianApprovals,
         billing,
         zoomMeetings,
+        tutors: [],
+        tutorDirectory: await listRegisteredTutors(admin, { excludeId: profile.id }),
       });
     }
 
@@ -335,13 +338,33 @@ export default async function handler(req, res) {
     if (educatorIds.length) {
       const { data, error } = await admin
         .from('profiles')
-        .select('id,name,role')
+        .select('id,name,role,bio,teaching_focus,teaching_language,profile_avatar_path,avatar_url')
         .in('id', educatorIds);
       if (error) throw new GuardianConsentError(503, 'Consent requests could not be loaded.');
       educators = (data || []).filter((educator) => educator.role === 'educator');
     }
     const educatorNames = new Map(educators.map((educator) => [educator.id, educator.name || 'Educator']));
+    const signedAvatars = await signProfileAvatars(admin, educators);
     const childNames = new Map(children.map((child) => [child.id, child.name]));
+    const tutors = (connectionRequests || [])
+      .filter((request) => request.status === 'approved')
+      .map((request) => {
+        const educator = educators.find((row) => row.id === request.educator_id);
+        if (!educator) return null;
+        return {
+          connectionId: request.id,
+          id: educator.id,
+          name: educator.name || 'Tutor',
+          bio: educator.bio || '',
+          teachingFocus: educator.teaching_focus || '',
+          teachingLanguage: educator.teaching_language || '',
+          avatarUrl: avatarUrlFor(educator, signedAvatars),
+          learner: childNames.get(request.child_id) || '',
+          connectedAt: request.decided_at || request.created_at,
+        };
+      })
+      .filter(Boolean);
+    const tutorDirectory = await listRegisteredTutors(admin, { excludeId: profile.id });
     const safeRequests = (connectionRequests || [])
       .filter((request) => childNames.has(request.child_id))
       .map((request) => ({
@@ -350,9 +373,20 @@ export default async function handler(req, res) {
         educator: educatorNames.get(request.educator_id) || 'Educator',
         status: request.status,
         requestedAt: request.created_at,
+        tutorAvatarUrl: avatarUrlFor(educators.find((row) => row.id === request.educator_id), signedAvatars),
+        tutorFocus: educators.find((row) => row.id === request.educator_id)?.teaching_focus || '',
+        tutorBio: educators.find((row) => row.id === request.educator_id)?.bio || '',
       }));
 
-    return sendApiJson(res, 200, { children, connectionRequests: safeRequests, guardianApprovals, billing, zoomMeetings });
+    return sendApiJson(res, 200, {
+      children,
+      connectionRequests: safeRequests,
+      guardianApprovals,
+      billing,
+      zoomMeetings,
+      tutors,
+      tutorDirectory,
+    });
   } catch (error) {
     return sendApiFailure(res, error, 'dashboard/parent');
   }

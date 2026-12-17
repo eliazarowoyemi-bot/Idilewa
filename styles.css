@@ -9946,6 +9946,21 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-request-list small, .family-message-requests small, .family-consent-row small { color: #829087; }
 .family-status { padding: 4px 6px; border-radius: 99px; color: #35735a; background: #edf6ef; font-weight: 750; white-space: nowrap; }
 .family-empty-inline { margin: 0; color: #839087; line-height: 1.55; }
+.family-tutor-panel { display: grid; gap: 12px; }
+.family-tutor-directory-heading { margin-top: 6px; }
+.family-tutor-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.family-tutor-card { padding: 12px; display: flex; align-items: flex-start; gap: 11px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 12px; background: #FFFFFF; }
+.family-tutor-avatar { width: 44px; height: 44px; display: grid; place-items: center; flex: 0 0 auto; overflow: hidden; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 50%; color: #1b4332; background: #F3F4F6; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+.family-tutor-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.family-tutor-copy { min-width: 0; display: grid; gap: 3px; }
+.family-tutor-copy strong { color: #0F172A; font-size: 13px; letter-spacing: -0.01em; }
+.family-tutor-copy small { color: #475569; }
+.family-tutor-copy p { margin: 2px 0 0; color: #475569; font-size: 12px; line-height: 1.5; }
+.family-tutor-empty { font-style: italic; }
+.family-tutor-tag { margin-top: 5px; justify-self: start; padding: 3px 8px; border-radius: 9999px; color: #1b4332; background: #F3F4F6; font-size: 10px; font-weight: 750; letter-spacing: 0.02em; }
+.family-message-photo { overflow: hidden; }
+.family-message-photo img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
 .family-empty-card { padding: 25px 20px; display: grid; justify-items: center; gap: 8px; border: 1px dashed #dce8e1; border-radius: 11px; background: #FFFFFF; text-align: center; }
 .family-empty-card > span { width: 41px; height: 41px; display: grid; place-items: center; border-radius: 13px; color: #0b7a58; background: #e9f5ec; }
 .family-empty-card h2, .family-empty-card h3 { margin: 0; color: #28483b; font-family: "Plus Jakarta Sans", Inter, sans-serif; font-size: 13px; }

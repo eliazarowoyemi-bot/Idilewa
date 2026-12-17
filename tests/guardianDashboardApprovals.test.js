@@ -53,6 +53,18 @@ function mockBackendFetch({ failBrevo = false, approvalRows = [] } = {}) {
         email_confirmed_at: '2026-01-01T00:00:00.000Z',
       });
     }
+    if (url.pathname === '/rest/v1/profiles' && url.searchParams.get('role')?.includes('educator')) {
+      return jsonResponse([{
+        id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        name: 'Tutor Amina',
+        role: 'educator',
+        bio: 'Patient Yoruba tutor.',
+        teaching_focus: 'Yorùbá tones',
+        teaching_language: 'yoruba',
+        profile_avatar_path: null,
+        avatar_url: null,
+      }]);
+    }
     if (url.pathname === '/rest/v1/profiles') {
       return jsonResponse({
         id: parentId,
@@ -276,6 +288,36 @@ test('parent dashboard lists only active requests owned by the authenticated par
     assert.equal(pendingQuery.url.searchParams.get('parent_email'), 'eq.parent@example.com');
     assert.match(pendingQuery.url.searchParams.get('or'), /status\.eq\.pending/);
     assert.equal(pendingQuery.url.searchParams.get('request_expires_at')?.startsWith('gt.'), true);
+  } finally {
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('parent dashboard shows registered tutors with their bio so a family can see who teaches', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch();
+  const response = createResponse();
+  try {
+    await parentDashboardHandler({
+      method: 'GET',
+      headers: { authorization: 'Bearer test.session.token' },
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.body.tutors, [], 'nothing is connected yet');
+    assert.deepEqual(response.body.tutorDirectory, [{
+      id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      name: 'Tutor Amina',
+      bio: 'Patient Yoruba tutor.',
+      teachingFocus: 'Yorùbá tones',
+      teachingLanguage: 'yoruba',
+      avatarUrl: null,
+    }]);
+
+    const directoryQuery = backend.calls.find(({ url }) =>
+      url.pathname === '/rest/v1/profiles' && url.searchParams.get('role')?.includes('educator'));
+    assert.equal(directoryQuery.url.searchParams.get('tutor_directory_listed'), 'eq.true');
   } finally {
     backend.restore();
     restoreSecrets();

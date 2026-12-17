@@ -60,6 +60,12 @@ function initials(name) {
   return (parts.map((part) => part[0]).join('') || 'T').toUpperCase();
 }
 
+function personAvatar(name, url) {
+  return url
+    ? '<div class="avatar avatar-photo"><img src="' + esc(url) + '" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"></div>'
+    : '<div class="avatar">' + esc(initials(name)) + '</div>';
+}
+
 function pill(text) {
   const tone = /pending|await|not sent|local/i.test(text) ? 'pending' : /declined|cancel|unavailable/i.test(text) ? 'neutral' : '';
   return '<span class="pill ' + tone + '">' + esc(text) + '</span>';
@@ -122,7 +128,13 @@ function renderSidebar() {
 function renderIdentity() {
   const name = state.profile.name || state.educator.name || state.user?.email || 'Tutor';
   $('identityName').textContent = name;
-  $('identityAvatar').textContent = initials(name);
+  const avatar = $('identityAvatar');
+  if (avatar) {
+    const url = typeof state.educator?.avatarUrl === 'string' ? state.educator.avatarUrl : '';
+    avatar.textContent = url ? '' : initials(name);
+    avatar.innerHTML = url ? '<img src="' + esc(url) + '" alt="" aria-hidden="true" referrerpolicy="no-referrer">' : esc(initials(name));
+    avatar.classList.toggle('avatar-photo', Boolean(url));
+  }
   $('identityRole').textContent = 'Approved tutor';
 }
 
@@ -164,12 +176,13 @@ function learnersPage() {
   }
   return hero('My Learners', 'Your approved teaching relationships. Each learner has an individual record.')
     + '<div class="grid">' + state.learners.map((learner) => card(learner.name,
-      '<div class="person"><div class="avatar">' + esc(initials(learner.name)) + '</div><div>' + pill('Approved') + '<br><small>Parent-approved learner</small></div></div>'
+      '<div class="person">' + personAvatar(learner.name, learner.avatarUrl) + '<div>' + pill('Approved') + '<br><small>Parent-approved learner</small></div></div>'
+      + (learner.bio ? '<p class="muted learner-bio">' + esc(learner.bio) + '</p>' : '')
       + metric('Completed lessons', learner.completedLessons)
       + metric('Coding sessions', learner.codingSessions)
       + metric('Voice practices', learner.voicePractices)
       + metric('Average voice score', typeof learner.voiceScore === 'number' ? learner.voiceScore + '%' : '—')
-      + (learner.parentName ? metric('Guardian', learner.parentName) : '')
+      + (learner.parentName ? '<div class="guardian-row">' + personAvatar(learner.parentName, learner.parentAvatarUrl) + '<div><small>Guardian</small><strong>' + esc(learner.parentName) + '</strong>' + (learner.parentBio ? '<p class="muted">' + esc(learner.parentBio) + '</p>' : '') + '</div></div>' : '')
       + '<div class="actions">' + btn('Book lesson', 'book', learner.childId, 'primary') + btn('View progress', 'progress', learner.childId) + '</div>',
     )).join('') + '</div>';
 }
@@ -405,7 +418,10 @@ async function loadDashboard() {
         voiceScore: typeof request.averageVoiceScore === 'number' ? request.averageVoiceScore : null,
         streak: Number(extra.streak) || 0,
         bio: extra.bio || '',
+        avatarUrl: extra.avatarUrl || null,
         parentName: extra.parentName || '',
+        parentBio: extra.parentBio || '',
+        parentAvatarUrl: extra.parentAvatarUrl || null,
         zoom: request.zoomMeeting || null,
         teachingRequestId: request.teachingRequestId || null,
       };

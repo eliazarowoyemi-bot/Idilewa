@@ -7,6 +7,7 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import {
   enforceGuardianRateLimit,
   escapeEmailHtml,
@@ -496,7 +497,7 @@ export default async function handler(req, res) {
         : Promise.resolve({ data: null, error: null }),
       admin
         .from('profiles')
-        .select('id,name,bio,teaching_focus,teaching_language,tutor_directory_listed')
+        .select('id,name,bio,teaching_focus,teaching_language,profile_avatar_path,avatar_url,tutor_directory_listed')
         .in('role', ['educator', 'tutor'])
         .eq('tutor_directory_listed', true)
         .neq('id', profile.id)
@@ -566,12 +567,13 @@ export default async function handler(req, res) {
     if (educatorIds.length) {
       const { data, error } = await admin
         .from('profiles')
-        .select('id,name,bio,teaching_focus,teaching_language,role')
+        .select('id,name,bio,teaching_focus,teaching_language,profile_avatar_path,avatar_url,role')
         .in('id', educatorIds);
       if (error) throw new GuardianConsentError(503, 'Your tutors could not be loaded.');
       educators = (data || []).filter((educator) => TUTOR_ROLES.has(educator.role));
     }
 
+    const signedAvatars = await signProfileAvatars(admin, [...educators, ...(directoryRows || [])]);
     const educatorById = new Map(educators.map((educator) => [educator.id, educator]));
     const bookings = bookingRows.map((row) => mapBooking(row, educatorById));
     const messages = messageRows.map((row) => mapMessage(row, educatorById));
@@ -594,6 +596,7 @@ export default async function handler(req, res) {
           bio: educator.bio || '',
           teachingFocus: educator.teaching_focus || '',
           teachingLanguage: educator.teaching_language || '',
+          avatarUrl: avatarUrlFor(educator, signedAvatars),
           connectedAt: row.decided_at || row.created_at,
         };
       });
@@ -619,6 +622,7 @@ export default async function handler(req, res) {
         bio: tutor.bio || '',
         teachingFocus: tutor.teaching_focus || '',
         teachingLanguage: tutor.teaching_language || '',
+        avatarUrl: avatarUrlFor(tutor, signedAvatars),
       }));
 
     const category = categoryForRole(profile.role) || 'child';
