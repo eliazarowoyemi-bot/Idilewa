@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAFAF9" />
+  <meta name="description" content="What you need before you become a verified Ìdíléwa tutor: documents, the £5 review fee, admin review, teaching permission and the badge." />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <title>Tutor verification · Ìdíléwa</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    :root{
+      --canvas:#FAFAF9;--card:#FFFFFF;--well:#F3F4F6;--ink:#0F172A;--muted:#475569;
+      --hairline:rgba(15,23,42,.08);--forest:#1b4332;--clay:#b08968;
+      --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.03);
+      --ease:cubic-bezier(.22,1,.36,1);
+    }
+    body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+    a{color:inherit}
+    .skip-link{position:absolute;left:-9999px;top:8px;z-index:50;padding:10px 14px;border-radius:12px;background:var(--forest);color:#fff;font-weight:700}
+    .skip-link:focus{left:12px}
+    header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px clamp(14px,4vw,32px);background:rgba(250,250,249,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--hairline)}
+    .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:-.02em;font-size:20px;color:var(--forest)}
+    .brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:var(--forest);color:#fff}
+    .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .top-actions a,.top-actions button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:var(--card);text-decoration:none;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;transition:transform 150ms var(--ease),background 150ms var(--ease)}
+    .top-actions a:hover,.top-actions button:hover{background:var(--well)}
+    .top-actions a.primary{background:var(--forest);border-color:var(--forest);color:#fff}
+    main{max-width:1040px;margin:0 auto;padding:clamp(18px,4vw,34px) clamp(14px,4vw,32px) 64px}
+    .hero{padding:clamp(20px,4vw,34px);border-radius:24px;border:1px solid var(--hairline);background:linear-gradient(150deg,#ffffff 0%,#f4f8f4 60%,#eaf1ec 100%);box-shadow:var(--shadow)}
+    .eyebrow{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#5c7468}
+    h1{margin:0 0 10px;font-size:clamp(26px,4.6vw,40px);line-height:1.12;letter-spacing:-.02em}
+    .hero p{margin:0;max-width:62ch;color:var(--muted)}
+    .status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .status-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9999px;border:1px solid rgba(27,67,50,.16);background:#e7f2ea;color:#14532d;font-size:13px;font-weight:800}
+    .status-pill.is-waiting{background:#fdf6e6;border-color:rgba(176,137,104,.35);color:#7c5a2f}
+    .status-pill.is-closed{background:#fdeeee;border-color:rgba(153,27,27,.25);color:#8a2b2b}
+    .card{margin-top:18px;padding:clamp(16px,3vw,24px);border-radius:20px;border:1px solid var(--hairline);background:var(--card);box-shadow:var(--shadow)}
+    .card h2{margin:0 0 6px;font-size:clamp(18px,2.4vw,22px);letter-spacing:-.02em}
+    .card > p{margin:0 0 14px;color:var(--muted);font-size:15px}
+    .pipeline{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));margin:0;padding:0;list-style:none}
+    .step{position:relative;padding:14px 14px 14px 16px;border-radius:16px;border:1px solid var(--hairline);background:var(--well);min-width:0}
+    .step b{display:block;font-size:14px;letter-spacing:-.01em}
+    .step small{display:block;margin-top:3px;color:var(--muted);font-size:12.5px;line-height:1.45}
+    .step .dot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-bottom:8px;border-radius:50%;background:#fff;border:1px solid var(--hairline);font-size:12px;font-weight:800;color:#64748b}
+    .step.is-done{background:#eef6f0;border-color:rgba(27,67,50,.2)}
+    .step.is-done .dot{background:var(--forest);border-color:var(--forest);color:#fff}
+    .step.is-current{background:#fff;border-color:var(--forest);box-shadow:0 0 0 2px rgba(27,67,50,.12)}
+    .step.is-current .dot{background:#fff;border-color:var(--forest);color:var(--forest)}
+    .requirements{display:grid;gap:10px}
+    .requirement{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:1px solid var(--hairline);background:#fff;min-width:0}
+    .requirement .tick{flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--hairline);background:var(--well);color:#64748b;font-size:12px;font-weight:800}
+    .requirement.is-done .tick{background:var(--forest);border-color:var(--forest);color:#fff}
+    .requirement div{min-width:0}
+    .requirement strong{display:block;font-size:14.5px}
+    .requirement small{display:block;color:var(--muted);font-size:13px;line-height:1.45}
+    .upload-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .upload-row .file{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+    label.field{display:grid;gap:6px;margin:14px 0;font-weight:700;font-size:14px}
+    label.field span{font-weight:700}
+    select,input[type="text"],input[type="password"]{width:100%;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--hairline);background:#fff;color:var(--ink);font:inherit;font-size:16px}
+    select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+    .radio-row{display:flex;gap:8px;flex-wrap:wrap}
+    .radio-row label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+    .radio-row input{accent-color:var(--forest)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--hairline);background:#fff;color:var(--ink);font:inherit;font-size:14.5px;font-weight:750;text-decoration:none;cursor:pointer;transition:transform 150ms var(--ease),background 150ms var(--ease)}
+    .btn.primary{background:var(--forest);border-color:var(--forest);color:#fff}
+    .btn.ghost{background:transparent}
+    .btn:hover{background:var(--well)}
+    .btn.primary:hover{background:#16382a}
+    .btn:active{transform:scale(.98)}
+    .btn[disabled]{opacity:.55;cursor:not-allowed}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .note{padding:12px 14px;border-radius:14px;background:var(--well);color:#334155;font-size:13.5px;line-height:1.5}
+    .note.warn{background:#fdf6e6;color:#7c5a2f}
+    .note.error{background:#fdeeee;color:#8a2b2b}
+    .note.ok{background:#eef6f0;color:#14532d}
+    .fee{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .fee strong{font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .fee small{display:block;color:var(--muted);font-size:13px}
+    .reviewer{border-style:dashed}
+    .queue{display:grid;gap:10px;margin-top:12px}
+    .queue article{padding:12px 14px;border-radius:14px;border:1px solid var(--hairline);background:#fff;min-width:0}
+    .queue h3{margin:0;font-size:15px}
+    .queue .checks{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+    .check-pill{padding:3px 8px;border-radius:9999px;background:var(--well);color:#334155;font-size:11px;font-weight:700}
+    .check-pill.is-approved{background:#e7f2ea;color:#14532d}
+    .muted{color:var(--muted)}
+    .hidden{display:none!important}
+    @media (max-width:430px){.card{padding:15px;border-radius:16px}.hero{padding:18px;border-radius:20px}.top-actions a,.top-actions button{padding:0 12px;font-size:13px}}
+    @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+  <script type="module" src="/src/tutorVerificationPage.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Ìdíléwa home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22V10m0 5L5 9m7 4 7-6M4 10C0 5 7 1 12 5c4-6 12-1 9 5 0 4-5 5-9 4-5 2-9 0-8-4Z"/></svg>
+      </span>
+      Ìdíléwa
+    </a>
+    <nav class="top-actions" aria-label="Tutor links">
+      <a href="/educator-portal">Tutor workspace</a>
+      <a href="/tutors">Marketplace</a>
+      <a class="primary" href="/tutor-login" id="signin-link">Tutor sign in</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero">
+      <p class="eyebrow">Tutor verification</p>
+      <h1>Become a verified Ìdíléwa tutor</h1>
+      <p>Verified tutors carry a badge in the marketplace. The badge means three things: the £5 review fee is paid, every required document is on file, and a reviewer approved the teaching permission you asked for.</p>
+      <div class="status-row" id="status-row" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="pipeline-heading">
+      <h2 id="pipeline-heading">Where you are in the journey</h2>
+      <p>Each step unlocks the next. Teaching permission, the badge, parent approval, booking and classroom access only happen after the review.</p>
+      <ol class="pipeline" id="pipeline"></ol>
+    </section>
+
+    <section class="card" aria-labelledby="needs-heading">
+      <h2 id="needs-heading">What you need before you can be badged</h2>
+      <p>Prepare these before you apply. A reviewer checks each one; missing items keep the badge off.</p>
+      <div class="requirements" id="requirements"></div>
+      <div class="actions">
+        <a class="btn ghost" href="/child-safety">Child safety policy</a>
+        <a class="btn ghost" href="/tutors">See the marketplace</a>
+      </div>
+    </section>
+
+    <section class="card" id="application-card" aria-labelledby="application-heading">
+      <h2 id="application-heading">Your application</h2>
+      <p id="application-intro">Choose the country you teach from, the learners you want to teach, then attach each document. You can add documents in more than one visit.</p>
+      <form id="application-form" novalidate>
+        <label class="field">
+          <span>Country you teach from</span>
+          <select id="country" name="country" required></select>
+        </label>
+        <fieldset class="field" style="border:0;padding:0;margin:14px 0">
+          <legend style="font-weight:700;font-size:14px;margin-bottom:8px">Teaching permission requested</legend>
+          <div class="radio-row" id="scope-options">
+            <label><input type="radio" name="scope" value="child" /> Children</label>
+            <label><input type="radio" name="scope" value="adult" /> Adults</label>
+            <label><input type="radio" name="scope" value="both" /> Both</label>
+          </div>
+        </fieldset>
+        <div class="requirements" id="document-slots"></div>
+        <p class="note" id="upload-note">Files stay in a private bucket. Reviewers see the document name and your decision, never a public link.</p>
+        <div class="actions">
+          <button class="btn primary" type="submit" id="submit-application">Send application for review</button>
+          <button class="btn ghost" type="button" id="refresh-status">Refresh status</button>
+        </div>
+        <p class="note error hidden" id="application-error" role="alert"></p>
+        <p class="note ok hidden" id="application-success" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="fee-heading">
+      <h2 id="fee-heading">Verification fee</h2>
+      <p>One payment of £5 covers the identity, document and safeguarding review. The badge never appears until the payment is confirmed.</p>
+      <div class="fee">
+        <div>
+          <strong id="fee-amount">£5.00</strong>
+          <small id="fee-status">Not paid yet</small>
+        </div>
+        <button class="btn primary" type="button" id="pay-fee">Pay £5 securely</button>
+      </div>
+      <p class="note warn hidden" id="fee-note"></p>
+    </section>
+
+    <section class="card reviewer" aria-labelledby="reviewer-heading">
+      <h2 id="reviewer-heading">Reviewer tools</h2>
+      <p>For the Ìdíléwa team. Enter the reviewer key from the deployment settings to open the queue. Tutors never see this section.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+        <label class="field" style="flex:1 1 240px;margin:0">
+          <span>Reviewer key</span>
+          <input type="password" id="reviewer-key" autocomplete="off" placeholder="Paste the reviewer key" />
+        </label>
+        <button class="btn" type="button" id="reviewer-open">Open queue</button>
+      </div>
+      <div class="queue" id="reviewer-queue"></div>
+      <p class="note error hidden" id="reviewer-error" role="alert"></p>
+    </section>
+  </main>
+</body>
+</html>

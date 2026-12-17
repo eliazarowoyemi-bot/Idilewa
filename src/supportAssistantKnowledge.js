@@ -135,6 +135,13 @@ export const supportPageKnowledge = Object.freeze([
     content: 'The Family Portal supports parent sign-up and sign-in, guardian-approved family links, learner progress, connection updates, and account settings. Child account access depends on the guardian approval flow. Parent and learner data is protected behind authenticated, role-checked services. This workflow does not replace legal identity verification or educator background checks.',
   },
   {
+    title: 'Tutor Marketplace and Verified Tutors',
+    label: 'Find a Tutor',
+    url: '/tutors',
+    keywords: 'marketplace tutor directory verified badge find a tutor heritage language connect',
+    content: 'The tutor marketplace lists every tutor who has kept their profile in the directory. Verified tutors appear first and carry a badge: they paid the one-off £5 verification fee, submitted all six required documents and were approved by a reviewer. Tutors without the badge have not finished that review, and no page labels them as unverified. A family still approves every connection before lessons are booked, and the tutor verification page explains each step to tutors.',
+  },
+  {
     title: 'Family Tasks',
     label: 'Family Tasks',
     url: '/family-tasks',

@@ -164,6 +164,12 @@ function tutorInitials(name) {
   return String(name || 'Tutor').trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || 'T';
 }
 
+function verifiedBadge(tutor) {
+  return tutor?.verified === true
+    ? '<span class="pill verified" title="Identity, documents and safeguarding reviewed">Verified</span>'
+    : '';
+}
+
 function tutorAvatar(tutor) {
   const url = typeof tutor?.avatarUrl === 'string' ? tutor.avatarUrl : '';
   return url
@@ -178,7 +184,7 @@ function tutorsPage() {
       ${emptyState('No approved tutors yet', 'When a tutor accepts your connection, their profile and lessons appear here. If you are waiting, ask your parent or guardian to arrange a tutor.', btn('Back to overview', 'go', 'overview'))}`;
   }
   const cards = tutors.map((tutor) => `<section class="card">
-      <div class="tutor-card-head">${tutorAvatar(tutor)}<h2>${esc(tutor.name)}</h2></div>
+      <div class="tutor-card-head">${tutorAvatar(tutor)}<h2>${esc(tutor.name)}</h2>${verifiedBadge(tutor)}</div>
       <p class="muted">${esc(tutor.teachingFocus || 'Tutor')}${tutor.teachingLanguage ? ` · ${esc(tutor.teachingLanguage)}` : ''}</p>
       ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : ''}
       <div class="row"><span>Connected</span><strong>${esc(dayLabel(tutor.connectedAt))}</strong></div>
@@ -210,7 +216,7 @@ function directoryPage() {
       ${emptyState('No tutors to show right now', 'New tutors are added regularly. Ask your guardian to check again soon.', btn('Back to overview', 'go', 'overview'))}`;
   }
   const cards = directory.map((tutor) => `<section class="card">
-      <div class="tutor-card-head">${tutorAvatar(tutor)}<h2>${esc(tutor.name)}</h2></div>
+      <div class="tutor-card-head">${tutorAvatar(tutor)}<h2>${esc(tutor.name)}</h2>${verifiedBadge(tutor)}</div>
       <p class="muted">${esc(tutor.teachingFocus || 'Tutor')}${tutor.teachingLanguage ? ` · ${esc(tutor.teachingLanguage)}` : ''}</p>
       ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : ''}
       <div class="actions">${btn('Ask to connect', 'request-tutor', '', 'primary', ` data-id="${esc(tutor.id)}"`)}</div>
@@ -219,7 +225,8 @@ function directoryPage() {
   return `${hero('Find a tutor', 'Find a Tutor', child
     ? 'Every request goes to your parent or guardian first. No tutor can see it until they approve.'
     : 'Request any tutor directly. They accept or decline, then appear under My Tutors.')}
-    <div class="grid">${cards}</div>`;
+    <div class="grid">${cards}</div>
+    <div class="actions"><a class="market-link" href="/tutors">Browse the tutor marketplace</a></div>`;
 }
 
 function requestsPage() {

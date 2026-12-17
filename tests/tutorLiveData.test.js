@@ -242,7 +242,8 @@ test('sign out lives inside the avatar menu, not loose in the header', () => {
   assert.match(menu, /data-action="signout"/, 'the menu must carry the sign out action');
   assert.match(menu, /data-action="nav" data-id="Profile &amp; Availability"/);
   assert.match(menu, /data-action="nav" data-id="Notifications"/);
-  assert.equal((menu.match(/role="menuitem"/g) || []).length, 3);
+  assert.match(menu, /href="\/tutor-verification"/, 'the menu links to the verification page');
+  assert.equal((menu.match(/role="menuitem"/g) || []).length, 4);
 });
 
 test('the account menu is a real accessible menu', () => {

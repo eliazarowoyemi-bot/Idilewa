@@ -56,7 +56,9 @@ const nativeAppPages = new Set([
   'trainer',
   'tutor-login',
   'tutor-signup',
+  'tutor-verification',
   'tutor-workspace',
+  'tutors',
   'voice_lessons',
   'voices',
 ]);
