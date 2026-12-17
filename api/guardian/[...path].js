@@ -7,6 +7,7 @@ import emailTestHandler from '../../src/server/emailTestHandler.js';
 import familyTasksHandler from '../../src/server/familyTasksHandler.js';
 import guardianConnectionHandler from '../../src/server/guardianConnectionDecision.js';
 import { sendGuardianJson } from '../../src/server/guardianConsent.js';
+import { guardApiRequest } from '../../src/server/requestGuard.js';
 
 const handlers = {
   request: requestGuardianAccess,
@@ -30,6 +31,14 @@ function getRoute(req) {
 }
 
 export default async function handler(req, res) {
+  const guard = await guardApiRequest(req, res, {
+    methods: ['GET', 'POST'],
+    scope: 'guardian',
+    limit: 60,
+    windowSeconds: 60,
+    maxBodyBytes: 256 * 1024,
+  });
+  if (guard === undefined) return;
   const route = getRoute(req);
   const endpoint = typeof route === 'string' && Object.hasOwn(handlers, route)
     ? handlers[route]

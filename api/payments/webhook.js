@@ -7,7 +7,19 @@ export const config = {
   maxDuration: 45,
 };
 
+import { guardApiRequest } from '../../src/server/requestGuard.js';
+
 export default async function handler(req, res) {
+  const guard = await guardApiRequest(req, res, {
+    methods: ['POST'],
+    scope: 'payments-webhook',
+    limit: 120,
+    windowSeconds: 60,
+    skipOriginCheck: true,
+    skipRateLimit: true,
+    maxBodyBytes: 1024 * 1024,
+  });
+  if (guard === undefined) return;
   const url = String(req.url || '');
   if (url.includes('provider=zoom') || url.includes('zoom-webhook')) {
     return zoomWebhookHandler(req, res);

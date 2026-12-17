@@ -3,6 +3,7 @@ import handleAuthEmailCode from '../../src/server/authEmailCode.js';
 import handleAuthActivity from '../../src/server/authActivity.js';
 import { createWelcomeEmail } from '../../src/server/welcomeEmail.js';
 import { BrevoEmailError, sendBrevoEmail } from '../../src/server/brevoEmail.js';
+import { guardApiRequest } from '../../src/server/requestGuard.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -134,6 +135,14 @@ async function completeGoogleParentSignup(req, res) {
 }
 
 export default async function handler(req, res) {
+  const guard = await guardApiRequest(req, res, {
+    methods: ['GET', 'POST'],
+    scope: 'auth-welcome',
+    limit: 30,
+    windowSeconds: 60,
+    maxBodyBytes: 8 * 1024,
+  });
+  if (guard === undefined) return;
   if (req.query?.action === 'complete-google-signup') {
     return completeGoogleParentSignup(req, res);
   }

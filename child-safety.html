@@ -37,5 +37,5 @@
     <h2>More information</h2>
     <p>See our <a href="/privacy.html">Privacy Policy</a> and <a href="/terms.html">Terms of Service</a>.</p>
   </main>
-<script>(function(){var r=false;function g(){if(r)return;var w=window.outerWidth-window.innerWidth;var h=window.outerHeight-window.innerHeight;if(w>160||h>160){r=true;window.location.replace('/support.html');}}window.addEventListener('resize',g);setInterval(g,1000);})();</script></body>
+<script>(function(){document.addEventListener('contextmenu',function(e){e.preventDefault();});document.addEventListener('keydown',function(e){var k=String(e.key||'').toLowerCase();if(((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c'].indexOf(k)>-1)||k==='f12'){e.preventDefault();e.stopPropagation();}},true);})();</script></body>
 </html>

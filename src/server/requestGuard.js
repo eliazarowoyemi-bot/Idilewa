@@ -124,6 +124,7 @@ export async function guardApiRequest(req, res, options = {}) {
     roles = null,
     maxBodyBytes = 0,
     skipOriginCheck = false,
+    skipRateLimit = false,
   } = options;
 
   const method = String(req.method || 'GET').toUpperCase();
@@ -155,9 +156,11 @@ export async function guardApiRequest(req, res, options = {}) {
     }
   }
 
-  const allowed = await consumeRateLimit(req, scope, limit, windowSeconds);
-  if (!allowed) {
-    return sendGuardError(res, 429, 'Too many requests. Wait a moment and try again.', { 'Retry-After': String(windowSeconds) });
+  if (!skipRateLimit) {
+    const allowed = await consumeRateLimit(req, scope, limit, windowSeconds);
+    if (!allowed) {
+      return sendGuardError(res, 429, 'Too many requests. Wait a moment and try again.', { 'Retry-After': String(windowSeconds) });
+    }
   }
 
   return { profile };
