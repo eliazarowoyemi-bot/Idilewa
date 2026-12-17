@@ -11,6 +11,7 @@ import {
   parseSupportAssistantRequest,
 } from './aiConversation.js';
 import { searchSupportKnowledge } from '../supportAssistantSearch.js';
+import { getSupabaseServiceKey, resolveSupabaseSettings } from './supabaseEnv.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_KNOWLEDGE_ITEMS = 4;
@@ -41,38 +42,7 @@ function getClientIdentity(req, userId = '') {
   return `ip:${address || req.socket?.remoteAddress || 'unknown'}`;
 }
 
-const SUPABASE_URL_VARIABLES = [
-  'SUPABASE_URL',
-  'SUPABASE_PUBLIC_URL',
-  'NEXT_PUBLIC_SUPABASE_URL',
-  'VITE_SUPABASE_PROJECT_URL',
-];
-const SUPABASE_SERVER_KEY_VARIABLES = [
-  'SUPABASE_SERVICE_ROLE_KEY',
-  'SUPABASE_SECRET_KEY',
-];
-
-function firstConfigured(variables, env = process.env) {
-  for (const name of variables) {
-    const value = env[name]?.trim();
-    if (value) return value;
-  }
-  return '';
-}
-
-/**
- * Vercel projects commonly expose the Supabase URL and server key under the
- * public/`SECRET_KEY` names rather than SUPABASE_URL and
- * SUPABASE_SERVICE_ROLE_KEY, so accept every documented alias.
- */
-export function resolveSupabaseSettings(env = process.env) {
-  const configuredUrl = firstConfigured(SUPABASE_URL_VARIABLES, env);
-  const projectRef = env.SUPABASE_PROJECT_REF?.trim();
-  return {
-    url: configuredUrl || (projectRef ? `https://${projectRef}.supabase.co` : ''),
-    key: firstConfigured(SUPABASE_SERVER_KEY_VARIABLES, env),
-  };
-}
+export { resolveSupabaseSettings } from './supabaseEnv.js';
 
 function createServiceClient() {
   const { url, key } = resolveSupabaseSettings();
@@ -145,8 +115,7 @@ function safeSourceUrl(value) {
 }
 
 async function enforceRateLimit(database, req, userId = '', maxRequests = 20) {
-  const hmacKey = process.env.AI_RATE_LIMIT_HMAC_KEY?.trim()
-    || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const hmacKey = process.env.AI_RATE_LIMIT_HMAC_KEY?.trim() || getSupabaseServiceKey();
   if (!hmacKey) {
     throw new AiServiceError('AI request protection is not configured on this deployment.', 503);
   }

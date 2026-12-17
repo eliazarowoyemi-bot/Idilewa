@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { getSupabaseServiceKey, getSupabaseUrl } from './supabaseEnv.js';
 import {
   AiServiceError,
   createAiKnowledgeEmbedding,
@@ -37,8 +38,8 @@ function parseBody(req) {
 }
 
 function createServiceClient() {
-  const url = process.env.SUPABASE_URL?.trim() || process.env.SUPABASE_PUBLIC_URL?.trim();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url = getSupabaseUrl();
+  const serviceKey = getSupabaseServiceKey();
   if (!url || !serviceKey) {
     throw new AiServiceError('The language knowledge database is not configured.', 503);
   }
