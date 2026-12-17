@@ -18,6 +18,11 @@ import {
   sendApiFailure,
   sendApiJson,
 } from './authenticatedRequest.js';
+import {
+  childProfileLimitMessage,
+  countChildProfiles,
+  resolveParentEntitlement,
+} from './planEntitlements.js';
 
 const AGE_GROUPS = new Set(['under_6', '6_8', '9_12', '13_17']);
 const GENDERS = new Set(['boy', 'girl', 'not_specified']);
@@ -156,34 +161,59 @@ export async function registerChildHandler(req, res) {
     const token = createApprovalToken();
     const tokenHash = hashGuardianValue(token);
     const tokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1_000).toISOString();
-    const { data: createdChildId, error: createError } = await admin.rpc('create_parent_managed_child', {
-      p_parent_user_id: profile.id,
-      p_parent_email: input.parentEmail,
-      p_child_name: input.childName,
-      p_age_group: input.ageGroup,
-      p_gender: input.gender,
-      p_avatar: input.avatar,
-      p_preferred_languages: input.languages,
-      p_learning_interests: input.interests,
-      p_parent_name: input.parentName,
-      p_relationship: input.relationship,
-      p_privacy_policy_version: PRIVACY_POLICY_VERSION,
-      p_terms_version: TERMS_VERSION,
-      p_verification_token_hash: tokenHash,
-      p_token_expires_at: tokenExpiresAt,
-      p_marketing_opt_in: input.marketingOptIn,
-      p_marketing_opt_in_at: input.marketingOptIn ? new Date().toISOString() : null,
-    });
-    if (createError || typeof createdChildId !== 'string') {
-      if (createError?.message.startsWith('CHILD_PROFILE_LIMIT_REACHED:')) {
-        const familyPlan = createError.message.endsWith(':4');
-        throw new GuardianConsentError(409, familyPlan
-          ? 'Your Family plan already has four child profiles.'
-          : 'Your current plan includes one child profile. Choose the Family plan to add up to four profiles.');
-      }
+    const entitlement = await resolveParentEntitlement(admin, profile.id);
+    const alreadyOwned = await countChildProfiles(admin, profile.id, input.parentEmail);
+    if (alreadyOwned >= entitlement.profileLimit) {
+      throw new GuardianConsentError(409, childProfileLimitMessage(entitlement));
+    }
+
+    const { data: createdChild, error: createError } = await admin
+      .from('children')
+      .insert({
+        parent_user_id: profile.id,
+        name: input.childName,
+        age_group: input.ageGroup,
+        gender: input.gender,
+        avatar: input.avatar,
+        preferred_languages: input.languages,
+        learning_interests: input.interests,
+        status: 'pending_consent',
+      })
+      .select('id')
+      .single();
+    if (createError || typeof createdChild?.id !== 'string') {
       throw new GuardianConsentError(503, 'The child profile and consent record could not be saved.');
     }
-    childId = createdChildId;
+    childId = createdChild.id;
+
+    // Two taps can pass the count check together; re-read after the insert so the
+    // last one gives its profile back instead of quietly exceeding the plan.
+    const ownedAfterInsert = await countChildProfiles(admin, profile.id, input.parentEmail);
+    if (ownedAfterInsert > entitlement.profileLimit) {
+      await deletePendingChild(admin, childId);
+      childId = null;
+      throw new GuardianConsentError(409, childProfileLimitMessage(entitlement));
+    }
+
+    const { error: consentError } = await admin.from('parent_consents').insert({
+      child_id: childId,
+      parent_user_id: profile.id,
+      parent_name: input.parentName,
+      parent_email: input.parentEmail,
+      relationship: input.relationship,
+      status: 'pending',
+      privacy_policy_version: PRIVACY_POLICY_VERSION,
+      terms_version: TERMS_VERSION,
+      verification_token_hash: tokenHash,
+      token_expires_at: tokenExpiresAt,
+      marketing_opt_in: input.marketingOptIn,
+      marketing_opt_in_at: input.marketingOptIn ? new Date().toISOString() : null,
+    });
+    if (consentError) {
+      await deletePendingChild(admin, childId);
+      childId = null;
+      throw new GuardianConsentError(503, 'The child profile and consent record could not be saved.');
+    }
 
     const consentUrl = `${origin}/api/guardian/consent?token=${encodeURIComponent(token)}`;
     const safeChildName = escapeEmailHtml(input.childName);

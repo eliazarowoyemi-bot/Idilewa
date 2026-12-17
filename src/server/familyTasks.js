@@ -1,4 +1,5 @@
 import { GuardianConsentError } from './guardianConsent.js';
+import { resolveParentEntitlement } from './planEntitlements.js';
 
 export const FAMILY_TASK_LANGUAGES = Object.freeze([
   'Yorùbá',
@@ -100,8 +101,22 @@ export function requireFamilyReward(value) {
   return reward;
 }
 
+/**
+ * Family tasks are a Family plan feature. The plan is read from the parent's own
+ * subscription so a child cannot reach the tasks on a lapsed account either.
+ */
+async function assertFamilyTasksAllowed(admin, parentUserId) {
+  const entitlement = await resolveParentEntitlement(admin, parentUserId);
+  if (entitlement.familyTasks) return;
+  throw new GuardianConsentError(
+    403,
+    'Family tasks are part of the Family plan. Choose the Family plan to open them for up to five child profiles.',
+  );
+}
+
 export async function resolveFamilyContext(admin, profile) {
   if (profile.role === 'parent') {
+    await assertFamilyTasksAllowed(admin, profile.id);
     const { data: requests, error: requestsError } = await admin
       .from('guardian_access_requests')
       .select('id,learner_alias,claimed_by')
@@ -166,6 +181,7 @@ export async function resolveFamilyContext(admin, profile) {
     if (!parent) {
       throw new GuardianConsentError(403, 'A verified parent account is required to open family tasks.');
     }
+    await assertFamilyTasksAllowed(admin, parent.id);
     return {
       parentId: parent.id,
       children: [{ id: profile.id, name: request.learner_alias || 'Learner', points: Number(profile.points) || 0 }],

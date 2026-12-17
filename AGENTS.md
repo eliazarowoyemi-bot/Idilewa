@@ -63,3 +63,12 @@ These are load-bearing. Do not remove them to make a change easier.
 - **RLS is the data boundary.** `scripts/audit-public-data.mjs` probes every table with the public anon key; it must print PASS before any deploy that touches the schema.
 - **`vercel.json` owns the headers.** `/(.*)` carries HSTS, a full CSP, `frame-ancestors 'self'`, `nosniff`, CORP and the permissions policy. A new third-party script or API origin must be added to the CSP or it will be blocked.
 - **Browser deterrents must never navigate.** `src/devtoolsGuard.js` only swallows shortcut keys and the context menu. Window-size heuristics misfire on sidebars, zoom and tablets.
+
+## Plan Entitlements (single source of truth)
+
+- `src/billingCatalog.js` holds the child allowance: `free` and `premium` allow **2** child profiles, `family` allows **5**, and only `family` sets `zoomLessons` and `familyTasks`.
+- `src/server/planEntitlements.js` is the only place that reads `subscriptions`. A plan counts only when its status is `active` or `trialing`; `past_due`, `canceled`, `incomplete` and `unpaid` fall back to the base allowance.
+- Child creation in `src/server/childRegistration.js` counts managed children plus children claimed through `guardian_access_requests`, then re-counts after the insert so two concurrent taps cannot exceed the plan.
+- `supabase/migrations/20261216000000_child_profile_limits_two_five.sql` keeps `create_parent_managed_child` at the same 2/5 numbers for any other caller. Do not reintroduce the old 1/4 limit.
+- Family tasks require the Family plan for a parent and for a child, checked against the parent's own subscription.
+- Pricing copy lives in `pricing.html` and `src/paymentTierMotion.js`; change it in both whenever a limit changes.

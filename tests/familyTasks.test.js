@@ -90,6 +90,7 @@ test('parent task access includes only learners whose current guardian link matc
   const childId = '123e4567-e89b-42d3-a456-426614174010';
   const mismatchedChildId = '123e4567-e89b-42d3-b456-426614174011';
   const context = await resolveFamilyContext(mockAdmin({
+    subscriptions: [{ parent_user_id: 'parent-id', plan: 'family', status: 'active' }],
     guardian_access_requests: [
       { id: requestId, parent_email: 'parent@example.com', status: 'used', claimed_by: childId, learner_alias: 'Learner A' },
       { id: mismatchedRequestId, parent_email: 'parent@example.com', status: 'used', claimed_by: mismatchedChildId, learner_alias: 'Learner B' },
@@ -101,6 +102,34 @@ test('parent task access includes only learners whose current guardian link matc
   }), { id: 'parent-id', email: 'PARENT@example.com', role: 'parent' });
 
   assert.deepEqual(context.children, [{ id: childId, name: 'Learner A', points: 15 }]);
+});
+
+test('family tasks are refused without a paid Family plan', async () => {
+  const admin = mockAdmin({
+    subscriptions: [{ parent_user_id: 'parent-id', plan: 'premium', status: 'active' }],
+    guardian_access_requests: [
+      { id: 'r1', parent_email: 'parent@example.com', status: 'used', claimed_by: 'c1', learner_alias: 'Learner A' },
+    ],
+    profiles: [{ id: 'c1', role: 'child', points: 5, parent_consent_request_id: 'r1' }],
+  });
+  await assert.rejects(
+    () => resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' }),
+    (error) => error.statusCode === 403 && /Family plan/.test(error.message),
+  );
+});
+
+test('a lapsed Family subscription closes family tasks again', async () => {
+  const admin = mockAdmin({
+    subscriptions: [{ parent_user_id: 'parent-id', plan: 'family', status: 'canceled' }],
+    guardian_access_requests: [
+      { id: 'r1', parent_email: 'parent@example.com', status: 'used', claimed_by: 'c1', learner_alias: 'Learner A' },
+    ],
+    profiles: [{ id: 'c1', role: 'child', points: 5, parent_consent_request_id: 'r1' }],
+  });
+  await assert.rejects(
+    () => resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' }),
+    (error) => error.statusCode === 403,
+  );
 });
 
 test('family task API authenticates every request and scopes task writes by verified role', async () => {
