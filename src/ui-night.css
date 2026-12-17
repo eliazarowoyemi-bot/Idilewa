@@ -1,0 +1,623 @@
+/*
+ * Night skin: the learning-app look, in the brand's forest green.
+ *
+ * Every rule is scoped to html.id-night, which src/ui-night.js adds only on the
+ * pages that link this file. Nothing here touches a page that has not opted in.
+ */
+
+html.id-night {
+  --n-bg: #131f24;
+  --n-bg-deep: #0d161a;
+  --n-card: #202f36;
+  --n-card-raised: #26383f;
+  --n-line: #37464f;
+  --n-line-soft: #2b3a42;
+  --n-ink: #f1f7fb;
+  --n-ink-2: #c3d1d8;
+  --n-muted: #8fa3ab;
+  --n-green: #58cc02;
+  --n-green-deep: #4aa800;
+  --n-blue: #1cb0f6;
+  --n-gold: #ffc800;
+  --n-purple: #ce82ff;
+  --n-red: #ff4b4b;
+  --n-radius: 16px;
+  --n-edge: 4px;
+  color-scheme: dark;
+}
+
+html.id-night body {
+  background: var(--n-bg);
+  color: var(--n-ink);
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+/* ---------- header ---------- */
+
+html.id-night .premium-header {
+  background: rgba(19, 31, 36, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--n-line-soft);
+}
+
+html.id-night .premium-border {
+  background: linear-gradient(90deg, var(--n-green), var(--n-blue), var(--n-gold));
+  height: 2px;
+  opacity: 0.9;
+}
+
+html.id-night .id-brand strong {
+  color: var(--n-ink);
+  letter-spacing: -0.02em;
+}
+
+html.id-night .id-brand small {
+  color: var(--n-muted);
+}
+
+html.id-night .id-nav__link {
+  color: var(--n-ink-2);
+  font-weight: 700;
+}
+
+html.id-night .id-nav__link:hover,
+html.id-night .id-nav__link[aria-current='page'] {
+  color: var(--n-ink);
+}
+
+html.id-night .id-nav__link[aria-current='page']::after {
+  background: var(--n-green);
+}
+
+html.id-night .id-menu-btn,
+html.id-night .id-btn--ghost {
+  background: transparent;
+  border: 2px solid var(--n-line);
+  color: var(--n-ink-2);
+  border-radius: 12px;
+}
+
+/* ---------- hero ---------- */
+
+html.id-night .hero.id-hero {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--n-line);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 120% at 12% 0%, #1d3b32 0%, #16262b 45%, #131f24 100%);
+  box-shadow: 0 var(--n-edge) 0 0 var(--n-line-soft);
+  min-height: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: stretch;
+}
+
+html.id-night .hero.id-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto -80px -140px auto;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(88, 204, 2, 0.16), transparent 68%);
+  pointer-events: none;
+}
+
+html.id-night .heroText {
+  padding: clamp(28px, 4vw, 52px);
+  position: relative;
+  z-index: 1;
+}
+
+html.id-night .heroEyebrow {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--n-line);
+  background: rgba(88, 204, 2, 0.08);
+  color: #a8e37a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html.id-night .hero h1 {
+  margin: 18px 0 14px;
+  font-size: clamp(38px, 5.4vw, 66px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  color: var(--n-ink);
+}
+
+html.id-night .hero h1 .green {
+  color: var(--n-green);
+}
+
+html.id-night .heroActions {
+  gap: 12px;
+  margin-top: 26px;
+}
+
+html.id-night .art {
+  background: transparent;
+  padding: 18px;
+}
+
+html.id-night .artCaption {
+  color: var(--n-ink-2);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html.id-night .artCaption strong {
+  color: var(--n-green);
+}
+
+/* ---------- chunky buttons ---------- */
+
+html.id-night sakuga-button,
+html.id-night .id-btn,
+html.id-night .sakuga-hero-primary,
+html.id-night .sakuga-hero-secondary {
+  --edge: var(--n-green-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 14px;
+  border: none;
+  background: var(--n-green);
+  color: #0d1a12;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 var(--n-edge) 0 0 var(--edge);
+  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1), box-shadow 120ms;
+}
+
+html.id-night .sakuga-hero-secondary,
+html.id-night .id-btn--ghost {
+  --edge: var(--n-line);
+  background: transparent;
+  border: 2px solid var(--n-line);
+  color: var(--n-ink-2);
+  box-shadow: none;
+}
+
+html.id-night sakuga-button:hover,
+html.id-night .id-btn:hover {
+  filter: brightness(1.06);
+}
+
+html.id-night sakuga-button:active,
+html.id-night .id-btn:active {
+  transform: translateY(var(--n-edge));
+  box-shadow: 0 0 0 0 var(--edge);
+}
+
+/* ---------- section headings ---------- */
+
+html.id-night .sectionTitle {
+  margin: 40px 0 16px;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--n-ink);
+}
+
+/* ---------- language tiles ---------- */
+
+html.id-night #homeLanguages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+html.id-night #homeLanguages > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px 18px;
+  border: 2px solid var(--n-line);
+  border-radius: var(--n-radius);
+  background: var(--n-card);
+  color: var(--n-ink);
+  box-shadow: 0 var(--n-edge) 0 0 var(--n-line-soft);
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 140ms, border-color 140ms;
+}
+
+html.id-night #homeLanguages > *:hover {
+  border-color: var(--n-green);
+  transform: translateY(-2px);
+}
+
+html.id-night #homeLanguages > *:active {
+  transform: translateY(var(--n-edge));
+  box-shadow: 0 0 0 0 var(--n-line-soft);
+}
+
+html.id-night #homeLanguages > * :is(strong, b) {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+html.id-night #homeLanguages > * small {
+  color: var(--n-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- feature tiles ---------- */
+
+html.id-night .featureGrid {
+  gap: 14px;
+  margin-top: 14px;
+}
+
+html.id-night .featureTile {
+  border: 2px solid var(--n-line);
+  border-radius: var(--n-radius);
+  background: var(--n-card);
+  box-shadow: 0 var(--n-edge) 0 0 var(--n-line-soft);
+  overflow: hidden;
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 140ms, border-color 140ms;
+}
+
+html.id-night .featureTile:hover {
+  border-color: var(--n-blue);
+  transform: translateY(-2px);
+}
+
+html.id-night .featureTile:active {
+  transform: translateY(var(--n-edge));
+  box-shadow: 0 0 0 0 var(--n-line-soft);
+}
+
+html.id-night .featureName {
+  color: var(--n-ink);
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+html.id-night .featureSub {
+  color: var(--n-muted);
+  font-weight: 600;
+}
+
+html.id-night .featureArrow {
+  background: var(--n-green);
+  color: #0d1a12;
+}
+
+/* ---------- cards and panels ---------- */
+
+html.id-night :is(.card, .panel, .id-card, .homeBlock, .tutorCard, .homeFeature) {
+  background: var(--n-card);
+  border: 2px solid var(--n-line);
+  border-radius: var(--n-radius);
+  color: var(--n-ink);
+  box-shadow: 0 var(--n-edge) 0 0 var(--n-line-soft);
+}
+
+html.id-night :is(.muted, .homeHeading p) {
+  color: var(--n-muted);
+}
+
+html.id-night :is(h1, h2, h3, h4) {
+  color: var(--n-ink);
+  letter-spacing: -0.02em;
+}
+
+html.id-night a {
+  color: var(--n-blue);
+}
+
+html.id-night :is(input, select, textarea) {
+  background: var(--n-bg-deep);
+  border: 2px solid var(--n-line);
+  color: var(--n-ink);
+  border-radius: 12px;
+}
+
+html.id-night :is(input, select, textarea)::placeholder {
+  color: var(--n-muted);
+}
+
+html.id-night :is(input, select, textarea):focus-visible {
+  border-color: var(--n-blue);
+  outline: 2px solid rgba(28, 176, 246, 0.35);
+  outline-offset: 1px;
+}
+
+html.id-night .bar {
+  background: var(--n-bg-deep);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+html.id-night .bar > div {
+  background: var(--n-green);
+  border-radius: 999px;
+}
+
+/* ---------- bottom tab bar ---------- */
+
+.id-tabbar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .id-tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(15, 27, 33, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--n-line-soft);
+  }
+
+  .id-tabbar__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    color: var(--n-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .id-tabbar__item svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .id-tabbar__item[aria-current='page'] {
+    border-color: var(--n-blue);
+    color: var(--n-blue);
+    background: rgba(28, 176, 246, 0.1);
+  }
+}
+
+/* ---------- motion ---------- */
+
+html.id-night .id-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.id-night .id-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.id-night .id-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 760px) {
+  html.id-night .hero.id-hero {
+    grid-template-columns: 1fr;
+    border-radius: 20px;
+  }
+
+  html.id-night .heroText {
+    padding: 24px 20px 8px;
+  }
+
+  html.id-night .hero h1 {
+    font-size: clamp(34px, 9vw, 44px);
+  }
+
+  html.id-night .art {
+    padding: 8px 16px 20px;
+  }
+
+  html.id-night .heroIllustration {
+    height: 190px;
+  }
+
+  html.id-night .sectionTitle {
+    margin: 30px 0 12px;
+  }
+
+  html.id-night #homeLanguages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* ---------- contrast pass: the legacy pages set white surfaces inline ---------- */
+
+html.id-night body {
+  background: var(--n-bg) !important;
+  color: var(--n-ink) !important;
+}
+
+html.id-night .wrap {
+  background: transparent;
+}
+
+html.id-night :is(h1, h2, h3, h4, h5, .sectionTitle, .homeHeading h2) {
+  color: var(--n-ink) !important;
+}
+
+html.id-night :is(p, li, label, .muted, .homeHeading p, .artCaption) {
+  color: var(--n-ink-2);
+}
+
+/* the "Why Idíléwa?" entry card */
+html.id-night .id-vp-entry {
+  background: var(--n-card) !important;
+  border: 2px solid var(--n-line) !important;
+  box-shadow: 0 var(--n-edge) 0 0 var(--n-line-soft) !important;
+  border-radius: var(--n-radius) !important;
+}
+
+html.id-night .id-vp-entry__copy strong {
+  color: var(--n-ink) !important;
+}
+
+html.id-night .id-vp-entry__copy span {
+  color: var(--n-muted) !important;
+}
+
+html.id-night .id-vp-entry__btn {
+  background: var(--n-card-raised) !important;
+  border: 2px solid var(--n-line) !important;
+  color: var(--n-ink) !important;
+  border-radius: 12px !important;
+  min-height: 44px;
+}
+
+html.id-night .id-vp-entry__icon {
+  background: rgba(88, 204, 2, 0.12) !important;
+  color: var(--n-green) !important;
+}
+
+/* language tiles: inherit the tile ink instead of the page's dark navy */
+html.id-night #homeLanguages > *,
+html.id-night #homeLanguages > * :is(strong, b, span, p, div, em) {
+  color: var(--n-ink) !important;
+}
+
+html.id-night #homeLanguages > * small {
+  color: var(--n-muted) !important;
+}
+
+/* tutor cards and filter pills */
+html.id-night :is(.tutorCard, .homeFeature, .homeShowcase, .homeBlock, .panel, .card) {
+  background: var(--n-card) !important;
+  border: 2px solid var(--n-line) !important;
+  color: var(--n-ink) !important;
+  box-shadow: 0 var(--n-edge) 0 0 var(--n-line-soft) !important;
+  border-radius: var(--n-radius) !important;
+}
+
+html.id-night :is(.tutorCard, .homeFeature, .homeBlock) :is(strong, b, h2, h3, h4, .featureName) {
+  color: var(--n-ink) !important;
+}
+
+html.id-night :is(.tutorCard, .homeFeature, .homeBlock) :is(small, .featureSub, p) {
+  color: var(--n-muted) !important;
+}
+
+html.id-night :is(.featureTile) {
+  background: var(--n-card) !important;
+}
+
+/* the language mark: one tinted disc per language, light enough to read */
+html.id-night #homeLanguages .emoji {
+  background: transparent !important;
+  min-height: 0 !important;
+  margin-bottom: 4px;
+}
+
+html.id-night #homeLanguages .lang-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  font-size: 26px;
+  font-weight: 800;
+  background: rgba(88, 204, 2, 0.16) !important;
+  color: #b7ec8a !important;
+  box-shadow: inset 0 0 0 2px rgba(88, 204, 2, 0.28) !important;
+}
+
+html.id-night #homeLanguages .card:nth-child(2) .lang-mark {
+  background: rgba(240, 138, 93, 0.18) !important;
+  color: #ffc4a3 !important;
+  box-shadow: inset 0 0 0 2px rgba(240, 138, 93, 0.3) !important;
+}
+
+html.id-night #homeLanguages .card:nth-child(3) .lang-mark {
+  background: rgba(255, 200, 0, 0.18) !important;
+  color: #ffdd75 !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 200, 0, 0.3) !important;
+}
+
+html.id-night #homeLanguages .card:nth-child(4) .lang-mark {
+  background: rgba(28, 176, 246, 0.18) !important;
+  color: #8fd6ff !important;
+  box-shadow: inset 0 0 0 2px rgba(28, 176, 246, 0.3) !important;
+}
+
+/* the CTA is a white pill inside a custom element; let the pill speak */
+html.id-night sakuga-button {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}
+
+html.id-night sakuga-button > * {
+  box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.35) !important;
+  border-radius: 14px !important;
+}
+
+/* floating utility pills follow the skin */
+html.id-night :is(.id-pwa-btn, #idInstallBtn, .installBtn, .id-create-fab) {
+  background: var(--n-card) !important;
+  border: 2px solid var(--n-line) !important;
+  color: var(--n-ink) !important;
+}
+
+/* every band on the page sits on the night canvas */
+html.id-night :is(main, section, article, aside, .wrap, .section, .homeBlock, .homeShowcase, #tutors, #home) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* a revealed block must never stay invisible */
+html.id-night .id-reveal {
+  opacity: 0;
+}
+
+html.id-night .id-reveal.is-in {
+  opacity: 1;
+}
+
+/* the feature row is always painted: it sits directly under the language grid */
+html.id-night .featureGrid {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html.id-night .featureTile {
+  min-height: 210px;
+}
+
+/* tiles that a legacy intro script left hidden must still paint */
+html.id-night .featureTile,
+html.id-night .featureTile > * {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
