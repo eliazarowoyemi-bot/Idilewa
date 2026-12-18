@@ -32,7 +32,7 @@ function getRoute(req) {
 
 export default async function handler(req, res) {
   const guard = await guardApiRequest(req, res, {
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'DELETE'],
     scope: 'guardian',
     limit: 60,
     windowSeconds: 60,
