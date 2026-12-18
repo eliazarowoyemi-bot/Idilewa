@@ -278,10 +278,20 @@ function readStage() {
   return digits ? Number(digits[1]) : 0;
 }
 
+const LANGUAGES = ['Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'];
+
 function activeLanguage() {
-  const pressed = document.querySelector('button[aria-pressed="true"]');
-  if (pressed) return (pressed.textContent || '').trim().split('\n')[0];
-  return 'Yorùbá';
+  const select = document.querySelector('#aiLang, select[aria-label*="language" i]');
+  if (select?.value) {
+    const chosen = LANGUAGES.find((name) => fold(select.value).startsWith(fold(name)));
+    if (chosen) return chosen;
+  }
+  const pressed = [...document.querySelectorAll('[aria-pressed="true"], [aria-selected="true"], .is-active')]
+    .map((node) => (node.textContent || '').trim())
+    .find((text) => LANGUAGES.some((name) => fold(text).startsWith(fold(name))));
+  if (pressed) return LANGUAGES.find((name) => fold(pressed).startsWith(fold(name)));
+  const shown = (document.body.innerText || '').split('\n').find((line) => LANGUAGES.some((name) => fold(line).includes(fold(name))));
+  return LANGUAGES.find((name) => fold(shown || '').includes(fold(name))) || 'Yorùbá';
 }
 
 function initContinueWidget() {
