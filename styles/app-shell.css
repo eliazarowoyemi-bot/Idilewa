@@ -1,0 +1,2640 @@
+/* ==========================================================================
+   Ìdíléwa homepage app shell
+   Mobile-first 3-zone layout (status bar, 420px canvas, tab bar), desktop
+   rail + centered column + sticky sidebar, full-screen lesson/game modes and
+   tactile Duolingo-style 3D controls. Uses the shared --id-* tokens.
+   ========================================================================== */
+
+html:has(body.id-app) {
+  background: #fff;
+}
+
+html body.id-app.app-ready {
+  --app-green: var(--id-forest, #1b4332);
+  --app-green-edge: #0e261c;
+  --app-leaf: var(--id-leaf, #2d8a4e);
+  --app-leaf-edge: #1d5c34;
+  --app-ink: var(--id-ink-primary, #0f172a);
+  --app-ink-soft: var(--id-ink-secondary, #475569);
+  --app-muted: #64748b;
+  --app-line: #e2e8f0;
+  --app-line-strong: #cbd5e1;
+  --app-card: #ffffff;
+  --app-soft: #f8fafc;
+  --app-tint: var(--id-leaf-soft, #e8f6f0);
+  --app-warn: #b45309;
+  --app-danger: #b91c1c;
+  --app-radius: 16px;
+  --app-border: 2px;
+  --app-edge: 4px;
+  --app-s1: 4px;
+  --app-s2: 8px;
+  --app-s3: 12px;
+  --app-s4: 16px;
+  --app-s6: 24px;
+  --app-s8: 32px;
+  --app-topbar-h: 56px;
+  --app-tabbar-h: 64px;
+  margin: 0;
+  min-height: 100dvh;
+  background: #ffffff !important;
+  color: var(--app-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ==========================================================================
+   Chrome hidden while a lesson or a game owns the screen
+   ========================================================================== */
+
+html body.id-app.app-ready .premium-header,
+html body.id-app.app-ready #idDrawer,
+html body.id-app.app-ready #about-footer,
+html body.id-app.app-ready .id-tabbar,
+html body.id-app.app-ready .id-create-fab,
+html body.id-app.app-ready .id-widget-launch,
+html body.id-app.app-ready #idilewa-support-assistant .id-support-launcher,
+html body.id-app.app-ready .id-support-launcher {
+  display: none !important;
+}
+
+html body.id-app.app-ready .hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Top status bar (mobile)
+   ========================================================================== */
+
+.app-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 320;
+  height: calc(var(--app-topbar-h) + env(safe-area-inset-top));
+  min-height: 0 !important;
+  padding-top: env(safe-area-inset-top);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 2px solid var(--app-line);
+}
+
+.app-topbar__inner {
+  width: 100%;
+  max-width: 420px;
+  height: var(--app-topbar-h);
+  margin: 0 auto;
+  padding: 0 16px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-lang {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.app-lang__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.app-lang select {
+  height: 44px;
+  min-height: 44px;
+  max-width: 118px;
+  padding: 0 8px 0 12px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--app-ink);
+  background: #ffffff;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.app-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.app-stat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 8px;
+  background: #ffffff;
+  color: var(--app-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  border: 2px solid var(--app-line);
+  border-bottom: 4px solid var(--app-line-strong);
+  border-radius: var(--app-radius);
+  box-sizing: border-box;
+  cursor: default;
+}
+
+button.app-stat {
+  cursor: pointer;
+}
+
+.app-stat__icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+}
+
+.app-stat__icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.app-stat__value {
+  font-variant-numeric: tabular-nums;
+  min-width: 1ch;
+  text-align: center;
+}
+
+.app-stat__icon--flame { color: #d97706; }
+.app-stat__icon--star { color: #b08968; }
+.app-stat__icon--heart { color: #dc2626; }
+
+/* ==========================================================================
+   Bottom tab bar (mobile)
+   ========================================================================== */
+
+.app-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 320;
+  height: calc(var(--app-tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: #ffffff;
+  border-top: 2px solid var(--app-line);
+}
+
+.app-tab {
+  appearance: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: var(--app-tabbar-h);
+  min-height: 0;
+  margin: 0;
+  padding: 6px 2px;
+  background: transparent !important;
+  color: var(--app-muted);
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.app-tab__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 26px;
+  border-radius: 10px;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.app-tab__icon svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.app-tab__label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-tab.is-active {
+  color: var(--app-green);
+}
+
+.app-tab.is-active .app-tab__icon {
+  background: var(--app-tint);
+}
+
+.app-tab:active .app-tab__icon {
+  transform: translateY(2px);
+}
+
+/* ==========================================================================
+   Left rail, right sidebar and tablet stats (desktop only)
+   ========================================================================== */
+
+.app-rail,
+.app-sidebar,
+.app-tablet-stats {
+  display: none;
+}
+
+.app-rail__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--app-green);
+  padding: 4px 8px 12px;
+}
+
+.app-rail__mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 14px;
+  background: var(--app-green);
+  color: #fff;
+}
+
+.app-rail__mark svg {
+  width: 24px;
+  height: 24px;
+}
+
+.app-rail__copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-rail__copy strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.app-rail__copy small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.25;
+  color: var(--app-muted);
+  white-space: normal;
+}
+
+.app-rail__nav {
+  display: grid;
+  gap: 6px;
+}
+
+.app-rail__foot {
+  margin-top: auto;
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 2px solid var(--app-line);
+}
+
+/* ==========================================================================
+   Canvas
+   ========================================================================== */
+
+html body.id-app.app-ready main#main {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: calc(var(--app-topbar-h) + env(safe-area-inset-top) + 16px) 16px calc(var(--app-tabbar-h) + env(safe-area-inset-bottom) + 24px);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html body.id-app.app-ready main#main > section {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  animation: appViewIn 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes appViewIn {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+html body.id-app.app-ready .id-reveal {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+/* Keep the app canvas white and clear of the old marketing gradients. */
+html body.id-app.app-ready #home,
+html body.id-app.app-ready #learning,
+html body.id-app.app-ready #academy,
+html body.id-app.app-ready #studio,
+html body.id-app.app-ready #progress,
+html body.id-app.app-ready #codeLab,
+html body.id-app.app-ready #aiChat,
+html body.id-app.app-ready #heritageLab {
+  background: transparent !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Section sub-navigation (Dictionary / Tutor, Heritage / Tutors / Stories) */
+.app-subnav {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.app-subnav::-webkit-scrollbar {
+  display: none;
+}
+
+.app-subnav[hidden] {
+  display: none !important;
+}
+
+.app-subtab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  background: #ffffff;
+  color: var(--app-ink-soft);
+  font-size: 12px !important;
+  letter-spacing: 0.03em !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+}
+
+.app-subtab.is-active {
+  background: var(--app-tint) !important;
+  color: var(--app-green) !important;
+  border-color: var(--app-leaf) !important;
+  border-bottom-color: var(--app-leaf-edge) !important;
+}
+
+.app-subtab:active {
+  transform: translateY(4px) !important;
+  border-bottom-width: 0 !important;
+}
+
+/* ==========================================================================
+   Tactile 3D component system
+   ========================================================================== */
+
+html body.id-app.app-ready button:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand),
+html body.id-app.app-ready .card,
+html body.id-app.app-ready .featureTile,
+html body.id-app.app-ready .step,
+html body.id-app.app-ready .quizChoice,
+html body.id-app.app-ready .game-directory-card,
+html body.id-app.app-ready .idilewa-game-tile,
+html body.id-app.app-ready .tutorCard,
+html body.id-app.app-ready .discoverTab,
+html body.id-app.app-ready .dgTabs button,
+html body.id-app.app-ready .dgChoices button,
+html body.id-app.app-ready .fruit-game button,
+html body.id-app.app-ready .tutorFilters button,
+html body.id-app.app-ready .tutorChat,
+html body.id-app.app-ready .idilewa-game-tile,
+html body.id-app.app-ready .sakuga-nav-cta,
+html body.id-app.app-ready .sakuga-hero-primary,
+html body.id-app.app-ready .sakuga-hero-secondary,
+html body.id-app.app-ready select:not(.app-lang select) {
+  border-radius: var(--app-radius) !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  transition: transform 80ms ease, border-bottom-width 80ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html body.id-app.app-ready .id-btn {
+  border-radius: var(--app-radius) !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  transition: transform 80ms ease, border-bottom-width 80ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+/* 3D primary actions */
+html body.id-app.app-ready :is(.primary, .id-btn--primary, .sakuga-hero-primary, .sakuga-nav-cta, .dgPrimary, .qcontinue, .app-btn--primary, .app-thumb-btn, .fruit-game button.correct) {
+  background: var(--app-green) !important;
+  color: #ffffff !important;
+  border: 2px solid var(--app-green-edge) !important;
+  border-bottom: 4px solid #091c14 !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+
+html body.id-app.app-ready :is(.primary, .id-btn--primary, .sakuga-hero-primary, .sakuga-nav-cta, .dgPrimary, .qcontinue, .app-btn--primary, .app-thumb-btn):hover:not(:disabled) {
+  filter: none !important;
+  transform: none;
+  background: #214d3a !important;
+}
+
+/* 3D secondary actions */
+html body.id-app.app-ready :is(.secondary, .id-btn--ghost, .id-btn--secondary, .sakuga-hero-secondary, .app-btn--ghost, .app-btn--soft) {
+  background: #ffffff !important;
+  color: var(--app-green) !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+html body.id-app.app-ready :is(.secondary, .id-btn--ghost, .sakuga-hero-secondary, .app-btn--ghost, .app-btn--soft):hover:not(:disabled) {
+  background: var(--app-soft) !important;
+  color: var(--app-green) !important;
+}
+
+/* Physical press state */
+html body.id-app.app-ready button:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand):active,
+html body.id-app.app-ready button.is-pressed:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand),
+html body.id-app.app-ready .card:active,
+html body.id-app.app-ready .card.is-pressed,
+html body.id-app.app-ready .featureTile:active,
+html body.id-app.app-ready .featureTile.is-pressed,
+html body.id-app.app-ready .step:active,
+html body.id-app.app-ready .step.is-pressed,
+html body.id-app.app-ready .quizChoice:active,
+html body.id-app.app-ready .quizChoice.is-pressed,
+html body.id-app.app-ready .tutorCard:active,
+html body.id-app.app-ready .idilewa-game-tile:active,
+html body.id-app.app-ready .id-btn:active,
+html body.id-app.app-ready .id-btn.is-pressed,
+html body.id-app.app-ready select:active {
+  transform: translateY(4px) !important;
+  border-bottom-width: 0 !important;
+}
+
+html body.id-app.app-ready .featureTile:hover,
+html body.id-app.app-ready .card:hover,
+html body.id-app.app-ready .step:hover {
+  transform: none;
+}
+
+/* Instant audio feedback without layout shift */
+html body.id-app.app-ready .is-playing {
+  background: var(--app-tint) !important;
+  border-color: var(--app-leaf) !important;
+  color: var(--app-green) !important;
+}
+
+/* ==========================================================================
+   Home / Learn view
+   ========================================================================== */
+
+html body.id-app.app-ready .hero.id-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  background: #ffffff !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+html body.id-app.app-ready .heroText {
+  order: 1;
+  padding: 4px 0 0 !important;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+html body.id-app.app-ready .hero h1 {
+  margin: 0;
+  font-size: clamp(36px, 10vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready .hero h1 .green {
+  color: var(--app-leaf);
+}
+
+html body.id-app.app-ready .hero .heroEyebrow {
+  display: inline-flex;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--app-tint);
+  color: var(--app-green);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.23;
+  letter-spacing: normal;
+  text-transform: uppercase;
+}
+
+html body.id-app.app-ready .heroActions {
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  width: 100%;
+}
+
+html body.id-app.app-ready .heroActions sakuga-button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 10px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The sakuga custom element renders its own pill button in a shadow root;
+   strip that so the host's 3D shell styling is the only visible button. */
+html body.id-app.app-ready :is(.heroActions, .app-rail__foot, .app-rail__nav) sakuga-button::part(button) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 !important;
+  margin: 0;
+  background: transparent !important;
+  color: inherit !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  text-transform: inherit !important;
+  transform: none !important;
+}
+
+html body.id-app.app-ready :is(.heroActions, .app-rail__foot, .app-rail__nav) sakuga-button:active,
+html body.id-app.app-ready :is(.heroActions, .app-rail__foot, .app-rail__nav) sakuga-button.is-pressed {
+  transform: translateY(4px);
+  border-bottom-width: 0 !important;
+}
+
+html body.id-app.app-ready .hero .art {
+  order: 2;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  background: transparent !important;
+  border: 0;
+}
+
+html body.id-app.app-ready .hero .art .heroIllustration {
+  display: block;
+  width: 100%;
+  height: 132px;
+  max-height: 132px;
+  object-fit: contain;
+}
+
+html body.id-app.app-ready .hero .art .artCaption {
+  display: none;
+}
+
+html body.id-app.app-ready #home > .sectionTitle {
+  margin: 24px 0 12px;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready #homeLanguages.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+html body.id-app.app-ready #homeLanguages .card {
+  display: flex;
+  flex-direction: column;
+  align-items: center !important;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 12px;
+  text-align: center !important;
+  background: #ffffff !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready #homeLanguages .card:hover,
+html body.id-app.app-ready #homeLanguages .card:focus-visible {
+  border-color: var(--app-leaf) !important;
+  background: #ffffff !important;
+}
+
+html body.id-app.app-ready #homeLanguages .card .emoji {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0 !important;
+  font-size: 0;
+  display: flex;
+  justify-content: center;
+}
+
+html body.id-app.app-ready #homeLanguages .card .lang-mark {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+html body.id-app.app-ready #homeLanguages .card strong {
+  display: block;
+  width: 100%;
+  text-align: center !important;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-transform: lowercase;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready #homeLanguages .card .muted {
+  display: block;
+  width: 100%;
+  margin: 0 !important;
+  text-align: center !important;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.23;
+  color: var(--app-muted);
+}
+
+/* The old four-tile shortcut grid duplicates the tab bar. Keep Voice Lessons
+   (part of the Learn tab) and remove the duplicate links to other tabs. */
+html body.id-app.app-ready .featureGrid {
+  display: block !important;
+  margin: 12px 0 0 !important;
+  grid-template-columns: none !important;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.code,
+html body.id-app.app-ready .featureGrid .featureTile.ai,
+html body.id-app.app-ready .featureGrid .featureTile.heritage {
+  display: none !important;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px;
+  width: 100%;
+  min-height: 0 !important;
+  padding: 12px 16px !important;
+  border-radius: var(--app-radius) !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice::after {
+  display: none;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice .featureArtwork {
+  width: 72px !important;
+  height: 56px !important;
+  margin: 0 !important;
+  flex: 0 0 72px;
+  mix-blend-mode: normal;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice .featureName {
+  font-family: var(--font-sans);
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  letter-spacing: normal !important;
+  text-transform: none;
+  color: var(--app-ink) !important;
+  text-align: left !important;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice .featureSub {
+  font-family: var(--font-sans);
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.23 !important;
+  color: var(--app-muted) !important;
+  text-align: left !important;
+  margin-top: 2px !important;
+  padding: 0 !important;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice .featureArrow {
+  position: static !important;
+  margin-left: auto;
+  width: 36px !important;
+  height: 36px !important;
+  flex: 0 0 36px;
+  background: var(--app-tint) !important;
+  color: var(--app-green) !important;
+  font-size: 20px !important;
+}
+
+/* ==========================================================================
+   Generic content cards / panels inside the shell
+   ========================================================================== */
+
+html body.id-app.app-ready :is(.panel, .labPanel, .journeyProgress, .journeyHero, .game-directory, .fruit-game, .dgPanel, .dgCard, .tutorCard, .testCard, .app-profile__card, .app-side-card) {
+  border-radius: var(--app-radius) !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready :is(.panel, .labPanel) {
+  padding: 16px !important;
+  margin: 12px 0 !important;
+}
+
+html body.id-app.app-ready h1 {
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready :is(.panel, .labPanel, .game-directory, .fruit-game, .dgPanel, .dgCard) h3 {
+  font-family: var(--font-sans);
+  font-size: 19px !important;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+html body.id-app.app-ready :is(.panel, .labPanel, .game-directory, .fruit-game, .dgPanel, .dgCard) h2 {
+  font-size: 24px;
+}
+
+html body.id-app.app-ready .labTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+html body.id-app.app-ready .labTop h1 {
+  margin: 0;
+  font-size: clamp(32px, 8vw, 40px);
+  line-height: 1.1;
+}
+
+html body.id-app.app-ready .labTop > .secondary,
+html body.id-app.app-ready .dgHead > button[onclick*="go('home')"] {
+  display: none !important;
+}
+
+html body.id-app.app-ready .muted,
+html body.id-app.app-ready .notice {
+  color: var(--app-ink-soft);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+html body.id-app.app-ready .row,
+html body.id-app.app-ready .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+html body.id-app.app-ready .toolbar {
+  margin-top: 12px;
+}
+
+html body.id-app.app-ready .bar {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--app-line);
+  overflow: hidden;
+}
+
+html body.id-app.app-ready .bar > div {
+  height: 100%;
+  background: var(--app-leaf) !important;
+  border-radius: 999px;
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   Language Academy / Learning Journey
+   ========================================================================== */
+
+html body.id-app.app-ready #academy .grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html body.id-app.app-ready #academy .card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 10px;
+  text-align: center;
+  background: #ffffff !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready #academy .card.selected {
+  border-color: var(--app-leaf) !important;
+  border-bottom-color: var(--app-leaf-edge) !important;
+  background: var(--app-tint) !important;
+}
+
+html body.id-app.app-ready #academy .card .emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  margin: 0 0 4px;
+  font-size: 40px;
+}
+
+html body.id-app.app-ready #academy .card .emoji svg {
+  width: 58px;
+  height: 58px;
+}
+
+html body.id-app.app-ready #academy .card strong {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+html body.id-app.app-ready #academy .card .muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.23;
+  color: var(--app-muted);
+}
+
+html body.id-app.app-ready #academy .panel .primary {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Learning journey overview */
+html body.id-app.app-ready #learning > .row,
+html body.id-app.app-ready #learning > button.secondary {
+  display: none !important;
+}
+
+html body.id-app.app-ready .journeyHero {
+  min-height: 0;
+  padding: 16px;
+  margin: 0 0 12px;
+  background: var(--app-tint) !important;
+  border: 2px solid #c7e3d1 !important;
+  border-bottom: 4px solid #9fcdb0 !important;
+  border-radius: var(--app-radius) !important;
+  overflow: hidden;
+}
+
+html body.id-app.app-ready .journeyHero::after {
+  display: none;
+}
+
+html body.id-app.app-ready .journeyHeroCopy {
+  max-width: 100%;
+}
+
+html body.id-app.app-ready .journeyHero h1 {
+  margin: 8px 0;
+  font-size: clamp(26px, 7vw, 34px);
+  line-height: 1.15;
+}
+
+html body.id-app.app-ready .journeyKids {
+  display: none;
+}
+
+html body.id-app.app-ready .journeyAge {
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  background: #ffffff;
+  border: 2px solid var(--app-line);
+  border-bottom: 4px solid var(--app-line-strong);
+  border-radius: 999px;
+}
+
+html body.id-app.app-ready .journeyProgress {
+  padding: 16px;
+  margin: 0 0 12px;
+}
+
+html body.id-app.app-ready .progressHeader {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+html body.id-app.app-ready .progressHeader strong {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+html body.id-app.app-ready #percentBadge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--app-tint);
+  color: var(--app-green);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+html body.id-app.app-ready .journeyTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border-radius: var(--app-radius);
+  background: var(--app-green) !important;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 20px !important;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-transform: lowercase;
+}
+
+html body.id-app.app-ready .journeyTitle span {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  color: #d7eadf;
+}
+
+html body.id-app.app-ready .steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+html body.id-app.app-ready .step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 108px;
+  padding: 16px 6px 10px;
+  background: #ffffff !important;
+  color: var(--app-ink);
+  text-align: center;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready .step.active {
+  border-color: var(--app-leaf) !important;
+  border-bottom-color: var(--app-leaf-edge) !important;
+  background: var(--app-tint) !important;
+}
+
+html body.id-app.app-ready .stepNumber {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--app-soft);
+  color: var(--app-ink-soft);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+html body.id-app.app-ready .stepIcon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+html body.id-app.app-ready .stepLabel {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--app-ink-soft);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   Code Playground + games (browse state)
+   ========================================================================== */
+
+html body.id-app.app-ready #codeLab .game-directory {
+  margin: 0 0 16px;
+  padding: 16px;
+  background: #ffffff !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready #codeLab .game-directory h2 {
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+
+html body.id-app.app-ready #codeLab .game-directory p {
+  color: var(--app-ink-soft);
+  font-size: 15px;
+}
+
+html body.id-app.app-ready #codeLab .game-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin-top: 12px;
+}
+
+html body.id-app.app-ready .game-directory-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px !important;
+  background: #ffffff !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready .game-directory-card > div[style] {
+  font-size: 28px !important;
+}
+
+html body.id-app.app-ready .game-directory-card h3 {
+  font-size: 17px !important;
+  line-height: 1.25 !important;
+  font-weight: 700;
+  text-transform: none;
+}
+
+html body.id-app.app-ready .game-directory-card p {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--app-ink-soft);
+}
+
+html body.id-app.app-ready .game-directory-card small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-muted);
+}
+
+html body.id-app.app-ready .game-directory-card button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--app-tint) !important;
+  color: var(--app-green) !important;
+  border: 2px solid #c7e3d1 !important;
+  border-bottom: 4px solid #9fcdb0 !important;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  letter-spacing: 0.04em !important;
+}
+
+html body.id-app.app-ready .game-instructions,
+html body.id-app.app-ready .id-approved-accordion,
+html body.id-app.app-ready .game-help-toggle {
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: var(--app-radius) !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready .game-instructions summary,
+html body.id-app.app-ready .id-approved-accordion > summary {
+  padding: 12px 14px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-green);
+}
+
+html body.id-app.app-ready .game-instructions,
+html body.id-app.app-ready .game-help-toggle {
+  margin: 8px 0;
+}
+
+/* First Programme + embedded game panes keep their own styles, only framed. */
+html body.id-app.app-ready #codeLab .game-view-pane {
+  border: 0 !important;
+  background: transparent !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body.id-app.app-ready #codeLab .game-view-pane iframe {
+  border-radius: var(--app-radius) !important;
+  border: 2px solid var(--app-line) !important;
+}
+
+html body.id-app.app-ready #codeLab #game-nav-bar {
+  margin: 0 0 12px !important;
+  padding: 12px !important;
+  border-radius: var(--app-radius) !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  background: #ffffff !important;
+}
+
+html body.id-app.app-ready .idilewa-game-tile {
+  min-height: 64px;
+  padding: 8px 4px;
+  background: #ffffff !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: 12px !important;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready .idilewa-game-tile[aria-current="true"] {
+  border-color: var(--app-leaf) !important;
+  border-bottom-color: var(--app-leaf-edge) !important;
+  background: var(--app-tint) !important;
+  box-shadow: none !important;
+}
+
+/* Fruit Maths / Science Lab / Little Chefs */
+html body.id-app.app-ready .fruit-game {
+  padding: 16px !important;
+  margin: 0 !important;
+  background: #ffffff !important;
+}
+
+html body.id-app.app-ready .fruit-game > h2 {
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+
+html body.id-app.app-ready .fruit-game .fruit-scene {
+  border-radius: 12px;
+  background: var(--app-soft);
+  border: 2px solid var(--app-line);
+  font-size: clamp(26px, 8vw, 38px);
+  padding: 12px;
+}
+
+html body.id-app.app-ready #fruitQuestion {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+html body.id-app.app-ready #fruitAnswers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html body.id-app.app-ready #fruitAnswers button {
+  margin: 0 !important;
+  min-height: 52px;
+  background: #ffffff !important;
+  color: var(--app-ink) !important;
+  font-size: 19px !important;
+}
+
+html body.id-app.app-ready #fruitAnswers button.correct {
+  background: var(--app-green) !important;
+  color: #ffffff !important;
+}
+
+html body.id-app.app-ready #discoveryGames .dgHead h1 {
+  font-size: clamp(26px, 7vw, 32px);
+}
+
+html body.id-app.app-ready #discoveryGames .dgPanel {
+  padding: 12px !important;
+  margin-top: 12px !important;
+}
+
+html body.id-app.app-ready #discoveryGames .dgLayout {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 12px !important;
+}
+
+html body.id-app.app-ready #discoveryGames .dgScene {
+  min-height: 180px !important;
+  border-radius: 12px;
+  border: 2px solid var(--app-line);
+}
+
+html body.id-app.app-ready #discoveryGames .dgTabs button,
+html body.id-app.app-ready #discoveryGames .dgToolbar button,
+html body.id-app.app-ready #discoveryGames .dgChoices button {
+  background: #ffffff !important;
+  color: var(--app-ink) !important;
+}
+
+html body.id-app.app-ready #discoveryGames .dgChoices button {
+  min-height: 60px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Practise: dictionary + tutor
+   ========================================================================== */
+
+html body.id-app.app-ready #studio .lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px !important;
+}
+
+html body.id-app.app-ready #studio textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 2px solid var(--app-line);
+  background: var(--app-soft);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--app-ink);
+  resize: vertical;
+}
+
+html body.id-app.app-ready #phrases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+html body.id-app.app-ready #phrases button {
+  font-size: 13px !important;
+  letter-spacing: 0.02em !important;
+  padding: 10px 12px;
+}
+
+html body.id-app.app-ready .chatLog {
+  height: 300px !important;
+  border-radius: 12px;
+  border: 2px solid var(--app-line);
+  background: var(--app-soft);
+  padding: 12px;
+}
+
+html body.id-app.app-ready .chatBubble {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.4;
+  border-radius: 14px;
+  border: 2px solid var(--app-line);
+  border-bottom-width: 4px;
+  background: #ffffff;
+}
+
+html body.id-app.app-ready .chatBubble.mine {
+  background: var(--app-tint);
+  border-color: #c7e3d1;
+}
+
+html body.id-app.app-ready .chatControls input {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 2px solid var(--app-line);
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+html body.id-app.app-ready .chatControls .primary {
+  min-height: 48px;
+  padding: 0 16px;
+}
+
+/* ==========================================================================
+   Stories: Heritage, Live tutors, Learner stories
+   ========================================================================== */
+
+html body.id-app.app-ready #tutors.tutorSection,
+html body.id-app.app-ready #testimonials.testimonials {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-sizing: border-box;
+}
+
+html body.id-app.app-ready #tutors .tutorTop {
+  display: block;
+  margin-bottom: 12px;
+}
+
+html body.id-app.app-ready #tutors .tutorKicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--app-leaf);
+}
+
+html body.id-app.app-ready #tutors h2 {
+  margin: 8px 0;
+  font-size: clamp(32px, 8vw, 40px);
+}
+
+html body.id-app.app-ready #tutors .tutorSub {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--app-ink-soft);
+}
+
+html body.id-app.app-ready .tutorFilters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+
+html body.id-app.app-ready .tutorFilters button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  background: #ffffff !important;
+  color: var(--app-ink-soft);
+  font-size: 13px !important;
+  letter-spacing: 0.03em !important;
+}
+
+html body.id-app.app-ready .tutorFilters button[aria-pressed="true"] {
+  background: var(--app-green) !important;
+  color: #ffffff !important;
+  border-color: var(--app-green-edge) !important;
+  border-bottom-color: #091c14 !important;
+}
+
+html body.id-app.app-ready .tutorGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+html body.id-app.app-ready .tutorCard {
+  padding: 12px !important;
+  text-align: center;
+  background: #ffffff !important;
+}
+
+html body.id-app.app-ready .tutorAvatar {
+  width: 84px !important;
+  height: 84px !important;
+  margin: 0 auto 8px !important;
+  border: 3px solid #ffffff !important;
+  box-shadow: 0 0 0 2px var(--app-line);
+}
+
+html body.id-app.app-ready .tutorName {
+  font-family: var(--font-sans);
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+html body.id-app.app-ready .tutorLang {
+  font-size: 13px;
+  margin: 2px 0 8px;
+  color: var(--app-muted);
+}
+
+html body.id-app.app-ready .tutorChat {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 6px;
+  background: var(--app-green) !important;
+  color: #ffffff !important;
+  border-color: var(--app-green-edge) !important;
+  border-bottom-color: #091c14 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+}
+
+html body.id-app.app-ready #tutors .tutorNote {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--app-muted);
+}
+
+html body.id-app.app-ready #testimonials .testCard {
+  display: grid !important;
+  grid-template-columns: 76px minmax(0, 1fr) !important;
+  gap: 12px !important;
+  padding: 12px !important;
+  background: #ffffff !important;
+  border-radius: var(--app-radius) !important;
+}
+
+html body.id-app.app-ready #testimonials .testPhoto {
+  width: 76px !important;
+  height: 76px !important;
+  border-radius: 12px !important;
+}
+
+html body.id-app.app-ready #testimonials .testEyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--app-leaf);
+  text-align: left;
+}
+
+html body.id-app.app-ready #testimonials h2 {
+  text-align: left;
+  margin: 8px 0;
+  font-size: clamp(32px, 8vw, 40px);
+}
+
+html body.id-app.app-ready #testimonials .testIntro,
+html body.id-app.app-ready #testimonials .testDisclosure {
+  text-align: left;
+  color: var(--app-ink-soft);
+  font-size: 13px;
+}
+
+html body.id-app.app-ready .testNav {
+  width: 44px !important;
+  height: 44px !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  background: #ffffff !important;
+  color: var(--app-green) !important;
+  border-radius: 50% !important;
+}
+
+html body.id-app.app-ready .testDots button {
+  background: var(--app-line-strong);
+}
+
+html body.id-app.app-ready .testDots button.active {
+  background: var(--app-leaf);
+}
+
+html body.id-app.app-ready .testPause {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  color: var(--app-ink-soft) !important;
+}
+
+/* ==========================================================================
+   Profile view
+   ========================================================================== */
+
+html body.id-app.app-ready .app-profile {
+  margin-top: 16px;
+}
+
+html body.id-app.app-ready .app-profile__card {
+  padding: 16px;
+  background: #ffffff !important;
+}
+
+html body.id-app.app-ready .app-profile__card h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+
+html body.id-app.app-ready .app-profile__card p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: var(--app-ink-soft);
+}
+
+.app-profile__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--app-radius) !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  background: #ffffff;
+  color: var(--app-green);
+  font-family: var(--font-sans);
+  font-size: 15px !important;
+  font-weight: 700;
+  line-height: 1.2 !important;
+  letter-spacing: 0.053em !important;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: transform 80ms ease, border-bottom-width 80ms ease, background-color 140ms ease;
+}
+
+.app-btn--primary {
+  background: var(--app-green) !important;
+  color: #ffffff !important;
+  border-color: var(--app-green-edge) !important;
+  border-bottom-color: #091c14 !important;
+}
+
+.app-btn:active {
+  transform: translateY(4px);
+  border-bottom-width: 0 !important;
+}
+
+.app-profile__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 2px solid var(--app-line);
+}
+
+.app-profile__links a,
+.app-profile__links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 2px solid var(--app-line);
+  background: var(--app-soft);
+  color: var(--app-ink);
+  font-family: var(--font-sans);
+  font-size: 13px !important;
+  font-weight: 700;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  text-decoration: none;
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   Full-screen lesson mode
+   ========================================================================== */
+
+.app-focus-bar,
+.app-thumb-bar {
+  display: none;
+}
+
+html body.id-app.app-ready.app-focus-mode,
+html body.id-app.app-ready.app-game-mode {
+  overflow: hidden !important;
+}
+
+html body.id-app.app-ready.app-focus-mode :is(.app-topbar, .app-tabbar, .app-rail, .app-sidebar, .app-tablet-stats, .app-subnav, .id-create-fab),
+html body.id-app.app-ready.app-game-mode :is(.app-topbar, .app-tabbar, .app-rail, .app-sidebar, .app-tablet-stats, .app-subnav, .id-create-fab) {
+  display: none !important;
+}
+
+html body.id-app.app-ready.app-focus-mode #lessonFocusBar,
+html body.id-app.app-ready.app-game-mode #gameFocusBar {
+  display: flex;
+}
+
+html body.id-app.app-ready.app-focus-mode #lessonThumbBar,
+html body.id-app.app-ready.app-game-mode #gameThumbBar {
+  display: flex;
+}
+
+.app-focus-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 360;
+  height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(12px, calc((100% - 560px) / 2)) 0;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff;
+  border-bottom: 2px solid var(--app-line);
+}
+
+.app-focus-close {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: var(--app-ink);
+  border: 2px solid var(--app-line);
+  border-bottom: 4px solid var(--app-line-strong);
+  border-radius: 50%;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.app-focus-close:active {
+  transform: translateY(4px);
+  border-bottom-width: 0;
+}
+
+.app-focus-close svg {
+  width: 22px;
+  height: 22px;
+}
+
+.app-focus-progress {
+  flex: 1;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--app-line);
+  border: 2px solid var(--app-line);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.app-focus-progress > span {
+  display: block;
+  height: 100%;
+  width: 5%;
+  border-radius: 999px;
+  background: var(--app-leaf);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-focus-hearts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-ink);
+}
+
+.app-focus-hearts svg {
+  width: 20px;
+  height: 20px;
+  color: #dc2626;
+}
+
+.app-thumb-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 360;
+  align-items: center;
+  gap: 12px;
+  padding: 12px max(16px, calc((100% - 560px) / 2)) calc(12px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: #ffffff;
+  border-top: 2px solid var(--app-line);
+}
+
+.app-thumb-btn {
+  flex: 1;
+  min-height: 52px;
+  padding: 0 16px;
+  background: var(--app-green);
+  color: #ffffff;
+  border: 2px solid var(--app-green-edge);
+  border-bottom: 4px solid #091c14;
+  border-radius: var(--app-radius);
+  box-shadow: none;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.053em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.app-thumb-back {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: var(--app-ink);
+  border: 2px solid var(--app-line);
+  border-bottom: 4px solid var(--app-line-strong);
+  border-radius: var(--app-radius);
+  box-shadow: none;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.app-thumb-btn:active,
+.app-thumb-back:active {
+  transform: translateY(4px);
+  border-bottom-width: 0;
+}
+
+/* Lesson layout */
+html body.id-app.app-ready.app-focus-mode #learning {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 340;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: calc(56px + env(safe-area-inset-top) + 16px) 16px calc(88px + env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  background: #ffffff !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  contain: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+
+html body.id-app.app-ready.app-focus-mode #learning > :not(.panel.lesson):not(.app-focus-bar):not(.app-thumb-bar) {
+  display: none !important;
+}
+
+html body.id-app.app-ready.app-focus-mode #learning > .panel.lesson {
+  display: block !important;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready.app-focus-mode .panel.lesson .visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  text-align: center;
+  background: var(--app-tint);
+  border: 2px solid #c7e3d1;
+  border-bottom: 4px solid #9fcdb0;
+  border-radius: var(--app-radius);
+}
+
+html body.id-app.app-ready.app-focus-mode .panel.lesson .visual .big {
+  font-size: 56px;
+  line-height: 1;
+}
+
+html body.id-app.app-ready.app-focus-mode .panel.lesson .visual h2 {
+  margin: 0;
+  font-size: clamp(28px, 8vw, 36px);
+  line-height: 1.15;
+}
+
+html body.id-app.app-ready.app-focus-mode .panel.lesson .visual p {
+  margin: 0;
+  font-size: 17px;
+  color: var(--app-ink-soft);
+}
+
+html body.id-app.app-ready.app-focus-mode .panel.lesson #activityTag {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-leaf);
+}
+
+html body.id-app.app-ready.app-focus-mode .panel.lesson #lessonTitle {
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+html body.id-app.app-ready.app-focus-mode .panel.lesson #instruction {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--app-ink-soft);
+}
+
+html body.id-app.app-ready.app-focus-mode #quiz {
+  display: grid;
+  gap: 8px;
+}
+
+html body.id-app.app-ready.app-focus-mode #quiz h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+html body.id-app.app-ready .quizChoice {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  background: #ffffff !important;
+  color: var(--app-ink) !important;
+  font-family: var(--font-sans);
+  font-size: 15px !important;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  text-align: left;
+  white-space: normal;
+}
+
+html body.id-app.app-ready .quizChoice.good {
+  background: var(--app-tint) !important;
+  border-color: var(--app-leaf) !important;
+  border-bottom-color: var(--app-leaf-edge) !important;
+  color: var(--app-green) !important;
+}
+
+html body.id-app.app-ready .quizChoice.bad {
+  background: #fff1f0 !important;
+  border-color: #fca5a5 !important;
+  border-bottom-color: #ef4444 !important;
+  color: var(--app-danger) !important;
+}
+
+html body.id-app.app-ready.app-focus-mode .panel.lesson .toolbar button {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 13px !important;
+  letter-spacing: 0.03em !important;
+  background: #ffffff !important;
+  color: var(--app-green) !important;
+}
+
+html body.id-app.app-ready.app-focus-mode #feedback {
+  min-height: 24px;
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   Full-screen game mode
+   ========================================================================== */
+
+html body.id-app.app-ready.app-game-mode #codeLab {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 340;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: calc(56px + env(safe-area-inset-top) + 12px) 16px calc(88px + env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  background: #ffffff !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  contain: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab :is(.labTop, .game-directory, #game-nav-bar, .academy-intro) {
+  display: none !important;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active {
+  display: block !important;
+  width: 100%;
+  max-width: 560px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  text-align: center;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active :is(h2, p, .fruit-scene, #fruitQuestion, #fruitAnswers, #fruitFeedback, .fruit-game > strong, .fruit-game > label, .fruit-game > div) {
+  text-align: center;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active .fruit-game {
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background: #ffffff !important;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active .fruit-game > h2 {
+  margin: 0 0 8px;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active .fruit-game > p {
+  color: var(--app-ink-soft);
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active #fruitAnswers {
+  margin: 12px 0;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active details {
+  text-align: left;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active iframe {
+  width: 100% !important;
+  max-width: 100% !important;
+  border: 0 !important;
+  border-radius: var(--app-radius) !important;
+  background: #ffffff;
+}
+
+html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   Desktop: left rail + centered learning column + sticky right sidebar
+   ========================================================================== */
+
+@media (min-width: 768px) {
+  html body.id-app.app-ready {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0;
+    padding: 0;
+  }
+
+  html body.id-app.app-ready :is(.app-topbar, .app-tabbar) {
+    display: none !important;
+  }
+
+  html body.id-app.app-ready .app-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    width: 220px;
+    height: 100dvh;
+    padding: 20px 12px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: #ffffff;
+    border-right: 2px solid var(--app-line);
+  }
+
+  html body.id-app.app-ready .app-rail__nav {
+    gap: 4px;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    height: 48px;
+    padding: 0 10px;
+    border: 2px solid transparent !important;
+    border-radius: var(--app-radius) !important;
+    font-size: 13px !important;
+    letter-spacing: 0.053em !important;
+    text-align: left;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab::before {
+    display: none;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab__icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    background: transparent;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab:hover {
+    background: var(--app-soft) !important;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab.is-active {
+    background: var(--app-tint) !important;
+    color: var(--app-green);
+    border-color: #c7e3d1 !important;
+    border-bottom-color: #9fcdb0 !important;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab:active {
+    transform: translateY(2px);
+  }
+
+  html body.id-app.app-ready .app-rail .app-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 13px !important;
+  }
+
+  html body.id-app.app-ready main#main {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+  }
+
+  html body.id-app.app-ready .app-subnav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 8px 0 12px;
+    margin-bottom: 8px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+  }
+
+  /* Slightly roomier breakpoints inside the centered column */
+  html body.id-app.app-ready .hero.id-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+  }
+
+  html body.id-app.app-ready .heroText {
+    order: 0;
+    align-items: flex-start;
+    text-align: left;
+    padding: 0 !important;
+  }
+
+  html body.id-app.app-ready .hero h1 {
+    font-size: clamp(36px, 5.2vw, 48px);
+  }
+
+  html body.id-app.app-ready .heroActions {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px;
+    margin-top: 16px;
+    justify-content: flex-start;
+  }
+
+  html body.id-app.app-ready .heroActions sakuga-button {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 240px;
+    height: 48px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  html body.id-app.app-ready .hero .art {
+    order: 1;
+  }
+
+  html body.id-app.app-ready .hero .art .heroIllustration {
+    height: 180px;
+    max-height: 180px;
+  }
+
+  html body.id-app.app-ready #homeLanguages.grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  html body.id-app.app-ready #homeLanguages .card {
+    padding: 14px 8px;
+  }
+
+  html body.id-app.app-ready .steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  html body.id-app.app-ready #codeLab .game-directory-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  html body.id-app.app-ready .tutorGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  html body.id-app.app-ready .app-tablet-stats {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  html body.id-app.app-ready.app-focus-mode .app-rail,
+  html body.id-app.app-ready.app-game-mode .app-rail {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1100px) {
+  html body.id-app.app-ready {
+    grid-template-columns: 220px minmax(0, 1fr) 300px;
+  }
+
+  html body.id-app.app-ready .app-sidebar {
+    display: block;
+    grid-column: 3;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    width: 300px;
+    height: 100dvh;
+    padding: 24px 24px 24px 0;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+
+  html body.id-app.app-ready .app-tablet-stats {
+    display: none !important;
+  }
+
+  html body.id-app.app-ready.app-game-mode .app-sidebar {
+    display: none !important;
+  }
+
+  html body.id-app.app-ready main#main {
+    padding: 24px 24px 48px;
+  }
+}
+
+.app-side-card {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: #ffffff;
+  border: 2px solid var(--app-line);
+  border-bottom: 4px solid var(--app-line-strong);
+  border-radius: var(--app-radius);
+  box-sizing: border-box;
+}
+
+html body.id-app.app-ready .app-side-card h2 {
+  margin: 0;
+  font-family: var(--font-sans) !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  color: var(--app-ink);
+}
+
+.app-side-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+
+.app-side-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.app-side-stat__icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+}
+
+.app-side-stat__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.app-side-stat strong {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-ink);
+}
+
+.app-side-stat small {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.23;
+  color: var(--app-muted);
+}
+
+.app-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.app-side-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--app-tint);
+  color: var(--app-green);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.app-side-empty {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--app-ink-soft);
+}
+
+.app-side-progress {
+  margin-bottom: 12px;
+}
+
+.app-side-progress__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--app-ink);
+}
+
+.app-side-progress__row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-side-progress__row b {
+  font-variant-numeric: tabular-nums;
+  color: var(--app-green);
+}
+
+.app-side-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--app-line);
+  overflow: hidden;
+}
+
+.app-side-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--app-leaf);
+}
+
+html body.id-app.app-ready .app-side-card .app-btn {
+  width: 100%;
+  min-height: 44px;
+  font-size: 13px !important;
+  padding: 0 10px;
+}
+
+/* The Play + Create guide moves into the sidebar on wide desktops. */
+html body.id-app.app-ready #appSidebarGuide .academy-intro.compact-intro {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-intro h2 {
+  margin: 4px 0 4px;
+  font-size: 22px !important;
+  line-height: 1.2;
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-intro > p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--app-ink-soft);
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-tools {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-tools select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 15px;
+  border-radius: 12px !important;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  background: #ffffff;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-tools span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--app-muted);
+}
+
+html body.id-app.app-ready #appSidebarGuide .id-accordion-rack {
+  margin: 0;
+  gap: 8px;
+}
+
+html body.id-app.app-ready #appSidebarGuide .id-learning-accordion {
+  border: 2px solid var(--app-line) !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+}
+
+html body.id-app.app-ready #appSidebarGuide .id-learning-accordion summary {
+  padding: 10px 12px !important;
+}
+
+html body.id-app.app-ready #appSidebarGuide .id-acc-label strong {
+  font-size: 13px;
+}
+
+html body.id-app.app-ready #appSidebarGuide .id-acc-label small {
+  font-size: 12px;
+}
+
+html body.id-app.app-ready #appSidebarGuide .id-acc-icon {
+  font-size: 18px;
+  flex-basis: 22px;
+}
+
+html body.id-app.app-ready #appSidebarGuide .id-acc-plus {
+  font-size: 20px;
+}
+
+html body.id-app.app-ready #appSidebarGuide .id-acc-body {
+  padding: 0 12px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-vocab {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-vocab button {
+  padding: 8px;
+  border: 2px solid var(--app-line) !important;
+  border-bottom: 4px solid var(--app-line-strong) !important;
+  border-radius: 10px !important;
+  background: #ffffff;
+  text-align: left;
+  font-family: var(--font-sans);
+  font-size: 12px !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-vocab button strong {
+  font-size: 12px;
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-vocab button small {
+  font-size: 11px;
+}
+
+/* On the Code tab, the guide is in the sidebar on wide screens. */
+@media (min-width: 1100px) {
+  html body.id-app.app-ready #codeLab .academy-intro.compact-intro {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Small phones and reduced motion
+   ========================================================================== */
+
+@media (max-width: 370px) {
+  .app-topbar__inner {
+    padding: 0 12px;
+    gap: 4px;
+  }
+
+  .app-lang select {
+    max-width: 104px;
+    padding-left: 8px;
+  }
+
+  .app-stats {
+    gap: 4px;
+  }
+
+  .app-stat {
+    padding: 4px 6px;
+    gap: 3px;
+  }
+
+  html body.id-app.app-ready #codeLab .game-directory-grid,
+  html body.id-app.app-ready .tutorGrid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html body.id-app.app-ready .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body.id-app.app-ready main#main > section,
+  html body.id-app.app-ready .id-reveal,
+  .app-tab__icon,
+  .app-focus-progress > span {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html body.id-app.app-ready .id-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

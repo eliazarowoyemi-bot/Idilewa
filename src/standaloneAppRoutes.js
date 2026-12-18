@@ -548,13 +548,17 @@ function transformAppHtml(html) {
   const nativeGo = window.go;
   if (typeof nativeGo === 'function') {
     window.go = (id, ...args) => {
-      if (id === 'aiChat') {
-        location.assign('/ai-conversation.html');
-        return;
-      }
-      if (id === 'heritageLab') {
-        location.assign('/heritage-library');
-        return;
+      // The homepage app shell keeps Tutor and Heritage Stories in its own
+      // tab views; standalone pages still redirect when the shell is absent.
+      if (!window.__idAppShell) {
+        if (id === 'aiChat') {
+          location.assign('/ai-conversation.html');
+          return;
+        }
+        if (id === 'heritageLab') {
+          location.assign('/heritage-library');
+          return;
+        }
       }
       return nativeGo(id, ...args);
     };
