@@ -10,6 +10,7 @@ const root = path.join(import.meta.dirname, '..');
 const page = readFileSync(path.join(root, 'app.js'), 'utf8');
 const server = readFileSync(path.join(root, 'src/server/childRegistration.js'), 'utf8');
 const styles = readFileSync(path.join(root, 'styles.css'), 'utf8');
+const router = readFileSync(path.join(root, 'api/guardian/[...path].js'), 'utf8');
 
 function adminStub({ child, rpcResult = null, deleteError = null, retireError = null, authUsers = [] } = {}) {
   const calls = { deleted: [], consents: [], rpc: [], authDeleted: [], retired: [] };
@@ -135,6 +136,11 @@ test('the withdraw route can actually respond (the response helper is imported)'
   assert.match(server, /sendGuardianJson,/);
   assert.match(server, /sendGuardianJson\(res, 200, \{ message \}\)/);
   assert.match(server, /body\.delete === true/);
+});
+
+test('the guardian router lets DELETE reach the child handler', () => {
+  assert.match(router, /methods: \['GET', 'POST', 'DELETE'\]/);
+  assert.match(router, /children: registerChildHandler/);
 });
 
 test('the delete controls are styled and reachable by touch', () => {
