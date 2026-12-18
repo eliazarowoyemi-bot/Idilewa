@@ -49,3 +49,29 @@ test('the skin covers the dashboard vocabulary', () => {
   assert.match(skin, /:focus-visible/);
   assert.match(skin, /prefers-reduced-motion/);
 });
+
+test('the parent dashboard header matches the reference lockup', () => {
+  assert.match(app, /class="family-topbar-mark"/);
+  assert.match(app, /class="family-welcome-line"/);
+  assert.match(app, /class="family-welcome-greet">Welcome back,/);
+  assert.match(app, /class="family-welcome-toggle" href="#\/parent-settings"/);
+  assert.match(skin, /\.family-topbar-mark \{/);
+  assert.match(skin, /\.family-welcome-toggle \{/);
+  assert.match(skin, /border: 2px solid #2f9e44/);
+});
+
+test('the parent dashboard hero carries the reference banner', () => {
+  assert.match(app, /class="family-parent-hero"/);
+  assert.match(app, /class="family-parent-hero-pill">\$\{icon\('people', 15\)\} Parent dashboard/);
+  assert.match(app, /class="family-parent-hero-swoosh"/);
+  assert.match(app, /stroke="#F5C242"/);
+  assert.match(app, /src="\/assets\/african-kids-friends\.jpg"/);
+  assert.match(skin, /\.family-parent-hero \{/);
+  assert.match(skin, /grid-template-areas:\s*\n\s*'home \. actions'/);
+});
+
+test('no preview-only auth stub ships', () => {
+  assert.ok(!app.includes('__preview_parent'));
+  const supabase = readFileSync(path.join(root, 'src/supabaseClient.js'), 'utf8');
+  assert.ok(!supabase.includes('__preview_parent'));
+});

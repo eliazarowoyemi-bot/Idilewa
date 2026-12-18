@@ -5086,11 +5086,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return `<a href="${href}" ${routeAttribute} class="family-sidebar-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`;
     }).join('');
     const topbarTitle = page === 'parent-dashboard'
-      ? `<div class="family-dashboard-welcome"><strong>Welcome back, ${esc(firstName)}</strong><small>Your family’s learning, in one place.</small></div>`
+      ? `<div class="family-dashboard-welcome"><span class="family-welcome-line"><span class="family-welcome-greet">Welcome back,</span><strong>${esc(firstName)}</strong><a class="family-welcome-toggle" href="#/parent-settings" data-route="parent-settings" aria-label="Open your parent account settings">${icon('chevronDown', 16)}</a></span><small>Your family’s learning, in one place.</small></div>`
       : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
     const parentMeetingCount = parentZoomMeetings().filter(meetingIsActive).length;
     const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`;
-    const topbarHome = `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard"><span class="family-reference-wordmark">Ìdílé<span>wa</span></span></a>`;
+    const topbarHome = `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard"><span class="family-topbar-mark" aria-hidden="true">${icon('leaf', 20)}</span><span class="family-reference-wordmark">Ìdílé<span>wa</span></span></a>`;
     const sidebarBrand = `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard</small>`;
     return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
@@ -5323,13 +5323,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       .join('');
     return renderParentWorkspace('parent-dashboard', `<div class="family-reference-dashboard">
       ${renderParentMeetingAlerts()}
-      <section class="family-reference-page-heading">
-        <div><span class="family-reference-eyebrow">Parent dashboard</span><h1>Your family’s learning</h1><p>Monitor progress, support learning and celebrate every step.</p></div>
-        <search class="family-reference-filters" aria-label="Filter dashboard">
-          <select aria-label="Select child" data-parent-dashboard-filter="child">${childOptions}</select>
-          <select aria-label="Date range" data-parent-dashboard-filter="period">${periodOptions}</select>
-        </search>
+      <section class="family-parent-hero" aria-labelledby="family-parent-hero-title">
+        <div class="family-parent-hero-copy">
+          <span class="family-parent-hero-pill">${icon('people', 15)} Parent dashboard</span>
+          <h1 id="family-parent-hero-title">Your family’s <span>learning</span></h1>
+          <svg class="family-parent-hero-swoosh" viewBox="0 0 240 16" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 11C60 4 152 3 236 7" fill="none" stroke="#F5C242" stroke-width="8" stroke-linecap="round" /></svg>
+          <p>Monitor progress, support learning and celebrate every step.</p>
+        </div>
+        <div class="family-parent-hero-art"><img src="/assets/african-kids-friends.jpg" alt="Three Ìdíléwa learners reading together" loading="eager" decoding="async" /></div>
       </section>
+      <search class="family-reference-filters family-parent-hero-filters" aria-label="Filter dashboard">
+        <select aria-label="Select child" data-parent-dashboard-filter="child">${childOptions}</select>
+        <select aria-label="Date range" data-parent-dashboard-filter="period">${periodOptions}</select>
+      </search>
       <section class="family-reference-metrics" aria-label="Family learning summary">
         ${metricCards.map(([symbol, label, value, hint]) => `<article class="family-reference-metric"><span>${icon(symbol, 16)}${label}</span><strong>${value}</strong><small>${hint}</small></article>`).join('')}
       </section>
