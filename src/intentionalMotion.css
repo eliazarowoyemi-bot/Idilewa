@@ -1,0 +1,203 @@
+/*
+ * Motion is opt-in: the module adds .id-motion to <html> only when it is about
+ * to animate, so a browser that blocks scripts still shows every section.
+ */
+
+.id-motion [data-motion-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+
+.id-motion [data-motion-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 480ms var(--id-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 640ms var(--id-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* The academy pathway draws itself as the learner scrolls it. */
+#main .steps {
+  position: relative;
+}
+
+.id-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.id-path__rail,
+.id-path__fill {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+.id-path__rail {
+  stroke: rgba(27, 67, 50, 0.13);
+  stroke-width: 2;
+}
+
+.id-path__fill {
+  stroke: #1b4332;
+  stroke-width: 2.5;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 180ms linear;
+}
+
+#main .step {
+  position: relative;
+  transition:
+    transform 380ms var(--id-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 380ms var(--id-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+#main .step.is-lit {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 3px rgba(27, 67, 50, 0.10),
+    0 10px 22px rgba(27, 67, 50, 0.10);
+}
+
+#main .step .id-check {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #1b4332;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: id-check-draw 420ms 80ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes id-check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Illustrations drift a few pixels, never enough to touch the copy. */
+.heroIllustration,
+.journeyKids {
+  transform: translate3d(0, var(--parallax, 0px), 0);
+  will-change: transform;
+}
+
+/* Ambient life on the anchors that carry an emoji. */
+[data-ambient="orbit"] {
+  display: inline-block;
+  animation: id-orbit 16s linear infinite;
+}
+
+[data-ambient="bubble"] {
+  display: inline-block;
+  animation: id-bubble 3.8s ease-in-out infinite;
+}
+
+[data-ambient="wave"] {
+  display: inline-block;
+  animation: id-wave 1.2s ease-in-out infinite;
+}
+
+[data-ambient="sway"] {
+  display: inline-block;
+  transform-origin: 50% 90%;
+  animation: id-sway 7s ease-in-out infinite;
+}
+
+@keyframes id-orbit {
+  from { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(180deg) translateY(-3px); }
+  to { transform: rotate(360deg) translateY(0); }
+}
+
+@keyframes id-bubble {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-5px) scale(1.05); }
+}
+
+@keyframes id-wave {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.14); opacity: 0.86; }
+}
+
+@keyframes id-sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+/* A small burst when points land. */
+.id-burst {
+  position: fixed;
+  z-index: 9999;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.id-burst i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--hue, #1b4332);
+  opacity: 0;
+  animation: id-burst 880ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes id-burst {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate3d(var(--x, 0), var(--y, 0), 0) rotate(var(--r, 0deg)); }
+}
+
+/* Rails snap; game canvases keep the page still. */
+.testTrack {
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+
+.testSlide {
+  scroll-snap-align: center;
+}
+
+#main canvas,
+[data-game-canvas] {
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-motion [data-motion-reveal],
+  .id-motion [data-motion-reveal].is-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .id-path__fill,
+  #main .step,
+  #main .step.is-lit,
+  .heroIllustration,
+  .journeyKids {
+    transition: none;
+    transform: none;
+  }
+
+  [data-ambient],
+  #main .step .id-check,
+  .id-burst i {
+    animation: none;
+  }
+
+  .testTrack {
+    scroll-snap-type: none;
+  }
+}
