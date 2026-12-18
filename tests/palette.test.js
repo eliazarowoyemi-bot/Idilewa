@@ -38,7 +38,7 @@ const LEGACY_TOKENS = {
   "--id-sage-100": "#dce8dc",
   "--id-sage-200": "#c8dec9",
   "--id-leaf": "#2d8a4e",
-  "--id-font-sans": "\"Plus Jakarta Sans Variable\", \"Plus Jakarta Sans\", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+  "--id-font-sans": "var(--font-sans)",
   "--id-radius-sm": "10px",
   "--id-radius-md": "14px",
   "--id-radius-lg": "20px",

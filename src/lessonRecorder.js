@@ -88,7 +88,7 @@ function paintTile(context, tile, box) {
     context.fillStyle = '#1b4332';
     context.fillRect(box.x, box.y, box.width, box.height);
     context.fillStyle = '#f8fafc';
-    context.font = '600 64px system-ui, sans-serif';
+    context.font = '600 64px "Nunito", sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillText(tile?.initials || '?', box.x + box.width / 2, box.y + box.height / 2);
@@ -100,7 +100,7 @@ function paintTile(context, tile, box) {
     context.fillStyle = 'rgba(15, 42, 32, 0.72)';
     context.fillRect(box.x, box.y + box.height - labelHeight, box.width, labelHeight);
     context.fillStyle = '#f8fafc';
-    context.font = '600 22px system-ui, sans-serif';
+    context.font = '600 22px "Nunito", sans-serif';
     context.textAlign = 'left';
     context.textBaseline = 'middle';
     context.fillText(label, box.x + 16, box.y + box.height - labelHeight / 2);

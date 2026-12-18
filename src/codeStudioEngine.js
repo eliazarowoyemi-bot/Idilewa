@@ -353,7 +353,7 @@ function drawOverlay(context, state) {
   context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   context.textAlign = 'center';
   context.fillStyle = '#fff';
-  context.font = '700 30px system-ui, sans-serif';
+  context.font = '700 30px "Nunito", sans-serif';
   const title = state.phase === 'complete'
     ? 'You made it!'
     : state.phase === 'over'
@@ -363,7 +363,7 @@ function drawOverlay(context, state) {
         : 'Press Play to begin';
   context.fillText(title, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 7);
   context.fillStyle = '#e0eadf';
-  context.font = '16px system-ui, sans-serif';
+  context.font = '16px "Nunito", sans-serif';
   const detail = state.phase === 'complete' || state.phase === 'over'
     ? 'Reset the game to play again.'
     : state.template === 'race'

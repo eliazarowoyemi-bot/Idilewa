@@ -250,7 +250,7 @@ function readConsentToken(req, body = {}) {
 
 function renderConsentResult(message, isError = false) {
   const title = isError ? 'Consent not confirmed' : 'Profile activated';
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Idilewa</title><style>:root{font-family:Inter,system-ui,sans-serif;color:#10251b;background:#f5fbf6}*{box-sizing:border-box}body{margin:0;padding:24px;line-height:1.55}.card{max-width:620px;margin:8vh auto;padding:clamp(24px,5vw,42px);border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 10px 28px #174c2b12}h1{line-height:1.15;color:#075b32}a{color:#075b32;font-weight:700}</style><main class="card"><p>Ìdíléwa · Family approval</p><h1>${title}</h1><p>${escapeEmailHtml(message)}</p><a href="/parents.html#/parent-dashboard">Open your family dashboard</a></main></html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Idilewa</title><style>:root{font-family:'Nunito',sans-serif;color:#10251b;background:#f5fbf6}*{box-sizing:border-box}body{margin:0;padding:24px;line-height:1.55}.card{max-width:620px;margin:8vh auto;padding:clamp(24px,5vw,42px);border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 10px 28px #174c2b12}h1{line-height:1.15;color:#075b32}a{color:#075b32;font-weight:700}</style><main class="card"><p>Ìdíléwa · Family approval</p><h1>${title}</h1><p>${escapeEmailHtml(message)}</p><a href="/parents.html#/parent-dashboard">Open your family dashboard</a></main></html>`;
 }
 
 async function consentWasVerified(admin, tokenHash) {

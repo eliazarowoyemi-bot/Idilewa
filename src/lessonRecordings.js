@@ -35,7 +35,7 @@ function injectStyle() {
   style.textContent = `
     :root{--id-forest:#1b4332;--id-ink:#0F172A;--id-muted:#475569;--id-canvas:#FAFAF9;--id-card:#FFFFFF;--id-well:#F3F4F6;--id-line:rgba(15,23,42,0.08);--id-ease:cubic-bezier(0.22,1,0.36,1)}
     *{box-sizing:border-box}
-    body{margin:0;background:var(--id-canvas);color:var(--id-ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-text-size-adjust:100%}
+    body{margin:0;background:var(--id-canvas);color:var(--id-ink);font-family:'Nunito',sans-serif;-webkit-text-size-adjust:100%}
     .rec-root{max-width:980px;margin:0 auto;padding:24px 20px calc(32px + env(safe-area-inset-bottom))}
     .rec-top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
     .rec-mark{width:40px;height:40px;border-radius:12px;background:var(--id-forest);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}

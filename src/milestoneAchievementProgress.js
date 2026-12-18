@@ -13,7 +13,7 @@ status.className = 'milestone-sync-status';
 status.setAttribute('role', 'status');
 status.setAttribute('aria-live', 'polite');
 status.hidden = true;
-status.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:1000;max-width:min(360px,calc(100vw - 24px));margin:0;padding:10px 14px;border:1px solid #b8d7bf;border-radius:12px;background:#fff;color:#123d30;font:600 13px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px #123d3024';
+status.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:1000;max-width:min(360px,calc(100vw - 24px));margin:0;padding:10px 14px;border:1px solid #b8d7bf;border-radius:12px;background:#fff;color:#123d30;font:600 13px/1.45 "Nunito",sans-serif;box-shadow:0 6px 24px #123d3024';
 document.body.append(status);
 
 const bridge = window.idilewaMilestoneProgress;

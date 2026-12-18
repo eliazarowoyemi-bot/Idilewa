@@ -40,7 +40,7 @@ function injectStyles() {
       border-radius: 9999px;
       background: #FFFFFF;
       color: #1b4332;
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+      font-family: var(--font-sans, 'Nunito', sans-serif);
       font-weight: 800;
       font-size: 14px;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 26px rgba(15, 23, 42, 0.14);
@@ -79,7 +79,7 @@ function injectStyles() {
       border-radius: 28px;
       background: #F7FAFE;
       color: #0F172A;
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+      font-family: var(--font-sans, 'Nunito', sans-serif);
       box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
       transform: translateY(22px) scale(0.96);
       opacity: 0;

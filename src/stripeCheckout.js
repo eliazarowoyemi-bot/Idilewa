@@ -158,7 +158,7 @@ export async function mountStripeCheckout(container, {
             colorDanger: '#9b3d2c',
             colorBackground: '#FFFFFF',
             borderRadius: '12px',
-            fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+            fontFamily: 'var(--font-sans)',
             fontSizeBase: '16px',
             spacingUnit: '4px',
           },

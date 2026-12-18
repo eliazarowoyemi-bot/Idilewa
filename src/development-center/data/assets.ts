@@ -552,9 +552,9 @@ export const BACKDROP_LIBRARY: BackdropAsset[] = [
       <line x1="240" y1="0" x2="240" y2="360" stroke="#4C97FF" stroke-width="2"/>
       <line x1="0" y1="180" x2="480" y2="180" stroke="#FF8C1A" stroke-width="2"/>
       <circle cx="240" cy="180" r="4" fill="#575E75"/>
-      <text x="248" y="196" font-size="11" fill="#575E75" font-family="sans-serif">(0, 0)</text>
-      <text x="246" y="18" font-size="11" fill="#4C97FF" font-family="sans-serif">y: 180</text>
-      <text x="434" y="172" font-size="11" fill="#FF8C1A" font-family="sans-serif">x: 240</text>
+      <text x="248" y="196" font-size="11" fill="#575E75" font-family="Nunito">(0, 0)</text>
+      <text x="246" y="18" font-size="11" fill="#4C97FF" font-family="Nunito">y: 180</text>
+      <text x="434" y="172" font-size="11" fill="#FF8C1A" font-family="Nunito">x: 240</text>
     </svg>`,
   },
 ];

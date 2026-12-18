@@ -847,16 +847,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function pill(text, tone = 'soft') { return `<span class="pill pill-${tone}">${text}</span>`; }
 
-  function renderHomeBenefits() {
-    const benefits = [
-      ['book', 'Language foundations', 'Begin with clear sound, vocabulary and guided learning paths.'],
-      ['sparkles', 'Made for discovery', 'Short activities help learners build confidence at their own pace.'],
-      ['layers', 'Culture in context', 'Stories and language learning stay connected to community.'],
-      ['volume', 'Listen and speak', 'Hear phrases, practice pronunciation and explore tonal patterns.'],
-      ['message', 'Practice conversations', 'Rehearse everyday dialogue with a patient partner that speaks and listens.']
-    ];
-    return `<section class="home-benefits-section home-ribbon-section" aria-labelledby="home-benefits-title"><div class="container"><div class="home-section-heading"><span class="section-kicker">A learning space for every kind of curious</span><h2 id="home-benefits-title">Why Idilewa?</h2><p>Language, culture and technology belong in the same learning journey.</p></div><div class="home-benefits-grid">${benefits.map(([glyph,title,copy]) => `<article class="home-benefit"><span class="home-benefit-icon">${icon(glyph, 24)}</span><h3>${title}</h3><p>${copy}</p></article>`).join('')}</div></div></section>`;
-  }
 
   function renderHomeAppPreview() {
     const previews = [
@@ -1876,7 +1866,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const code = languageId === 'html'
       ? '<!doctype html>\n<h1>Hello from Idilewa!</h1>\n<p>Edit this page and run it to see your changes.</p>'
       : languageId === 'css'
-        ? 'body {\n  font-family: system-ui, sans-serif;\n  color: #15764a;\n}\n\nh1 {\n  letter-spacing: 0.02em;\n}'
+        ? 'body {\n  font-family: "Nunito", sans-serif;\n  color: #15764a;\n}\n\nh1 {\n  letter-spacing: 0.02em;\n}'
         : sampleCodeFor(language, 'Hello from Idilewa!');
     return [{
       id: `hello_world_${languageId}`,
@@ -2448,7 +2438,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (language === 'css') {
       return `<!doctype html><html><head>${policy}<style>
-        body { margin: 0; padding: 24px; font-family: system-ui, sans-serif; }
+        body { margin: 0; padding: 24px; font-family: "Nunito", sans-serif; }
         ${code}
       </style></head><body><main><h1>CSS preview</h1><p>Your styles are applied to this preview.</p><button>Try a button</button></main></body></html>`;
     }
@@ -2474,7 +2464,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       });
     </script>`;
     return `<!doctype html><html><head>${policy}${bootstrap}<style>
-      body { margin: 0; padding: 16px; color: #18231d; font: 14px system-ui, sans-serif; }
+      body { margin: 0; padding: 16px; color: #18231d; font: 14px 'Nunito', sans-serif; }
       #ide-output-canvas { display: none; width: 100%; max-width: 400px; background: #07130b; }
     </style></head><body><p>Run code to see its output.</p><canvas id="ide-output-canvas" width="400" height="260"></canvas></body></html>`;
   }

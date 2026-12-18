@@ -1,3 +1,5 @@
+@import "./styles/typography.css";
+@import "./styles/scroll-reveal.css";
 @import "./styles/readable-text.css";
 
 /* ==========================================================================
@@ -26,7 +28,7 @@ html { font-size: 16px; scroll-behavior: smooth; }
 body {
   background: var(--id-surface-canvas);
   color: var(--id-ink-primary);
-  font-family: var(--id-font-sans, "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif);
+  font-family: var(--id-font-sans, var(--font-sans));
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
 }
@@ -113,7 +115,7 @@ html, body { overflow-x: hidden; }
   --id-sage-100: #dce8dc;
   --id-sage-200: #c8dec9;
   --id-leaf: #2d8a4e;
-  --id-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --id-font-sans: var(--font-sans);
 
   --id-radius-sm: 10px;
   --id-radius-md: 14px;
@@ -2276,7 +2278,7 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   min-height: 100vh;
   background: var(--id-surface-canvas);
   color: var(--id-ink-primary);
-  font-family: var(--id-font-sans, "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif);
+  font-family: var(--id-font-sans, var(--font-sans));
   font-size: var(--id-fs-base);
   line-height: var(--id-lh-body);
   -webkit-tap-highlight-color: transparent;
@@ -2584,29 +2586,3 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   .art__disc { width: min(46vw, 180px); }
 }
 
-/* Skip link: off screen until a keyboard visitor asks for it. */
-.id-skip-link {
-  position: fixed;
-  top: 8px;
-  left: 8px;
-  z-index: 9999;
-  padding: 12px 18px;
-  border-radius: 12px;
-  background: #1b4332;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 15px;
-  text-decoration: none;
-  transform: translateY(-160%);
-  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.id-skip-link:focus-visible {
-  transform: translateY(0);
-  outline: 2px solid #b08968;
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .id-skip-link { transition: none; }
-}

@@ -1,0 +1,279 @@
+/* ==========================================================================
+   Ìdíléwa typography system — Duolingo-aligned scale and hierarchy
+   Fonts: Fredoka (display & headings, weights 600/700)
+          Nunito  (body & UI, weights 400/500/700/800)
+   The Google Fonts <link> is injected for every built page by vite.config.js.
+   Only Fredoka and Nunito are used across the project.
+   ========================================================================== */
+
+:root {
+  --font-display: "Fredoka", "Nunito", sans-serif;
+  --font-sans: "Nunito", sans-serif;
+  --id-font-display: var(--font-display);
+  --id-font-sans: var(--font-sans);
+}
+
+/* Base: Body Text — Nunito 17px / 400-500 / line-height 1.4 */
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html body {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+html body p,
+html body li,
+html body dd,
+html body dt,
+html body blockquote {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+/* Display Headline — Fredoka 700, 64px desktop / 36px mobile, 1.1, -0.02em, lowercase */
+html body h1,
+html body .type-display,
+html body .display-heading,
+html body .hero h1,
+html body .id-hero h1,
+html body .about-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5.2vw, 64px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+  overflow-wrap: anywhere;
+}
+
+/* Section Heading — Fredoka 700, 48px desktop / 36px mobile, 1.2, lowercase */
+html body h2,
+html body .type-section,
+html body .section-heading,
+html body .sectionTitle,
+html body .hero h2,
+html body .section h2,
+html body .intro h2,
+html body .homeHeading h2,
+html body .discoverHead h2,
+html body .experienceIntro h2,
+html body .storyCopy h2,
+html body .home-section-heading h2,
+html body .tutorSection h2,
+html body .about-section h2,
+html body .about-hero h2,
+html body .about-languages h2,
+html body .about-closing h2 {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 4vw, 48px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+  overflow-wrap: anywhere;
+}
+
+/* Hero / Small Heading — Nunito 700, 32px, 1.2 */
+html body h3,
+html body .type-heading {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Subheading — Nunito 700, 19px, 1.4 */
+html body h4,
+html body h5,
+html body h6,
+html body .type-subheading,
+html body .subheading,
+html body .heroSub,
+html body .tutorSub,
+html body .section-heading p,
+html body .home-section-heading p {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+/* Buttons & Navigation Labels — Nunito 700, 15px, 1.2, +0.053em, ALL CAPS */
+html body :is(
+  button,
+  .button,
+  .btn,
+  .id-btn,
+  .primary,
+  .secondary,
+  .id-nav__link,
+  .id-nav__link[aria-current="page"],
+  .id-nav__category-link,
+  .id-nav__auth a,
+  .id-nav__auth button,
+  .desktop-nav a,
+  .navlinks a,
+  .navlinks button,
+  .mobile-nav a,
+  .mobile-nav button,
+  .drawer-nav a,
+  .drawer-nav button,
+  .premium-auth-link,
+  .id-popover__item,
+  .id-popover__label,
+  [role="menuitem"],
+  sakuga-button,
+  .sakuga-nav-cta
+) {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.053em;
+  text-transform: uppercase;
+}
+
+html body :is(
+  a.button,
+  a.btn,
+  button.button,
+  button.btn,
+  .id-btn,
+  .id-nav__link,
+  .id-popover__item,
+  .drawer-nav a
+) {
+  text-decoration: none;
+}
+
+/* Duolingo-style chunky pressable primary buttons */
+html body :is(.id-btn--primary, .button-primary, .btn:not(.alt), .primary) {
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #122e22;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1),
+              box-shadow 150ms cubic-bezier(0.2, 0, 0, 1),
+              background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+              filter 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+html body :is(.id-btn--primary, .button-primary, .btn:not(.alt), .primary):hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+html body :is(.id-btn--primary, .button-primary, .btn:not(.alt), .primary):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #122e22;
+}
+
+/* Captions & Badges — Nunito 700, 13px, 1.23 */
+html body small,
+html body figcaption,
+html body :is(
+  .caption,
+  .pill,
+  .badge,
+  .id-badge,
+  .eyebrow,
+  .section-kicker,
+  .heroEyebrow,
+  .landing-eyebrow,
+  .ribbon,
+  .tutor-eyebrow,
+  .id-popover__label
+) {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.23;
+  letter-spacing: normal;
+}
+
+/* Brand wordmark keeps the rounded display face */
+html body .id-brand__copy strong,
+html body .about-brand strong,
+html body .brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Night skin on the homepage keeps the same type scale as the light skin. */
+html.id-night body h1,
+html.id-night body .hero h1,
+html.id-night body .id-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5.2vw, 64px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+}
+
+html.id-night body h2,
+html.id-night body .sectionTitle,
+html.id-night body .homeHeading h2,
+html.id-night body .discoverHead h2,
+html.id-night body .experienceIntro h2,
+html.id-night body .storyCopy h2 {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 4vw, 48px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+}
+
+html.id-night body .heroEyebrow,
+html.id-night body .eyebrow,
+html.id-night body .section-kicker {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.23;
+  letter-spacing: normal;
+}
+
+html.id-night body :is(
+  button,
+  .button,
+  .btn,
+  .id-btn,
+  .id-nav__link,
+  .id-nav__auth a,
+  .id-popover__item,
+  sakuga-button,
+  .sakuga-nav-cta,
+  .sakuga-hero-primary,
+  .sakuga-hero-secondary
+) {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.053em;
+  text-transform: uppercase;
+}
+
+/* Uppercase nav labels are wider; keep the brand whole on small phones. */
+@media (max-width: 560px) {
+  html body .id-nav__auth { gap: 8px; min-width: 0; }
+  html body .id-nav__auth .id-btn--ghost { display: none; }
+  html body .id-nav__auth .id-btn--primary { padding-inline: 14px; }
+  html body .id-brand { flex: 0 0 auto; min-width: 0; }
+  html body .id-brand__copy strong { white-space: nowrap; }
+  html body .id-menu-btn { flex: 0 0 auto; }
+}

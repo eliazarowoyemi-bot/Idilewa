@@ -30,6 +30,24 @@ const appSharedModules = new Set([
   'yorubaCodeEngine.js',
 ]);
 
+function googleFontsPlugin() {
+  const tags = [
+    '<link rel="preconnect" href="https://fonts.googleapis.com" />',
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;500;700;800&display=swap" />',
+  ].join('');
+  return {
+    name: 'idilewa-google-fonts',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (html.includes('fonts.googleapis.com/css2?family=Fredoka')) return html;
+        return html.replace(/<\/head>/i, `${tags}</head>`);
+      },
+    },
+  };
+}
+
 function sakugaVfxPlugin() {
   const scripts = ['button.js', 'toggle.js', 'slider.js'];
   return {
@@ -71,7 +89,13 @@ function tutorLiveDataPlugin() {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), createStandaloneAppPlugin(__dirname), sakugaVfxPlugin(), tutorLiveDataPlugin()],
+  server: {
+    allowedHosts: (process.env.VITE_PREVIEW_ALLOWED_HOSTS || '')
+      .split(',')
+      .map((host) => host.trim())
+      .filter(Boolean),
+  },
+  plugins: [googleFontsPlugin(), react(), tailwindcss(), createStandaloneAppPlugin(__dirname), sakugaVfxPlugin(), tutorLiveDataPlugin()],
   envPrefix: [
     'VITE_PLOTWEAVER_API_BASE_URL',
     'VITE_CONVEX_URL',

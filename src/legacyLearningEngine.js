@@ -239,7 +239,7 @@ function createToneCanvas(canvas, tones, samples = []) {
     context.stroke();
   });
   context.fillStyle = '#52675a';
-  context.font = '12px system-ui';
+  context.font = '12px "Nunito"';
   context.fillText('Higher pitch', 8, 18);
   context.fillText('Lower pitch', 8, height - 8);
 

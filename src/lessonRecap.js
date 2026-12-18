@@ -20,7 +20,7 @@ function injectStyles() {
       opacity: 0;
       visibility: hidden;
       transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+      font-family: var(--font-sans, 'Nunito', sans-serif);
       -webkit-tap-highlight-color: transparent;
     }
     .id-recap.is-open {

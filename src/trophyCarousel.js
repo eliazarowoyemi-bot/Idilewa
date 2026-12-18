@@ -81,7 +81,7 @@ function injectStyles() {
       overflow: hidden;
       background: #17110b;
       color: #FFFFFF;
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+      font-family: var(--font-sans, 'Nunito', sans-serif);
     }
     .id-trophy.is-open { display: block; }
     .id-trophy__bg { position: absolute; inset: 0; pointer-events: none; }

@@ -48,7 +48,7 @@ The Ìdíléwa team
     <meta name="color-scheme" content="light">
     <title>${escapeHtml(subject)}</title>
   </head>
-  <body style="margin:0;background:#f3f6f1;color:#20372b;font-family:Arial,Helvetica,sans-serif">
+  <body style="margin:0;background:#f3f6f1;color:#20372b;font-family:'Nunito',sans-serif">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f6f1;padding:36px 16px">
       <tr><td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #e4ebe2;border-radius:20px;overflow:hidden">
@@ -124,7 +124,7 @@ export function createWelcomeEmail({ name, loginUrl, logoUrl = 'https://idilewa.
     <meta name="color-scheme" content="light">
     <title>Welcome to Idilewa</title>
   </head>
-  <body style="margin:0;background:#f3f6f1;color:#20372b;font-family:Arial,Helvetica,sans-serif">
+  <body style="margin:0;background:#f3f6f1;color:#20372b;font-family:'Nunito',sans-serif">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0">Your Idilewa learning space is ready. Explore languages, stories and coding at your own pace.</div>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f6f1;padding:36px 16px">
       <tr><td align="center">

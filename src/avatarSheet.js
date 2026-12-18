@@ -71,7 +71,7 @@ function injectStyles() {
       transform: translate(-50%, 108%);
       transition: transform 520ms cubic-bezier(0.34, 1.45, 0.64, 1);
       text-align: center;
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+      font-family: var(--font-sans, 'Nunito', sans-serif);
     }
     .id-avatar-sheet.is-open { transform: translate(-50%, 0); }
     .id-avatar-handle {

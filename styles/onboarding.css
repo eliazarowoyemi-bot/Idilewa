@@ -14,7 +14,7 @@
   --radius-card: 20px;
   color: var(--ink);
   background: var(--cream);
-  font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }

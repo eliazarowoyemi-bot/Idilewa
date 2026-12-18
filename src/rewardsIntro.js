@@ -8,7 +8,7 @@ function injectStyles() {
   const style = document.createElement('style');
   style.id = 'rewards-intro-style';
   style.textContent = `
-    .rewards-modal { position: fixed; inset: 0; z-index: 99999; background: rgba(8, 8, 14, 0.96); color: #f5f5f5; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif; overflow: hidden; }
+    .rewards-modal { position: fixed; inset: 0; z-index: 99999; background: rgba(8, 8, 14, 0.96); color: #f5f5f5; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; font-family: var(--font-sans, 'Nunito', sans-serif); overflow: hidden; }
     .rewards-modal.open { display: flex; }
     .rewards-stage { position: relative; width: min(92vw, 420px); min-height: 360px; display: grid; place-items: center; }
     .rewards-step { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; }

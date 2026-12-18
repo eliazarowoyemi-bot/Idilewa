@@ -50,7 +50,7 @@ function injectStyles() {
       opacity: 0;
       visibility: hidden;
       transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+      font-family: var(--font-sans, 'Nunito', sans-serif);
       -webkit-tap-highlight-color: transparent;
     }
     .id-scratch.is-open {
@@ -430,9 +430,9 @@ function paintCoating() {
   ctx.fillStyle = '#7a4f00';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '800 37px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.font = '800 37px var(--font-sans)';
   ctx.fillText('Scratch here', w / 2, h / 2 - 14);
-  ctx.font = '600 22px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.font = '600 22px var(--font-sans)';
   ctx.fillStyle = 'rgba(122, 79, 0, 0.78)';
   ctx.fillText('Drag to reveal your coins', w / 2, h / 2 + 36);
 }

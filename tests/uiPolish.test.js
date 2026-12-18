@@ -77,7 +77,7 @@ test('the polish layer stays small and token driven', () => {
 
 test('the brand tagline keeps its label size instead of inheriting the nav size', () => {
   const readable = readFileSync(path.join(root, 'styles/readable-text.css'), 'utf8');
-  assert.match(readable, /body small \{ font-size: max\(12px, 0\.8rem\) !important; \}/);
+  assert.match(readable, /body small \{ font-size: max\(13px, 0\.8rem\) !important; \}/);
   assert.match(readable, /\.id-brand__copy small,[\s\S]*?font-size: 9px !important/);
   assert.doesNotMatch(readable, /max\(12px, 0\.8em\)/);
 });
@@ -142,8 +142,7 @@ test('no page ships a skip link that can render as visible text', () => {
   assert.deepEqual(offenders, [], `pages still carrying a skip link: ${offenders.slice(0, 3).join(', ')}`);
 });
 
-test('the skip link stays hidden until focused', () => {
+test('the skip link is removed from the design system too', () => {
   const css = readFileSync(path.join(root, 'design-system.css'), 'utf8');
-  assert.match(css, /\.id-skip-link\s*\{[^}]*transform: translateY\(-160%\)/);
-  assert.match(css, /\.id-skip-link:focus-visible\s*\{[^}]*transform: translateY\(0\)/);
+  assert.doesNotMatch(css, /id-skip-link|\.skip-link/);
 });

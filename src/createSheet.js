@@ -90,7 +90,7 @@ function injectStyles() {
       box-shadow: 0 -18px 50px rgba(15, 23, 42, 0.18);
       transform: translate(-50%, 104%);
       transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+      font-family: var(--font-sans, 'Nunito', sans-serif);
     }
     .id-create-sheet.is-open { transform: translate(-50%, 0); }
     .id-create-handle {

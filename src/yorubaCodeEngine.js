@@ -419,7 +419,7 @@ export async function executeYorubaCode(code, canvasElement = null) {
 
   const __turtle_text = (text = '', x = turtle.x, y = turtle.y) => {
     if (!ctx) return;
-    ctx.font = 'bold 16px Inter, sans-serif';
+    ctx.font = 'bold 16px "Nunito", sans-serif';
     ctx.fillStyle = turtle.color;
     ctx.fillText(String(text), x, y);
   };

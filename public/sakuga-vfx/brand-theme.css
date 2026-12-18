@@ -17,8 +17,8 @@
   --sk-tick: var(--sk-ink);
   --sk-fill: var(--sk-acc);
   --sk-on-pri: #FFFFFF;
-  --sk-font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --sk-btn-font: 700 14px/1.1 var(--sk-font-family);
+  --sk-font-family: var(--font-sans);
+  --sk-btn-font: 700 15px/1.2 var(--sk-font-family);
   --sk-slider-width: min(100%, 22rem);
 }
 

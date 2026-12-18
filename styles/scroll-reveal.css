@@ -1,0 +1,26 @@
+/* ==========================================================================
+   Scroll reveal — transform + opacity only, opt-in by JS (src/scrollReveal.js)
+   ========================================================================== */
+
+.id-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--id-reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.id-reveal.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

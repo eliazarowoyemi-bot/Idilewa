@@ -39,7 +39,7 @@ function injectStyles() {
       overflow: hidden;
       background: radial-gradient(circle at 50% 38%, #0f5a33 0%, #063d26 46%, #041b11 100%);
       color: #FFFFFF;
-      font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+      font-family: var(--font-sans, 'Nunito', sans-serif);
     }
     .id-finale.is-open { display: grid; }
     .id-finale__sparkles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

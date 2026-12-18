@@ -106,7 +106,7 @@ export const CostumesEditor: React.FC<CostumesEditorProps> = ({
     if (activeTool === 'text') {
       const txt = 'Scratch!';
       injectShapeIntoSvg(
-        `<text x="${pt.x}" y="${pt.y}" fill="${fillColor}" font-size="14" font-weight="bold" font-family="sans-serif">${txt}</text>`
+        `<text x="${pt.x}" y="${pt.y}" fill="${fillColor}" font-size="14" font-weight="bold" font-family="Nunito">${txt}</text>`
       );
       return;
     }

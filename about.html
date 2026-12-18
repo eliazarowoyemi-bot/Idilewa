@@ -1,5 +1,807 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>About Us | Ìdíléwa</title><style>:root{--g:#06751e;--dark:#06451c;--lime:#eaf9e5;--ink:#15231a}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:white}a{color:inherit;text-decoration:none}header{display:flex;align-items:center;justify-content:space-between;padding:18px max(5%,calc((100vw - 1300px)/2));gap:20px;border-bottom:1px solid #eee;position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);z-index:50}header .brand{font-weight:900;font-size:29px;color:var(--dark)}.brand small{display:block;font-size:11px;font-weight:600}.desktop-nav{display:flex;gap:25px;align-items:center}.desktop-nav a:hover,.desktop-nav a[aria-current]{color:var(--g)}.btn{display:inline-block;background:var(--g);color:white;border:1px solid var(--g);padding:13px 20px;border-radius:12px;font-weight:700}.btn.alt{background:white;color:var(--dark)}.btn:hover{filter:brightness(.92)}.nav-drawer{display:none}.nav-drawer.is-open{display:block}.nav-drawer-backdrop{position:fixed;inset:0;background:rgba(17,35,23,.38);z-index:60}.drawer-nav{position:fixed;top:14px;right:14px;bottom:14px;width:min(320px,calc(100vw - 28px));display:flex;flex-direction:column;gap:10px;padding:20px 16px;background:linear-gradient(160deg,#fff,#f3faf4);border:1px solid #dcefe0;border-radius:20px;box-shadow:0 20px 60px rgba(11,35,17,.18);z-index:70;overflow:auto}.drawer-nav-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #e5efe6}.drawer-nav-header strong{font-size:15px;color:var(--dark);letter-spacing:.08em;text-transform:uppercase}.drawer-close{background:#edf7ef;color:var(--dark);border:1px solid #d2ebd7;border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer}.drawer-nav a{display:block;padding:12px 10px;border-radius:12px;color:#234730;font-weight:700}.drawer-nav a:hover,.drawer-nav a[aria-current]{background:#edf9ef;color:var(--g)}.drawer-nav .btn{display:flex;justify-content:center;margin-top:8px}.menu{display:none;background:none;border:1px solid #cce2cc;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700;color:var(--dark)}main{max-width:1300px;margin:auto;padding:0 22px}.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:35px;padding:60px 0}.eyebrow{display:inline-block;background:var(--lime);color:var(--dark);border-radius:50px;padding:8px 16px;font-size:13px;font-weight:bold}h1{font-size:clamp(38px,5vw,70px);line-height:1.05;letter-spacing:-2px;margin:20px 0}h1 span{color:var(--g)}p{line-height:1.65}.hero p{font-size:18px;max-width:580px}.hero-art{border-radius:28px;overflow:hidden;background:linear-gradient(130deg,#c7f6b5,#f4fff0);min-height:340px;display:flex;align-items:center;justify-content:center;padding:25px}.hero-art svg{width:100%;max-width:550px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}.pillars{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:15px 0 55px}.pillar{text-align:center;background:var(--lime);border-radius:15px;padding:22px 8px;font-weight:700;color:var(--dark)}.pillar b{display:block;font-size:27px;margin-bottom:8px}.intro{text-align:center;max-width:850px;margin:0 auto 45px}.intro h2{font-size:clamp(28px,3.5vw,42px);margin-bottom:10px;color:var(--dark)}.features{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}.feature{display:flex;gap:18px;align-items:flex-start;border:1px solid #d9ebd7;background:#fbfefa;border-radius:20px;padding:24px}.feature .symbol{font-size:32px;background:var(--lime);border-radius:13px;padding:12px}.feature h3{margin:3px 0 7px;color:var(--dark)}.feature p{margin:0}.section{padding:65px 0}.section h2{font-size:34px;color:var(--dark)}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{padding:28px;background:var(--lime);border:1px solid #cfe8c8;border-radius:20px}.panel h3{font-size:25px;color:var(--dark);margin:0}.story{max-width:900px;margin:auto}.story p{font-size:18px}.languages{border:1px solid #a9d9a4;border-radius:18px;padding:25px;text-align:center}.closing{background:linear-gradient(110deg,#035a19,#008a2b);border-radius:26px;padding:50px 25px;text-align:center;color:white;margin:60px 0 35px}.closing h2{font-size:clamp(28px,4vw,43px);margin:0 0 14px}.closing .btn{background:white;color:var(--dark);border-color:white}footer{text-align:center;padding:30px;border-top:1px solid #eee;color:#526255;font-size:14px}footer a{text-decoration:underline}@media(max-width:800px){header{padding:14px 20px;flex-wrap:wrap}.desktop-nav{display:none}.menu{display:inline-flex;align-items:center;gap:8px}.menu:before{content:"☰";font-size:20px;line-height:1}.hero{grid-template-columns:1fr;padding:35px 0}.hero-art{min-height:250px}.pillars{grid-template-columns:repeat(3,1fr)}.features,.two{grid-template-columns:1fr}.section{padding:40px 0}}@media(max-width:440px){.pillars{grid-template-columns:repeat(2,1fr)}.feature{padding:18px}.hero p{font-size:16px}}</style><link rel="stylesheet" href="/design-system.css">  <link rel="stylesheet" href="./src/ui-polish.css" />
-<link rel="stylesheet" href="./src/ui-motion.css" /></head><body><header><a class="brand" href="https://idilewa.com">❧ Ìdíléwa<small>Èdè wa, àṣà wa, ìdílé wa.</small></a><button class="menu" id="menu" aria-label="Toggle navigation" aria-controls="navDrawer" aria-expanded="false">Menu</button><nav id="nav" class="desktop-nav" aria-label="Main navigation"><a href="https://idilewa.com">Home</a><a href="https://idilewa.com/academy">Academy</a><a href="https://idilewa.com/code">Code</a><a href="https://idilewa.com/heritage">Heritage Library</a><a href="#about" aria-current="page">About Us</a><a href="https://idilewa.com/login">Log In</a><a class="btn" href="https://idilewa.com/signup">Sign Up</a></nav></header><div class="nav-drawer" id="navDrawer" aria-hidden="true"><div class="nav-drawer-backdrop" data-close="true"></div><nav class="drawer-nav" aria-label="Mobile navigation"><div class="drawer-nav-header"><strong>Navigate</strong><button class="drawer-close" type="button" aria-label="Close navigation">Close</button></div><a href="https://idilewa.com">Home</a><a href="https://idilewa.com/academy">Academy</a><a href="https://idilewa.com/code">Code</a><a href="https://idilewa.com/heritage">Heritage Library</a><a href="#about" aria-current="page">About Us</a><a href="https://idilewa.com/login">Log In</a><a class="btn" href="https://idilewa.com/signup">Sign Up</a></nav></div><main id="about"><section class="hero"><div><span class="eyebrow">About Ìdíléwa</span><h1>Rooted in Heritage.<br><span>Powered by Innovation.</span></h1><p>At Ìdíléwa, we believe learning should go beyond the classroom. Every game, story, coding challenge and creative experience is an opportunity to discover something new, strengthen positive values and build confidence.</p><strong>Our Heritage. Our Technology. Our Future.</strong><div class="actions"><a class="btn" href="https://idilewa.com/academy">Explore the Academy →</a><a class="btn alt" href="https://idilewa.com/heritage">Discover Our Heritage</a></div></div><div class="hero-art" role="img" aria-label="Original illustration of four children exploring learning and coding together"><svg viewBox="0 0 580 360" xmlns="http://www.w3.org/2000/svg"><circle cx="290" cy="175" r="155" fill="#a7e59c"/><circle cx="140" cy="100" r="30" fill="#ffdcaa"/><circle cx="275" cy="90" r="30" fill="#9d6039"/><circle cx="405" cy="95" r="30" fill="#c17c4d"/><circle cx="505" cy="135" r="27" fill="#6c422e"/><path d="M85 175 Q140 110 195 175V285H85Z" fill="#813bb4"/><path d="M220 160Q275 105 330 160V280H220Z" fill="#edb622"/><path d="M355 165Q405 110 455 165V280H355Z" fill="#128a51"/><path d="M465 200Q505 150 545 200V295H465Z" fill="#c85d36"/><rect x="175" y="180" width="255" height="140" rx="15" fill="#f7faf8" stroke="#438e57" stroke-width="5"/><path d="M160 320H445L465 338H145Z" fill="#1b6431"/><text x="300" y="250" font-family="Arial" font-size="35" font-weight="bold" text-anchor="middle" fill="#06751e">&lt;/&gt;</text><text x="300" y="282" font-family="Arial" font-size="19" text-anchor="middle" fill="#06751e">Ìdíléwa</text><path d="M120 65q20-65 45 0M255 55q20-65 45 0M390 58q20-60 40 0M485 105q15-55 40 0" stroke="#273c25" stroke-width="20" fill="none" stroke-linecap="round"/></svg></div></section><div class="pillars"><div class="pillar"><b>🌍</b>Language</div><div class="pillar"><b>📚</b>Culture</div><div class="pillar"><b>💚</b>Values</div><div class="pillar"><b>⌨️</b>Coding</div><div class="pillar"><b>🎮</b>Games</div><div class="pillar"><b>✨</b>Innovation</div></div><section class="intro"><span class="eyebrow">Our Difference</span><h2>Every Experience Is a Learning Opportunity.</h2><p>We bring language, technology, creativity and character development into one connected experience. Children learn through the activities they love, building knowledge and life skills along the way.</p></section><section class="features"><article class="feature"><div class="symbol">⌨️</div><div><h3>Code in Your Language</h3><p>Children explore coding and digital creativity through familiar African languages, developing problem-solving skills while strengthening their connection to their roots.</p></div></article><article class="feature"><div class="symbol">🎮</div><div><h3>Play. Think. Learn.</h3><p>Games become meaningful learning experiences. Through puzzles and interactive adventures, children practise mathematics, language, logical thinking and decision-making while having fun.</p></div></article><article class="feature"><div class="symbol">🤝</div><div><h3>Learning That Builds Character</h3><p>Our lessons weave moral values into stories, activities and everyday learning. Children explore kindness, honesty, respect, responsibility and teamwork through choices and reflection.</p></div></article><article class="feature"><div class="symbol">🤖</div><div><h3>Technology With Purpose</h3><p>From AI-powered conversations to interactive lessons and creative activities, we use technology to make learning engaging, personalised and relevant to children's lives.</p></div></article></section><section class="section two"><div class="panel"><h3>◎ Our Mission</h3><p>To empower children through African languages, technology-driven education and meaningful learning experiences that develop knowledge, creativity, cultural confidence and positive moral values.</p></div><div class="panel"><h3>✧ Our Vision</h3><p>To inspire a generation of culturally grounded, technologically confident and morally responsible young people who can learn, create and contribute to a better world.</p></div></section><section class="section story"><span class="eyebrow">Our Story</span><h2>Why Ìdíléwa Exists</h2><p>Every generation inherits something precious: its language, traditions, stories and values. These foundations help us understand who we are and how we relate to others.</p><p>But the world is changing, and the ways children learn are changing too. Ìdíléwa was born from the belief that African heritage and modern technology should grow together.</p><p>We are creating a learning environment where children can explore their languages, develop digital skills, enjoy educational games and discover important life lessons. Because meaningful education does more than teach children what to know. <strong>It helps them understand how to think, how to act and who they can become.</strong></p></section><section class="languages"><h2>Languages on Ìdíléwa</h2><p><strong>Yorùbá · Igbo · Hausa · Kiswahili · Nigerian Pidgin</strong></p><p>We continue working to bring more African languages into our learning experiences.</p></section><section class="section story"><span class="eyebrow">Founder's Vision</span><h2>Technology That Honours Our Roots</h2><p>Our ambition is to make African languages part of the technologies children use, the games they play and the skills they develop. We want children to know that their languages belong not only in history books and family conversations, but also in coding, artificial intelligence, creativity and the innovations of tomorrow.</p><p>Above all, we want learning to inspire good character, curiosity and a lasting sense of belonging.</p></section><section class="closing"><h2>Rooted in Culture. Ready for Tomorrow.</h2><p>Discover learning experiences where heritage, innovation and character grow together.</p><div class="actions" style="justify-content:center"><a class="btn" href="https://idilewa.com/academy">Explore the Academy →</a><a class="btn alt" href="https://idilewa.com/heritage">Discover Our Heritage</a></div></section></main><footer>© <span id="year"></span> Ìdíléwa. Our Heritage. Our Technology. · <a href="mailto:idilewa2026@gmail.com">idilewa2026@gmail.com</a><br><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a> · <a href="/delete-account">Delete Account</a></footer><script>document.getElementById('year').textContent = new Date().getFullYear();
+<!DOCTYPE html>
+<html lang="en" class="why-splash-open">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>About Us | Ìdíléwa</title>
+<meta name="description" content="Discover why Ìdíléwa exists: African languages, culture, technology and character, built for curious children and busy families.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --about-forest: #1b4332;
+    --about-forest-deep: #122e22;
+    --about-leaf: #2d8a4e;
+    --about-leaf-soft: #e8f6f0;
+    --about-warm: #fff6ea;
+    --about-clay: #b08968;
+    --about-cream: #FAFAF9;
+    --about-ink: #0F172A;
+    --about-ink-soft: #475569;
+    --about-line: rgba(15, 23, 42, 0.08);
+    --about-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { background: var(--about-cream); color: var(--about-ink); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  img, svg { max-width: 100%; }
+  button { font: inherit; cursor: pointer; }
+
+  /* The page stays dimmed behind the "Why Idilewa" splash until it is dismissed. */
+  .about-shell { opacity: 1; transition: opacity 520ms var(--about-ease); }
+  html.why-splash-open body { overflow: hidden; }
+  html.why-splash-open .about-shell { opacity: 0; }
+
+  /* ---------- Why Idilewa splash ---------- */
+  .why-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: grid;
+    place-items: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(circle at 16% 12%, rgba(45, 138, 78, 0.55), transparent 46%),
+      radial-gradient(circle at 86% 88%, rgba(176, 137, 104, 0.42), transparent 48%),
+      linear-gradient(160deg, #0c2c1f 0%, #1b4332 55%, #123324 100%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 420ms var(--about-ease), visibility 0s linear 420ms;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .why-splash.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 420ms var(--about-ease);
+  }
+  .why-splash.is-leaving { opacity: 0; }
+  .why-splash__sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: min(560px, 100%);
+    max-height: min(92dvh, 760px);
+    overflow: auto;
+    padding: clamp(20px, 4vw, 32px);
+    border-radius: 32px;
+    background: var(--about-cream);
+    box-shadow: 0 10px 0 rgba(7, 22, 15, 0.28), 0 40px 90px rgba(4, 16, 10, 0.45);
+    transform: translateY(22px) scale(0.96);
+    opacity: 0;
+    transition: transform 560ms var(--about-ease), opacity 360ms var(--about-ease);
+  }
+  .why-splash.is-open .why-splash__sheet { transform: translateY(0) scale(1); opacity: 1; }
+  .why-splash.is-leaving .why-splash__sheet { transform: translateY(16px) scale(0.97); opacity: 0; }
+  .why-splash__sheet:focus { outline: none; }
+  .why-splash__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .why-splash__brand {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+    color: var(--about-forest);
+  }
+  .why-splash__skip {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--about-ink-soft);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .why-splash__skip:hover { background: #eef4ef; color: var(--about-forest); }
+  .why-splash__title {
+    margin: -4px 0 0;
+    color: var(--about-forest);
+    font-family: var(--font-display);
+    font-size: clamp(32px, 6vw, 42px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+  }
+  .why-splash__progress { display: flex; align-items: center; gap: 12px; }
+  .why-splash__track {
+    position: relative;
+    flex: 1;
+    height: 12px;
+    border-radius: 999px;
+    background: #e3ece6;
+    overflow: hidden;
+  }
+  .why-splash__bar {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(100deg, #2d8a4e, #1b4332);
+    transform-origin: left center;
+    transform: scaleX(0.3333);
+    transition: transform 420ms var(--about-ease);
+  }
+  .why-splash__dots { display: inline-flex; gap: 6px; }
+  .why-splash__dots button {
+    width: 44px;
+    height: 44px;
+    margin: -14px 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: grid;
+    place-items: center;
+  }
+  .why-splash__dots span {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #c8d8ce;
+    transition: transform 200ms var(--about-ease), background-color 200ms ease;
+  }
+  .why-splash__dots button.is-current span { background: var(--about-forest); transform: scale(1.35); }
+  .why-splash__count {
+    min-width: 92px;
+    text-align: right;
+    color: var(--about-ink-soft);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.23;
+  }
+  .why-splash__stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 0 2px;
+    text-align: center;
+  }
+  .why-splash__stage.is-entering > * { animation: whyStepIn 460ms var(--about-ease) both; }
+  .why-splash__stage.is-entering > *:nth-child(2) { animation-delay: 50ms; }
+  .why-splash__stage.is-entering > *:nth-child(3) { animation-delay: 90ms; }
+  .why-splash__stage.is-entering > *:nth-child(4) { animation-delay: 130ms; }
+  .why-splash__stage.is-entering > *:nth-child(5) { animation-delay: 170ms; }
+  @keyframes whyStepIn {
+    from { opacity: 0; transform: translate3d(0, 14px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  .why-splash__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--about-leaf-soft);
+    color: var(--about-forest);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.23;
+  }
+  .why-splash__icon {
+    display: grid;
+    place-items: center;
+    width: 110px;
+    height: 110px;
+    border-radius: 34px;
+    background: linear-gradient(160deg, #f1fbf4, #dff3e4);
+    border: 2px solid #cbe8d4;
+    box-shadow: 0 8px 0 #d5ebe0;
+    color: var(--about-forest);
+  }
+  .why-splash__icon svg { width: 58px; height: 58px; fill: currentColor; stroke: currentColor; }
+  .why-splash__metric {
+    margin: 6px 0 -4px;
+    font-family: var(--font-display);
+    font-size: clamp(48px, 13vw, 68px);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+    color: var(--about-forest);
+  }
+  .why-splash__metric span { margin-left: 8px; font-size: 0.5em; color: var(--about-leaf); }
+  .why-splash__heading {
+    margin: 0;
+    max-width: 22ch;
+    color: var(--about-ink);
+    font-family: var(--font-sans);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .why-splash__copy {
+    margin: 0;
+    max-width: 40ch;
+    color: var(--about-ink-soft);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .why-splash__next {
+    width: 100%;
+    min-height: 56px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--about-forest);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+    box-shadow: 0 5px 0 var(--about-forest-deep);
+    transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+  }
+  .why-splash__next:hover { filter: brightness(1.08); }
+  .why-splash__next:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--about-forest-deep); }
+  .why-splash :is(button):focus-visible { outline: 3px solid var(--about-clay); outline-offset: 3px; }
+
+  /* ---------- About page ---------- */
+  .about-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px max(5%, calc((100vw - 1300px) / 2));
+    border-bottom: 1px solid var(--about-line);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+  }
+  .about-brand { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; }
+  .about-brand__mark {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+    background: var(--about-forest);
+    color: #fff;
+  }
+  .about-brand__mark svg { width: 26px; height: 26px; }
+  .about-brand strong { display: block; font-size: 22px; line-height: 1; color: var(--about-forest); text-transform: lowercase; }
+  .about-brand small { display: block; margin-top: 3px; color: var(--about-ink-soft); font-size: 13px; font-weight: 700; line-height: 1.23; }
+  .desktop-nav { display: flex; align-items: center; gap: 6px; }
+  .desktop-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    color: var(--about-ink-soft);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .desktop-nav a:hover, .desktop-nav a[aria-current="page"] { background: var(--about-leaf-soft); color: var(--about-forest); }
+  .desktop-nav a.btn {
+    margin-left: 6px;
+    padding: 0 22px;
+    background: var(--about-forest);
+    color: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 0 var(--about-forest-deep);
+  }
+  .desktop-nav a.btn:hover { background: var(--about-forest); color: #fff; filter: brightness(1.08); }
+  .menu {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--about-line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--about-forest);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+  }
+  .nav-drawer { display: none; }
+  .nav-drawer.is-open { display: block; }
+  .nav-drawer-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(7, 22, 15, 0.48); }
+  .drawer-nav {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    bottom: 14px;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(320px, calc(100vw - 28px));
+    padding: 18px 16px;
+    overflow: auto;
+    border: 1px solid var(--about-line);
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(7, 22, 15, 0.3);
+  }
+  .drawer-nav-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--about-line); }
+  .drawer-nav-header strong { color: var(--about-forest); font-size: 13px; font-weight: 700; letter-spacing: 0.053em; text-transform: uppercase; }
+  .drawer-close {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--about-line);
+    border-radius: 12px;
+    background: #f6f9f7;
+    color: var(--about-forest);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+  }
+  .drawer-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    color: var(--about-ink);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+  }
+  .drawer-nav a:hover, .drawer-nav a[aria-current="page"] { background: var(--about-leaf-soft); color: var(--about-forest); }
+  .drawer-nav-group h2 { margin: 12px 6px 2px; color: var(--about-ink-soft); font-family: var(--font-sans); font-size: 13px; font-weight: 700; line-height: 1.23; letter-spacing: 0.053em; text-transform: uppercase; }
+
+  main#about { max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 32px) 40px; outline: none; }
+
+  .about-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    align-items: center;
+    gap: clamp(24px, 4vw, 48px);
+    padding: clamp(28px, 5vw, 56px) 0 clamp(28px, 4vw, 44px);
+  }
+  .about-hero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--about-leaf-soft);
+    color: var(--about-forest);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.23;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+  }
+  .about-hero h1 {
+    margin: 18px 0 16px;
+    color: var(--about-forest);
+    font-family: var(--font-display);
+    font-size: clamp(36px, 5.2vw, 64px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+  }
+  .about-hero h1 span { color: var(--about-leaf); }
+  .about-hero p {
+    max-width: 54ch;
+    margin: 0 0 14px;
+    color: var(--about-ink-soft);
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .about-hero strong {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: var(--about-forest);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .about-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .about-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 26px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--about-forest);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+    box-shadow: 0 4px 0 var(--about-forest-deep);
+    transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+  }
+  .about-actions .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .about-actions .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--about-forest-deep); }
+  .about-actions .btn.alt {
+    background: #fff;
+    color: var(--about-forest);
+    border: 2px solid #d5e6da;
+    box-shadow: 0 4px 0 #d9e9de;
+  }
+  .hero-art {
+    position: relative;
+    min-height: 340px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 30px;
+    background: linear-gradient(150deg, #dff3e2, #f6fbf2);
+    box-shadow: 0 18px 0 #e4efe5, 0 30px 60px -30px rgba(18, 46, 34, 0.35);
+  }
+  .hero-art img { display: block; width: 100%; height: 100%; min-height: 340px; object-fit: cover; }
+
+  .about-pillars {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    margin: 8px 0 clamp(34px, 6vw, 64px);
+  }
+  .about-pillar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 10px;
+    border: 1px solid var(--about-line);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--about-forest);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.23;
+    letter-spacing: 0.02em;
+    text-align: center;
+    box-shadow: 0 4px 0 #e9f0ea;
+    transition: transform 200ms var(--about-ease), box-shadow 200ms var(--about-ease);
+  }
+  .about-pillar:hover { transform: translateY(-3px); box-shadow: 0 7px 0 #dceadf; }
+  .about-pillar__icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: var(--about-leaf-soft);
+    color: var(--about-forest);
+  }
+  .about-pillar__icon svg { width: 26px; height: 26px; }
+
+  .about-section { padding: clamp(34px, 5vw, 56px) 0; }
+  .about-intro { max-width: 780px; margin: 0 auto clamp(24px, 4vw, 36px); text-align: center; }
+  .about-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--about-leaf-soft);
+    color: var(--about-forest);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.23;
+    letter-spacing: 0.053em;
+    text-transform: uppercase;
+  }
+  .about-intro h2, .about-section h2 {
+    margin: 14px 0 12px;
+    color: var(--about-forest);
+    font-family: var(--font-display);
+    font-size: clamp(36px, 4vw, 48px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+  }
+  .about-intro p { margin: 0 auto; max-width: 60ch; color: var(--about-ink-soft); font-size: 19px; font-weight: 500; line-height: 1.45; }
+
+  .about-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .about-feature {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 24px;
+    border: 1px solid var(--about-line);
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 4px 0 #edf2ee;
+    transition: transform 200ms var(--about-ease), box-shadow 200ms var(--about-ease);
+  }
+  .about-feature:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #dfeadf; }
+  .about-feature__icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: var(--about-warm);
+    color: #8a5a1f;
+    border: 1px solid #f3e2cc;
+  }
+  .about-feature__icon svg { width: 30px; height: 30px; }
+  .about-feature h3 { margin: 2px 0 6px; color: var(--about-ink); font-size: 22px; font-weight: 700; line-height: 1.25; }
+  .about-feature p { margin: 0; color: var(--about-ink-soft); font-size: 17px; font-weight: 400; line-height: 1.45; }
+
+  .about-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .about-panel {
+    padding: clamp(22px, 3vw, 32px);
+    border: 1px solid #d5e6da;
+    border-radius: 26px;
+    background: linear-gradient(160deg, #f4fbf5, #e9f6ec);
+  }
+  .about-panel h3 {
+    margin: 0 0 10px;
+    color: var(--about-forest);
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3vw, 32px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+  }
+  .about-panel p { margin: 0; color: var(--about-ink-soft); font-size: 17px; font-weight: 400; line-height: 1.5; }
+
+  .about-story { max-width: 820px; margin: 0 auto; }
+  .about-story p { margin: 0 0 16px; color: var(--about-ink-soft); font-size: 17px; line-height: 1.55; }
+  .about-story p:last-child { margin-bottom: 0; }
+  .about-story strong { color: var(--about-forest); font-weight: 700; }
+
+  .about-languages {
+    margin: clamp(12px, 3vw, 28px) 0;
+    padding: clamp(28px, 5vw, 48px) clamp(20px, 4vw, 40px);
+    border-radius: 30px;
+    background:
+      radial-gradient(circle at 88% 12%, rgba(45, 138, 78, 0.5), transparent 46%),
+      linear-gradient(150deg, #143b2a, #1b4332 62%, #122e22);
+    color: #fff;
+    text-align: center;
+  }
+  .about-languages h2 { margin: 0 0 12px; color: #fff; font-family: var(--font-display); font-size: clamp(36px, 4vw, 48px); line-height: 1.2; letter-spacing: -0.02em; text-transform: lowercase; }
+  .about-languages p { margin: 0 auto 8px; max-width: 60ch; color: rgba(255, 255, 255, 0.82); font-size: 17px; line-height: 1.5; }
+  .about-languages strong {
+    display: inline-block;
+    margin: 8px 0 10px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .about-closing {
+    margin: clamp(24px, 4vw, 44px) 0 12px;
+    padding: clamp(32px, 5vw, 56px) clamp(20px, 4vw, 40px);
+    border-radius: 32px;
+    background:
+      radial-gradient(circle at 12% 90%, rgba(176, 137, 104, 0.5), transparent 46%),
+      linear-gradient(145deg, #1b4332, #2d8a4e);
+    color: #fff;
+    text-align: center;
+  }
+  .about-closing h2 { margin: 0 0 10px; color: #fff; font-family: var(--font-display); font-size: clamp(36px, 4vw, 48px); line-height: 1.2; letter-spacing: -0.02em; text-transform: lowercase; }
+  .about-closing p { margin: 0 auto 22px; max-width: 52ch; color: rgba(255, 255, 255, 0.86); font-size: 19px; font-weight: 500; line-height: 1.45; }
+  .about-closing .about-actions { justify-content: center; }
+  .about-closing .about-actions .btn { background: #fff; color: var(--about-forest); box-shadow: 0 4px 0 rgba(7, 22, 15, 0.35); }
+  .about-closing .about-actions .btn.alt { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.4); box-shadow: 0 4px 0 rgba(7, 22, 15, 0.35); }
+
+  .about-footer { padding: 26px 20px calc(26px + env(safe-area-inset-bottom)); border-top: 1px solid var(--about-line); background: #fff; color: var(--about-ink-soft); font-size: 13px; font-weight: 700; line-height: 1.5; text-align: center; }
+  .about-footer a { color: var(--about-forest); text-decoration: underline; }
+
+  @media (max-width: 980px) {
+    .desktop-nav { display: none; }
+    .menu { display: inline-flex; }
+    .about-hero { grid-template-columns: 1fr; padding-top: 26px; }
+    .about-pillars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .about-features, .about-two { grid-template-columns: 1fr; }
+    .about-intro p { font-size: 17px; }
+  }
+  @media (max-width: 460px) {
+    .about-header { padding: 12px 16px; }
+    .about-brand strong { font-size: 20px; }
+    .about-brand small { display: none; }
+    .about-pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .about-feature { padding: 18px; gap: 12px; }
+    .about-feature__icon { width: 48px; height: 48px; border-radius: 15px; }
+    .about-actions .btn { width: 100%; }
+    .why-splash__sheet { border-radius: 26px; padding: 18px 16px 20px; gap: 14px; }
+    .why-splash__icon { width: 92px; height: 92px; border-radius: 28px; }
+    .why-splash__icon svg { width: 48px; height: 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+<link rel="stylesheet" href="/design-system.css">
+<link rel="stylesheet" href="./src/ui-polish.css" />
+<link rel="stylesheet" href="./src/ui-motion.css" />
+</head>
+<body>
+<div class="why-splash" id="whySplash" role="dialog" aria-modal="true" aria-labelledby="whySplashTitle" aria-describedby="whySplashCopy" aria-hidden="false">
+  <section class="why-splash__sheet" tabindex="-1">
+    <div class="why-splash__top">
+      <span class="why-splash__brand">ìdíléwa</span>
+      <button type="button" class="why-splash__skip" id="whySplashSkip">skip</button>
+    </div>
+    <div class="why-splash__progress">
+      <span class="why-splash__track" aria-hidden="true"><i class="why-splash__bar" id="whySplashBar"></i></span>
+      <span class="why-splash__dots" role="group" aria-label="Why Idilewa steps">
+        <button type="button" data-why-dot="0" aria-label="Show step 1"><span></span></button>
+        <button type="button" data-why-dot="1" aria-label="Show step 2"><span></span></button>
+        <button type="button" data-why-dot="2" aria-label="Show step 3"><span></span></button>
+      </span>
+      <span class="why-splash__count" id="whySplashCount">Step 1 of 3</span>
+    </div>
+    <h2 class="why-splash__title" id="whySplashTitle">why ìdíléwa?</h2>
+    <div class="why-splash__stage" id="whySplashStage">
+      <span class="why-splash__chip" id="whySplashLabel">step by step</span>
+      <span class="why-splash__icon" id="whySplashIcon" aria-hidden="true"></span>
+      <p class="why-splash__metric" aria-hidden="true"><span id="whySplashMetric">20</span><span id="whySplashUnit">stages</span></p>
+      <h3 class="why-splash__heading" id="whySplashHeading">why ìdíléwa?</h3>
+      <p class="why-splash__copy" id="whySplashCopy">A path that meets you where you are.</p>
+    </div>
+    <button type="button" class="why-splash__next" id="whySplashNext">next</button>
+  </section>
+</div>
+<noscript><style>.why-splash{display:none!important}html.why-splash-open body{overflow:auto!important}html.why-splash-open .about-shell{opacity:1!important}</style></noscript>
+
+<div class="about-shell">
+<header class="about-header">
+  <a class="about-brand" href="https://idilewa.com" aria-label="Ìdíléwa home">
+    <span class="about-brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-7"/><path d="M12 14c0-3.5 2.8-6.5 6.5-6.5C18.5 11 15.5 14 12 14Z"/><path d="M12 14c0-2.8-2.2-5.5-5.5-5.5C6.5 11.3 8.8 14 12 14Z"/></svg></span>
+    <span><strong>ìdíléwa</strong><small>Èdè wa, àṣà wa, ìdílé wa.</small></span>
+  </a>
+  <button class="menu" id="menu" type="button" aria-label="Open navigation" aria-controls="navDrawer" aria-expanded="false">Menu</button>
+  <nav id="nav" class="desktop-nav" aria-label="Main navigation">
+    <a href="https://idilewa.com">Home</a>
+    <a href="https://idilewa.com/academy">Academy</a>
+    <a href="https://idilewa.com/code">Code</a>
+    <a href="https://idilewa.com/heritage">Heritage Library</a>
+    <a href="#about" aria-current="page">About Us</a>
+    <a href="https://idilewa.com/login">Log In</a>
+    <a class="btn" href="https://idilewa.com/signup">Sign Up</a>
+  </nav>
+</header>
+<div class="nav-drawer" id="navDrawer" aria-hidden="true">
+  <div class="nav-drawer-backdrop" data-close="true"></div>
+  <nav class="drawer-nav" aria-label="Mobile navigation">
+    <div class="drawer-nav-header"><strong>Navigate</strong><button class="drawer-close" type="button" aria-label="Close navigation">Close</button></div>
+    <a href="https://idilewa.com">Home</a>
+    <a href="https://idilewa.com/academy">Academy</a>
+    <a href="https://idilewa.com/code">Code</a>
+    <a href="https://idilewa.com/heritage">Heritage Library</a>
+    <a href="#about" aria-current="page">About Us</a>
+    <a href="https://idilewa.com/login">Log In</a>
+    <a class="btn" href="https://idilewa.com/signup">Sign Up</a>
+  </nav>
+</div>
+
+<main id="about">
+  <section class="about-hero">
+    <div>
+      <span class="about-hero__eyebrow">About Ìdíléwa</span>
+      <h1>Rooted in heritage. <span>Powered by innovation.</span></h1>
+      <p>At Ìdíléwa, learning goes beyond the classroom. Every game, story, coding challenge and creative lesson helps a child discover something new, grow strong values and build real confidence.</p>
+      <strong>Our Heritage. Our Technology. Our Future.</strong>
+      <div class="about-actions">
+        <a class="btn" href="https://idilewa.com/academy">Explore the Academy</a>
+        <a class="btn alt" href="https://idilewa.com/heritage">Discover Our Heritage</a>
+      </div>
+    </div>
+    <div class="hero-art" role="img" aria-label="A grandparent and child sharing an African language learning book">
+      <img src="/assets/page-about-1.jpg" alt="A grandparent and child sharing an African language learning book" width="1264" height="848" fetchpriority="high">
+    </div>
+  </section>
+
+  <div class="about-pillars" aria-label="What children learn with Ìdíléwa">
+    <div class="about-pillar"><span class="about-pillar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 2.7 4.5 6 4.5 9s-1.5 6.3-4.5 9c-3-2.7-4.5-6-4.5-9s1.5-6.3 4.5-9Z"/></svg></span>Language</div>
+    <div class="about-pillar"><span class="about-pillar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg></span>Culture</div>
+    <div class="about-pillar"><span class="about-pillar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 7a4 4 0 0 1 7 3.5C19 15.6 12 20 12 20Z"/></svg></span>Values</div>
+    <div class="about-pillar"><span class="about-pillar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 6-3 12"/></svg></span>Coding</div>
+    <div class="about-pillar"><span class="about-pillar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15.5 11.5h.01M18 13.5h.01"/></svg></span>Games</div>
+    <div class="about-pillar"><span class="about-pillar__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3Z"/><path d="m18 15 .9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9L18 15Z"/></svg></span>Innovation</div>
+  </div>
+
+  <section class="about-section">
+    <div class="about-intro">
+      <span class="about-eyebrow">Our Difference</span>
+      <h2>Every experience is a learning opportunity.</h2>
+      <p>Language, technology, creativity and character grow together in one connected experience. Children learn through the activities they already love.</p>
+    </div>
+    <div class="about-features">
+      <article class="about-feature">
+        <span class="about-feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 6-3 12"/></svg></span>
+        <div><h3>Code in your language</h3><p>Children explore coding and digital creativity through familiar African languages. They build problem-solving skills while staying close to their roots.</p></div>
+      </article>
+      <article class="about-feature">
+        <span class="about-feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15.5 11.5h.01M18 13.5h.01"/></svg></span>
+        <div><h3>Play. Think. Learn.</h3><p>Puzzles and interactive adventures turn play into real learning. Children practise mathematics, language, logic and good decisions while having fun.</p></div>
+      </article>
+      <article class="about-feature">
+        <span class="about-feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 7a4 4 0 0 1 7 3.5C19 15.6 12 20 12 20Z"/></svg></span>
+        <div><h3>Learning that builds character</h3><p>Stories and daily activities weave in kindness, honesty, respect, responsibility and teamwork. Children see these values in action and reflect on their choices.</p></div>
+      </article>
+      <article class="about-feature">
+        <span class="about-feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="10" rx="4"/><path d="M12 8V5M9 18v2M15 18v2M9.5 12.5h.01M14.5 12.5h.01"/></svg></span>
+        <div><h3>Technology with purpose</h3><p>From AI conversations to interactive lessons and creative projects, we use technology to make learning personal, engaging and useful for every child.</p></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="about-section about-two">
+    <div class="about-panel"><h3>Our mission</h3><p>To empower children through African languages, technology-driven education and meaningful learning experiences. We help them build knowledge, creativity, cultural confidence and positive values.</p></div>
+    <div class="about-panel"><h3>Our vision</h3><p>To inspire a generation of culturally grounded, technologically confident and responsible young people. They learn, create and contribute to a better world.</p></div>
+  </section>
+
+  <section class="about-section about-story">
+    <span class="about-eyebrow">Our Story</span>
+    <h2>Why Ìdíléwa exists</h2>
+    <p>Every generation inherits something precious: its language, traditions, stories and values. These foundations help us understand who we are and how we relate to others.</p>
+    <p>But the world is changing, and the ways children learn are changing too. Ìdíléwa was born from the belief that African heritage and modern technology should grow together.</p>
+    <p>We are creating a learning space where children explore their languages, develop digital skills, enjoy educational games and discover important life lessons. Meaningful education does more than teach children what to know. <strong>It helps them understand how to think, how to act and who they can become.</strong></p>
+  </section>
+
+  <section class="about-languages">
+    <h2>Languages on Ìdíléwa</h2>
+    <strong>Yorùbá · Igbo · Hausa · Kiswahili · Nigerian Pidgin</strong>
+    <p>We keep working to bring more African languages into our learning experiences.</p>
+  </section>
+
+  <section class="about-section about-story">
+    <span class="about-eyebrow">Founder's Vision</span>
+    <h2>Technology that honours our roots</h2>
+    <p>Our ambition is to make African languages part of the technologies children use, the games they play and the skills they build. A child's language belongs in coding, artificial intelligence, creativity and the innovations of tomorrow.</p>
+    <p>Above all, we want learning to inspire good character, curiosity and a lasting sense of belonging.</p>
+  </section>
+
+  <section class="about-closing">
+    <h2>Rooted in culture. Ready for tomorrow.</h2>
+    <p>Discover learning experiences where heritage, innovation and character grow together.</p>
+    <div class="about-actions">
+      <a class="btn" href="https://idilewa.com/academy">Explore the Academy</a>
+      <a class="btn alt" href="https://idilewa.com/heritage">Discover Our Heritage</a>
+    </div>
+  </section>
+</main>
+
+<footer class="about-footer">© <span id="year"></span> Ìdíléwa. Our Heritage. Our Technology. · <a href="mailto:idilewa2026@gmail.com">idilewa2026@gmail.com</a></footer>
+</div>
+
+<script>document.getElementById('year').textContent = new Date().getFullYear();
 const menuButton = document.getElementById('menu');
 const navDrawer = document.getElementById('navDrawer');
 const closeButton = document.querySelector('.drawer-close');
@@ -8,7 +810,7 @@ const setDrawerState = (open) => {
   navDrawer.classList.toggle('is-open', open);
   navDrawer.setAttribute('aria-hidden', String(!open));
   menuButton.setAttribute('aria-expanded', String(open));
-  document.body.style.overflow = open ? 'hidden' : '';
+  if (!document.documentElement.classList.contains('why-splash-open')) document.body.style.overflow = open ? 'hidden' : '';
 };
 menuButton.addEventListener('click', () => setDrawerState(!navDrawer.classList.contains('is-open')));
 closeButton.addEventListener('click', () => setDrawerState(false));
@@ -16,4 +818,8 @@ closeBackdrop.addEventListener('click', () => setDrawerState(false));
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && navDrawer.classList.contains('is-open')) setDrawerState(false);
 });
-</script><script>(function(){document.addEventListener('contextmenu',function(e){e.preventDefault();});document.addEventListener('keydown',function(e){var k=String(e.key||'').toLowerCase();if(((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c'].indexOf(k)>-1)||k==='f12'){e.preventDefault();e.stopPropagation();}},true);})();</script></body></html>
+</script>
+<script type="module" src="/src/aboutWhySplash.js"></script>
+<script type="module" src="/src/scrollReveal.js"></script>
+<script>(function(){document.addEventListener('contextmenu',function(e){e.preventDefault();});document.addEventListener('keydown',function(e){var k=String(e.key||'').toLowerCase();if(((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c'].indexOf(k)>-1)||k==='f12'){e.preventDefault();e.stopPropagation();}},true);})();</script></body>
+</html>

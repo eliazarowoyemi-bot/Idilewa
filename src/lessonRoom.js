@@ -90,7 +90,7 @@ function injectStyle() {
   style.textContent = `
     :root{--id-forest:#1b4332;--id-clay:#b08968;--id-ink:#0F172A;--id-muted:#475569;--id-canvas:#FAFAF9;--id-card:#FFFFFF;--id-well:#F3F4F6;--id-line:rgba(15,23,42,0.08);--id-ease:cubic-bezier(0.22,1,0.36,1)}
     html,body{margin:0;padding:0;background:var(--id-canvas);color:var(--id-ink);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-    body{font-family:"Inter","Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
+    body{font-family:"Nunito", sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
     button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .room-root{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}
     .room-root [hidden]{display:none!important}

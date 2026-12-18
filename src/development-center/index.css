@@ -1,8 +1,14 @@
 @import "tailwindcss";
+@import "../../styles/typography.css";
+
+@theme {
+  --font-sans: "Nunito", sans-serif;
+  --font-display: "Fredoka", sans-serif;
+}
 
 @layer base {
   body {
-    font-family: "Helvetica Neue", "Plus Jakarta Sans", Helvetica, Arial, sans-serif;
+    font-family: var(--font-sans);
     background-color: #E8F3EB;
     color: #1F3A2B;
     -webkit-font-smoothing: antialiased;

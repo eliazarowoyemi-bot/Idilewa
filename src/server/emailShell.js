@@ -76,7 +76,7 @@ export function renderAccountActivityEmail({
         <td align="center" style="padding:32px 16px;">
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
             <tr>
-              <td style="padding:0 0 12px;font:700 11px/1.4 Arial,Helvetica,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#0E7C4A;">Account activity</td>
+              <td style="padding:0 0 12px;font:700 11px/1.4 'Nunito',sans-serif;letter-spacing:2px;text-transform:uppercase;color:#0E7C4A;">Account activity</td>
             </tr>
             <tr>
               <td>
@@ -87,8 +87,8 @@ export function renderAccountActivityEmail({
                         <tr>
                           <td style="padding-right:12px;"><img src="${logo}" width="40" height="40" alt="Idilewa" style="display:block;width:40px;height:40px;border:0;border-radius:10px;"></td>
                           <td>
-                            <div style="font:800 20px/1.1 Arial,Helvetica,sans-serif;color:#FFFFFF;letter-spacing:-0.3px;">Ìdíléwa</div>
-                            <div style="padding-top:5px;font:600 11px/1.2 Arial,Helvetica,sans-serif;color:#CFE6D8;letter-spacing:0.6px;">Our Language. Our Future.</div>
+                            <div style="font:800 20px/1.1 'Nunito',sans-serif;color:#FFFFFF;letter-spacing:-0.3px;">Ìdíléwa</div>
+                            <div style="padding-top:5px;font:600 11px/1.2 'Nunito',sans-serif;color:#CFE6D8;letter-spacing:0.6px;">Our Language. Our Future.</div>
                           </td>
                         </tr>
                       </table>
@@ -96,13 +96,13 @@ export function renderAccountActivityEmail({
                   </tr>
                   <tr>
                     <td style="padding:30px 28px 6px;">
-                      <h1 style="margin:0 0 12px;font:800 24px/1.3 Arial,Helvetica,sans-serif;color:#173F32;letter-spacing:-0.4px;">${safeHeading}</h1>
-                      <p style="margin:0 0 22px;font:400 16px/1.6 Arial,Helvetica,sans-serif;color:#475569;">${safeMessage}</p>
+                      <h1 style="margin:0 0 12px;font:800 24px/1.3 'Nunito',sans-serif;color:#173F32;letter-spacing:-0.4px;">${safeHeading}</h1>
+                      <p style="margin:0 0 22px;font:400 16px/1.6 'Nunito',sans-serif;color:#475569;">${safeMessage}</p>
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F7FAF7;border:1px solid #E1EBE3;border-radius:12px;">
                         <tr>
                           <td style="padding:14px 16px;">
-                            <div style="font:700 11px/1.4 Arial,Helvetica,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#64748B;">When</div>
-                            <div style="padding-top:4px;font:700 15px/1.45 Arial,Helvetica,sans-serif;color:#173F32;">${safeTime}</div>
+                            <div style="font:700 11px/1.4 'Nunito',sans-serif;letter-spacing:1px;text-transform:uppercase;color:#64748B;">When</div>
+                            <div style="padding-top:4px;font:700 15px/1.45 'Nunito',sans-serif;color:#173F32;">${safeTime}</div>
                           </td>
                         </tr>
                       </table>
@@ -113,7 +113,7 @@ export function renderAccountActivityEmail({
                       <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                         <tr>
                           <td bgcolor="#0E4D34" style="background:#0E4D34;border-radius:999px;">
-                            <a href="${safeCtaUrl}" style="display:inline-block;padding:14px 26px;font:700 15px/1 Arial,Helvetica,sans-serif;color:#FFFFFF;text-decoration:none;border-radius:999px;">${safeCtaLabel}</a>
+                            <a href="${safeCtaUrl}" style="display:inline-block;padding:14px 26px;font:700 15px/1 'Nunito',sans-serif;color:#FFFFFF;text-decoration:none;border-radius:999px;">${safeCtaLabel}</a>
                           </td>
                         </tr>
                       </table>
@@ -123,12 +123,12 @@ export function renderAccountActivityEmail({
               </td>
             </tr>
             <tr>
-              <td style="padding:20px 4px 0;font:400 13px/1.65 Arial,Helvetica,sans-serif;color:#64748B;">
+              <td style="padding:20px 4px 0;font:400 13px/1.65 'Nunito',sans-serif;color:#64748B;">
                 If this was not you, change your password on the <a href="${safeCtaUrl}" style="color:#0E4D34;font-weight:700;text-decoration:underline;">Idilewa sign-in page</a> and <a href="mailto:${safeSupport}" style="color:#0E4D34;font-weight:700;text-decoration:underline;">contact support</a>.
               </td>
             </tr>
             <tr>
-              <td style="padding:16px 4px 0;font:400 12px/1.7 Arial,Helvetica,sans-serif;color:#94A3B8;">
+              <td style="padding:16px 4px 0;font:400 12px/1.7 'Nunito',sans-serif;color:#94A3B8;">
                 You received this email because of activity on your Idilewa account.<br>
                 <a href="${escapeHtml(privacyUrl)}" style="color:#64748B;text-decoration:underline;">Privacy</a> ·
                 <a href="mailto:${safeSupport}" style="color:#64748B;text-decoration:underline;">Support</a> ·

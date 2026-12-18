@@ -23,7 +23,7 @@ export function createAuthCodeEmail({ code, purpose, logoUrl = 'https://idilewa.
     html: `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.title}</title></head>
-  <body style="margin:0;padding:32px 14px;background:#f3f6f1;color:#20372b;font:16px/1.6 Arial,Helvetica,sans-serif">
+  <body style="margin:0;padding:32px 14px;background:#f3f6f1;color:#20372b;font:16px/1.6 'Nunito',sans-serif">
     <main style="max-width:560px;margin:0 auto;padding:32px;background:#fff;border:1px solid #e4ebe2;border-radius:18px">
       ${brandMarkup}
       <h1 style="margin:22px 0 12px;color:#173f32;font-size:27px">${copy.title}</h1>

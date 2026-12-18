@@ -78,7 +78,7 @@ export async function mountIdilewaIntroMotion() {
   overlay.style.cssText = `
     position:fixed;inset:0;z-index:9999;background:#F8FAF8;
     display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:28px;
-    font-family:'Plus Jakarta Sans','Inter',system-ui,-apple-system,sans-serif`;
+    font-family:var(--font-sans, 'Nunito', sans-serif)`;
   const lockup = document.createElement('style');
   lockup.textContent = `
     [data-idilewa-intro] .intro-stage{display:flex;align-items:center;gap:24px;flex-wrap:wrap;justify-content:center}

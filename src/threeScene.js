@@ -395,7 +395,7 @@ export function init3DCodeRobotGlyphs(containerElement) {
     if (context) {
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.fillStyle = '#ffffff';
-      context.font = '800 70px "Fira Code", monospace';
+      context.font = '800 70px "Nunito", sans-serif';
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.shadowColor = 'rgba(0, 0, 0, 0.45)';
