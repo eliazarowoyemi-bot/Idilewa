@@ -15575,3 +15575,60 @@ button.family-reference-notifications { border: 0; padding: 0; cursor: pointer; 
     transition: none;
   }
 }
+
+/* Child profile deletion controls in the parent dashboard. */
+.family-child-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.family-text-link-danger {
+  color: #b42318;
+}
+
+.family-text-link-danger:hover {
+  color: #8f1c13;
+  text-decoration: underline;
+}
+
+.family-text-link-danger:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.family-delete-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.family-button-danger {
+  background: #b42318;
+  border: 1px solid #8f1c13;
+  color: #ffffff;
+  min-height: 46px;
+}
+
+.family-button-danger:hover {
+  background: #8f1c13;
+}
+
+.family-button-danger:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.family-button-danger:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .family-delete-actions .family-button {
+    flex: 1 1 140px;
+  }
+}

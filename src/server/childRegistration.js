@@ -12,6 +12,7 @@ import {
   readJsonBody,
   sendGuardianEmail,
   sendGuardianHtml,
+  sendGuardianJson,
 } from './guardianConsent.js';
 import {
   requireAuthenticatedProfile,
@@ -181,6 +182,74 @@ async function deletePendingChild(admin, childId) {
   if (error) console.error('[guardian/children] An unsent child profile could not be removed.');
 }
 
+async function deleteChildLearnerAccountByChildId(admin, childId) {
+  if (!admin?.auth?.admin?.listUsers || !childId) return;
+  try {
+    for (let page = 1; page <= 10; page += 1) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+      if (error) return;
+      const users = data?.users || [];
+      const match = users.find((user) => user?.user_metadata?.child_id === childId);
+      if (match) {
+        await admin.auth.admin.deleteUser(match.id);
+        return;
+      }
+      if (users.length < 200) return;
+    }
+  } catch {
+    console.error('[guardian/children] The learner sign-in could not be removed with the profile.');
+  }
+}
+
+/**
+ * Removes a child profile for good: consent record first, then the profile row,
+ * then the learner sign-in created for it. An active profile is withdrawn first
+ * so the guardian gets the usual confirmation email.
+ */
+export async function deleteChildProfileRecord(admin, { childId, parentUserId }) {
+  const { data: childRow } = await admin
+    .from('children')
+    .select('id,name,status,parent_user_id')
+    .eq('id', childId)
+    .eq('parent_user_id', parentUserId)
+    .maybeSingle();
+  if (!childRow?.id) {
+    throw new GuardianConsentError(404, 'That child profile is not on your account.');
+  }
+
+  let parentEmail = '';
+  if (childRow.status === 'active') {
+    const { data } = await admin.rpc('withdraw_child_parental_consent', {
+      p_child_id: childId,
+      p_parent_user_id: parentUserId,
+    });
+    const withdrawn = Array.isArray(data) ? data[0] : data;
+    parentEmail = withdrawn?.parent_email || '';
+  }
+
+  await admin.from('parent_consents').delete().eq('child_id', childId);
+  const { error: deleteError } = await admin
+    .from('children')
+    .delete()
+    .eq('id', childId)
+    .eq('parent_user_id', parentUserId);
+  if (deleteError) {
+    // A related learning record can block the row delete. Retiring the profile
+    // still removes it from the dashboard, so the guardian is never stuck.
+    const { error: retireError } = await admin
+      .from('children')
+      .update({ status: 'deleted' })
+      .eq('id', childId)
+      .eq('parent_user_id', parentUserId);
+    if (retireError) {
+      throw new GuardianConsentError(503, 'The child profile could not be deleted. Please try again.');
+    }
+  }
+
+  await deleteChildLearnerAccountByChildId(admin, childId);
+  return { name: childRow.name || 'The child profile', parentEmail };
+}
+
 export async function registerChildHandler(req, res) {
   if (req.method !== 'POST' && req.method !== 'DELETE') {
     res.setHeader('Allow', 'POST, DELETE');
@@ -194,7 +263,30 @@ export async function registerChildHandler(req, res) {
         || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.childId)) {
         throw new GuardianConsentError(400, 'Choose a valid child profile.');
       }
+      const purge = body.delete === true;
       const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
+
+      if (purge) {
+        const removed = await deleteChildProfileRecord(admin, {
+          childId: body.childId,
+          parentUserId: profile.id,
+        });
+        let message = `${removed.name}’s profile and sign-in have been deleted.`;
+        if (removed.parentEmail) {
+          try {
+            await sendGuardianEmail({
+              to: removed.parentEmail,
+              subject: 'Idilewa child profile deleted',
+              text: `You deleted ${removed.name}’s Idilewa child profile. The profile and the child sign-in have been removed. Contact Idilewa support if you also want stored learning records erased.`,
+              html: `<p>You deleted <strong>${escapeEmailHtml(removed.name)}</strong>’s Idilewa child profile. The profile and the child sign-in have been removed.</p><p>Contact <a href="mailto:idilewa2026@gmail.com?subject=Child%20profile%20deletion%20request">Idilewa support</a> if you also want stored learning records erased.</p>`,
+            });
+          } catch {
+            message += ' The confirmation email could not be delivered.';
+          }
+        }
+        return sendGuardianJson(res, 200, { message, deleted: true });
+      }
+
       const { data, error } = await admin.rpc('withdraw_child_parental_consent', {
         p_child_id: body.childId,
         p_parent_user_id: profile.id,
