@@ -9,7 +9,7 @@ test('shared footer uses the homepage brand lockup and information structure', (
   const footer = createSiteFooterMarkup();
 
   assert.match(footer, /src="\/assets\/idilewa-mark\.png"/);
-  assert.match(footer, /Ìdíléwa<\/strong><small>Our Language\. Our Future\./);
+  assert.match(footer, /<span class="idilewa-brand-word">idilewa<\/span>/);
   assert.doesNotMatch(footer, /class="idilewa-brand-lockup" aria-hidden="true"/);
   assert.match(footer, /About Us[\s\S]*Quick Links[\s\S]*Get Connected/);
   assert.match(footer, /Social profile links will be added when verified/);

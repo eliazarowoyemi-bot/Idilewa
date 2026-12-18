@@ -18,7 +18,7 @@ const footerLinks = [
 export function createSiteBrandMarkup() {
   return `<span class="idilewa-brand-lockup">
     <img src="/assets/idilewa-mark.png" alt="" width="34" height="34">
-    <span class="idilewa-brand-copy"><strong>Ìdíléwa</strong><small>Our Language. Our Future.</small></span>
+    <span class="idilewa-brand-word">idilewa</span>
   </span>`;
 }
 

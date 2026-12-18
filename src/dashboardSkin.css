@@ -409,19 +409,16 @@ body:not(.id-app) .family-topbar-home {
   min-width: 0;
 }
 
-body:not(.id-app) .family-topbar-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: #e8f6ee;
-  color: #14532d;
-  flex: 0 0 auto;
+body:not(.id-app) .family-topbar-home .idilewa-brand-lockup > img {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
 }
 
-body:not(.id-app) .family-topbar-mark .icon {
-  stroke-width: 2;
+body:not(.id-app) .family-topbar-home .idilewa-brand-lockup > .idilewa-brand-word,
+body:not(.id-app) .family-sidebar-brand .idilewa-brand-lockup > .idilewa-brand-word {
+  font-size: 21px;
+  color: #0f172a;
 }
 
 body:not(.id-app) .family-dashboard-welcome {

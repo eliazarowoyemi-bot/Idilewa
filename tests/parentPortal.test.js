@@ -63,7 +63,7 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /function synchronizeParentDashboardCache\(userId\)/);
   assert.match(appSource, /parentDashboardDataUserId !== user\.id/);
   assert.match(appSource, /return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">/);
-  assert.match(appSource, /const sidebarBrand = `<span class="family-reference-wordmark">Ìdílé<span>wa<\/span><\/span><small>Parent Dashboard<\/small>`/);
+  assert.match(appSource, /const sidebarBrand = `\$\{brandLogo\(\)\}<small>Parent Dashboard<\/small>`/);
   assert.match(appSource, /\$\{sidebarBrand\}<\/a>\s*<nav class="family-sidebar-nav"/);
   assert.match(appSource, /<div class="family-workspace-main">/);
   assert.match(appSource, /aria-labelledby="family-reference-children-heading"/);
