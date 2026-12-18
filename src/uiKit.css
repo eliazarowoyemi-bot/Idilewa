@@ -1,0 +1,318 @@
+/* Shared UI kit: toasts, tooltips, the proverb card, the continue widget,
+   search, monogram fallbacks and the audio playing state. */
+
+/* ---- toasts ---- */
+.id-toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.id-toast {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 14px 34px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  color: #0f172a;
+  font-size: 15px;
+  line-height: 1.4;
+  pointer-events: auto;
+  animation: id-toast-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.id-toast.is-leaving {
+  animation: id-toast-out 220ms ease-in both;
+}
+
+.id-toast--success {
+  border-color: rgba(27, 103, 70, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px rgba(27, 103, 70, 0.18);
+}
+
+.id-toast--quiet {
+  color: #475569;
+  font-size: 14px;
+}
+
+@keyframes id-toast-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes id-toast-out {
+  to { opacity: 0; transform: translateY(6px); }
+}
+
+/* ---- tooltips ---- */
+.id-tip {
+  position: fixed;
+  z-index: 9600;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #14221b;
+  color: #f1f7f3;
+  font-size: 13px;
+  line-height: 1.35;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 160ms ease, transform 160ms ease;
+  pointer-events: none;
+}
+
+.id-tip.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- proverb card ---- */
+.id-proverb {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  z-index: 9500;
+  width: min(460px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: rgba(20, 34, 27, 0.94);
+  color: #f1f7f3;
+  box-shadow: 0 20px 50px rgba(9, 18, 14, 0.4);
+  transform: translate(-50%, 12px) scale(0.97);
+  opacity: 0;
+  transition: opacity 300ms ease, transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+
+.id-proverb.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.id-proverb strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.id-proverb span {
+  display: block;
+  margin-top: 6px;
+  color: rgba(241, 247, 243, 0.78);
+  font-size: 14px;
+}
+
+.id-proverb small {
+  display: block;
+  margin-top: 10px;
+  color: #b08968;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---- continue widget ---- */
+.id-continue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+.id-continue__copy small {
+  display: block;
+  color: #475569;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.id-continue__copy strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.id-continue__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.id-continue__stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 14px;
+  color: #475569;
+}
+
+.id-continue__stat b {
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+  font-size: 16px;
+}
+
+.id-continue__stat em {
+  font-style: normal;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.id-continue__cta {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(27, 67, 50, 0.16);
+  background: #1b4332;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 4px 0 rgba(9, 18, 14, 0.35);
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.id-continue__cta:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 rgba(9, 18, 14, 0.35);
+}
+
+@media (max-width: 640px) {
+  .id-continue {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .id-continue__cta {
+    width: 100%;
+  }
+}
+
+/* ---- search ---- */
+.id-search {
+  display: block;
+  margin: 0 0 14px;
+}
+
+.id-search__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.id-search input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 16px;
+}
+
+.id-search input:focus {
+  outline: none;
+  border-color: rgba(27, 67, 50, 0.45);
+  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.14);
+}
+
+.id-search__empty {
+  margin: 0 0 12px;
+  color: #475569;
+  font-size: 14px;
+}
+
+/* ---- portraits and fallbacks ---- */
+.testPhoto,
+.game-directory-card img,
+.tutorCard img,
+img[alt*="learner" i],
+img[alt*="tutor" i] {
+  object-fit: cover;
+  object-position: top center;
+}
+
+.id-monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 48px;
+  border-radius: 50%;
+  background: #e8efe9;
+  color: #1b4332;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+/* ---- audio playing state ---- */
+.is-speaking {
+  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.22);
+}
+
+/* ---- answer ticks ---- */
+.quizChoice {
+  position: relative;
+}
+
+.quizChoice .id-check {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  fill: none;
+  stroke: #1b4332;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: id-check-draw 420ms 80ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-toast,
+  .id-toast.is-leaving,
+  .id-tip,
+  .id-proverb,
+  .id-continue__cta {
+    animation: none;
+    transition: none;
+  }
+
+  .quizChoice .id-check {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

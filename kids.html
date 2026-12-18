@@ -11,7 +11,7 @@ main{max-width:1150px;margin:auto;padding:12px}#home{text-align:center;padding:c
 #play{display:none}#gameFrame{display:block;border:0;background:white;border-radius:16px;width:100%;height:calc(100dvh - 118px);min-height:680px}#message{padding:8px;color:#476b55;font-size:12px}
 @media(max-width:600px){header{padding:10px}main{padding:5px}#gameFrame{height:calc(100dvh - 112px);min-height:640px;border-radius:8px}nav button{font-size:12px;padding:8px}}
 </style>  <link rel="stylesheet" href="./src/ui-polish.css" />
-<link rel="stylesheet" href="./src/ui-motion.css" /><link rel="stylesheet" href="./src/glassUi.css" /></head><body>
+<link rel="stylesheet" href="./src/ui-motion.css" /><link rel="stylesheet" href="./src/glassUi.css" /><link rel="stylesheet" href="./src/uiKit.css" /></head><body>
 <header><div class="brand">🌳 Ìdíléwa <small>Kids Arcade · Learn & Play</small></div><nav><button id="homeBtn" aria-selected="true">🏠 Home</button><button id="racerBtn" aria-selected="false">🏎️ Turbo Racers</button><button id="ludoBtn" aria-selected="false">🎲 Balloon Ludo</button></nav></header>
 <main id="main"><section id="home"><h1>Choose your adventure!</h1><p>Two educational games. One fun learning arcade.</p><div class="cards">
 <div class="card"><div class="emoji">🏎️</div><h2>Turbo Racers</h2><p>Race, solve and celebrate your learning.</p><button id="launchRacer">Play Turbo Racers</button></div>
@@ -37,4 +37,4 @@ function show(which){
 nav.home.onclick=()=>show('home');nav.racer.onclick=()=>show('racer');nav.ludo.onclick=()=>show('ludo');
 document.getElementById('launchRacer').onclick=()=>show('racer');
 document.getElementById('launchLudo').onclick=()=>show('ludo');
-</script><script type="module" src="./src/glassUi.js"></script></body></html>
+</script><script type="module" src="./src/glassUi.js"></script><script type="module" src="./src/uiKit.js"></script></body></html>
