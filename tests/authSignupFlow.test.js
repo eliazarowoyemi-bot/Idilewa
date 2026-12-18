@@ -172,7 +172,7 @@ test('legacy login routes redirect to the family auth screens', () => {
   assert.match(appSource, /page = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /if \(route === 'login'\) route = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
+  assert.match(appSource, /if \(page === 'parent-login'\) return renderParentAccess\('signin'\);/);
   assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return renderTutorAuthFallback\(page\);/);
   assert.doesNotMatch(appSource, /renderAuthRoutePlaceholder/);
   assert.doesNotMatch(appSource, /case 'login':/);
