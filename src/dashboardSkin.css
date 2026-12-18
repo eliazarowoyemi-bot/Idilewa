@@ -667,3 +667,69 @@ body:not(.id-app) #site-header:empty {
     margin-left: auto;
   }
 }
+
+/* ---- settings rows: keep copy readable, actions content-sized ---- */
+body:not(.id-app) .family-account-security {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+body:not(.id-app) .family-account-security > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-account-security > .family-button {
+  width: auto;
+  margin-left: auto;
+}
+
+body:not(.id-app) .family-profile-media {
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: start;
+}
+
+body:not(.id-app) .family-profile-media-controls {
+  justify-items: start;
+  gap: 8px;
+}
+
+body:not(.id-app) .family-profile-media-controls .family-profile-image-label,
+body:not(.id-app) .family-profile-media-controls .family-text-link {
+  width: auto;
+  max-width: 100%;
+}
+
+body:not(.id-app) .family-profile-media-controls .family-text-link {
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+  font-size: 13.5px;
+  padding: 2px 0;
+}
+
+body:not(.id-app) .family-toggle {
+  width: 46px;
+  height: 26px;
+  min-height: 26px;
+  padding: 3px;
+  border: 0;
+  border-radius: 9999px;
+  justify-content: flex-start;
+}
+
+body:not(.id-app) .family-toggle > span {
+  width: 20px;
+  height: 20px;
+}
+
+body:not(.id-app) .family-toggle.is-on > span {
+  transform: translateX(20px);
+}
+
+@media (max-width: 640px) {
+  body:not(.id-app) :is(.family-account-security, .family-profile-media-controls, .family-setting-row, .family-heading-actions, .family-reference-panel-heading, .family-child-card, .family-tutor-row, .family-topbar-actions) :is(.family-button, button, .family-text-link) {
+    width: auto;
+  }
+}
