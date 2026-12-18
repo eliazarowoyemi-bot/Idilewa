@@ -101,62 +101,96 @@ function buildPath(nodes) {
 function initPathway() {
   const track = document.querySelector('#main .steps');
   if (!track) return;
-  const nodes = [...track.querySelectorAll('.step')];
-  if (nodes.length < 2) return;
-
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'id-path');
-  svg.setAttribute('aria-hidden', 'true');
-  const rail = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  const fill = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  rail.setAttribute('class', 'id-path__rail');
-  fill.setAttribute('class', 'id-path__fill');
-  svg.append(rail, fill);
-  track.prepend(svg);
-
-  const draw = () => {
-    const d = buildPath(nodes);
-    svg.setAttribute('viewBox', `0 0 ${track.offsetWidth} ${track.offsetHeight}`);
-    svg.setAttribute('preserveAspectRatio', 'none');
-    [rail, fill].forEach((path) => {
-      path.setAttribute('d', d);
-      path.setAttribute('pathLength', '1');
-    });
-  };
-  draw();
 
   let frame = 0;
+
   const paint = () => {
-    frame = 0;
+    const nodes = [...track.querySelectorAll('.step')];
+    if (nodes.length < 2 || !track.offsetWidth) return;
     const trackRect = track.getBoundingClientRect();
-    const progress = pathProgress(window.innerHeight * 0.62, trackRect.top, trackRect.bottom);
-    fill.style.strokeDashoffset = String(1 - progress);
+    const fill = track.querySelector('.id-path__fill');
+    if (fill) {
+      const progress = pathProgress(window.innerHeight * 0.62, trackRect.top, trackRect.bottom);
+      fill.style.strokeDashoffset = String(1 - progress);
+    }
     nodes.forEach((node) => {
       const rect = node.getBoundingClientRect();
       node.classList.toggle('is-lit', rect.top + rect.height / 2 < window.innerHeight * 0.62);
     });
   };
-  const schedule = () => {
-    if (!frame) frame = requestAnimationFrame(paint);
-  };
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', () => { draw(); schedule(); });
-  if ('ResizeObserver' in window) new ResizeObserver(() => { draw(); schedule(); }).observe(track);
-  paint();
 
-  const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  check.setAttribute('class', 'id-check');
-  check.setAttribute('viewBox', '0 0 24 24');
-  check.setAttribute('aria-hidden', 'true');
-  const tick = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  tick.setAttribute('d', 'M5 12.5l4.6 4.6L19 7');
-  check.append(tick);
-  nodes.forEach((node) => {
-    node.addEventListener('click', () => {
-      if (!node.querySelector('.id-check')) node.append(check.cloneNode(true));
-      celebrateAt(node.getBoundingClientRect());
+  const schedule = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      paint();
     });
-  });
+  };
+
+  const build = () => {
+    const nodes = [...track.querySelectorAll('.step')];
+    if (nodes.length < 2 || track.dataset.idPath === 'ready' || !track.offsetWidth) return false;
+    track.dataset.idPath = 'ready';
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'id-path');
+    svg.setAttribute('aria-hidden', 'true');
+    const rail = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const fill = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    rail.setAttribute('class', 'id-path__rail');
+    fill.setAttribute('class', 'id-path__fill');
+    svg.append(rail, fill);
+    track.prepend(svg);
+
+    const draw = () => {
+      if (!track.offsetWidth) return;
+      const d = buildPath(nodes);
+      svg.setAttribute('viewBox', `0 0 ${track.offsetWidth} ${track.offsetHeight}`);
+      svg.setAttribute('preserveAspectRatio', 'none');
+      [rail, fill].forEach((path) => {
+        path.setAttribute('d', d);
+        path.setAttribute('pathLength', '1');
+      });
+    };
+    draw();
+
+    const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    check.setAttribute('class', 'id-check');
+    check.setAttribute('viewBox', '0 0 24 24');
+    check.setAttribute('aria-hidden', 'true');
+    const tick = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    tick.setAttribute('d', 'M5 12.5l4.6 4.6L19 7');
+    check.append(tick);
+    nodes.forEach((node) => {
+      node.addEventListener('click', () => {
+        if (!node.querySelector('.id-check')) node.append(check.cloneNode(true));
+        celebrateAt(node.getBoundingClientRect());
+      });
+    });
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', () => {
+      draw();
+      schedule();
+    });
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => {
+        draw();
+        schedule();
+      }).observe(track);
+    }
+    paint();
+    return true;
+  };
+
+  // The 20 stages are rendered by the academy view, so wait for them.
+  if (!build()) {
+    const observer = new MutationObserver(() => {
+      if (build()) observer.disconnect();
+    });
+    observer.observe(track, { childList: true, subtree: true });
+    window.addEventListener('scroll', schedule, { passive: true });
+  }
 }
 
 function initParallax() {
