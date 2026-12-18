@@ -256,17 +256,19 @@ export function countTo(element, target, { duration = 480 } = {}) {
 
 function readStat(emoji, fallback = 0) {
   const marks = [...document.querySelectorAll('body *')].filter(
-    (node) => node.children.length === 0 && (node.textContent || '').includes(emoji),
+    (node) => node.children.length === 0
+      && (node.textContent || '').includes(emoji)
+      && !node.closest('.id-continue'),
   );
   for (const mark of marks) {
-    let sibling = mark.nextElementSibling;
-    for (let hop = 0; sibling && hop < 3; hop += 1) {
-      const digits = (sibling.textContent || '').match(/(\d+)/);
+    let node = mark;
+    for (let up = 0; up < 4 && node; up += 1) {
+      node = node.parentElement;
+      const text = (node?.textContent || '').trim();
+      if (!text || text.length > 24) continue;
+      const digits = text.match(/(\d+)/);
       if (digits) return Number(digits[1]);
-      sibling = sibling.nextElementSibling;
     }
-    const parentDigits = (mark.parentElement?.textContent || '').match(new RegExp(`${emoji}\\s*(\\d+)`));
-    if (parentDigits) return Number(parentDigits[1]);
   }
   return fallback;
 }
