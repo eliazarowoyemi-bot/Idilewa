@@ -290,8 +290,11 @@ function initContinueWidget() {
   const points = readStat('⭐');
   const language = activeLanguage();
 
-  const card = document.createElement('section');
+  // A <section> here would be swept up by the view router, which hides every
+  // main > section that is not the active view.
+  const card = document.createElement('div');
   card.className = 'id-continue';
+  card.setAttribute('role', 'region');
   card.setAttribute('aria-label', 'Continue your adventure');
   card.innerHTML = `
     <div class="id-continue__copy">
