@@ -55,6 +55,83 @@ function normalizeSelection(value, allowed, label, { required = false, max = all
   return selection;
 }
 
+const CHILD_PASSWORD_MIN = 10;
+const CHILD_PASSWORD_MAX = 72;
+
+/** The child signs in with their own email, so it has to be a real, distinct address. */
+export function validateChildEmail(value, parentEmail) {
+  let email;
+  try {
+    email = normalizeEmail(value);
+  } catch {
+    throw new GuardianConsentError(400, 'Enter a valid email address for your child.');
+  }
+  if (email.length > 120) {
+    throw new GuardianConsentError(400, 'Use an email address shorter than 120 characters for your child.');
+  }
+  if (email === normalizeEmail(parentEmail)) {
+    throw new GuardianConsentError(400, 'Use a different email address for your child than the one you sign in with.');
+  }
+  return email;
+}
+
+export function validateChildPassword(value) {
+  if (typeof value !== 'string' || !value.length) {
+    throw new GuardianConsentError(400, 'Choose a password your child will use to sign in.');
+  }
+  if (value !== value.trim()) {
+    throw new GuardianConsentError(400, 'The child password cannot start or end with a space.');
+  }
+  if (value.length < CHILD_PASSWORD_MIN) {
+    throw new GuardianConsentError(400, `Use at least ${CHILD_PASSWORD_MIN} characters for the child password.`);
+  }
+  if (value.length > CHILD_PASSWORD_MAX) {
+    throw new GuardianConsentError(400, `Keep the child password to ${CHILD_PASSWORD_MAX} characters or fewer.`);
+  }
+  if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) {
+    throw new GuardianConsentError(400, 'The child password needs at least one letter and one number.');
+  }
+  return value;
+}
+
+/**
+ * Creates the learner's own sign-in. The profile still waits for the consent
+ * link, but the credentials exist so the child can sign in once it activates.
+ */
+export async function createChildLearnerAccount(admin, { email, password, childName, parentUserId }) {
+  if (!admin?.auth?.admin?.createUser) {
+    throw new GuardianConsentError(503, 'Child sign-in is not available right now. Please try again.');
+  }
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: {
+      role: 'learner',
+      display_name: childName,
+      parent_user_id: parentUserId,
+      managed_by: 'guardian',
+    },
+  });
+  if (error) {
+    const message = String(error.message || '');
+    if (error.status === 422 || /already|exist|registered|duplicate/i.test(message)) {
+      throw new GuardianConsentError(409, 'That email already has an Idilewa account. Use a different email address for your child.');
+    }
+    throw new GuardianConsentError(502, 'The child sign-in could not be created. Please try again.');
+  }
+  return data?.user || null;
+}
+
+async function deleteChildLearnerAccount(admin, userId) {
+  if (!admin || !userId) return;
+  try {
+    await admin.auth.admin.deleteUser(userId);
+  } catch {
+    console.error('[guardian/children] The learner sign-in could not be removed after a failed request.');
+  }
+}
+
 export function validateChildRegistration(body, authenticatedEmail) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new GuardianConsentError(400, 'A child profile request is required.');
@@ -78,6 +155,8 @@ export function validateChildRegistration(body, authenticatedEmail) {
 
   return {
     childName: boundedText(body.childName, 80, 'child name'),
+    childEmail: validateChildEmail(body.childEmail, parentEmail),
+    childPassword: validateChildPassword(body.childPassword),
     ageGroup,
     gender,
     avatar,
@@ -145,6 +224,7 @@ export async function registerChildHandler(req, res) {
 
   let admin;
   let childId;
+  let learnerUserId = '';
   try {
     const body = readJsonBody(req);
     if (typeof body.website === 'string' && body.website.trim()) {
@@ -167,6 +247,14 @@ export async function registerChildHandler(req, res) {
       throw new GuardianConsentError(409, childProfileLimitMessage(entitlement));
     }
 
+    const learnerAccount = await createChildLearnerAccount(admin, {
+      email: input.childEmail,
+      password: input.childPassword,
+      childName: input.childName,
+      parentUserId: profile.id,
+    });
+    learnerUserId = learnerAccount?.id || '';
+
     const { data: createdChild, error: createError } = await admin
       .from('children')
       .insert({
@@ -185,6 +273,22 @@ export async function registerChildHandler(req, res) {
       throw new GuardianConsentError(503, 'The child profile and consent record could not be saved.');
     }
     childId = createdChild.id;
+
+    if (learnerUserId) {
+      try {
+        await admin.auth.admin.updateUserById(learnerUserId, {
+          user_metadata: {
+            role: 'learner',
+            child_id: childId,
+            parent_user_id: profile.id,
+            display_name: input.childName,
+            managed_by: 'guardian',
+          },
+        });
+      } catch {
+        console.error('[guardian/children] The learner sign-in could not be linked to the child profile.');
+      }
+    }
 
     // Two taps can pass the count check together; re-read after the insert so the
     // last one gives its profile back instead of quietly exceeding the plan.
@@ -226,15 +330,20 @@ export async function registerChildHandler(req, res) {
       });
     } catch (error) {
       await deletePendingChild(admin, childId);
+      await deleteChildLearnerAccount(admin, learnerUserId);
       throw error;
     }
 
     return sendApiJson(res, 202, {
       message: 'A single-use consent link has been sent to your verified parent email. The child profile will activate only after you confirm it.',
+      childEmail: input.childEmail,
     });
   } catch (error) {
     if (admin && childId && error instanceof GuardianConsentError && error.statusCode >= 500) {
       await deletePendingChild(admin, childId);
+    }
+    if (admin && learnerUserId && error instanceof GuardianConsentError && error.statusCode >= 500) {
+      await deleteChildLearnerAccount(admin, learnerUserId);
     }
     return sendApiFailure(res, error, 'guardian/children');
   }

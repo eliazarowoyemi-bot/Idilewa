@@ -5805,6 +5805,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <input id="familyAddChildName" name="childName" type="text" maxlength="80" autocomplete="off" required>
         </label>
         <div class="family-form-row">
+          <label class="family-form-field" for="familyAddChildEmail">Child’s email
+            <input id="familyAddChildEmail" name="childEmail" type="email" maxlength="120" autocomplete="off" inputmode="email" spellcheck="false" required>
+          </label>
+          <label class="family-form-field" for="familyAddChildPassword">Child’s password
+            <span class="family-password-field">
+              <input id="familyAddChildPassword" name="childPassword" type="password" minlength="10" maxlength="72" autocomplete="new-password" required aria-describedby="familyAddChildPasswordHelp">
+              <button type="button" class="family-password-toggle" data-password-toggle="familyAddChildPassword" aria-label="Show password">Show</button>
+            </span>
+            <small id="familyAddChildPasswordHelp" class="family-field-hint">At least 10 characters, with a letter and a number.</small>
+          </label>
+        </div>
+        <div class="family-form-row">
           <label class="family-form-field" for="familyAddChildAge">Age group
             <select id="familyAddChildAge" name="ageGroup" required>
               <option value="">Choose age</option>
@@ -5859,6 +5871,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       </form>
     </section></div>`;
     const addChildForm = root.querySelector('[data-add-child-form]');
+    addChildForm?.querySelectorAll('[data-password-toggle]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = addChildForm.querySelector('#' + button.dataset.passwordToggle);
+        if (!input) return;
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        button.textContent = reveal ? 'Hide' : 'Show';
+        button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+      });
+    });
     const allInterests = addChildForm?.querySelector('[data-interest-all]');
     const interestBoxes = [...(addChildForm?.querySelectorAll('input[name="interests"]') || [])];
     const syncAllInterests = () => {
@@ -5896,6 +5918,23 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     const data = new FormData(form);
+    const childEmail = String(data.get('childEmail') || '').trim();
+    const childPassword = String(data.get('childPassword') || '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(childEmail)) {
+      setFeedback('Enter a valid email address for your child.');
+      form.querySelector('input[name="childEmail"]')?.focus();
+      return;
+    }
+    if (childEmail.toLowerCase() === String(parent.email || '').toLowerCase()) {
+      setFeedback('Use a different email address for your child than the one you sign in with.');
+      form.querySelector('input[name="childEmail"]')?.focus();
+      return;
+    }
+    if (childPassword.length < 10 || !/[A-Za-z]/.test(childPassword) || !/[0-9]/.test(childPassword)) {
+      setFeedback('Choose a child password with at least 10 characters, including a letter and a number.');
+      form.querySelector('input[name="childPassword"]')?.focus();
+      return;
+    }
     if (submitButton) {
       submitButton.disabled = true;
       submitButton.textContent = 'Sending consent email…';
@@ -5904,6 +5943,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     try {
       const result = await sendParentPortalAction('/api/guardian/children', 'POST', {
         childName: String(data.get('childName') || '').trim(),
+        childEmail,
+        childPassword,
         ageGroup: String(data.get('ageGroup') || ''),
         gender: String(data.get('gender') || '') || null,
         avatar: String(data.get('avatar') || 'a1'),
@@ -5919,6 +5960,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const credentials = createChildCredentials({
         childId: result.childId || result.child?.id || '',
         childName: String(data.get('childName') || '').trim(),
+        email: result.childEmail || childEmail,
       });
       openChildCredentialsDialog(credentials);
       showToast(result.message || 'Check your email to confirm consent for the new child profile.', 'success');
@@ -5943,7 +5985,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
       <span class="family-eyebrow">Child sign-in</span>
       <h2 id="childCredentialsTitle">Give these to ${esc(credentials.childName)}</h2>
-      <p>Your child does not use an email or a password. They type the sign-in name below, then the six digits their authenticator app shows.</p>
+      ${credentials.email ? `<div class="child-credentials-block">
+        <span class="child-credentials-label">Email</span>
+        <div class="child-credentials-row">
+          <code id="childEmail">${esc(credentials.email)}</code>
+          <button type="button" class="family-button family-button-ghost" data-copy="${esc(credentials.email)}">Copy</button>
+        </div>
+        <p class="child-credentials-help">Your child signs in at idilewa.com/learner-login with this email and the password you chose.</p>
+      </div>` : ''}
+      <p>${credentials.email ? 'Or they can sign in with the sign-in name below and the six digits their authenticator app shows.' : 'Your child types the sign-in name below, then the six digits their authenticator app shows.'}</p>
 
       <div class="child-credentials-block">
         <span class="child-credentials-label">Sign-in name</span>
