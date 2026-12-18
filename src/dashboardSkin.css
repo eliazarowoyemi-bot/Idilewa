@@ -393,3 +393,277 @@ body:not(.id-app) .family-access-link {
 body:not(.id-app) .family-access-link:hover {
   background: #eef5f0;
 }
+
+/* ---- parent dashboard header + hero ---- */
+body:not(.id-app) .family-workspace-parent-dashboard .family-topbar {
+  gap: 10px;
+  padding: 10px clamp(12px, 3vw, 26px);
+  background: #ffffff;
+  border-bottom: 1px solid var(--id-line);
+}
+
+body:not(.id-app) .family-topbar-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-topbar-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #e8f6ee;
+  color: #14532d;
+  flex: 0 0 auto;
+}
+
+body:not(.id-app) .family-topbar-mark .icon {
+  stroke-width: 2;
+}
+
+body:not(.id-app) .family-dashboard-welcome {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-welcome-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #14532d;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-welcome-greet {
+  font-weight: 600;
+  color: #3f5b4f;
+}
+
+body:not(.id-app) .family-welcome-line strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #14532d;
+  font-size: 16px;
+}
+
+body:not(.id-app) .family-welcome-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  color: #14532d;
+  background: #eef5f0;
+  flex: 0 0 auto;
+}
+
+body:not(.id-app) .family-welcome-toggle:hover {
+  background: #e2efe6;
+}
+
+body:not(.id-app) .family-dashboard-welcome small {
+  color: var(--id-ink-soft);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+body:not(.id-app) .family-reference-notifications {
+  position: relative;
+  color: #14532d;
+}
+
+body:not(.id-app) .family-reference-notifications > span {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: #dc2626;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+body:not(.id-app) .family-topbar-avatar {
+  width: 34px;
+  height: 34px;
+  border: 2px solid #2f9e44;
+  box-shadow: 0 0 0 3px rgba(47, 158, 68, 0.16);
+  font-size: 14px;
+}
+
+body:not(.id-app) .family-topbar-profile > span:last-child {
+  display: none;
+}
+
+/* hero */
+body:not(.id-app) .family-parent-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46%;
+  align-items: stretch;
+  padding: 0;
+  border-radius: 22px;
+  border: 1px solid rgba(20, 83, 45, 0.1);
+  background: radial-gradient(120% 130% at 20% 10%, #f2fbe8 0%, #dff3d2 55%, #cdeec0 100%);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px rgba(20, 83, 45, 0.08);
+}
+
+body:not(.id-app) .family-parent-hero-copy {
+  align-self: center;
+  padding: 20px 4px 20px 18px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-parent-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 9999px;
+  background: #14532d;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 #0c3a1f;
+}
+
+body:not(.id-app) .family-parent-hero-pill .icon {
+  stroke-width: 2.2;
+}
+
+body:not(.id-app) .family-parent-hero h1 {
+  margin: 14px 0 0;
+  color: #0f3d24;
+  font-size: clamp(26px, 7.6vw, 38px);
+  line-height: 1.03;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  max-width: 13ch;
+}
+
+body:not(.id-app) .family-parent-hero-swoosh {
+  display: block;
+  width: min(190px, 78%);
+  height: 10px;
+  margin: 2px 0 10px;
+  overflow: visible;
+}
+
+body:not(.id-app) .family-parent-hero p {
+  margin: 0;
+  max-width: 24ch;
+  color: rgba(15, 61, 36, 0.86);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.42;
+}
+
+body:not(.id-app) .family-parent-hero-art {
+  position: relative;
+  align-self: stretch;
+  margin: 0;
+  min-height: 190px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-parent-hero-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% 32%;
+  border-radius: 0 21px 21px 0;
+}
+
+body:not(.id-app) .family-parent-hero-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+body:not(.id-app) .family-parent-hero-filters select {
+  min-height: 42px;
+  font-size: 15px;
+}
+
+@media (max-width: 560px) {
+  body:not(.id-app) .family-workspace-parent-dashboard .family-topbar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'home . actions'
+      'welcome welcome welcome';
+    row-gap: 8px;
+    padding: 12px 14px 10px;
+  }
+
+  body:not(.id-app) .family-topbar-home { grid-area: home; }
+
+  body:not(.id-app) .family-dashboard-welcome {
+    grid-area: welcome;
+    padding-top: 2px;
+    border-top: 1px solid var(--id-line);
+  }
+
+  body:not(.id-app) .family-welcome-line { font-size: 14px; }
+
+  body:not(.id-app) .family-welcome-line strong { font-size: 15.5px; }
+
+  body:not(.id-app) .family-topbar-actions { grid-area: actions; justify-self: end; gap: 8px; }
+
+  body:not(.id-app) .family-parent-hero {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 18px;
+  }
+
+  body:not(.id-app) .family-parent-hero-copy { padding: 16px 16px 14px; }
+
+  body:not(.id-app) .family-parent-hero h1 { font-size: clamp(26px, 9vw, 33px); max-width: 14ch; }
+
+  body:not(.id-app) .family-parent-hero p { font-size: 13.5px; max-width: 30ch; }
+
+  body:not(.id-app) .family-parent-hero-art { min-height: 0; height: 142px; }
+
+  body:not(.id-app) .family-parent-hero-art img { object-position: 50% 34%; border-radius: 0 0 17px 17px; }
+}
+
+/* An empty site header should not hold a blank band above the workspace. */
+body:not(.id-app) #site-header:empty {
+  display: none;
+}
+
+@media (min-width: 561px) {
+  body:not(.id-app) .family-workspace-parent-dashboard .family-topbar {
+    justify-content: flex-start;
+    gap: 16px;
+  }
+
+  body:not(.id-app) .family-workspace-parent-dashboard .family-topbar-home {
+    padding-right: 16px;
+    border-right: 1px solid var(--id-line);
+  }
+
+  body:not(.id-app) .family-workspace-parent-dashboard .family-topbar-actions {
+    margin-left: auto;
+  }
+}
