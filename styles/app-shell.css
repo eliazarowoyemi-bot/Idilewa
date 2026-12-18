@@ -609,7 +609,7 @@ html body.id-app.app-ready .heroActions sakuga-button {
   min-width: 0;
   min-height: 48px;
   height: 48px;
-  padding: 0 10px;
+  padding: 0 8px;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -618,6 +618,10 @@ html body.id-app.app-ready .heroActions sakuga-button {
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
+}
+
+html body.id-app.app-ready .heroActions sakuga-button .id-btn__icon {
+  display: none;
 }
 
 /* The sakuga custom element renders its own pill button in a shadow root;
@@ -2255,6 +2259,10 @@ html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active > 
     height: 48px;
     padding: 0 16px;
     font-size: 14px;
+  }
+
+  html body.id-app.app-ready .heroActions sakuga-button .id-btn__icon {
+    display: inline-block;
   }
 
   html body.id-app.app-ready .hero .art {
