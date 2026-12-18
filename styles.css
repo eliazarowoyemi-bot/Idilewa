@@ -15524,3 +15524,54 @@ button.family-reference-notifications { border: 0; padding: 0; cursor: pointer; 
 .id-tutor-bio-card h3 { margin: 0 0 4px; color: #0F172A; font-size: 15px; }
 .id-tutor-bio-card p { margin: 0; color: #475569; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
 @media (max-width: 620px) { .id-tutor-family-bios { padding: 18px 14px; } }
+
+/* Child sign-in fields inside the add-child form. */
+.family-password-field {
+  position: relative;
+  display: block;
+}
+
+.family-password-field input {
+  width: 100%;
+  padding-right: 68px;
+}
+
+.family-password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #1b4332;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.family-password-toggle:hover {
+  background: #f3f7f4;
+}
+
+.family-password-toggle:focus-visible {
+  outline: 2px solid #1b4332;
+  outline-offset: 2px;
+}
+
+.family-field-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .family-password-toggle {
+    transition: none;
+  }
+}

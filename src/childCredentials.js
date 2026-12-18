@@ -47,7 +47,7 @@ function randomDigits(length) {
   return [...bytes].map((byte) => byte % 10).join('');
 }
 
-export function createChildCredentials({ childId, childName } = {}) {
+export function createChildCredentials({ childId, childName, email } = {}) {
   const id = childId || globalThis.crypto.randomUUID();
   const vault = readVault();
   let signInName = `${slugifyName(childName)}-${randomDigits(4)}`;
@@ -62,6 +62,7 @@ export function createChildCredentials({ childId, childName } = {}) {
     secret,
     createdAt: new Date().toISOString(),
   };
+  if (email) entry.email = String(email).trim().toLowerCase();
   writeVault([...vault, entry]);
   return { ...entry, otpauthUri: otpauthUri({ secret, account: signInName }) };
 }
