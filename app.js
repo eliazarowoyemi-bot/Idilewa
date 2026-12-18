@@ -5090,8 +5090,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
     const parentMeetingCount = parentZoomMeetings().filter(meetingIsActive).length;
     const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`;
-    const topbarHome = `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard"><span class="family-topbar-mark" aria-hidden="true">${icon('leaf', 20)}</span><span class="family-reference-wordmark">Ìdílé<span>wa</span></span></a>`;
-    const sidebarBrand = `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard</small>`;
+    const topbarHome = `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard">${brandLogo()}</a>`;
+    const sidebarBrand = `${brandLogo()}<small>Parent Dashboard</small>`;
     return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
         <nav class="family-sidebar-nav" aria-label="Family portal">${links}</nav>

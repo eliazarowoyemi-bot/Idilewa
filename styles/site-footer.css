@@ -376,27 +376,6 @@ footer.family-public-footer {
   border-radius: 8px;
 }
 
-.idilewa-brand-copy {
-  display: grid;
-  gap: 2px;
-  line-height: 1;
-  text-align: left;
-}
-
-.idilewa-brand-copy strong {
-  color: #174b35;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -.025em;
-}
-
-.idilewa-brand-copy small {
-  color: #607066;
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
 body.has-mobile-bottom-navigation .idilewa-site-footer {
   padding-bottom: calc(68px + env(safe-area-inset-bottom));
 }

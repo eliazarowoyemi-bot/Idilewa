@@ -1,3 +1,4 @@
+import { createSiteBrandMarkup } from './siteFooterMarkup.js';
 /*
  * Homepage app shell: a Duolingo-style, mobile-first 3-zone layout.
  *
@@ -255,10 +256,7 @@ function buildRail() {
   rail.className = 'app-rail';
   rail.setAttribute('aria-label', 'Ìdíléwa navigation');
   rail.innerHTML = `
-    <a class="app-rail__brand" href="/" aria-label="Ìdíléwa home">
-      <span class="app-rail__mark" aria-hidden="true">${svg('leaf')}</span>
-      <span class="app-rail__copy"><strong>Ìdíléwa</strong><small>Our Language. Our Future.</small></span>
-    </a>
+    <a class="app-rail__brand" href="/" aria-label="Ìdíléwa home">${createSiteBrandMarkup()}</a>
     <nav class="app-rail__nav" aria-label="Main sections">
       ${TABS.map((tab) => `<button type="button" class="app-tab app-rail__tab" data-app-tab="${tab.id}"><span class="app-tab__icon">${svg(tab.icon)}</span><span class="app-tab__label">${tab.label}</span></button>`).join('')}
     </nav>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Ìdíléwa">
+  <rect width="64" height="64" rx="17" fill="#12B76A"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31.6 50V32.4"/>
+    <path d="M31.6 34.6C23.9 34.6 18 28.7 18 21C25.7 21 31.6 26.9 31.6 34.6Z"/>
+    <path d="M31.6 30.4C31.6 22.7 37.5 16.8 45.2 16.8C45.2 24.5 39.3 30.4 31.6 30.4Z"/>
+  </g>
+</svg>

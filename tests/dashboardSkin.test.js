@@ -51,11 +51,11 @@ test('the skin covers the dashboard vocabulary', () => {
 });
 
 test('the parent dashboard header matches the reference lockup', () => {
-  assert.match(app, /class="family-topbar-mark"/);
+  assert.match(app, /<a class="family-topbar-home"[^>]*>\$\{brandLogo\(\)\}<\/a>/);
   assert.match(app, /class="family-welcome-line"/);
   assert.match(app, /class="family-welcome-greet">Welcome back,/);
   assert.match(app, /class="family-welcome-toggle" href="#\/parent-settings"/);
-  assert.match(skin, /\.family-topbar-mark \{/);
+  assert.match(skin, /\.family-topbar-home \.idilewa-brand-lockup > img \{/);
   assert.match(skin, /\.family-welcome-toggle \{/);
   assert.match(skin, /border: 2px solid #2f9e44/);
 });
@@ -90,4 +90,19 @@ test('the preference toggles keep their pill geometry', () => {
 
 test('inline settings links stay sentence case', () => {
   assert.match(skin, /body:not\(\.id-app\) \.family-profile-media-controls \.family-text-link \{[^}]*text-transform: none;/s);
+});
+
+test('every page header carries the same brand lockup', () => {
+  const pages = ['index.html', 'learner-login.html', 'guardian-connection.html', 'family-tasks.html',
+    'about.html', 'faq.html', 'tutors.html', 'tutor-verification.html', 'educator-portal.html',
+    'tutor-workspace.html', 'pricing.html', 'payment.html'];
+  for (const page of pages) {
+    const html = readFileSync(path.join(root, page), 'utf8');
+    assert.ok(html.includes('idilewa-brand-word'), `${page} is missing the brand lockup`);
+    assert.ok(!html.includes('◖'), `${page} still uses the placeholder logo glyph`);
+  }
+  const shared = readFileSync(path.join(root, 'src/siteFooterMarkup.js'), 'utf8');
+  assert.match(shared, /<span class="idilewa-brand-word">idilewa<\/span>/);
+  const rail = readFileSync(path.join(root, 'src/homeAppShell.js'), 'utf8');
+  assert.match(rail, /app-rail__brand[^>]*>\$\{createSiteBrandMarkup\(\)\}/);
 });
