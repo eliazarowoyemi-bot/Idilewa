@@ -75,3 +75,19 @@ test('no preview-only auth stub ships', () => {
   const supabase = readFileSync(path.join(root, 'src/supabaseClient.js'), 'utf8');
   assert.ok(!supabase.includes('__preview_parent'));
 });
+
+test('settings rows never squeeze copy into a one-character column', () => {
+  assert.match(skin, /body:not\(\.id-app\) \.family-account-security \{[^}]*flex-wrap: wrap/);
+  assert.match(skin, /body:not\(\.id-app\) \.family-account-security > div \{[^}]*flex: 1 1 220px/);
+  assert.match(skin, /body:not\(\.id-app\) \.family-account-security > \.family-button \{[^}]*width: auto/);
+  assert.match(skin, /:is\(\.family-account-security, \.family-profile-media-controls[^)]*\) :is\(\.family-button, button, \.family-text-link\) \{\s*width: auto;/);
+});
+
+test('the preference toggles keep their pill geometry', () => {
+  assert.match(skin, /body:not\(\.id-app\) \.family-toggle \{[^}]*height: 26px;[^}]*min-height: 26px;/s);
+  assert.match(skin, /body:not\(\.id-app\) \.family-toggle > span \{[^}]*width: 20px;[^}]*height: 20px;/s);
+});
+
+test('inline settings links stay sentence case', () => {
+  assert.match(skin, /body:not\(\.id-app\) \.family-profile-media-controls \.family-text-link \{[^}]*text-transform: none;/s);
+});
