@@ -13,20 +13,20 @@
     "audit:data": "node scripts/audit-public-data.mjs"
   },
   "dependencies": {
-    "@getbrevo/brevo": "^6.2.0",
-    "@stripe/react-stripe-js": "^7.1.0",
+    "@getbrevo/brevo": "^6.3.0",
+    "@stripe/react-stripe-js": "^8.0.0",
     "@stripe/stripe-js": "^10.5.0",
-    "@supabase/supabase-js": "^2.117.3",
+    "@supabase/supabase-js": "^2.120.0",
     "canvas-confetti": "^1.9.4",
     "convex": "^1.48.0",
     "dotenv": "^18.0.10",
     "gsap": "^3.15.1",
-    "lucide-react": "^0.546.0",
+    "lucide-react": "^1.91.0",
     "ollama": "^0.6.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "stripe": "^23.2.0",
-    "three": "^0.186.1",
+    "stripe": "^23.3.0",
+    "three": "^0.187.0",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
