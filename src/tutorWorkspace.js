@@ -6,6 +6,7 @@ import {
   updateEducatorProfile,
 } from './supabaseClient.js';
 import { installLayoutFixes } from './tutorLayoutFixes.js';
+import { findApprovedLearner, renderFamilyCard, renderFamilyDetail } from './tutorFamilyLinks.js';
 
 installLayoutFixes();
 
@@ -36,6 +37,7 @@ const state = {
   page: 'Overview',
   selected: '',
   bookingFor: '',
+  familyId: '',
   loading: true,
   error: '',
   busy: false,
@@ -194,18 +196,21 @@ function familiesPage() {
     return hero('Registered Families', 'Families who have joined Ìdíléwa.')
       + card('No families yet', '<p class="muted">When a parent joins and adds a learner, their family appears here.</p>');
   }
-  return hero('Registered Families', 'Families who have joined Ìdíléwa. Arrange lessons with a guardian to teach their learner.')
-    + '<div class="grid">' + families.map((family) => {
-      const learners = Array.isArray(family.learners) ? family.learners : [];
-      const chips = learners
-        .map((learner) => '<span class="child-chip">' + esc(learner.name) + '</span>')
-        .join('');
-      return card(family.name,
-        '<div class="person">' + personAvatar(family.name, family.avatarUrl) + '<div>' + pill('Registered family')
-        + '<br><small>' + esc(learners.length + (learners.length === 1 ? ' learner' : ' learners')) + '</small></div></div>'
-        + (family.bio ? '<p class="muted family-bio">' + esc(family.bio) + '</p>' : '')
-        + (chips ? '<div class="child-chips">' + chips + '</div>' : '<p class="muted">No learner added yet.</p>'));
-    }).join('') + '</div>';
+  return hero('Registered Families', 'Families who have joined Ìdíléwa. Open a family, then a learner, to arrange lessons with their guardian.')
+    + '<div class="grid">' + families.map((family) => renderFamilyCard(family, state.learners)).join('') + '</div>';
+}
+
+function familyPage() {
+  const family = (Array.isArray(state.families) ? state.families : [])
+    .find((item) => String(item.id) === String(state.familyId));
+  if (!family) {
+    return hero('Registered Families', 'Choose a family to open.')
+      + card('Family not found', '<p class="muted">That family is no longer listed. Refresh the workspace to load the latest families.</p>')
+      + '<div class="actions">' + btn('Back to families', 'nav', 'Registered Families') + btn('Refresh', 'refresh', '', 'primary') + '</div>';
+  }
+  return hero(family.name, 'Registered family. Arrange lessons with the guardian to teach their learner.')
+    + renderFamilyDetail(family, state.learners)
+    + '<div class="actions">' + btn('Back to families', 'nav', 'Registered Families') + '</div>';
 }
 
 function progressPage() {
@@ -387,6 +392,10 @@ function renderMain() {
     'Profile & Availability': profilePage,
     Notifications: notificationsPage,
   };
+  if (state.page === 'Family') {
+    $('main').innerHTML = familyPage();
+    return;
+  }
   if (state.page === 'Learner Progress') {
     $('main').innerHTML = progressPage();
     return;
@@ -509,6 +518,38 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'decline') {
     void decide(id, 'reject');
+    return;
+  }
+  if (action === 'family') {
+    state.familyId = id;
+    state.page = 'Family';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (action === 'family-learner') {
+    const learnerName = target.dataset.name || '';
+    const approved = findApprovedLearner(state.learners, learnerName);
+    if (approved) {
+      state.selected = approved.childId;
+      state.page = 'Learner Progress';
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    state.familyId = id;
+    state.page = 'Family';
+    render();
+    window.scrollTo(0, 0);
+    toast(learnerName + ' has not been approved for lessons yet. Ask the guardian to approve your connection.');
+    return;
+  }
+  if (action === 'family-approve-help') {
+    const learnerName = target.dataset.name || 'this learner';
+    toast('Send ' + learnerName + '\u2019s guardian a connection request from Connection Requests, then arrange the lesson once it is approved.');
+    state.page = 'Connection Requests';
+    render();
+    window.scrollTo(0, 0);
     return;
   }
   if (action === 'book') {
