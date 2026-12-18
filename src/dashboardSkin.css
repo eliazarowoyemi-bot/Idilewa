@@ -1,0 +1,395 @@
+/* ==========================================================================
+   Ìdíléwa dashboard skin
+   Brings the homepage surface language — warm canvas, hairline cards, forest
+   accents, 3D controls — to the parent, tutor and learner interfaces without
+   touching the homepage shell (body.id-app is excluded).
+   ========================================================================== */
+
+:root {
+  --id-forest: #1b4332;
+  --id-forest-deep: #0e261c;
+  --id-leaf: #2d8a4e;
+  --id-clay: #b08968;
+  --id-canvas: #fafaf9;
+  --id-card: #ffffff;
+  --id-well: #f3f4f6;
+  --id-ink: #0f172a;
+  --id-ink-soft: #475569;
+  --id-muted: #64748b;
+  --id-line: rgba(15, 23, 42, 0.08);
+  --id-line-strong: rgba(15, 23, 42, 0.14);
+  --id-radius-lg: 20px;
+  --id-radius: 16px;
+  --id-radius-sm: 12px;
+  --id-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --id-shadow-lift: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+  --id-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body:not(.id-app) {
+  background: var(--id-canvas);
+  color: var(--id-ink);
+  font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- surfaces ---- */
+body:not(.id-app) :is(.card, .panel, .stat, .family-panel, .family-child-card,
+.family-reference-panel, .family-empty-card, .family-settings-subsection) {
+  background: var(--id-card);
+  border: 1px solid var(--id-line);
+  border-radius: var(--id-radius);
+  box-shadow: var(--id-shadow);
+  color: var(--id-ink);
+}
+
+body:not(.id-app) :is(.card, .family-panel, .family-child-card) :is(h2, h3) {
+  letter-spacing: -0.02em;
+  color: var(--id-ink);
+}
+
+body:not(.id-app) :is(.family-empty-inline, .family-data-state, .empty, .notice) {
+  background: var(--id-well);
+  border: 1px dashed var(--id-line-strong);
+  border-radius: var(--id-radius-sm);
+  color: var(--id-ink-soft);
+  padding: 14px 16px;
+}
+
+body:not(.id-app) .muted {
+  color: var(--id-ink-soft);
+}
+
+/* ---- hero ---- */
+body:not(.id-app) .hero {
+  background: linear-gradient(140deg, var(--id-forest) 0%, #22624a 62%, #2d8a4e 100%);
+  border-radius: var(--id-radius-lg);
+  box-shadow: var(--id-shadow-lift);
+  color: #ffffff;
+  padding: clamp(22px, 4vw, 34px);
+}
+
+body:not(.id-app) .hero h1 {
+  color: #ffffff;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+body:not(.id-app) .hero p {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+body:not(.id-app) :is(.eyebrow, .family-eyebrow) {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--id-leaf);
+}
+
+body:not(.id-app) .hero :is(.eyebrow, .family-eyebrow) {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* ---- badges ---- */
+body:not(.id-app) .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #e8f6ee;
+  border: 1px solid rgba(45, 138, 78, 0.24);
+  color: #14603c;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+body:not(.id-app) .pill.pending {
+  background: #fdf3e3;
+  border-color: rgba(180, 83, 9, 0.28);
+  color: #92400e;
+}
+
+body:not(.id-app) .pill.neutral {
+  background: var(--id-well);
+  border-color: var(--id-line-strong);
+  color: var(--id-ink-soft);
+}
+
+/* ---- buttons ---- */
+body:not(.id-app) :is(.family-button, .actions button, .card > button, .modal-card button, .field button) {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 2px solid var(--id-line-strong);
+  background: var(--id-card);
+  color: var(--id-forest);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 140ms var(--id-ease), box-shadow 140ms var(--id-ease), background 140ms var(--id-ease);
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.06);
+}
+
+body:not(.id-app) :is(.family-button, .actions button, .card > button, .modal-card button, .field button):hover {
+  background: #f6faf7;
+}
+
+body:not(.id-app) :is(.family-button, .actions button, .card > button, .modal-card button, .field button):active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+body:not(.id-app) :is(.family-button-primary, button.primary, .actions button.primary) {
+  background: var(--id-forest);
+  border-color: var(--id-forest-deep);
+  color: #ffffff;
+  box-shadow: 0 4px 0 var(--id-forest-deep);
+}
+
+body:not(.id-app) :is(.family-button-primary, button.primary, .actions button.primary):hover {
+  background: #22503c;
+}
+
+body:not(.id-app) :is(.family-button-primary, button.primary, .actions button.primary):active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--id-forest-deep);
+}
+
+body:not(.id-app) :is(.family-button-outline, .family-button-ghost) {
+  background: transparent;
+  color: var(--id-forest);
+  border-color: var(--id-line-strong);
+  box-shadow: none;
+}
+
+body:not(.id-app) .family-button-danger {
+  background: #b42318;
+  border-color: #8f1c13;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #8f1c13;
+}
+
+body:not(.id-app) button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+  transform: none;
+}
+
+body:not(.id-app) .family-text-link {
+  color: var(--id-forest);
+  font-weight: 700;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+body:not(.id-app) .family-text-link:hover {
+  text-decoration: underline;
+}
+
+/* ---- fields ---- */
+body:not(.id-app) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  min-height: 46px;
+  border-radius: var(--id-radius-sm);
+  border: 1px solid var(--id-line-strong);
+  background: var(--id-card);
+  color: var(--id-ink);
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+  transition: border-color 140ms var(--id-ease), box-shadow 140ms var(--id-ease);
+}
+
+body:not(.id-app) :is(input, select, textarea):focus {
+  outline: none;
+  border-color: rgba(27, 67, 50, 0.5);
+  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.14);
+}
+
+body:not(.id-app) :is(.family-form-field, .field) > label,
+body:not(.id-app) :is(.family-form-field, .field) > span {
+  font-weight: 700;
+  color: var(--id-ink);
+}
+
+body:not(.id-app) :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--id-forest);
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- avatars ---- */
+body:not(.id-app) .avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e8f6ee;
+  color: var(--id-forest);
+  font-weight: 800;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+body:not(.id-app) .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* ---- modals ---- */
+body:not(.id-app) .modal-backdrop {
+  background: rgba(9, 18, 14, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+body:not(.id-app) .modal-card {
+  border-radius: var(--id-radius-lg);
+  border: 1px solid var(--id-line);
+  box-shadow: 0 30px 70px rgba(9, 18, 14, 0.32);
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+}
+
+body:not(.id-app) .modal-close {
+  border-radius: 9999px;
+}
+
+/* ---- tables and lists ---- */
+body:not(.id-app) table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.id-app) th {
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--id-muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--id-line);
+}
+
+body:not(.id-app) td {
+  padding: 12px;
+  border-bottom: 1px solid var(--id-line);
+}
+
+/* ---- loading ---- */
+body:not(.id-app) .skeleton {
+  border-radius: var(--id-radius);
+  background: linear-gradient(100deg, #f1f3f5 20%, #f8fafb 40%, #f1f3f5 60%);
+  background-size: 220% 100%;
+  animation: id-skin-shimmer 1.4s linear infinite;
+}
+
+@keyframes id-skin-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* ---- focus ---- */
+body:not(.id-app) :is(a, button, [role="button"], summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--id-forest);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ---- mobile ---- */
+@media (max-width: 640px) {
+  body:not(.id-app) :is(.card, .family-panel, .family-child-card) {
+    border-radius: var(--id-radius);
+  }
+
+  body:not(.id-app) .hero {
+    border-radius: var(--id-radius);
+    padding: 22px 18px;
+  }
+
+  body:not(.id-app) :is(.family-button, .actions button) {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.id-app) *,
+  body:not(.id-app) *::before,
+  body:not(.id-app) *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Keep the floating helper from covering footer copy on small screens. */
+@media (max-width: 640px) {
+  body:not(.id-app) footer {
+    padding-bottom: 96px;
+  }
+}
+
+/* Family access card (parent sign-in / sign-up). */
+body:not(.id-app) .family-access-page {
+  display: grid;
+  place-items: center;
+  min-height: min(70dvh, 640px);
+  padding: 24px 16px;
+}
+
+body:not(.id-app) .family-access-card {
+  width: min(460px, 100%);
+  padding: clamp(22px, 5vw, 34px);
+  text-align: center;
+}
+
+body:not(.id-app) .family-access-card h1 {
+  letter-spacing: -0.02em;
+  margin: 6px 0 8px;
+}
+
+body:not(.id-app) .family-access-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+body:not(.id-app) .family-access-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--id-forest);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+body:not(.id-app) .family-access-link:hover {
+  background: #eef5f0;
+}

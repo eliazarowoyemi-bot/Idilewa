@@ -4901,8 +4901,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
 
-  function renderParentAccess() {
-    return `<div class="family-access-page"><section class="family-access-card"><span class="family-access-icon">${icon('lock', 22)}</span><span class="family-eyebrow">Family portal</span><h1>Sign in to continue</h1><p>Your child’s learning information is only available to their verified parent or guardian.</p><div><a class="family-button family-button-primary" href="#/parent-login" data-route="parent-login">Parent Login</a><a class="family-access-link" href="#/parent-signup" data-route="parent-signup">Create a parent account</a></div></section></div>`;
+  function renderParentAccess(mode = 'signin') {
+    const signingIn = mode !== 'signup';
+    return `<div class="family-access-page"><section class="family-access-card"><span class="family-access-icon">${icon('lock', 22)}</span><span class="family-eyebrow">Family portal</span><h1>${signingIn ? 'Sign in to your family account' : 'Create your family account'}</h1><p>Your child’s learning information is only available to their verified parent or guardian.</p><div><button type="button" class="family-button family-button-primary" data-action="parent-auth-open" data-mode="${signingIn ? 'signin' : 'signup'}">${signingIn ? 'Sign in' : 'Create account'}</button><button type="button" class="family-access-link" data-action="parent-auth-open" data-mode="${signingIn ? 'signup' : 'signin'}">${signingIn ? 'Create a parent account' : 'I already have an account'}</button></div></section></div>`;
   }
 
   const PARENT_PORTAL_LINKS = [
@@ -5557,7 +5558,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderParentPortal(page, params = {}) {
     if (page === 'families') return renderParentAccess();
-    if (page === 'parent-login' || page === 'parent-signup') return '';
+    if (page === 'parent-login') return renderParentAccess('signin');
+    if (page === 'parent-signup') return renderParentAccess('signup');
     if (getCurrentUser()?.role !== 'parent') return renderParentAccess();
     if (page === 'parent-dashboard') return renderParentDashboard();
     if (page === 'parent-children') return renderParentChildren();
@@ -8451,6 +8453,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'withdraw-child-consent':
         withdrawChildProfileConsent(el);
         break;
+      case 'parent-auth-open': {
+        const authMode = el.dataset.mode === 'signup' ? 'signup' : 'signin';
+        void import('./src/authDialog.js').then(({ openAuthDialog }) => {
+          openAuthDialog({ role: 'parent', mode: authMode });
+        });
+        break;
+      }
       case 'delete-child-profile':
         openDeleteChildDialog({
           id: decodeURIComponent(el.dataset.id || ''),
@@ -9867,12 +9876,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     syncBreadcrumbScroll();
   }, { passive: true });
   syncHeaderScroll();
+  render();
   if (isSupabaseConfigured) {
     try {
       await restoreAuthSession();
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Your saved sign-in session could not be restored.', 'error');
     }
+    render();
   }
   async function refreshParentMeetingsLive() {
     const user = getCurrentUser();
