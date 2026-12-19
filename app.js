@@ -5012,21 +5012,49 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : `<span class="family-tutor-avatar">${esc(tutorInitials(tutor?.name))}</span>`;
   }
 
-  const VERIFIED_BADGE = '<span class="family-tutor-verified"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>Verified</span>';
+  // The blue tick is the badge: every document approved and the £5 fee paid.
+  const TUTOR_TICK = '<span class="family-tutor-tick" aria-hidden="true">\u2713</span>';
+  const TUTOR_BADGED_BADGE = `<span class="family-tutor-verified">${TUTOR_TICK}Badged</span>`;
+  const TUTOR_VERIFIED_TAG = '<span class="family-tutor-tag family-tutor-tag-verified">Verified</span>';
+
+  function tutorStatusBadge(tutor) {
+    if (tutor.badged) return TUTOR_BADGED_BADGE;
+    if (tutor.verified) return TUTOR_VERIFIED_TAG;
+    return '';
+  }
 
   function renderTutorCard(tutor, { connected = false, learner = '' } = {}) {
     const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
-    return `<article class="family-tutor-card">
+    const name = tutor.name || 'Tutor';
+    return `<button type="button" class="family-tutor-card family-tutor-card-open" data-action="family-tutor-profile" data-id="${esc(tutor.id)}" aria-label="Open ${esc(name)}’s profile">
       ${renderTutorAvatar(tutor)}
-      <div class="family-tutor-copy">
-        <strong>${esc(tutor.name || 'Tutor')}</strong>
-        ${tutor.verified ? VERIFIED_BADGE : ''}
+      <span class="family-tutor-copy">
+        <strong>${esc(name)}</strong>
+        ${tutorStatusBadge(tutor)}
         <small>${esc(focus || 'Ìdíléwa tutor')}</small>
-        ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : '<p class="family-tutor-empty">This tutor has not added a short bio yet.</p>'}
+        ${tutor.bio ? `<span class="family-tutor-bio">${esc(tutor.bio)}</span>` : '<span class="family-tutor-bio family-tutor-empty">This tutor has not added a short bio yet.</span>'}
         ${connected && learner ? `<span class="family-tutor-tag">Teaches ${esc(learner)}</span>` : ''}
         ${connected ? '' : '<span class="family-tutor-tag">Not connected yet</span>'}
-      </div>
-    </article>`;
+      </span>
+    </button>`;
+  }
+
+  function openTutorProfile(id) {
+    const pool = [
+      ...(Array.isArray(parentDashboardData?.tutors) ? parentDashboardData.tutors : []),
+      ...(Array.isArray(parentDashboardData?.tutorDirectory) ? parentDashboardData.tutorDirectory : []),
+    ];
+    const tutor = pool.find((item) => item.id === id);
+    if (!tutor) return;
+    const name = tutor.name || 'Tutor';
+    const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
+    const status = tutor.badged
+      ? `<div class="family-tutor-status"><strong>Badged tutor ${TUTOR_TICK}</strong>Every required document was reviewed and approved, and the one-off £5 verification fee is paid.</div>`
+      : tutor.verified
+        ? '<div class="family-tutor-status"><strong>Verified tutor</strong>Every required document was reviewed and approved. The £5 badge fee has not been paid yet.</div>'
+        : '<div class="family-tutor-status"><strong>Verification in progress</strong>This tutor has not finished the document review yet. You still approve every connection.</div>';
+    document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal family-tutor-modal" role="dialog" aria-modal="true" aria-labelledby="familyTutorTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close tutor profile">${icon('close', 19)}</button><div class="family-tutor-modal-top">${renderTutorAvatar(tutor)}<div><span class="section-kicker">Tutor profile</span><h2 id="familyTutorTitle">${esc(name)}${tutor.badged ? ` ${TUTOR_TICK}` : ''}</h2><p>${esc(focus || 'Ìdíléwa tutor')}</p></div></div>${status}<p class="family-tutor-modal-bio">${esc(tutor.bio || 'This tutor has not added a short bio yet.')}</p><div class="family-tutor-modal-actions"><a class="family-button family-button-primary" href="/tutors#tutor-${encodeURIComponent(tutor.id)}">Open in the marketplace ${icon('arrow', 14)}</a><button class="family-button" type="button" data-action="close-modal">Close</button></div></section></div>`;
+    document.getElementById('familyTutorTitle')?.focus();
   }
 
   function renderParentTutors() {
@@ -9119,6 +9147,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         state.consent.assignmentAccepted = true; saveState(); render();
         showToast('Approved tutor assignment saved for this learner.'); break;
       case 'teacher-profile': openTeacherProfile(el.dataset.id); break;
+      case 'family-tutor-profile': openTutorProfile(el.dataset.id); break;
       case 'request-teacher-intro': {
         document.getElementById('modal-root').innerHTML = '';
         showToast('Teacher connections are unavailable until real educators and server-side guardian authorization are configured.', 'error');

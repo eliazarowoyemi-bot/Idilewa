@@ -632,7 +632,11 @@ export default async function handler(req, res) {
       admin,
       [...tutors, ...directory].map((tutor) => tutor.id),
     );
-    const withBadge = (tutor) => ({ ...tutor, verified: verification.get(tutor.id)?.verified === true });
+    const withBadge = (tutor) => ({
+      ...tutor,
+      verified: verification.get(tutor.id)?.verified === true,
+      badged: verification.get(tutor.id)?.badged === true,
+    });
 
     const category = categoryForRole(profile.role) || 'child';
     const metadata = await readLearnerMetadata(admin, profile.id);

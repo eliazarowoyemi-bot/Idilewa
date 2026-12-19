@@ -125,7 +125,7 @@ function pipelineSteps(verification) {
     { label: 'Verify application', detail: 'Country, permission and documents sent.', done: status !== 'draft' },
     { label: 'Admin review', detail: 'A reviewer checks every document.', done: reviewed },
     { label: 'Teaching permission', detail: 'Child or adult teaching approved.', done: permission },
-    { label: 'Badge displayed', detail: 'The badge shows on your marketplace card.', done: Boolean(verification?.verified) },
+    { label: 'Badge displayed', detail: 'The blue tick shows on your marketplace profile once the £5 fee is paid.', done: Boolean(verification?.badged) },
     { label: 'Parent approval', detail: 'A family approves the connection first.', after: true },
     { label: 'Lesson booking', detail: 'Bookings open after that approval.', after: true },
     { label: 'Classroom access', detail: 'The live classroom opens for confirmed lessons.', after: true },

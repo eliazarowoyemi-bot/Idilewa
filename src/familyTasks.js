@@ -22,6 +22,7 @@ const state = {
   message: '',
   messageIsError: false,
   authRequired: false,
+  planRequired: false,
   loading: true,
   offline: false,
   pushEnabled: false,
@@ -226,6 +227,7 @@ async function requestApi(method = 'GET', body) {
       ? result.error
       : 'The family task request could not be completed.');
     apiError.authRequired = response.status === 401;
+    apiError.planRequired = response.status === 403;
     throw apiError;
   }
   return result;
@@ -642,6 +644,12 @@ function render() {
       renderLoggedOut(state.message);
       return;
     }
+    if (state.planRequired) {
+      roleLabel.textContent = 'Family task service';
+      navigation.replaceChildren();
+      main.innerHTML = `<section class="ft-auth-panel"><h1>Family tasks come with the Family plan.</h1><p>${escapeHtml(state.message || 'Your account is set up, but family tasks are part of the Family plan.')}</p><div class="ft-auth-links"><a href="/pricing">Compare the plans</a><a href="/parents.html#/parent-dashboard">Back to your dashboard</a></div></section>`;
+      return;
+    }
     roleLabel.textContent = 'Family task service';
     navigation.replaceChildren();
     main.innerHTML = `${noticeMarkup()}<section class="ft-auth-panel"><h1>Family tasks are temporarily unavailable.</h1><p>Try again in a moment. If the problem continues, contact Idilewa support.</p><button class="ft-button" type="button" data-action="retry">Try again</button></section>`;
@@ -687,6 +695,7 @@ async function refresh({ keepMessage = false, quiet = false } = {}) {
       throw new Error('This account cannot open family tasks.');
     }
     state.authRequired = false;
+    state.planRequired = false;
     state.data = data;
     state.offline = false;
     await saveOfflineSnapshot(data);
@@ -706,6 +715,12 @@ async function refresh({ keepMessage = false, quiet = false } = {}) {
     if (error.authRequired) {
       state.data = null;
       state.authRequired = true;
+      state.planRequired = false;
+      state.offline = false;
+    } else if (error.planRequired) {
+      state.data = null;
+      state.authRequired = false;
+      state.planRequired = true;
       state.offline = false;
     } else if (!navigator.onLine || error instanceof TypeError) {
       try {

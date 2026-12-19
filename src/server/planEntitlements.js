@@ -9,7 +9,7 @@ export function planEntitlement(planId) {
   const plan = BILLING_CATALOG[planId] || BILLING_CATALOG.free;
   return {
     plan: plan.id,
-    // Three on the free plan, no cap at all once a subscription is live.
+    // No plan caps profiles: the family size a parent chooses is their own.
     profileLimit: plan.profileLimit,
     zoomLessons: Boolean(plan.zoomLessons),
     familyTasks: Boolean(plan.familyTasks),
@@ -61,9 +61,6 @@ export async function countChildProfiles(admin, parentUserId, parentEmail) {
   return Number(count || 0) + claimed;
 }
 
-export function childProfileLimitMessage(entitlement) {
-  if (!Number.isFinite(entitlement.profileLimit)) {
-    return 'Your plan has no limit on child profiles. If one will not save, contact support and we will look at it with you.';
-  }
-  return `The Free plan includes ${entitlement.profileLimit} child profiles. Choose Premium or Family to add as many children as you like.`;
+export function childProfileLimitMessage() {
+  return 'No plan limits child profiles. If one will not save, contact support and we will look at it with you.';
 }

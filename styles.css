@@ -9971,6 +9971,21 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
 .family-tutor-tag { margin-top: 5px; justify-self: start; padding: 3px 8px; border-radius: 9999px; color: #1b4332; background: #F3F4F6; font-size: 10px; font-weight: 750; letter-spacing: 0.02em; }
 .family-tutor-verified { margin-top: 4px; justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 7px; border: 1px solid rgba(27, 67, 50, 0.16); border-radius: 9999px; color: #14532d; background: #e9f4ed; font-size: 10px; font-weight: 800; letter-spacing: 0.02em; }
 .family-tutor-verified svg { flex: 0 0 auto; }
+.family-tutor-card-open { width: 100%; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1); }
+.family-tutor-card-open:hover { border-color: rgba(27, 67, 50, 0.24); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03); }
+.family-tutor-card-open:active { transform: scale(0.995); }
+.family-tutor-tick { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #1d6ff2; color: #FFFFFF; font-size: 10px; font-weight: 900; line-height: 1; }
+.family-tutor-tag-verified { color: #3f6212; background: #eef6e6; }
+.family-tutor-bio { margin-top: 2px; color: #475569; font-size: 12px; line-height: 1.5; }
+.family-tutor-status { padding: 11px 13px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 12px; background: #F3F4F6; color: #334155; font-size: 13px; line-height: 1.5; }
+.family-tutor-status strong { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; color: #0F172A; font-size: 13px; }
+.family-tutor-modal { display: grid; gap: 12px; }
+.family-tutor-modal-top { display: flex; align-items: center; gap: 12px; }
+.family-tutor-modal-top h2 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 18px; letter-spacing: -0.02em; }
+.family-tutor-modal-top p { margin: 2px 0 0; color: #475569; font-size: 13px; }
+.family-tutor-modal-bio { margin: 0; color: #475569; font-size: 13px; line-height: 1.55; }
+.family-tutor-modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.family-tutor-modal-actions .family-button { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .family-message-photo { overflow: hidden; }
 .family-message-photo img { width: 100%; height: 100%; display: block; object-fit: cover; }
 

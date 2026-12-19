@@ -267,3 +267,17 @@ test('family task push dispatch refuses unauthenticated scheduler requests', asy
   assert.equal(response.statusCode, 401);
   assert.deepEqual(response.body, { error: 'Unauthorized.' });
 });
+
+test('a plan gate is not dressed up as an outage', async () => {
+  const source = await readFile(new URL('../src/familyTasks.js', import.meta.url), 'utf8');
+  assert.match(source, /apiError\.planRequired = response\.status === 403/, '403 must be recognised as a plan gate');
+  assert.match(source, /if \(state\.planRequired\) \{/, 'the page needs a plan panel of its own');
+
+  const planBranch = source.indexOf('if (state.planRequired) {');
+  const outageBranch = source.indexOf('Family tasks are temporarily unavailable');
+  assert.ok(planBranch > 0 && planBranch < outageBranch,
+    'the plan branch must run before the retry-able outage panel');
+
+  assert.match(source, /Family tasks come with the Family plan\./, 'the panel says what is missing');
+  assert.match(source, /href="\/pricing"/, 'and where to compare plans');
+});

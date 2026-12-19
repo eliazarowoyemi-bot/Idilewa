@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   REQUIRED_DOCUMENTS,
   emptyRecord,
+  isBadged,
   isVerified,
   listRecords,
   mergeDocuments,
@@ -69,14 +70,22 @@ function createAdmin(store = new Map()) {
   };
 }
 
-test('a tutor is verified only with approval, the fee and every document', () => {
+test('verified means the paperwork is done, and the fee does not change that', () => {
   assert.equal(isVerified(approvedRecord()), true);
+  assert.equal(isVerified(approvedRecord({ fee: { paidAt: null } })), true, 'an unpaid tutor is still verified');
 
-  assert.equal(isVerified(approvedRecord({ fee: { paidAt: null } })), false, 'unpaid fee blocks the badge');
-  assert.equal(isVerified(approvedRecord({ documents: allDocuments().slice(0, 3) })), false, 'missing documents block the badge');
+  assert.equal(isVerified(approvedRecord({ documents: allDocuments().slice(0, 3) })), false, 'missing documents block verification');
   assert.equal(isVerified(approvedRecord({ status: 'submitted' })), false, 'an unreviewed application is not verified');
   assert.equal(isVerified(approvedRecord({ expiresAt: '2020-01-01T00:00:00.000Z' })), false, 'an expired review is not verified');
   assert.equal(isVerified(null), false);
+});
+
+test('badged means verified and the £5 fee is paid', () => {
+  assert.equal(isBadged(approvedRecord()), true);
+  assert.equal(isBadged(approvedRecord({ fee: { paidAt: null } })), false, 'the badge needs the fee');
+  assert.equal(isBadged(approvedRecord({ documents: allDocuments().slice(0, 3) })), false, 'the badge needs every document');
+  assert.equal(isBadged(approvedRecord({ status: 'submitted' })), false, 'the badge needs the approval');
+  assert.equal(isBadged(null), false);
 });
 
 test('teaching permission follows the reviewed audience', () => {
@@ -99,11 +108,22 @@ test('the public payload never leaks document paths or reviewer notes', () => {
   const payload = publicVerification(approvedRecord());
   const serialized = JSON.stringify(payload);
   assert.equal(payload.verified, true);
-  assert.equal(payload.badge, 'Verified tutor');
+  assert.equal(payload.badged, true);
+  assert.equal(payload.badge, 'Badged tutor');
+  assert.equal(payload.statusLabel, 'Badged tutor');
   assert.equal(serialized.includes('documents/'), false);
   assert.equal(serialized.includes('cs_live_1'), false);
-  assert.equal(Object.keys(payload).sort().join(','), 'badge,permission,reviewedAt,verified');
+  assert.equal(Object.keys(payload).sort().join(','), 'badge,badged,permission,reviewedAt,statusLabel,verified');
   assert.equal(publicVerification(approvedRecord({ status: 'submitted' })).badge, '');
+});
+
+test('an unpaid but verified tutor is labelled verified and carries no badge', () => {
+  const payload = publicVerification(approvedRecord({ fee: { paidAt: null } }));
+  assert.equal(payload.verified, true);
+  assert.equal(payload.badged, false);
+  assert.equal(payload.badge, '', 'the badge is reserved for tutors who paid');
+  assert.equal(payload.statusLabel, 'Verified tutor');
+  assert.deepEqual(payload.permission, { child: false, adult: false }, 'teaching still needs the fee');
 });
 
 test('the tutor view reports progress without exposing stored paths', () => {

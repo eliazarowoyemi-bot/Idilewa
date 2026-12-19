@@ -13,7 +13,7 @@ import {
 const registrationSource = await readFile(new URL('../src/server/childRegistration.js', import.meta.url), 'utf8');
 const familyTaskSource = await readFile(new URL('../src/server/familyTasks.js', import.meta.url), 'utf8');
 const migration = await readFile(
-  new URL('../supabase/migrations/20261216010000_child_profile_limits_five_ten.sql', import.meta.url),
+  new URL('../supabase/migrations/20261216020000_unlimited_child_profiles.sql', import.meta.url),
   'utf8',
 );
 
@@ -42,19 +42,18 @@ function fakeAdmin({ subscriptions = [], childCount = 0, claims = [], failOn } =
   };
 }
 
-test('the free plan allows three children and a paid plan allows as many as a family has', () => {
-  assert.equal(BILLING_CATALOG.free.profileLimit, 3);
-  assert.equal(BILLING_CATALOG.premium.profileLimit, UNLIMITED_CHILD_PROFILES);
-  assert.equal(BILLING_CATALOG.family.profileLimit, UNLIMITED_CHILD_PROFILES);
-  assert.equal(planEntitlement('free').profileLimit, 3);
-  assert.equal(planEntitlement('premium').profileLimit, Number.POSITIVE_INFINITY);
-  assert.equal(planEntitlement('family').profileLimit, Number.POSITIVE_INFINITY);
-  assert.equal(planEntitlement('nonsense').profileLimit, 3);
+test('no plan limits how many children a parent manages', () => {
+  for (const plan of ['free', 'premium', 'family']) {
+    assert.equal(BILLING_CATALOG[plan].profileLimit, UNLIMITED_CHILD_PROFILES, `${plan} must have no profile cap`);
+    assert.equal(planEntitlement(plan).profileLimit, Number.POSITIVE_INFINITY);
+  }
+  assert.equal(planEntitlement('nonsense').profileLimit, Number.POSITIVE_INFINITY);
+  assert.equal(planEntitlement('').profileLimit, Number.POSITIVE_INFINITY);
 });
 
-test('an unknown plan never unlocks the paid allowance', () => {
+test('an unknown plan still falls back to the free plan', () => {
   assert.equal(planEntitlement(undefined).plan, 'free');
-  assert.equal(planEntitlement('').profileLimit, 3);
+  assert.equal(planEntitlement('nonsense').plan, 'free');
 });
 
 test('a paid plan never refuses a child, however many are already on the account', () => {
@@ -87,7 +86,7 @@ test('an unpaid, lapsed or cancelled Family row does not count', async () => {
       fakeAdmin({ subscriptions: [{ plan: 'family', status }] }),
       'p1',
     );
-    assert.equal(entitlement.profileLimit, 3, `${status} must not unlock the paid allowance`);
+    assert.equal(entitlement.profileLimit, Number.POSITIVE_INFINITY, 'profiles are never capped by plan');
     assert.equal(entitlement.familyTasks, false, `${status} must not unlock family tasks`);
     assert.equal(entitlement.zoomLessons, false);
   }
@@ -110,17 +109,12 @@ test('a database failure is surfaced instead of silently allowing a child', asyn
   await assert.rejects(() => countChildProfiles(fakeAdmin({ failOn: 'children' }), 'p1', 'parent@example.com'));
 });
 
-test('the limit message names the allowance the parent actually has', () => {
-  assert.equal(
-    childProfileLimitMessage(planEntitlement('free')),
-    'The Free plan includes 3 child profiles. Choose Premium or Family to add as many children as you like.',
-  );
-  assert.match(childProfileLimitMessage(planEntitlement('family')), /no limit on child profiles/);
-  assert.match(childProfileLimitMessage(planEntitlement('premium')), /no limit on child profiles/);
-  assert.equal(/Infinity|NaN|undefined/.test(
-    [planEntitlement('free'), planEntitlement('premium'), planEntitlement('family')]
-      .map(childProfileLimitMessage).join(' '),
-  ), false);
+test('the refusal message never quotes a plan allowance that no longer exists', () => {
+  for (const plan of ['free', 'premium', 'family']) {
+    const message = childProfileLimitMessage(planEntitlement(plan));
+    assert.equal(/Free plan includes|Upgrade|Premium or Family/.test(message), false, `${plan} must not sell an upgrade`);
+    assert.equal(/Infinity|NaN|undefined|\d+ child profiles/.test(message), false, `${plan} must not quote a number`);
+  }
 });
 
 test('registration applies the allowance instead of the retired database limit', () => {
@@ -137,14 +131,14 @@ test('family tasks need the Family plan, for a child as well as a parent', () =>
   assert.equal((familyTaskSource.match(/await assertFamilyTasksAllowed\(admin, /g) || []).length, 2);
 });
 
-test('the database function is brought in line with five and ten', () => {
-  assert.match(migration, /plan = 'family'[\s\S]*?THEN 10/);
-  assert.match(migration, /plan = 'premium'[\s\S]*?THEN 5/);
-  assert.match(migration, /ELSE 2/);
+test('the database function no longer counts children before it inserts', () => {
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.create_parent_managed_child/);
+  assert.doesNotMatch(migration, /CHILD_PROFILE_LIMIT_REACHED/, 'the cap must be gone from the database too');
+  assert.doesNotMatch(migration, /v_profile_limit|v_profile_count/);
+  assert.match(migration, /INSERT INTO public\.children/);
 });
 
-test('a paid parent never meets a ceiling and a free parent stops at the fourth child', async () => {
+test('no parent meets a ceiling, whatever they pay', async () => {
   const canAdd = async (plan, childCount) => {
     const admin = fakeAdmin({
       subscriptions: plan === 'free' ? [] : [{ plan, status: 'active' }],
@@ -164,5 +158,6 @@ test('a paid parent never meets a ceiling and a free parent stops at the fourth 
 
   assert.equal(await canAdd('free', 0), true);
   assert.equal(await canAdd('free', 2), true, 'the third child must go in on the free plan');
-  assert.equal(await canAdd('free', 3), false, 'the fourth child must be refused on the free plan');
+  assert.equal(await canAdd('free', 3), true, 'the fourth child must go in on the free plan');
+  assert.equal(await canAdd('free', 40), true, 'a large family must keep going on the free plan');
 });

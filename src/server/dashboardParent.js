@@ -370,7 +370,11 @@ export default async function handler(req, res) {
       admin,
       [...tutors, ...tutorDirectory].map((tutor) => tutor.id),
     );
-    const withBadge = (tutor) => ({ ...tutor, verified: verification.get(tutor.id)?.verified === true });
+    const withBadge = (tutor) => ({
+      ...tutor,
+      verified: verification.get(tutor.id)?.verified === true,
+      badged: verification.get(tutor.id)?.badged === true,
+    });
     const safeRequests = (connectionRequests || [])
       .filter((request) => childNames.has(request.child_id))
       .map((request) => ({

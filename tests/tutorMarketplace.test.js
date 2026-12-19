@@ -10,26 +10,42 @@ const tutors = [
   { id: 't-3', name: 'Cleo', bio: '', teachingFocus: 'Hausa', teachingLanguage: 'Hausa', avatarUrl: null },
 ];
 
-test('verified tutors come first and are the only ones with a badge', () => {
+test('badged tutors lead the verified list and are the only ones with a badge', () => {
   const statuses = new Map([
-    ['t-1', { verified: true, permission: { child: true, adult: false } }],
+    ['t-1', { verified: true, badged: true, permission: { child: true, adult: false } }],
+    ['t-2', { verified: true, badged: false, permission: { child: false, adult: false } }],
   ]);
   const result = buildMarketplace(tutors, statuses);
 
-  assert.deepEqual(result.verified.map((tutor) => tutor.id), ['t-1']);
-  assert.deepEqual(result.tutors.map((tutor) => tutor.id), ['t-2', 't-3']);
+  assert.deepEqual(result.verified.map((tutor) => tutor.id), ['t-1', 't-2'], 'badged first, then verified');
+  assert.deepEqual(result.tutors.map((tutor) => tutor.id), ['t-3']);
   assert.equal(result.total, 3);
-  assert.equal(result.verifiedCount, 1);
+  assert.equal(result.verifiedCount, 2);
+  assert.equal(result.badgedCount, 1);
 
-  assert.equal(result.verified[0].badge, 'Verified tutor');
-  assert.equal(result.verified[0].verified, true);
+  assert.equal(result.verified[0].badge, 'Badged tutor');
+  assert.equal(result.verified[0].badged, true);
+  assert.equal(result.verified[0].statusLabel, 'Badged tutor');
   assert.deepEqual(result.verified[0].permission, { child: true, adult: false });
 
-  for (const tutor of result.tutors) {
-    assert.equal(tutor.verified, false);
-    assert.equal(tutor.badge, '');
-    assert.deepEqual(tutor.permission, { child: false, adult: false });
-  }
+  assert.equal(result.verified[1].verified, true, 'an unpaid tutor is still verified');
+  assert.equal(result.verified[1].badged, false);
+  assert.equal(result.verified[1].badge, '', 'only a paid tutor carries the badge');
+  assert.equal(result.verified[1].statusLabel, 'Verified tutor');
+
+  const unverified = result.tutors[0];
+  assert.equal(unverified.verified, false);
+  assert.equal(unverified.badge, '');
+  assert.equal(unverified.statusLabel, '');
+  assert.deepEqual(unverified.permission, { child: false, adult: false });
+});
+
+test('a card cannot claim the badge without being verified first', () => {
+  const statuses = new Map([['t-1', { verified: false, badged: true }]]);
+  const result = buildMarketplace(tutors, statuses);
+  const card = [...result.verified, ...result.tutors].find((tutor) => tutor.id === 't-1');
+  assert.equal(card.badged, false, 'badged is derived from verified, never trusted from the payload');
+  assert.equal(card.badge, '');
 });
 
 test('unverified tutors are ordered by name and carry no permission claims', () => {
@@ -41,18 +57,38 @@ test('unverified tutors are ordered by name and carry no permission claims', () 
 });
 
 test('a broken or empty directory produces an empty marketplace', () => {
-  assert.deepEqual(buildMarketplace([], new Map()), { verified: [], tutors: [], total: 0, verifiedCount: 0 });
+  assert.deepEqual(buildMarketplace([], new Map()), { verified: [], tutors: [], total: 0, verifiedCount: 0, badgedCount: 0 });
   assert.deepEqual(buildMarketplace(null, null).total, 0);
 });
 
-test('the marketplace page renders the badge only for verified tutors', () => {
+test('the marketplace page renders the badge only for badged tutors', () => {
   const page = readFileSync(new URL('../tutors.html', import.meta.url), 'utf8');
   assert.match(page, /id="verified-band"/);
-  assert.match(page, /Verified tutors/);
+  assert.match(page, /Verified and badged tutors/);
   assert.match(page, /\/api\/marketplace\/tutors/);
-  assert.match(page, /tutor\.verified\s*\n?\s*\?/, 'badge markup is conditional on the verified flag');
+  assert.match(page, /if \(tutor\.badged\) return `<span class="badge">/, 'the tick is gated on the paid badge');
+  assert.match(page, /if \(tutor\.verified\) return '<span class="status is-verified">Verified tutor/, 'an unpaid tutor gets a label, not the tick');
   assert.match(page, /All tutors/);
   assert.doesNotMatch(page, /class="badge"[^`]*Not verified/, 'unverified tutors never get a badge');
+});
+
+test('a family can open a tutor profile from the marketplace and see the tier', () => {
+  const page = readFileSync(new URL('../tutors.html', import.meta.url), 'utf8');
+  assert.match(page, /id="profile-dialog"/, 'the profile has somewhere to open');
+  assert.match(page, /data-profile="\$\{esc\(tutor\.id\)\}"/, 'the card is a trigger');
+  assert.match(page, /function openProfile\(id\)/);
+  assert.match(page, /const statusExplanation = \(tutor\) =>/);
+  assert.match(page, /location\.hash\.startsWith\('#tutor-'\)/, 'a profile can be linked to directly');
+  assert.match(page, /els\.profileDialog\.showModal\(\)/);
+});
+
+test('the parent dashboard card opens the same profile', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(app, /data-action="family-tutor-profile"/, 'the card must be clickable');
+  assert.match(app, /case 'family-tutor-profile': openTutorProfile\(el\.dataset\.id\); break;/);
+  assert.match(app, /function openTutorProfile\(id\)/);
+  assert.match(app, /if \(tutor\.badged\) return TUTOR_BADGED_BADGE;/, 'only a badged tutor gets the tick');
+  assert.match(app, /if \(tutor\.verified\) return TUTOR_VERIFIED_TAG;/);
 });
 
 test('the tutor verification page explains every step of the journey', () => {

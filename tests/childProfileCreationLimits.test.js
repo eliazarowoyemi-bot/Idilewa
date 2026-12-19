@@ -126,8 +126,8 @@ test('the hourly guard sits far above any real family', () => {
   assert.ok(CHILD_PROFILE_HOURLY_IP_LIMIT > CHILD_PROFILE_HOURLY_LIMIT);
 });
 
-test('a paid plan is never the reason a child is refused', () => {
-  for (const plan of ['premium', 'family']) {
+test('no plan is ever the reason a child is refused', () => {
+  for (const plan of ['free', 'premium', 'family']) {
     const limit = planEntitlement(plan).profileLimit;
     for (const owned of [0, 3, 10, 25]) {
       assert.equal(owned >= limit, false, `${plan} must accept another child with ${owned} already on the account`);
@@ -135,11 +135,12 @@ test('a paid plan is never the reason a child is refused', () => {
   }
 });
 
-test('a free plan stops at the fourth child and says how to go further', () => {
+test('a free plan keeps accepting children past the fourth', () => {
   const limit = planEntitlement('free').profileLimit;
-  assert.equal(limit, 3);
-  for (const owned of [0, 1, 2]) assert.equal(owned >= limit, false, `child ${owned + 1} must be allowed`);
-  assert.equal(3 >= limit, true, 'the fourth child must be refused');
+  assert.equal(limit, Number.POSITIVE_INFINITY, 'a free family is not capped');
+  for (const owned of [0, 1, 2, 3, 12, 40]) {
+    assert.equal(owned >= limit, false, `child ${owned + 1} must be allowed`);
+  }
 });
 
 test('the ceiling still closes on a guardian who keeps going', async () => {
