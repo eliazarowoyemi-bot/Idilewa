@@ -57,7 +57,7 @@ test('the marketplace page renders the badge only for verified tutors', () => {
 
 test('the tutor verification page explains every step of the journey', () => {
   const page = readFileSync(new URL('../tutor-verification.html', import.meta.url), 'utf8');
-  for (const marker of ['id="pipeline"', 'id="requirements"', 'id="application-form"', 'id="pay-fee"', 'id="reviewer-queue"']) {
+  for (const marker of ['id="pipeline"', 'id="requirements"', 'id="application-form"', 'id="pay-fee"']) {
     assert.equal(page.includes(marker), true, `missing ${marker}`);
   }
   const script = readFileSync(new URL('../src/tutorVerificationPage.js', import.meta.url), 'utf8');
@@ -67,6 +67,14 @@ test('the tutor verification page explains every step of the journey', () => {
   assert.match(script, /\/api\/verification\/status/);
   assert.match(script, /\/api\/verification\/submit/);
   assert.match(script, /\/api\/verification\/fee/);
+});
+
+test('the tutor never sees reviewer tools on the verification page', () => {
+  const page = readFileSync(new URL('../tutor-verification.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /reviewer-queue|reviewer-key|reviewer-open|Reviewer tools|reviewer-heading/);
+  const script = readFileSync(new URL('../src/tutorVerificationPage.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(script, /reviewer-queue|reviewer-key|reviewer-open|REVIEWER_STORAGE|reviewAction|data-review/);
+  assert.doesNotMatch(script, /x-verification-admin/);
 });
 
 test('the verification page is linked where the tutor finds settings and sign out', () => {

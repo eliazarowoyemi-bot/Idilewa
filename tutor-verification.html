@@ -78,13 +78,6 @@
     .fee{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
     .fee strong{font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
     .fee small{display:block;color:var(--muted);font-size:13px}
-    .reviewer{border-style:dashed}
-    .queue{display:grid;gap:10px;margin-top:12px}
-    .queue article{padding:12px 14px;border-radius:14px;border:1px solid var(--hairline);background:#fff;min-width:0}
-    .queue h3{margin:0;font-size:15px}
-    .queue .checks{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-    .check-pill{padding:3px 8px;border-radius:9999px;background:var(--well);color:#334155;font-size:11px;font-weight:700}
-    .check-pill.is-approved{background:#e7f2ea;color:#14532d}
     .muted{color:var(--muted)}
     .hidden{display:none!important}
     @media (max-width:430px){.card{padding:15px;border-radius:16px}.hero{padding:18px;border-radius:20px}.top-actions a,.top-actions button{padding:0 12px;font-size:13px}}
@@ -167,19 +160,6 @@
       <p class="note warn hidden" id="fee-note"></p>
     </section>
 
-    <section class="card reviewer" aria-labelledby="reviewer-heading">
-      <h2 id="reviewer-heading">Reviewer tools</h2>
-      <p>For the Ìdíléwa team. Enter the reviewer key from the deployment settings to open the queue. Tutors never see this section.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
-        <label class="field" style="flex:1 1 240px;margin:0">
-          <span>Reviewer key</span>
-          <input type="password" id="reviewer-key" autocomplete="off" placeholder="Paste the reviewer key" />
-        </label>
-        <button class="tv-btn" type="button" id="reviewer-open">Open queue</button>
-      </div>
-      <div class="queue" id="reviewer-queue"></div>
-      <p class="note error hidden" id="reviewer-error" role="alert"></p>
-    </section>
   </main>
 </body>
 </html>
