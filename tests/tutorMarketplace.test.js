@@ -61,7 +61,7 @@ test('the tutor verification page explains every step of the journey', () => {
     assert.equal(page.includes(marker), true, `missing ${marker}`);
   }
   const script = readFileSync(new URL('../src/tutorVerificationPage.js', import.meta.url), 'utf8');
-  for (const step of ['Register', 'Verification application', 'Admin review', 'Teaching permission', 'Badge displayed', 'Parent approval', 'Lesson booking', 'Classroom access']) {
+  for (const step of ['Register', 'Verify application', 'Admin review', 'Teaching permission', 'Badge displayed', 'Parent approval', 'Lesson booking', 'Classroom access']) {
     assert.equal(script.includes(`'${step}'`), true, `missing pipeline step ${step}`);
   }
   assert.match(script, /\/api\/verification\/status/);

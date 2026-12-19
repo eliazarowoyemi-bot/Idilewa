@@ -5899,7 +5899,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     ];
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyAddChildTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
-      <span class="family-eyebrow">My children</span>
+      <span class="family-eyebrow">My Children</span>
       <h2 id="familyAddChildTitle">Add a child</h2>
       <p>Create the profile here. We email you a consent link. The profile becomes active after you confirm it.</p>
       <form class="family-portal-form" data-add-child-form>

@@ -124,7 +124,7 @@ function pipelineSteps(verification) {
   const permission = Boolean(verification?.permission?.child || verification?.permission?.adult);
   return [
     { label: 'Register', detail: 'Your tutor account is active.', done: true },
-    { label: 'Verification application', detail: 'Country, permission and documents sent.', done: status !== 'draft' },
+    { label: 'Verify application', detail: 'Country, permission and documents sent.', done: status !== 'draft' },
     { label: 'Admin review', detail: 'A reviewer checks every document.', done: reviewed },
     { label: 'Teaching permission', detail: 'Child or adult teaching approved.', done: permission },
     { label: 'Badge displayed', detail: 'The badge shows on your marketplace card.', done: Boolean(verification?.verified) },

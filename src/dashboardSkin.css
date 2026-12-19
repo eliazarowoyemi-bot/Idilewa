@@ -84,9 +84,17 @@ body:not(.id-app) .hero p {
   color: rgba(255, 255, 255, 0.86);
 }
 
-body:not(.id-app) :is(.eyebrow, .family-eyebrow) {
+body:not(.id-app) .eyebrow {
   text-transform: uppercase;
   letter-spacing: 0.1em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--id-leaf);
+}
+
+/* Family labels read as written: "My Children", "Delete profile", not shouted. */
+body:not(.id-app) .family-eyebrow {
+  letter-spacing: 0.01em;
   font-size: 12px;
   font-weight: 700;
   color: var(--id-leaf);
