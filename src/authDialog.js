@@ -246,15 +246,15 @@ function childForm() {
   if (!signup) {
     return `<form class="id-auth-form" data-auth-form="child" data-mode="signin" aria-labelledby="id-auth-form-title" autocomplete="on">
       <h3 id="id-auth-form-title">Sign in to your child account</h3>
-      <p class="id-auth-form-copy">Use the email and password created with guardian approval. Enter the guardian passcode sent to your parent.</p>
+      <p class="id-auth-form-copy">Use the email and password your parent set up for you, then the family code from the email we sent to your address. No account yet? Ask your parent to add you from My Children.</p>
       <div class="id-auth-fields">
         <label class="id-auth-field id-auth-span" for="id-auth-child-email">Child email address
           <input id="id-auth-child-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
         </label>
         ${passwordField({ id: 'id-auth-child-password', name: 'password', label: 'Password', autocomplete: 'current-password', minlength: '1', confirm: true })}
-        <label class="id-auth-field id-auth-span" for="id-auth-child-approval-code">Guardian approval code
-          <input id="id-auth-child-approval-code" name="approvalCode" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" required />
-          <small>The code is emailed to your parent or guardian after approval.</small>
+        <label class="id-auth-field id-auth-span" for="id-auth-child-family-code">Family code
+          <input id="id-auth-child-family-code" name="familyCode" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" minlength="6" maxlength="9" pattern="[A-Za-z0-9-]{6,9}" placeholder="ABCD-EFGH or 123456" required />
+          <small>The permanent code never expires. The one-time code works once and arrives in the same email.</small>
         </label>
         <button class="id-auth-secondary id-auth-forgot id-auth-span" type="button" data-auth-action="forgot-password">Forgot password?</button>
       </div>
@@ -357,6 +357,36 @@ function finishAccount(role, user, message, dashboard) {
   state.pendingAccount = null;
   setAccountReady(role, user, message);
   continueToDashboard(dashboard);
+}
+
+/**
+ * The code check is a courtesy, not a lock: if the endpoint cannot answer, the
+ * child still reaches their lessons rather than being stranded by a bad network.
+ */
+async function checkChildFamilyCode(signInResult, code) {
+  const token = signInResult?.session?.access_token;
+  if (!token) return null;
+  try {
+    const response = await fetch('/api/guardian/child-code', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ code }),
+      cache: 'no-store',
+    });
+    const result = await response.json().catch(() => null);
+    if (response.status === 429) return { required: true, valid: false, blocked: true };
+    if (!response.ok) throw new Error(result?.error || 'The family code could not be checked.');
+    return result;
+  } catch (error) {
+    console.warn('[auth] The family code could not be checked.', {
+      status: error?.cause?.status || error?.status,
+    });
+    return null;
+  }
 }
 
 async function beginMfaCheck(role, user, message, dashboard) {
@@ -550,9 +580,13 @@ function renderPanel() {
   });
   const modePicker = dialog.querySelector('.id-auth-mode-picker');
   modePicker.hidden = state.screen !== 'form';
+  const signupButton = modePicker.querySelector('[data-auth-mode="signup"]');
+  if (signupButton) signupButton.hidden = state.role === 'child';
   // No account-type switch while a security code is still outstanding.
   const rolePicker = dialog.querySelector('.id-auth-role-picker');
   if (rolePicker) rolePicker.hidden = state.screen === 'mfa';
+  const childRoleButton = rolePicker?.querySelector('[data-auth-role="child"]');
+  if (childRoleButton) childRoleButton.hidden = state.mode === 'signup';
   dialog.querySelector('[data-auth-content]').innerHTML = panelContent();
   updateGoogleVisibility();
 }
@@ -633,7 +667,8 @@ async function checkParentAccount() {
 
 function setRole(role, { pendingChild = false, mode = state.mode } = {}) {
   state.role = role;
-  state.mode = mode;
+  // A child account is always created by a parent, so this dialog only signs one in.
+  state.mode = role === 'child' ? 'signin' : mode;
   state.screen = 'form';
   state.pendingChild = pendingChild;
   state.pendingRecoveryEmail = '';
@@ -664,7 +699,7 @@ export function openAuthDialog({
   initialErrorMessage = '',
 } = {}) {
   const nextRole = ['parent', 'tutor', 'child'].includes(role) ? role : 'parent';
-  const nextMode = mode === 'signin' ? 'signin' : 'signup';
+  const nextMode = nextRole === 'child' || mode === 'signin' ? 'signin' : 'signup';
   const currentDialog = ensureDialog();
   state.authRequired = Boolean(required);
   state.returnToHomepage = Boolean(returnToHomepage);
@@ -1038,14 +1073,26 @@ async function handleDialogSubmit(event) {
     submitButton.disabled = true;
     submitButton.textContent = 'Signing in…';
     try {
-      const user = await signIn({ email, password, expectedRole: 'child' });
+      const signedIn = await signIn({ email, password, expectedRole: 'child' });
+      const familyCode = String(formData.get('familyCode') || '').trim();
+      const codeCheck = await checkChildFamilyCode(signedIn, familyCode);
+      if (codeCheck?.blocked) {
+        await signOut();
+        setFeedback('Too many code attempts. Wait 15 minutes, then try again with the permanent code from your email.');
+        return;
+      }
+      if (codeCheck?.required && !codeCheck.valid) {
+        await signOut();
+        setFeedback('That family code is not right. Use the permanent code or the one-time code from the Idilewa email sent to your address.');
+        return;
+      }
       void sendAuthActivityEmail('sign-in').catch((error) => {
         console.warn('[auth] Sign-in activity email failed.', {
           code: error?.cause?.code || error?.code,
           status: error?.cause?.status || error?.status,
         });
       });
-      await beginMfaCheck('child', user, 'Welcome back. Your child account is ready.', 'child-dashboard');
+      await beginMfaCheck('child', signedIn.user, 'Welcome back. Your child account is ready.', 'child-dashboard');
       return;
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'The child account could not be verified.');

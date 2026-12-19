@@ -108,7 +108,8 @@ test('the child handler enforces both emails and undoes the profile when they fa
   assert.match(registration, /import \{ createFamilyVerificationEmail, createFamilyWelcomeEmail \} from '\.\/welcomeEmail\.js';/);
   assert.match(registration, /await sendFamilyOnboardingEmails\(\{/);
   assert.match(registration, /await deletePendingChild\(admin, childId\);\s*\n\s*childId = null;\s*\n\s*await deleteChildLearnerAccount\(admin, learnerUserId\);/);
-  assert.match(registration, /emails: \{ welcome: true, verification: true \}/);
+  assert.match(registration, /emails: \{ welcome: true, verification: true, childCodes: true \}/);
+  assert.match(registration, /await sendChildSignInEmail\(\{/);
   assert.match(registration, /\.eq\('status', 'pending'\)/);
   assert.doesNotMatch(registration, /Confirm your child’s Idilewa profile/);
 });

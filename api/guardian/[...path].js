@@ -2,6 +2,7 @@ import requestGuardianAccess from '../../src/server/guardianRequestHandler.js';
 import verifyGuardianCode from '../../src/server/guardianVerifyHandler.js';
 import approveGuardianRequest from '../../src/server/guardianApproveHandler.js';
 import { consentConfirmationHandler, registerChildHandler } from '../../src/server/childRegistration.js';
+import childCodeHandler from '../../src/server/childCodeHandler.js';
 import contactHandler from '../../src/server/contactHandler.js';
 import emailTestHandler from '../../src/server/emailTestHandler.js';
 import familyTasksHandler from '../../src/server/familyTasksHandler.js';
@@ -14,6 +15,7 @@ const handlers = {
   verify: verifyGuardianCode,
   approve: approveGuardianRequest,
   children: registerChildHandler,
+  'child-code': childCodeHandler,
   contact: contactHandler,
   consent: consentConfirmationHandler,
   'family-tasks': familyTasksHandler,

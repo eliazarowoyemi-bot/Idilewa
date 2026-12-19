@@ -9,6 +9,28 @@ const authDialogStylesSource = await readFile(new URL('../src/authDialog.css', i
 const authDialogLoaderSource = await readFile(new URL('../src/authDialogLoader.js', import.meta.url), 'utf8');
 const childSignupSource = await readFile(new URL('../kids-signup.html', import.meta.url), 'utf8');
 
+test('the popup lets a child sign in only, never sign up', () => {
+  assert.match(authDialogSource, /state\.mode = role === 'child' \? 'signin' : mode;/);
+  assert.match(authDialogSource, /nextRole === 'child' \|\| mode === 'signin' \? 'signin' : 'signup'/);
+  assert.match(authDialogSource, /childRoleButton\.hidden = state\.mode === 'signup'/);
+  assert.match(authDialogSource, /signupButton\.hidden = state\.role === 'child'/);
+  assert.match(authDialogStylesSource, /\.id-auth-role\[hidden\],[\s\S]*?display: none;/);
+});
+
+test('the child signs in with the family code their email received', () => {
+  assert.match(authDialogSource, /name="familyCode"/);
+  assert.match(authDialogSource, /Family code/);
+  assert.match(authDialogSource, /\/api\/guardian\/child-code/);
+  assert.match(authDialogSource, /codeCheck\?\.required && !codeCheck\.valid/);
+});
+
+test('the learner sign-in page asks for the same family code', async () => {
+  const learnerLogin = await readFile(new URL('../learner-login.html', import.meta.url), 'utf8');
+  assert.match(learnerLogin, /id="familyCode"/);
+  assert.match(learnerLogin, /\/api\/guardian\/child-code/);
+  assert.match(learnerLogin, /codeCheck\?\.required && !codeCheck\.valid/);
+});
+
 test('parent, tutor, and child flows share the popup while child profiles remain guardian-managed', () => {
   assert.match(authDialogSource, /<dialog class="id-auth-dialog"/);
   assert.match(authDialogSource, /closedby="any"/);
@@ -68,7 +90,7 @@ test('successful sign-ups send each role to its intended destination', async () 
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /beginMfaCheck\('parent', user, message, 'parent-dashboard'\)/);
   assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
-  assert.match(authDialogSource, /beginMfaCheck\('child', user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
   assert.match(callbackSource, /destination === 'tutor-profile'[\s\S]*?\/educator-portal\.html#\/tutor-profile/);
   assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
@@ -108,7 +130,7 @@ test('tutor sign-in keeps the submit button outside its field grid', () => {
 });
 
 test('successful role sign-ins route to the matching profile or dashboard', () => {
-  assert.match(authDialogSource, /beginMfaCheck\('child', user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /beginMfaCheck\(role, user,[\s\S]*?'parent-dashboard'\)/);
   assert.match(authDialogSource, /span: !signup/);
 });

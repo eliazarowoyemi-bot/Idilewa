@@ -6085,10 +6085,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (!root || !credentials) return;
     const secretGroups = credentials.secret.match(/.{1,4}/g)?.join(' ') || credentials.secret;
     const parentEmail = String(result.parentEmail || '').trim();
+    const childEmail = String(result.childEmail || '').trim();
     const emailNotice = parentEmail
       ? `<div class="child-credentials-block child-credentials-email-notice">
         <span class="child-credentials-label">Emails sent</span>
-        <p class="child-credentials-help">A welcome message and a verification link went to <strong>${esc(parentEmail)}</strong>. Open the verification link to activate this profile — until then the sign-in above will not work.</p>
+        <p class="child-credentials-help">A welcome message and a verification link went to <strong>${esc(parentEmail)}</strong>. Open the verification link to activate this profile — until then lessons stay paused.${childEmail ? ` A permanent family code and a one-time code went to <strong>${esc(childEmail)}</strong>.` : ''}</p>
       </div>`
       : '';
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-credentials-card" role="dialog" aria-modal="true" aria-labelledby="childCredentialsTitle">
