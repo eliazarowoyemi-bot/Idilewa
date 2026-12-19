@@ -791,6 +791,14 @@
   outline-offset: 3px;
 }
 
+/* The dialog focuses its title and feedback so screen readers announce each
+   step. Those are not controls, so they get no ring: a 3px outline around
+   static text reads as a broken button, and the dialog opens on page load. */
+.id-auth-dialog [tabindex="-1"]:focus,
+.id-auth-dialog [tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 @media (max-width: 900px) {
   .id-auth-layout {
     grid-template-columns: minmax(0, 1fr);

@@ -213,3 +213,10 @@ test('sign-out clears pending verification and recovery steps before returning t
 test('sign-out clears the current device session without relying on global logout', () => {
   assert.match(supabaseClientSource, /supabase\.auth\.signOut\(\{ scope: 'local' \}\)/);
 });
+
+test('the dialog title is announced without painting a focus ring around static text', () => {
+  assert.match(authDialogSource, /<h2 id="id-auth-dialog-title" tabindex="-1">/);
+  assert.match(authDialogSource, /querySelector\('#id-auth-dialog-title'\)\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(authDialogStylesSource, /\.id-auth-dialog :focus-visible,\s*\.id-auth-route-placeholder a:focus-visible \{\s*outline: 3px solid #2d8a4e;/);
+  assert.match(authDialogStylesSource, /\.id-auth-dialog \[tabindex="-1"\]:focus,\s*\.id-auth-dialog \[tabindex="-1"\]:focus-visible \{\s*outline: none;/);
+});
