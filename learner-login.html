@@ -56,6 +56,11 @@
         <span>Password</span>
         <input id="password" name="password" type="password" autocomplete="current-password">
       </label>
+      <label class="id-field">
+        <span>Family code</span>
+        <input id="familyCode" name="familyCode" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH or 123456">
+        <span class="id-field__hint">The permanent code never expires. The one-time code works once. Both arrive by email when your parent creates your profile.</span>
+      </label>
       <button id="passwordSubmit" class="id-btn id-btn--block" type="submit" data-press>Sign in with password</button>
     </form>
 
@@ -86,6 +91,7 @@ const nameInput = document.getElementById('signInName');
 const codeInput = document.getElementById('code');
 const emailInput = document.getElementById('email');
 const passwordInput = document.getElementById('password');
+const familyCodeInput = document.getElementById('familyCode');
 const nameField = document.getElementById('nameField');
 const codeField = document.getElementById('codeField');
 const meter = document.getElementById('codeMeter');
@@ -106,6 +112,30 @@ function showError(message) {
 function clearError() {
   errorBox.hidden = true;
   errorBox.textContent = '';
+}
+
+/** A check we cannot run must not lock a learner out of their lessons. */
+async function checkFamilyCode(token, code) {
+  if (!token) return null;
+  try {
+    const response = await fetch('/api/guardian/child-code', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ code }),
+      cache: 'no-store',
+    });
+    const result = await response.json().catch(() => null);
+    if (response.status === 429) return { required: true, valid: false, blocked: true };
+    if (!response.ok) throw new Error(result?.error || 'The family code could not be checked.');
+    return result;
+  } catch (error) {
+    console.warn('[learner-login] The family code could not be checked.', error?.message || error);
+    return null;
+  }
 }
 
 function setBusy(button, busy) {
@@ -190,13 +220,27 @@ passwordForm.addEventListener('submit', async (event) => {
     return;
   }
   setBusy(passwordSubmit, true);
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: emailInput.value.trim(),
     password: passwordInput.value,
   });
   if (error) {
     showError(normalizeAuthError(error));
     setBusy(passwordSubmit, false);
+    return;
+  }
+  const codeCheck = await checkFamilyCode(data?.session?.access_token, familyCodeInput.value.trim());
+  if (codeCheck?.blocked) {
+    await supabase.auth.signOut();
+    showError('Too many code attempts. Wait 15 minutes, then try again with the permanent code from your email.');
+    setBusy(passwordSubmit, false);
+    return;
+  }
+  if (codeCheck?.required && !codeCheck.valid) {
+    await supabase.auth.signOut();
+    showError('That family code is not right. Use the permanent code or the one-time code from the Idilewa email sent to you.');
+    setBusy(passwordSubmit, false);
+    familyCodeInput.focus();
     return;
   }
   location.assign(nextTarget());

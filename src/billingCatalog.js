@@ -39,6 +39,12 @@ const PRICES = Object.freeze({
   }),
 });
 
+/**
+ * A paid subscription must let a parent add at least five children and never
+ * more than ten, whatever a tier row claims.
+ */
+export const PAID_CHILD_PROFILE_LIMITS = Object.freeze({ minimum: 5, maximum: 10 });
+
 export const BILLING_CATALOG = Object.freeze({
   free: Object.freeze({
     id: 'free',
@@ -51,7 +57,7 @@ export const BILLING_CATALOG = Object.freeze({
   premium: Object.freeze({
     id: 'premium',
     name: 'Premium Plan',
-    profileLimit: 2,
+    profileLimit: 5,
     zoomLessons: false,
     familyTasks: false,
     pricesUsdCents: Object.freeze({ monthly: 4_900, yearly: 49_000 }),
@@ -59,7 +65,7 @@ export const BILLING_CATALOG = Object.freeze({
   family: Object.freeze({
     id: 'family',
     name: 'Family Plan',
-    profileLimit: 5,
+    profileLimit: 10,
     zoomLessons: true,
     familyTasks: true,
     pricesUsdCents: Object.freeze({ monthly: 2_900, yearly: 29_000 }),

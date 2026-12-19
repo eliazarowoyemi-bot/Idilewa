@@ -33,6 +33,17 @@
   text-decoration: none;
 }
 
+/* Headings and buttons inside the account dialog read in title case instead of
+   inheriting the site-wide shouted buttons and lowercased headings. The [open]
+   qualifier outranks the global `html body :is(button, ...)` label rule. */
+html body .id-auth-dialog[open] :is(h2, h3, button) {
+  text-transform: capitalize;
+}
+
+html body .id-auth-dialog[open] button {
+  letter-spacing: normal;
+}
+
 .id-auth-dialog {
   box-sizing: border-box;
   width: min(1040px, calc(100vw - 32px));
@@ -285,9 +296,15 @@
 
 .id-auth-role-picker {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 9px;
   margin-bottom: 16px;
+}
+
+/* A hidden choice must leave the grid, not just lose its paint. */
+.id-auth-role[hidden],
+.id-auth-mode[hidden] {
+  display: none;
 }
 
 .id-auth-role {

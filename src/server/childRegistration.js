@@ -24,6 +24,14 @@ import {
   countChildProfiles,
   resolveParentEntitlement,
 } from './planEntitlements.js';
+import {
+  createGuardianApproval,
+  createOneTimeCode,
+  deleteGuardianApproval,
+  hashChildCode,
+  ONE_TIME_CODE_TTL_MS,
+  sendChildSignInEmail,
+} from './childAccessCodes.js';
 import { createFamilyVerificationEmail, createFamilyWelcomeEmail } from './welcomeEmail.js';
 
 const AGE_GROUPS = new Set(['under_6', '6_8', '9_12', '13_17']);
@@ -100,30 +108,47 @@ export function validateChildPassword(value) {
 /**
  * Creates the learner's own sign-in. The profile still waits for the consent
  * link, but the credentials exist so the child can sign in once it activates.
+ * The guardian approval record is what the signup trigger and the sign-in check
+ * both read, so a parent-created child is approved without a separate request.
  */
-export async function createChildLearnerAccount(admin, { email, password, childName, parentUserId }) {
+export async function createChildLearnerAccount(admin, {
+  email,
+  password,
+  childName,
+  parentUserId,
+  parentEmail,
+}) {
   if (!admin?.auth?.admin?.createUser) {
     throw new GuardianConsentError(503, 'Child sign-in is not available right now. Please try again.');
   }
+  const approval = await createGuardianApproval(admin, {
+    childEmail: email,
+    parentEmail,
+    learnerAlias: childName,
+  });
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
     user_metadata: {
-      role: 'learner',
+      role: 'child',
+      name: childName,
       display_name: childName,
       parent_user_id: parentUserId,
       managed_by: 'guardian',
+      guardian_access_request_id: approval.id,
     },
   });
   if (error) {
+    await deleteGuardianApproval(admin, approval.id);
     const message = String(error.message || '');
     if (error.status === 422 || /already|exist|registered|duplicate/i.test(message)) {
       throw new GuardianConsentError(409, 'That email already has an Idilewa account. Use a different email address for your child.');
     }
+    console.error('[guardian/children] The learner sign-in could not be created.', { status: error.status, message: message.slice(0, 200) });
     throw new GuardianConsentError(502, 'The child sign-in could not be created. Please try again.');
   }
-  return data?.user || null;
+  return { user: data?.user || null, permanentCode: approval.permanentCode, approvalId: approval.id };
 }
 
 async function deleteChildLearnerAccount(admin, userId) {
@@ -254,6 +279,14 @@ async function deleteChildLearnerAccountByChildId(admin, childId) {
     await admin.auth.admin.deleteUser(learner.id);
   } catch {
     console.error('[guardian/children] The learner sign-in could not be removed with the profile.');
+  }
+  // The codes only ever belonged to that sign-in, so they go with it.
+  if (typeof learner.email === 'string' && learner.email) {
+    try {
+      await admin.from('guardian_access_requests').delete().eq('child_email', learner.email.toLowerCase());
+    } catch {
+      console.error('[guardian/children] The guardian approval record could not be removed with the profile.');
+    }
   }
 }
 
@@ -443,6 +476,7 @@ export async function registerChildHandler(req, res) {
   let admin;
   let childId;
   let learnerUserId = '';
+  let approvalId = '';
   try {
     const body = readJsonBody(req);
     if (typeof body.website === 'string' && body.website.trim()) {
@@ -503,8 +537,13 @@ export async function registerChildHandler(req, res) {
       password: input.childPassword,
       childName: input.childName,
       parentUserId: profile.id,
+      parentEmail: input.parentEmail,
     });
-    learnerUserId = learnerAccount?.id || '';
+    learnerUserId = learnerAccount?.user?.id || '';
+    approvalId = learnerAccount?.approvalId || '';
+    const permanentCode = learnerAccount?.permanentCode || '';
+    const oneTimeCode = createOneTimeCode();
+    const oneTimeExpiresAt = new Date(Date.now() + ONE_TIME_CODE_TTL_MS).toISOString();
 
     const { data: createdChild, error: createError } = await admin
       .from('children')
@@ -529,11 +568,13 @@ export async function registerChildHandler(req, res) {
       try {
         await admin.auth.admin.updateUserById(learnerUserId, {
           user_metadata: {
-            role: 'learner',
+            role: 'child',
             child_id: childId,
             parent_user_id: profile.id,
             display_name: input.childName,
             managed_by: 'guardian',
+            child_one_time_code_hash: hashChildCode(oneTimeCode),
+            child_one_time_code_expires_at: oneTimeExpiresAt,
           },
         });
       } catch {
@@ -579,6 +620,15 @@ export async function registerChildHandler(req, res) {
         origin,
         consentUrl,
       });
+      await sendChildSignInEmail({
+        childName: input.childName,
+        parentName: input.parentName,
+        signInEmail: input.childEmail,
+        permanentCode,
+        oneTimeCode,
+        oneTimeExpiresAt,
+        origin,
+      });
     } catch (error) {
       // No welcome and no verification means no usable profile, so take it back
       // and let the guardian try again rather than leaving a silent dead end.
@@ -586,14 +636,16 @@ export async function registerChildHandler(req, res) {
       childId = null;
       await deleteChildLearnerAccount(admin, learnerUserId);
       learnerUserId = '';
+      await deleteGuardianApproval(admin, approvalId);
+      approvalId = '';
       throw error;
     }
 
     return sendApiJson(res, 202, {
-      message: `A welcome email and a verification link are on their way to ${input.parentEmail}. ${input.childName}’s profile activates once you open the verification link.`,
+      message: `A welcome email and a verification link are on their way to ${input.parentEmail}, and ${input.childEmail} has the sign-in codes. ${input.childName}’s profile activates once you open the verification link.`,
       childEmail: input.childEmail,
       parentEmail: input.parentEmail,
-      emails: { welcome: true, verification: true },
+      emails: { welcome: true, verification: true, childCodes: true },
     });
   } catch (error) {
     if (admin && childId && error instanceof GuardianConsentError && error.statusCode >= 500) {
@@ -601,6 +653,9 @@ export async function registerChildHandler(req, res) {
     }
     if (admin && learnerUserId && error instanceof GuardianConsentError && error.statusCode >= 500) {
       await deleteChildLearnerAccount(admin, learnerUserId);
+    }
+    if (admin && approvalId && error instanceof GuardianConsentError && error.statusCode >= 500) {
+      await deleteGuardianApproval(admin, approvalId);
     }
     return sendApiFailure(res, error, 'guardian/children');
   }
