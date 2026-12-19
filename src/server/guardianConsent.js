@@ -120,8 +120,46 @@ export function readFormBody(req) {
   return {};
 }
 
+/**
+ * Action names the guardian_rate_limit function was created with. It answers
+ * FALSE for anything else, and a FALSE is indistinguishable from "over the
+ * limit", so an action missing from the database would lock every caller out.
+ * Anything outside this list goes through the generic bucket counter instead.
+ */
+const NATIVE_RATE_LIMIT_ACTIONS = new Set([
+  'request', 'verify', 'request_ip', 'verify_ip', 'approve_ip',
+  'educator_verify', 'educator_verify_ip',
+  'educator_connection_request', 'educator_connection_request_ip',
+  'educator_connection_decision_ip', 'auth_email_code', 'auth_email_code_ip',
+  'educator_google_signup', 'educator_google_signup_ip',
+  'contact_ip', 'contact_email', 'contact_global',
+]);
+
+/**
+ * The generic counter takes any bucket hash, so a new action needs no
+ * migration. A limit that cannot be checked is skipped rather than thrown:
+ * a database hiccup must never stand between a family and their lessons.
+ */
+async function consumeGenericBucket(admin, bucketHash, limit, windowSeconds) {
+  const { data, error } = await admin.rpc('consume_ai_conversation_rate_limit', {
+    p_bucket_hash: bucketHash,
+    p_max_requests: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (error) {
+    console.error('[rate-limit] The bucket counter failed, so this check was skipped.', error.message);
+    return;
+  }
+  if (data !== true) {
+    throw new GuardianConsentError(429, 'Too many attempts. Please wait before trying again.');
+  }
+}
+
 export async function enforceGuardianRateLimit(admin, email, action, limit, windowSeconds) {
   const bucketHash = hashGuardianValue(`${action}:${email}`);
+  if (!NATIVE_RATE_LIMIT_ACTIONS.has(action)) {
+    return consumeGenericBucket(admin, bucketHash, limit, windowSeconds);
+  }
   const { data, error } = await admin.rpc('guardian_rate_limit', {
     p_bucket_hash: bucketHash,
     p_action: action,
