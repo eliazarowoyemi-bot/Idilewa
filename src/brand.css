@@ -54,3 +54,14 @@
   width: 34px;
   height: 34px;
 }
+
+.ft-footer .idilewa-brand-lockup > img {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.ft-footer .idilewa-brand-lockup > .idilewa-brand-word {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
