@@ -4914,6 +4914,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
   const PARENT_DASHBOARD_NAV = [
+    { href: '/', label: 'Home', icon: 'home' },
     { route: 'parent-dashboard', label: 'Overview', icon: 'home' },
     { route: 'parent-children', label: 'My Children', icon: 'people' },
     { route: 'parent-progress', label: 'Learning Progress', icon: 'chart' },
@@ -5090,7 +5091,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
     const parentMeetingCount = parentZoomMeetings().filter(meetingIsActive).length;
     const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`;
-    const topbarHome = `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard">${brandLogo()}</a>`;
+    const topbarHome = `<a class="family-topbar-home" href="/" aria-label="Ìdíléwa home">${brandLogo()}</a>`;
     const sidebarBrand = `${brandLogo()}<small>Parent Dashboard</small>`;
     return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
