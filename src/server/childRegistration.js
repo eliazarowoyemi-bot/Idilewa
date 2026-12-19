@@ -24,6 +24,7 @@ import {
   countChildProfiles,
   resolveParentEntitlement,
 } from './planEntitlements.js';
+import { createFamilyVerificationEmail, createFamilyWelcomeEmail } from './welcomeEmail.js';
 
 const AGE_GROUPS = new Set(['under_6', '6_8', '9_12', '13_17']);
 const GENDERS = new Set(['boy', 'girl', 'not_specified']);
@@ -175,11 +176,57 @@ export function validateChildRegistration(body, authenticatedEmail) {
 }
 
 async function deletePendingChild(admin, childId) {
+  // The consent row points at the child, so it goes first.
+  const { error: consentError } = await admin.from('parent_consents')
+    .delete()
+    .eq('child_id', childId)
+    .eq('status', 'pending');
+  if (consentError) console.error('[guardian/children] An unsent consent record could not be removed.');
   const { error } = await admin.from('children')
     .delete()
     .eq('id', childId)
     .eq('status', 'pending_consent');
   if (error) console.error('[guardian/children] An unsent child profile could not be removed.');
+}
+
+async function sendWithRetry(send, attempts = 2) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      await send();
+      return;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+/**
+ * Creating a child profile always sends two emails to the guardian address used
+ * in the form: a welcome, then the verification link that activates the profile.
+ * Both are retried once, and a failure is thrown so the caller can undo the
+ * profile instead of leaving a guardian with a child that can never be verified.
+ */
+export async function sendFamilyOnboardingEmails({
+  parentEmail,
+  parentName,
+  childName,
+  origin,
+  consentUrl,
+  send = sendGuardianEmail,
+}) {
+  const welcome = createFamilyWelcomeEmail({
+    parentName,
+    childName,
+    dashboardUrl: `${origin}/parents.html#/parent-dashboard`,
+  });
+  await sendWithRetry(() => send({ to: parentEmail, ...welcome }));
+
+  const verification = createFamilyVerificationEmail({ parentName, childName, verifyUrl: consentUrl });
+  await sendWithRetry(() => send({ to: parentEmail, ...verification }));
+
+  return { welcome: true, verification: true };
 }
 
 async function deleteChildLearnerAccountByChildId(admin, childId) {
@@ -412,23 +459,29 @@ export async function registerChildHandler(req, res) {
     }
 
     const consentUrl = `${origin}/api/guardian/consent?token=${encodeURIComponent(token)}`;
-    const safeChildName = escapeEmailHtml(input.childName);
     try {
-      await sendGuardianEmail({
-        to: input.parentEmail,
-        subject: 'Confirm your child’s Idilewa profile',
-        text: `Confirm your consent for ${input.childName}’s Idilewa child profile by opening this link: ${consentUrl}\n\nOpening the link records your consent and activates the profile. This single-use link expires in 24 hours.`,
-        html: `<p>Confirm your consent for <strong>${safeChildName}</strong>’s Idilewa child profile.</p><p><a href="${consentUrl}">Confirm consent and activate profile</a></p><p>Opening the link records your guardian consent and activates the profile. This single-use link expires in 24 hours.</p>`,
+      await sendFamilyOnboardingEmails({
+        parentEmail: input.parentEmail,
+        parentName: input.parentName,
+        childName: input.childName,
+        origin,
+        consentUrl,
       });
     } catch (error) {
+      // No welcome and no verification means no usable profile, so take it back
+      // and let the guardian try again rather than leaving a silent dead end.
       await deletePendingChild(admin, childId);
+      childId = null;
       await deleteChildLearnerAccount(admin, learnerUserId);
+      learnerUserId = '';
       throw error;
     }
 
     return sendApiJson(res, 202, {
-      message: 'A single-use consent link has been sent to your verified parent email. The child profile will activate only after you confirm it.',
+      message: `A welcome email and a verification link are on their way to ${input.parentEmail}. ${input.childName}’s profile activates once you open the verification link.`,
       childEmail: input.childEmail,
+      parentEmail: input.parentEmail,
+      emails: { welcome: true, verification: true },
     });
   } catch (error) {
     if (admin && childId && error instanceof GuardianConsentError && error.statusCode >= 500) {

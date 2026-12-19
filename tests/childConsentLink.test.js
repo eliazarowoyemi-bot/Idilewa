@@ -81,5 +81,5 @@ test('the consent page confirms on click and the handler has its Supabase client
   assert.doesNotMatch(source, /renderConsentReview/);
   assert.doesNotMatch(source, /name="authority"/);
   assert.doesNotMatch(source, /name="privacyReviewed"/);
-  assert.match(source, /Opening the link records your consent and activates the profile\./);
+  assert.match(source, /createFamilyVerificationEmail\(\{ parentName, childName, verifyUrl: consentUrl \}\)/);
 });

@@ -5981,7 +5981,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (submitButton) {
       submitButton.disabled = true;
-      submitButton.textContent = 'Sending consent email…';
+      submitButton.textContent = 'Sending welcome and verification emails…';
     }
     setFeedback('', false);
     try {
@@ -6006,8 +6006,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         childName: String(data.get('childName') || '').trim(),
         email: result.childEmail || childEmail,
       });
-      openChildCredentialsDialog(credentials);
-      showToast(result.message || 'Check your email to confirm consent for the new child profile.', 'success');
+      openChildCredentialsDialog(credentials, result);
+      showToast(result.message || 'Check your email for the welcome and the verification link.', 'success');
       parentDashboardData = null;
       parentDashboardError = '';
       parentDashboardRequest += 1;
@@ -6021,14 +6021,22 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
-  function openChildCredentialsDialog(credentials) {
+  function openChildCredentialsDialog(credentials, result = {}) {
     const root = document.getElementById('modal-root');
     if (!root || !credentials) return;
     const secretGroups = credentials.secret.match(/.{1,4}/g)?.join(' ') || credentials.secret;
+    const parentEmail = String(result.parentEmail || '').trim();
+    const emailNotice = parentEmail
+      ? `<div class="child-credentials-block child-credentials-email-notice">
+        <span class="child-credentials-label">Emails sent</span>
+        <p class="child-credentials-help">A welcome message and a verification link went to <strong>${esc(parentEmail)}</strong>. Open the verification link to activate this profile — until then the sign-in above will not work.</p>
+      </div>`
+      : '';
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-credentials-card" role="dialog" aria-modal="true" aria-labelledby="childCredentialsTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
       <span class="family-eyebrow">Child sign-in</span>
       <h2 id="childCredentialsTitle">Give these to ${esc(credentials.childName)}</h2>
+      ${emailNotice}
       ${credentials.email ? `<div class="child-credentials-block">
         <span class="child-credentials-label">Email</span>
         <div class="child-credentials-row">
