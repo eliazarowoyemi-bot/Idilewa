@@ -197,9 +197,9 @@ export default async function handler(req, res) {
     const { data: managedProfiles, error: managedProfilesError } = await admin.from('children')
       .select('id,name,age_group,preferred_languages,learning_interests,status,created_at')
       .eq('parent_user_id', profile.id)
-      .in('status', ['pending_consent', 'active'])
+      .in('status', ['pending_consent', 'active', 'withdrawn'])
       .order('created_at', { ascending: false })
-      .limit(4);
+      .limit(8);
     if (managedProfilesError) throw new GuardianConsentError(503, 'Parent-managed child profiles could not be loaded.');
     const [
       { data: subscriptions, error: subscriptionError },

@@ -123,6 +123,14 @@ These are load-bearing. Do not remove them to make a change easier.
 - `sendFamilyOnboardingEmails` in `src/server/childRegistration.js` is the only sender. It retries each message once and throws if either still fails; the handler then deletes the pending consent row, the child row and the learner sign-in, so a guardian never ends up with a profile that cannot be verified.
 - The verification link is the existing single-use `/api/guardian/consent?token=` route. Do not add a second verification mechanism.
 
+## Child Profile Access (delete and restore)
+
+- **Delete** (`DELETE /api/guardian/children` with `{ childId }`) is reversible: the RPC sets `children.status` and `parent_consents.status` to `withdrawn`, and `setChildSignInBlocked` bans the learner auth user (`ban_duration`) so the password stops working. The child row and sign-in stay so the profile can come back.
+- **Restore** (`POST /api/guardian/children` with `{ action: 'restore', childId }`) sets the child back to `active`, the consent back to `verified`, clears `withdrawn_at` and unbans the learner.
+- **Permanent delete** stays `DELETE` with `{ delete: true }`; it removes the consent, the child row and the learner sign-in.
+- `assertChildProfileActive` (`src/server/childAccess.js`) re-checks `children.status` on every `/api/dashboard/child` request, because a session opened before the delete keeps its token until it expires.
+- The parent dashboard lists `pending_consent`, `active` **and** `withdrawn` children so deleted profiles stay restorable.
+
 ## Credentials (verified 2026-12-16)
 
 The owner already stores every provider credential in OpenHands Secrets. Do not ask for new tokens; use these names.

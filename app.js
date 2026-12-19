@@ -5202,17 +5202,23 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const ageGroup = typeof child.ageGroup === 'string'
       ? ({ under_6: 'Under 6', '6_8': '6–8', '9_12': '9–12', '13_17': '13–17' }[child.ageGroup] || '')
       : '';
-    const profileLabel = child.profileStatus === 'active' ? 'Child profile' : 'Consent pending';
+    const profileStatus = child.profileStatus;
+    const paused = profileStatus === 'withdrawn';
+    const profileLabel = paused ? 'Profile deleted' : profileStatus === 'active' ? 'Child profile' : 'Consent pending';
     const detail = managed
       ? [ageGroup, languages.join(', ')].filter(Boolean).join(' · ')
       : `${Number(child.streak) || 0} day learning streak`;
     const stats = managed
       ? `<span><strong>${esc(ageGroup || '—')}</strong><small>Age group</small></span><span><strong>${languages.length}</strong><small>Languages</small></span><span><strong>${Array.isArray(child.learningInterests) ? child.learningInterests.length : 0}</strong><small>Interests</small></span>`
       : `<span><strong>${Number(child.completedLessons) || 0}</strong><small>Lessons</small></span><span><strong>${Number(child.codingSessions) || 0}</strong><small>Code sessions</small></span><span><strong>${Number(child.voicePractices) || 0}</strong><small>Voice practices</small></span>`;
-    const footer = managed
-      ? `<span>${child.profileStatus === 'active' ? 'Profile active' : 'Awaiting your consent confirmation'}</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="withdraw-child-consent" data-id="${esc(childId)}">${child.profileStatus === 'active' ? 'Withdraw consent' : 'Cancel request'}</button><button type="button" class="family-text-link family-text-link-danger" data-action="delete-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`
-      : `<span>${Number(child.points) || 0} learning points</span><a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`;
-    return `<article class="family-child-card"><div class="family-child-card-head"><span class="family-child-avatar">${esc(initials || 'L')}</span><div><span class="family-child-label">${managed ? profileLabel : 'Approved learner'}</span><h3>${esc(name)}</h3><small>${esc(detail || 'Parent-managed profile')}</small></div></div>
+    const footer = !managed
+      ? `<span>${Number(child.points) || 0} learning points</span><a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`
+      : paused
+        ? `<span class="family-child-status family-child-status-paused">Sign-in paused</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="restore-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Restore profile</button><button type="button" class="family-text-link family-text-link-danger" data-action="delete-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Delete for good</button></span>`
+        : profileStatus === 'active'
+          ? `<span class="family-child-status">Profile active</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`
+          : `<span class="family-child-status">Awaiting your consent confirmation</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="withdraw-child-consent" data-id="${esc(childId)}">Cancel request</button></span>`;
+    return `<article class="family-child-card${paused ? ' is-paused' : ''}"><div class="family-child-card-head"><span class="family-child-avatar">${esc(initials || 'L')}</span><div><span class="family-child-label">${managed ? profileLabel : 'Approved learner'}</span><h3>${esc(name)}</h3><small>${esc(detail || 'Parent-managed profile')}</small></div></div>
       <div class="family-child-stats">${stats}</div>
       <div class="family-child-card-footer">${footer}</div></article>`;
   }
@@ -5775,14 +5781,67 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function withdrawChildProfileConsent(el) {
     const childId = el.dataset.id;
-    if (!childId || !window.confirm('Withdraw consent and deactivate this child profile now? Learning access will stop immediately. Contact Idilewa support if you also want stored profile information erased.')) return;
+    if (!childId || !window.confirm('Cancel this child request? The profile will not be activated and no sign-in is created.')) return;
     el.disabled = true;
     void sendParentPortalAction('/api/guardian/children', 'DELETE', { childId })
-      .then((result) => refreshParentPortalData(result.message || 'Consent was withdrawn and the profile deactivated.'))
+      .then((result) => refreshParentPortalData(result.message || 'The request was cancelled.'))
       .catch((error) => {
-        showToast(error instanceof Error ? error.message : 'Consent could not be withdrawn.', 'error');
+        showToast(error instanceof Error ? error.message : 'The request could not be cancelled.', 'error');
         if (el.isConnected) el.disabled = false;
       });
+  }
+
+  function restoreChildProfile(el) {
+    const childId = el.dataset.id;
+    if (!childId) return;
+    const label = el.textContent;
+    el.disabled = true;
+    el.textContent = 'Restoring…';
+    void sendParentPortalAction('/api/guardian/children', 'POST', { action: 'restore', childId })
+      .then((result) => refreshParentPortalData(result.message || 'The child profile is restored and can sign in again.'))
+      .catch((error) => {
+        showToast(error instanceof Error ? error.message : 'The profile could not be restored.', 'error');
+        if (el.isConnected) {
+          el.disabled = false;
+          el.textContent = label;
+        }
+      });
+  }
+
+  function openDeleteChildAccessDialog({ id, name }) {
+    const root = document.getElementById('modal-root');
+    if (!root || !id) return;
+    const childName = name || 'this child';
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyDeleteAccessTitle">
+      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
+      <span class="family-eyebrow">Delete profile</span>
+      <h2 id="familyDeleteAccessTitle">Delete ${esc(childName)}’s profile?</h2>
+      <p>${esc(childName)} is signed out and cannot sign in with their email, password or sign-in code while the profile is deleted. Learning records stay with your family account, and you can restore the profile from this dashboard at any time.</p>
+      <p class="family-portal-feedback is-error" data-delete-child-feedback role="status" aria-live="polite"></p>
+      <div class="family-delete-actions">
+        <button type="button" class="family-button family-button-outline" data-action="close-modal">Keep profile</button>
+        <button type="button" class="family-button family-button-danger" data-delete-child-access-confirm="${esc(id)}">Delete profile</button>
+      </div>
+    </section></div>`;
+
+    const confirmButton = root.querySelector('[data-delete-child-access-confirm]');
+    const feedback = root.querySelector('[data-delete-child-feedback]');
+    confirmButton?.addEventListener('click', async () => {
+      confirmButton.disabled = true;
+      confirmButton.textContent = 'Deleting…';
+      if (feedback) feedback.textContent = '';
+      try {
+        const result = await sendParentPortalAction('/api/guardian/children', 'DELETE', { childId: id });
+        closeModal();
+        refreshParentPortalData(result.message || `${childName}’s profile is deleted. Restore it whenever you want them to sign in again.`);
+      } catch (error) {
+        if (feedback) feedback.textContent = error instanceof Error ? error.message : 'The profile could not be deleted.';
+        if (confirmButton.isConnected) {
+          confirmButton.disabled = false;
+          confirmButton.textContent = 'Delete profile';
+        }
+      }
+    });
   }
 
   function openDeleteChildDialog({ id, name }) {
@@ -8479,6 +8538,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           id: decodeURIComponent(el.dataset.id || ''),
           name: el.dataset.name || '',
         });
+        break;
+      case 'delete-child-access':
+        openDeleteChildAccessDialog({
+          id: decodeURIComponent(el.dataset.id || ''),
+          name: el.dataset.name || '',
+        });
+        break;
+      case 'restore-child-profile':
+        restoreChildProfile(el);
         break;
       case 'toggle-menu': toggleMobileMenu(); break;
       case 'open-search': openSearch(); break;

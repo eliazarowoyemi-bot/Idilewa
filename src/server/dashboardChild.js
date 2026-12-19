@@ -7,6 +7,7 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+import { assertChildProfileActive } from './childAccess.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { verificationStatusMap } from './verificationStore.js';
 import {
@@ -429,7 +430,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { admin, profile } = await requireAuthenticatedProfile(req, ['child', 'adult']);
+    const { admin, user, profile } = await requireAuthenticatedProfile(req, ['child', 'adult']);
+    await assertChildProfileActive(admin, user);
 
     if (req.method === 'POST') {
       const body = readJsonBody(req);

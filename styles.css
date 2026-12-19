@@ -9928,6 +9928,10 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-child-stats small { color: #849188; text-align: center; }
 .family-child-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #798980; }
 .family-child-card-footer .family-text-link { }
+.family-child-card.is-paused { background: #FBFAF7; border-color: #EDE6DA; }
+.family-child-card.is-paused .family-child-avatar { filter: grayscale(.35); opacity: .8; }
+.family-child-status { color: #798980; }
+.family-child-status-paused { color: #8A5A20; font-weight: 700; }
 .family-dashboard-lower { display: grid; grid-template-columns: 1.1fr .9fr; gap: 10px; }
 .family-insight-card { min-width: 0; padding: 14px; display: flex; align-items: flex-start; gap: 10px; border: 1px solid #e6ede8; border-radius: 10px; background: linear-gradient(125deg,#FFFFFF,#f4faf5); }
 .family-insight-icon { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 9px; color: #087858; background: #e6f4ea; }

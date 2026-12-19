@@ -134,7 +134,7 @@ test('the confirmation dialog posts a real delete request', () => {
 
 test('the withdraw route can actually respond (the response helper is imported)', () => {
   assert.match(server, /sendGuardianJson,/);
-  assert.match(server, /sendGuardianJson\(res, 200, \{ message \}\)/);
+  assert.match(server, /sendGuardianJson\(res, 200, \{ message, deleted: true, status: 'withdrawn' \}\)/);
   assert.match(server, /body\.delete === true/);
 });
 
