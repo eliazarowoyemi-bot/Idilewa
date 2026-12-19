@@ -182,3 +182,17 @@ test('parent profile picture uploads use private, parent-owned storage', () => {
   assert.match(parentAvatarMigrationSource, /profiles\.role = 'parent'/);
   assert.match(appSource, /private parent account/);
 });
+
+test('the family labels keep the casing they are written in', async () => {
+  const skinSource = await readFile(new URL('../src/dashboardSkin.css', import.meta.url), 'utf8');
+  for (const [name, css] of [['styles.css', styleSource], ['dashboardSkin.css', skinSource]]) {
+    const rule = css.match(/\.family-eyebrow\s*\{[^}]*\}/);
+    assert.ok(rule, `${name} styles .family-eyebrow`);
+    assert.match(rule[0], /text-transform:\s*none/, `${name} must not shout "My Children" or "Delete profile"`);
+    assert.doesNotMatch(rule[0], /uppercase/);
+  }
+  for (const label of ['My Children', 'Delete profile']) {
+    assert.equal(appSource.includes(label), true, `missing label ${label}`);
+  }
+  assert.doesNotMatch(appSource, /My children<|DELETE PROFILE/);
+});
