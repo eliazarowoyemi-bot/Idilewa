@@ -191,6 +191,14 @@ test('the family labels keep the casing they are written in', async () => {
     assert.match(rule[0], /text-transform:\s*none/, `${name} must not shout "My Children" or "Delete profile"`);
     assert.doesNotMatch(rule[0], /uppercase/);
   }
+
+  const guard = styleSource.match(/\/\* The family portal keeps its labels as written[\s\S]*?family-text-link\) \{ text-transform: none; \}/);
+  assert.ok(guard, 'the family casing guard is in styles.css');
+  assert.match(guard[0], /\.family-workspace h1/);
+  assert.match(guard[0], /#app \.family-workspace :is\(button, a\.family-button, \.family-text-link\)/);
+  assert.match(guard[0], /#modal-root \.family-portal-modal :is\(button, a\.family-button, \.family-text-link\)/);
+  assert.doesNotMatch(guard[0], /uppercase/);
+
   for (const label of ['My Children', 'Delete profile']) {
     assert.equal(appSource.includes(label), true, `missing label ${label}`);
   }

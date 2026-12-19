@@ -9809,6 +9809,14 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 .family-hero { min-height: 407px; display: grid; grid-template-columns: .92fr 1.08fr; overflow: hidden; border: 1px solid #e8efeb; border-radius: 16px; background: #fbfdfb; box-shadow: 0 14px 36px rgba(25, 57, 38, .08); }
 .family-hero-copy { z-index: 1; align-self: center; padding: clamp(28px, 4vw, 51px); }
 .family-eyebrow { display: inline-flex; align-items: center; gap: 6px; color: #168260; font-size: 8px; font-weight: 850; letter-spacing: 0.01em; line-height: 1.35; text-transform: none; }
+
+/* The family portal keeps its labels as written: no shouted buttons, no flattened headings. */
+html body .family-workspace h1, html body .family-workspace h2, html body .family-workspace h3,
+html body .family-portal-modal h1, html body .family-portal-modal h2, html body .family-portal-modal h3 { text-transform: none; }
+
+html body #app .family-workspace :is(button, a.family-button, .family-text-link),
+html body #app .family-portal-modal :is(button, a.family-button, .family-text-link),
+html body #modal-root .family-portal-modal :is(button, a.family-button, .family-text-link) { text-transform: none; }
 .family-eyebrow > i { width: 6px; height: 6px; border-radius: 50%; background: #3ab27d; box-shadow: 0 0 0 4px rgba(58,178,125,.12); }
 .family-hero h1 { max-width: 470px; margin: 16px 0 11px; color: var(--family-dark); font-size: clamp(33px, 4.2vw, 50px); font-weight: 850; line-height: 1.06; letter-spacing: -1.7px; }
 .family-hero h1 em { color: var(--family-green); font-style: normal; }
