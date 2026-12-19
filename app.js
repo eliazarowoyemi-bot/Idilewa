@@ -1,6 +1,7 @@
 import './styles/site-footer.css';
 import { codeSecondsLeft, createChildCredentials, currentCode } from './src/childCredentials.js';
 import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterMarkup.js';
+import { openSupportComposer } from './src/supportComposer.js';
 import './src/authDialogLoader.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
 import landingHomeHeroUrl from './assets/landing-home-hero.webp';
@@ -3543,7 +3544,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (!meta) return renderHome();
     const imageSrc = meta.image === 'code' ? './assets/code-kids.jpg' : meta.image === 'kids' ? './assets/yoruba-kids-culture.jpg' : meta.image === 'hero' ? './assets/hero-reader.jpg' : '';
     const cards = meta.cards.map((card) => `<a class="editorial-card tone-${card.tone || 'mint'}" href="#/${card.route}" data-route="${card.route}"><span class="editorial-card-icon">${icon(card.icon, 20)}</span><span class="editorial-card-overline">Explore</span><h3>${card.title}</h3><p>${card.text}</p><span class="editorial-card-go">Learn more ${icon('arrow', 14)}</span></a>`).join('');
-    const interestForm = meta.form ? `<div class="interest-form"><span class="form-label">${meta.form === 'school' ? 'Get school updates' : 'Ask about guided learning'}</span><div><a class="button button-primary" href="mailto:idilewa2026@gmail.com?subject=${meta.form === 'school' ? 'Idilewa%20school%20updates' : 'Idilewa%20guided%20learning'}">${icon('send', 16)}<span>Email the Idilewa team</span></a></div><small>Write to idilewa2026@gmail.com and we will reply.</small></div>` : '';
+    const interestForm = meta.form ? `<div class="interest-form"><span class="form-label">${meta.form === 'school' ? 'Get school updates' : 'Ask about guided learning'}</span><div><a class="button button-primary" href="mailto:idilewa2026@gmail.com?subject=${meta.form === 'school' ? 'Idilewa%20school%20updates' : 'Idilewa%20guided%20learning'}" data-support-message data-support-topic="other" data-support-prefill="${meta.form === 'school' ? 'Please send me school updates for Idilewa.' : 'I would like to ask about guided learning for my family.'}">${icon('send', 16)}<span>Email the Idilewa team</span></a></div><small>Write to idilewa2026@gmail.com and we will reply.</small></div>` : '';
     return `<div class="container route-page editorial-page page-${key}">
       <div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>${meta.eyebrow}</strong></div>
       <section class="editorial-hero"><div class="editorial-copy"><span class="section-kicker">${meta.eyebrow}</span><h1>${meta.title}</h1><p>${meta.desc}</p><div class="editorial-actions">${routeLink(meta.ctaRoute, `${meta.cta} ${icon('arrow', 15)}`, 'button button-primary')}${key !== 'about' ? routeLink('about', 'About Idilewa', 'text-link') : ''}</div><div class="editorial-proof">${icon('shield', 16)} Warm, accessible and built to grow with learners.</div></div><div class="editorial-visual ${meta.image ? 'has-photo' : ''}">${imageSrc ? `<img src="${imageSrc}" alt="${meta.imageAlt}" />` : `<div class="editorial-illustration tone-mint">${icon(meta.icon || 'sparkles', 50)}<span class="editorial-spark">✦</span><span class="editorial-orbit">${meta.eyebrow}</span></div>`}<div class="visual-note">${icon(meta.icon || 'sparkles', 16)} <span>Rooted in language<br />open to the future</span></div>\n    </section>
@@ -5475,7 +5476,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         : '';
     return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests and reach the Ìdíléwa team.', `<button type="button" class="family-button family-button-primary" data-action="contact-idilewa">${icon('send', 14)} Contact Idilewa</button>`)}
       ${loading}${renderParentTutors()}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
-      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Tutor requests are managed here. Contact Idilewa if you need help with your family account.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Email our team ${icon('arrow', 13)}</button></aside></section>`);
+      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Message the Idilewa team directly.</h2><p>Tutors never message your child here. Connection requests are approved by you, and anything you need help with goes straight to the Idilewa team from this page.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Message the team ${icon('arrow', 13)}</button></aside></section>`);
   }
 
   function renderParentBilling() {
@@ -5522,7 +5523,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<section class="family-panel family-billing-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Plan and payments</span><h2>Subscription</h2></div><a class="family-text-link" href="/pricing.html">View plans ${icon('arrow', 13)}</a></div>
       ${parentDashboardLoading && !parentDashboardData ? '<p class="family-empty-inline">Loading your billing history…</p>' : subscriptionRows}
       <div class="family-settings-subsection"><h3>Payment history</h3>${parentDashboardLoading && !parentDashboardData ? '' : paymentRows}</div>
-      <p class="family-privacy-note">${icon('lock', 14)} Payments are handled through Stripe-hosted checkout. To request deletion of a child profile’s stored information, <a href="mailto:idilewa2026@gmail.com?subject=Child%20profile%20deletion%20request">contact Idilewa support</a>.</p>
+      <p class="family-privacy-note">${icon('lock', 14)} Payments are handled through Stripe-hosted checkout. To request deletion of a child profile’s stored information, <a href="mailto:idilewa2026@gmail.com?subject=Child%20profile%20deletion%20request" data-support-message data-support-topic="safety" data-support-prefill="I would like to request deletion of my child’s stored profile information.">contact Idilewa support</a>.</p>
     </section>`;
   }
 
@@ -6101,95 +6102,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function openContactFormDialog() {
-    const root = document.getElementById('modal-root');
-    if (!root) return;
     const user = getCurrentUser();
-    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="contactFormTitle">
-      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
-      <span class="family-eyebrow">Contact Idilewa</span>
-      <h2 id="contactFormTitle">Send us a message</h2>
-      <p>Write your question or complaint here. Your message goes to the Idilewa team.</p>
-      <form class="family-portal-form" data-contact-form>
-        <input class="family-portal-honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <div class="family-form-row">
-          <label class="family-form-field" for="contactFormName">Your name
-            <input id="contactFormName" name="name" type="text" maxlength="80" autocomplete="name" value="${esc(user?.name || '')}">
-          </label>
-          <label class="family-form-field" for="contactFormEmail">Email address
-            <input id="contactFormEmail" name="email" type="email" maxlength="254" autocomplete="email" required value="${esc(user?.email || '')}">
-          </label>
-        </div>
-        <label class="family-form-field" for="contactFormTopic">What is this about?
-          <select id="contactFormTopic" name="topic">
-            <option value="support">Account and learning support</option>
-            <option value="billing">Plans and payments</option>
-            <option value="safety">Safety or privacy concern</option>
-            <option value="other">Something else</option>
-          </select>
-        </label>
-        <label class="family-form-field" for="contactFormMessage">Your message
-          <textarea id="contactFormMessage" name="message" rows="5" maxlength="2000" required placeholder="Tell us what happened and how we can help."></textarea>
-        </label>
-        <p class="family-portal-hint">${icon('lock', 14)} Do not include a child’s full name, password, home address or other private details.</p>
-        <p class="family-portal-feedback" data-contact-feedback role="status" aria-live="polite"></p>
-        <button type="submit" class="family-button family-button-primary">${icon('send', 14)} Send message</button>
-      </form>
-    </section></div>`;
-    requestAnimationFrame(() => root.querySelector('input[name="name"]')?.focus());
-  }
-
-  async function handleContactFormSubmit(form) {
-    const feedback = form.querySelector('[data-contact-feedback]');
-    const submitButton = form.querySelector('button[type="submit"]');
-    const setFeedback = (message, isError = true) => {
-      if (!feedback) return;
-      feedback.textContent = message;
-      feedback.classList.toggle('is-error', isError);
-    };
-    const data = new FormData(form);
-    if (String(data.get('website') || '').trim()) {
-      setFeedback('The message could not be sent.');
-      return;
-    }
-    const email = String(data.get('email') || '').trim();
-    const message = String(data.get('message') || '').trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setFeedback('Enter a valid email address.');
-      form.querySelector('[name="email"]')?.focus();
-      return;
-    }
-    if (message.length < 10) {
-      setFeedback('Write a little more so we can help you.');
-      form.querySelector('[name="message"]')?.focus();
-      return;
-    }
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.textContent = 'Sending message…';
-    }
-    setFeedback('', false);
-    try {
-      const response = await fetch('/api/guardian/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          name: String(data.get('name') || '').trim(),
-          email,
-          topic: String(data.get('topic') || 'support'),
-          message,
-        }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result?.error || 'Your message could not be sent. Please try again.');
-      closeModal();
-      showToast(result.message || 'Your message was sent. We reply by email.', 'success');
-    } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'Your message could not be sent. Please try again.');
-      if (submitButton?.isConnected) {
-        submitButton.disabled = false;
-        submitButton.innerHTML = `${icon('send', 14)} Send message`;
-      }
-    }
+    openSupportComposer({ name: user?.name || '', email: user?.email || '', topic: 'support' });
   }
 
   function renderContact() {
@@ -6202,7 +6116,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <h1>We’d love to <em>hear from you.</em></h1>
         <p>Questions about language learning, schools, accessibility or the platform are welcome.</p>
         <div class="contact-email-card">
-          <div><span class="section-kicker">Email Idilewa</span><a href="mailto:${supportEmail}?subject=Idilewa%20support">${supportEmail}</a></div>
+          <div><span class="section-kicker">Email Idilewa</span><a href="mailto:${supportEmail}?subject=Idilewa%20support" data-support-message>${supportEmail}</a></div>
           <button class="button button-primary" type="button" data-action="contact-idilewa">${icon('send', 16)} Write to us</button>
         </div>
         <p class="contact-privacy-note">${icon('lock', 15)} Write and send your message from this page. Do not include a child’s full name, password, address or other sensitive information.</p>
@@ -6229,7 +6143,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <article class="profile-card"><h2>Children’s information</h2><p>Do not enter a child’s full legal name, school, home address, phone number, password reused elsewhere, or other sensitive information on this site.</p></article>
         <article class="profile-card"><h2>Third-party services</h2><p>Idilewa uses Supabase for accounts and stored learning data, Vercel for hosting and server functions, and an email provider for account and guardian messages. Common support questions are answered from a local Idilewa help guide; questions that need a generated reply and recent messages are sent to the server-side model provider selected for this deployment (Gemini or local Ollama Desktop). Idilewa does not save support chats. Do not share passwords or private details.</p></article>
         <article class="profile-card"><h2>Your choices</h2><p>You can clear this browser’s site data at any time through your browser settings. To review or delete data held against an account, write to the Idilewa team.</p></article>
-        <article class="profile-card"><h2>Contact</h2><p>Write to <a href="mailto:idilewa2026@gmail.com">idilewa2026@gmail.com</a> with any privacy question, including a request to review or delete your family’s data.</p></article>
+        <article class="profile-card"><h2>Contact</h2><p>Write to <a href="mailto:idilewa2026@gmail.com" data-support-message>idilewa2026@gmail.com</a> with any privacy question, including a request to review or delete your family’s data.</p></article>
       </section>
     </div>`;
   }
@@ -9513,11 +9427,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (form.matches('[data-add-child-form]')) {
       event.preventDefault();
       void handleParentAddChildSubmit(form);
-      return;
-    }
-    if (form.matches('[data-contact-form]')) {
-      event.preventDefault();
-      void handleContactFormSubmit(form);
       return;
     }
     if (form.matches('[data-form="tutor-zoom-lesson"]')) {

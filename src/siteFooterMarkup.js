@@ -77,7 +77,7 @@ const socialIcons = `
   <button aria-label="Instagram" class="idSocialIcon" data-footer-social type="button">
     <svg aria-hidden="true" viewBox="0 0 24 24"><rect fill="none" height="18" rx="5" stroke="currentColor" stroke-width="2" width="18" x="3" y="3"></rect><circle cx="12" cy="12" fill="none" r="4" stroke="currentColor" stroke-width="2"></circle><circle cx="17.5" cy="6.5" fill="currentColor" r="1.2"></circle></svg>
   </button>
-  <a aria-label="Email" class="idSocialIcon" href="mailto:info@idilewa.com" title="Email">
+  <a aria-label="Message the Idilewa team" class="idSocialIcon" href="mailto:info@idilewa.com" title="Message us" data-support-message>
     <svg aria-hidden="true" viewBox="0 0 24 24"><rect fill="none" height="14" rx="2" stroke="currentColor" stroke-width="2" width="20" x="2" y="5"></rect><path d="m3 7 9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
   </a>`;
 

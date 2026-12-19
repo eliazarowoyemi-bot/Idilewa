@@ -1,6 +1,7 @@
 import './supportAssistant.css';
 import { sendSupportAssistantMessage } from './supportAssistantClient.js';
 import { getLocalSupportAssistantReply } from './supportAssistantLocal.js';
+import './supportComposer.js';
 
 const assistantId = 'idilewa-support-assistant';
 if (!document.getElementById(assistantId)) {
@@ -49,7 +50,7 @@ if (!document.getElementById(assistantId)) {
       <footer class="id-support-footer">
         <a href="/faq.html">Browse FAQs</a>
         <a href="/parents.html#/privacy">Privacy</a>
-        <a href="mailto:support@idilewa.com">Email support</a>
+        <a href="mailto:support@idilewa.com" data-support-message data-support-topic="support">Message the team</a>
       </footer>
     </aside>
   `;

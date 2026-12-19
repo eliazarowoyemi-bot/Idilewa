@@ -117,6 +117,13 @@ These are load-bearing. Do not remove them to make a change easier.
 - `nativeAppPages` in `src/standaloneAppRoutes.js` decides which HTML files build as real pages. A route missing from that set is replaced with a redirect stub, so add new pages there as well as in `vite.config.js`.
 
 
+## Support Messaging
+
+- `src/supportComposer.js` is the only support form. It posts to `/api/guardian/contact`, which sends through Brevo to `SUPPORT_EMAIL`. Never add a second contact form, and never route a support CTA through `mailto:` alone.
+- Any link or button carrying `data-support-message` opens the composer. Keep the `mailto:` href as the no-JS fallback, and use `data-support-topic` / `data-support-prefill` to carry context.
+- `supportAssistant.js` imports the composer, so every page that gets the help bubble also gets the composer. Policy pages whose HTML is replaced by an SPA stub are rendered from `app.js`; put triggers there, not in the stub file.
+- Tutor-to-family direct messages stay off. Families message the Idilewa team; tutors reach them only through a parent-approved connection request.
+
 ## Homepage Splash
 
 The splash in `index.html` is a welcome, never a gate. It may hold the page for one bounce of the wordmark (about 2 seconds) and must end on a tap, a key or a touch. Do not raise the hold time and do not ship it without a skip.
