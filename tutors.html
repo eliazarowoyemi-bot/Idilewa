@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#FAFAF9" />
-  <meta name="description" content="Meet Ìdíléwa tutors. Verified tutors had every document approved by a reviewer. Badged tutors also paid the £5 fee and carry the blue tick." />
+  <meta name="description" content="Meet Ìdíléwa tutors. Verified tutors sent every required document. Badged tutors also paid the £5 fee and carry the blue tick." />
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <title>Find a verified or badged tutor · Ìdíléwa</title>
   <style>
@@ -125,7 +125,7 @@
     <section class="hero" aria-labelledby="marketplace-title">
       <p class="eyebrow">Tutor marketplace</p>
       <h1 id="marketplace-title">Find a tutor your family can trust</h1>
-      <p>Every tutor here teaches a heritage language. A verified tutor has sent every required document — identity, references and safeguarding — and a reviewer approved them. A badged tutor has also paid the one-off £5 fee, and carries the blue tick. Open any profile to see which stage a tutor has reached.</p>
+      <p>Every tutor here teaches a heritage language. A verified tutor has sent every required document — identity, references and safeguarding — and nothing has been sent back. A badged tutor has also paid the one-off £5 fee, and carries the blue tick. Open any profile to see which stage a tutor has reached.</p>
       <div class="hero-stats">
         <div class="stat"><b id="stat-verified" aria-live="polite">–</b><span>Verified tutors</span></div>
         <div class="stat"><b id="stat-total">–</b><span>Tutors listed</span></div>
@@ -146,7 +146,7 @@
       <div class="band-head">
         <div>
           <h2 id="verified-heading">Verified and badged tutors</h2>
-          <p>Verified tutors had every document approved by a reviewer. Badged tutors also paid the £5 fee; they are listed first and carry the blue tick.</p>
+          <p>Verified tutors sent all six documents and kept them up to date. Badged tutors also paid the £5 fee; they are listed first and carry the blue tick.</p>
         </div>
         <span class="verified-tag">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -154,14 +154,14 @@
         </span>
       </div>
       <div class="grid" id="verified-grid"></div>
-      <p class="empty" id="verified-empty" hidden><b>No verified tutors yet</b>Tutors appear here as soon as a reviewer approves every document they submitted.</p>
+      <p class="empty" id="verified-empty" hidden><b>No verified tutors yet</b>Tutors appear here as soon as all six documents are on file.</p>
     </section>
 
     <section aria-labelledby="all-heading" style="margin-top:26px">
       <div class="band-head">
         <div>
           <h2 id="all-heading">Still verifying</h2>
-          <p>Tutors who have not finished the document review yet. Open a profile to see what is left, and remember your family approves every connection before lessons are booked.</p>
+          <p>Tutors who have not sent all six documents yet. Open a profile to see where they are, and remember your family approves every connection before lessons are booked.</p>
         </div>
       </div>
       <div class="grid" id="tutor-grid" aria-live="polite"></div>
@@ -252,12 +252,12 @@
 
     const statusExplanation = (tutor) => {
       if (tutor.badged) {
-        return `<div class="profile-status"><strong>Badged tutor ${tickMarkup()}</strong>Every required document was reviewed and approved, and the one-off £5 verification fee is paid.</div>`;
+        return `<div class="profile-status"><strong>Badged tutor ${tickMarkup()}</strong>Every required document is on file, and the one-off £5 fee is paid.</div>`;
       }
       if (tutor.verified) {
-        return '<div class="profile-status"><strong>Verified tutor</strong>Every required document was reviewed and approved. This tutor has not paid the £5 badge fee yet.</div>';
+        return '<div class="profile-status"><strong>Verified tutor</strong>Every required document is on file. This tutor has not paid the £5 badge fee yet.</div>';
       }
-      return '<div class="profile-status"><strong>Verification in progress</strong>This tutor has not finished the document review yet. Your family still approves any connection before lessons are booked.</div>';
+      return '<div class="profile-status"><strong>Verification in progress</strong>This tutor has not sent all six documents yet. Your family still approves any connection before lessons are booked.</div>';
     };
 
     function permissionPills(tutor) {

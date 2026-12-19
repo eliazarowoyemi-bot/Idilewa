@@ -7,12 +7,13 @@
  * badge, never a document path, a reviewer note or an identity value.
  *
  * Two rungs, in this order:
- *   verified — an administrator approved the application, every required
- *              document is on file and the review is still current. No fee.
+ *   verified — the tutor submitted the application and every required document
+ *              is on file, with nothing sent back for changes. No fee, and no
+ *              reviewer approval needed: submitting everything is the bar.
  *   badged   — a verified tutor who has also paid the one-off £5 fee. Only a
  *              badged tutor carries the badge (the blue tick).
- * A tutor may teach only when badged, so the fee keeps its old meaning for
- * permissions while "verified" now tells a family the paperwork is done.
+ * Teaching is stricter than both: it still needs the reviewer's per-audience
+ * approval, so neither rung on its own lets anyone near a child's lessons.
  */
 
 export const VERIFICATION_BUCKET = 'tutor-verification';
@@ -106,12 +107,22 @@ export function reviewIsCurrent(record, now = Date.now()) {
   return Number.isFinite(expiry) && expiry > now;
 }
 
-/** Paperwork done: approved, every document on file, review still current. */
+/**
+ * Statuses where the tutor has submitted and nothing has been sent back.
+ * A draft never counts, and changes_requested, rejected or suspended mean the
+ * documents are not compliant however many files are sitting in the bucket.
+ */
+const SUBMITTED_STATUSES = new Set(['submitted', 'in_review', 'approved']);
+
+/** Paperwork done: submitted, every document on file, nothing sent back. */
 export function documentsCleared(record, now = Date.now()) {
   if (!record) return false;
-  return record.status === 'approved'
-    && missingDocuments(record).length === 0
-    && reviewIsCurrent(record, now);
+  if (!SUBMITTED_STATUSES.has(record.status)) return false;
+  if (missingDocuments(record).length > 0) return false;
+  // An approved review carries a renewal window (safeguarding training ages
+  // out), so a lapsed one drops back until the tutor renews it.
+  if (record.status === 'approved') return reviewIsCurrent(record, now);
+  return true;
 }
 
 /**

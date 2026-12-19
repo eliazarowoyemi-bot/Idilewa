@@ -302,3 +302,131 @@ test('the new fields are styled for touch and keyboard', () => {
   assert.match(styles, /\.family-password-toggle:focus-visible/);
   assert.match(styles, /\.family-field-hint/);
 });
+
+/**
+ * A sign-in already exists for the email. The interesting question is whether
+ * there is still a child profile behind it.
+ */
+function duplicateAdmin({ users = [], childRow = null, updated = [] }) {
+  const calls = { deleted: [], updated };
+  const admin = {
+    calls,
+    from(table) {
+      if (table === 'children') {
+        return {
+          select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: childRow, error: null }) }) }),
+        };
+      }
+      return {
+        insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'approval-2' }, error: null }) }) }),
+        delete: () => ({
+          eq: async () => ({ error: null }),
+          ilike: async (column, value) => { calls.deleted.push({ table, column, value }); return { error: null }; },
+        }),
+      };
+    },
+    auth: {
+      admin: {
+        createUser: async () => ({ data: null, error: { status: 422, message: 'A user with this email address has already been registered' } }),
+        listUsers: async ({ page }) => ({ data: { users: page === 1 ? users : [] }, error: null }),
+        updateUserById: async (id, payload) => {
+          updated.push({ id, payload });
+          return { data: { user: { id } }, error: null };
+        },
+      },
+    },
+  };
+  return admin;
+}
+
+test('an email left behind by a deleted profile is reused instead of refused', async () => {
+  const updated = [];
+  const admin = duplicateAdmin({
+    users: [{
+      id: 'user-9',
+      email: 'ayo.learner@example.com',
+      user_metadata: { managed_by: 'guardian', child_id: 'child-that-was-purged' },
+    }],
+    childRow: null,
+    updated,
+  });
+
+  const created = await createChildLearnerAccount(admin, {
+    email: 'ayo.learner@example.com',
+    password: 'Talkingdrum7',
+    childName: 'Ayo',
+    parentUserId: 'parent-1',
+    parentEmail: 'parent@example.com',
+  });
+
+  assert.equal(created.user.id, 'user-9', 'the orphaned sign-in is reused');
+  assert.equal(created.adopted, true);
+  assert.equal(updated.length, 1);
+  assert.equal(updated[0].id, 'user-9');
+  assert.equal(updated[0].payload.password, 'Talkingdrum7', 'the parent sets a fresh password');
+  assert.equal(updated[0].payload.user_metadata.managed_by, 'guardian');
+  assert.equal(updated[0].payload.user_metadata.parent_user_id, 'parent-1');
+  assert.deepEqual(admin.calls.deleted, [
+    { table: 'guardian_access_requests', column: 'child_email', value: 'ayo.learner@example.com' },
+  ], 'codes from the profile that no longer exists are cleared');
+});
+
+test('a live child profile is never silently replaced by a second one', async () => {
+  const updated = [];
+  const admin = duplicateAdmin({
+    users: [{ id: 'user-9', email: 'ayo.learner@example.com', user_metadata: { managed_by: 'guardian', child_id: 'child-1' } }],
+    childRow: { id: 'child-1', status: 'active' },
+    updated,
+  });
+
+  await assert.rejects(
+    () => createChildLearnerAccount(admin, {
+      email: 'ayo.learner@example.com',
+      password: 'Talkingdrum7',
+      childName: 'Ayo',
+      parentUserId: 'parent-1',
+      parentEmail: 'parent@example.com',
+    }),
+    (error) => error instanceof GuardianConsentError && error.statusCode === 409 && /already has an Idilewa sign-in/.test(error.message),
+  );
+  assert.deepEqual(updated, [], 'an existing profile keeps its sign-in');
+});
+
+test('a soft-deleted profile is offered for restore, not replaced', async () => {
+  const admin = duplicateAdmin({
+    users: [{ id: 'user-9', email: 'ayo.learner@example.com', user_metadata: { managed_by: 'guardian', child_id: 'child-1' } }],
+    childRow: { id: 'child-1', status: 'withdrawn' },
+  });
+
+  await assert.rejects(
+    () => createChildLearnerAccount(admin, {
+      email: 'ayo.learner@example.com',
+      password: 'Talkingdrum7',
+      childName: 'Ayo',
+      parentUserId: 'parent-1',
+      parentEmail: 'parent@example.com',
+    }),
+    (error) => error.statusCode === 409,
+  );
+});
+
+test('a real account is never adopted as a child sign-in', async () => {
+  const updated = [];
+  const admin = duplicateAdmin({
+    users: [{ id: 'user-9', email: 'ayo.learner@example.com', user_metadata: { role: 'parent' } }],
+    childRow: null,
+    updated,
+  });
+
+  await assert.rejects(
+    () => createChildLearnerAccount(admin, {
+      email: 'ayo.learner@example.com',
+      password: 'Talkingdrum7',
+      childName: 'Ayo',
+      parentUserId: 'parent-1',
+      parentEmail: 'parent@example.com',
+    }),
+    (error) => error.statusCode === 409,
+  );
+  assert.deepEqual(updated, [], 'a parent account is never rewritten as a child');
+});

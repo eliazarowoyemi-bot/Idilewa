@@ -5049,10 +5049,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const name = tutor.name || 'Tutor';
     const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
     const status = tutor.badged
-      ? `<div class="family-tutor-status"><strong>Badged tutor ${TUTOR_TICK}</strong>Every required document was reviewed and approved, and the one-off £5 verification fee is paid.</div>`
+      ? `<div class="family-tutor-status"><strong>Badged tutor ${TUTOR_TICK}</strong>Every required document is on file, and the one-off £5 fee is paid.</div>`
       : tutor.verified
-        ? '<div class="family-tutor-status"><strong>Verified tutor</strong>Every required document was reviewed and approved. The £5 badge fee has not been paid yet.</div>'
-        : '<div class="family-tutor-status"><strong>Verification in progress</strong>This tutor has not finished the document review yet. You still approve every connection.</div>';
+        ? '<div class="family-tutor-status"><strong>Verified tutor</strong>Every required document is on file. The £5 badge fee has not been paid yet.</div>'
+        : '<div class="family-tutor-status"><strong>Verification in progress</strong>This tutor has not sent all six documents yet. You still approve every connection.</div>';
     document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal family-tutor-modal" role="dialog" aria-modal="true" aria-labelledby="familyTutorTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close tutor profile">${icon('close', 19)}</button><div class="family-tutor-modal-top">${renderTutorAvatar(tutor)}<div><span class="section-kicker">Tutor profile</span><h2 id="familyTutorTitle">${esc(name)}${tutor.badged ? ` ${TUTOR_TICK}` : ''}</h2><p>${esc(focus || 'Ìdíléwa tutor')}</p></div></div>${status}<p class="family-tutor-modal-bio">${esc(tutor.bio || 'This tutor has not added a short bio yet.')}</p><div class="family-tutor-modal-actions"><a class="family-button family-button-primary" href="/tutors#tutor-${encodeURIComponent(tutor.id)}">Open in the marketplace ${icon('arrow', 14)}</a><button class="family-button" type="button" data-action="close-modal">Close</button></div></section></div>`;
     document.getElementById('familyTutorTitle')?.focus();
   }

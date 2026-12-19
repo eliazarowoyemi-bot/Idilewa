@@ -156,8 +156,22 @@ export async function createChildLearnerAccount(admin, {
     },
   });
   if (error) {
-    await deleteGuardianApproval(admin, approval.id);
     const message = String(error.message || '');
+    if (error.status === 422 || /already|exist|registered|duplicate/i.test(message)) {
+      const existing = await findAuthUserByEmail(admin, email);
+      if (existing && await isOrphanedChildSignIn(admin, existing)) {
+        const adopted = await adoptChildSignIn(admin, {
+          user: existing,
+          email,
+          password,
+          childName,
+          parentUserId,
+          approvalId: approval.id,
+        });
+        if (adopted) return { user: adopted, permanentCode: approval.permanentCode, approvalId: approval.id, adopted: true };
+      }
+    }
+    await deleteGuardianApproval(admin, approval.id);
     if (error.status === 422 || /already|exist|registered|duplicate/i.test(message)) {
       throw new GuardianConsentError(409, 'That email already has an Idilewa sign-in. If it belongs to a child profile you deleted, restore that profile from your family dashboard instead of adding a new one — otherwise use a different email address.');
     }
@@ -269,6 +283,70 @@ export async function sendFamilyOnboardingEmails({
   await sendWithRetry(() => send({ to: parentEmail, ...verification }));
 
   return { welcome: true, verification: true };
+}
+
+async function findAuthUserByEmail(admin, email) {
+  if (!admin?.auth?.admin?.listUsers || !email) return null;
+  const target = String(email).trim().toLowerCase();
+  try {
+    for (let page = 1; page <= 20; page += 1) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+      if (error) return null;
+      const users = data?.users || [];
+      const match = users.find((user) => String(user?.email || '').trim().toLowerCase() === target);
+      if (match) return match;
+      if (users.length < 200) return null;
+    }
+  } catch {
+    console.error('[guardian/children] The sign-in for that email could not be looked up.');
+  }
+  return null;
+}
+
+/**
+ * A guardian-managed sign-in whose child profile is gone. That is the state a
+ * failed purge leaves behind: the email is taken in auth, but there is no
+ * profile left to restore, so "restore it from your dashboard" is a dead end
+ * and the family can never add that child again.
+ */
+async function isOrphanedChildSignIn(admin, user) {
+  if (!user?.id) return false;
+  if (user.user_metadata?.managed_by !== 'guardian') return false;
+  const childId = user.user_metadata?.child_id;
+  if (!childId) return true;
+  try {
+    const { data, error } = await admin.from('children').select('id,status').eq('id', childId).maybeSingle();
+    if (error) return false;
+    if (!data?.id) return true;
+    return data.status === 'deleted';
+  } catch {
+    return false;
+  }
+}
+
+/** Reuse that sign-in for the new profile instead of refusing the parent. */
+async function adoptChildSignIn(admin, { user, email, password, childName, parentUserId, approvalId }) {
+  try {
+    const { data, error } = await admin.auth.admin.updateUserById(user.id, {
+      password,
+      email_confirm: true,
+      user_metadata: {
+        role: 'child',
+        name: childName,
+        display_name: childName,
+        parent_user_id: parentUserId,
+        managed_by: 'guardian',
+        guardian_access_request_id: approvalId,
+      },
+    });
+    if (error || !data?.user?.id) return null;
+    // The old codes belonged to the profile that no longer exists.
+    await admin.from('guardian_access_requests').delete().ilike('child_email', email);
+    return data.user;
+  } catch {
+    console.error('[guardian/children] The existing child sign-in could not be reused.');
+    return null;
+  }
 }
 
 async function findChildLearnerUser(admin, childId) {
