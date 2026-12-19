@@ -68,7 +68,7 @@ test('the marketplace page renders the badge only for badged tutors', () => {
   assert.match(page, /\/api\/marketplace\/tutors/);
   assert.match(page, /if \(tutor\.badged\) return `<span class="badge">/, 'the tick is gated on the paid badge');
   assert.match(page, /if \(tutor\.verified\) return '<span class="status is-verified">Verified tutor/, 'an unpaid tutor gets a label, not the tick');
-  assert.match(page, /All tutors/);
+  assert.match(page, /Still verifying/, 'the second band says what those tutors are waiting on');
   assert.doesNotMatch(page, /class="badge"[^`]*Not verified/, 'unverified tutors never get a badge');
 });
 
