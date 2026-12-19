@@ -33,6 +33,7 @@ import {
   sendChildSignInEmail,
 } from './childAccessCodes.js';
 import { createFamilyVerificationEmail, createFamilyWelcomeEmail } from './welcomeEmail.js';
+import { PAID_CHILD_PROFILE_LIMITS } from '../billingCatalog.js';
 
 const AGE_GROUPS = new Set(['under_6', '6_8', '9_12', '13_17']);
 const GENDERS = new Set(['boy', 'girl', 'not_specified']);
@@ -42,10 +43,26 @@ const LANGUAGES = new Set(['yoruba', 'igbo', 'hausa', 'pidgin', 'kiswahili', 'ot
 const INTERESTS = new Set(['stories', 'games', 'arts_crafts', 'proverbs', 'oriki', 'voices', 'coding', 'songs']);
 const ALL_INTERESTS = ['stories', 'games', 'arts_crafts', 'proverbs', 'oriki', 'voices', 'coding'];
 const RELATIONSHIPS = new Set(['parent', 'legal_guardian', 'authorized_caregiver']);
+// A guardian who buys the largest plan must be able to fill it in one sitting,
+// so the hourly ceiling follows the plan ceiling instead of a fixed small number.
+export const CHILD_PROFILE_HOURLY_LIMIT = PAID_CHILD_PROFILE_LIMITS.maximum;
+export const CHILD_PROFILE_HOURLY_IP_LIMIT = CHILD_PROFILE_HOURLY_LIMIT * 2;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,50}$/;
 const CHILD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PRIVACY_POLICY_VERSION = '2026-11-19';
 const TERMS_VERSION = '2026-11-19';
+
+/**
+ * Child creation keeps its own buckets. It used to share the 'request' bucket
+ * with the tutor-connection consent flow, so using that flow three times locked
+ * the parent out of adding a child for the rest of the hour.
+ */
+export async function enforceChildCreationRateLimit(admin, { parentEmail, clientAddress }) {
+  await enforceGuardianRateLimit(admin, parentEmail, 'child-profile', CHILD_PROFILE_HOURLY_LIMIT, 3_600);
+  if (clientAddress) {
+    await enforceGuardianRateLimit(admin, clientAddress, 'child-profile_ip', CHILD_PROFILE_HOURLY_IP_LIMIT, 3_600);
+  }
+}
 
 function boundedText(value, maxLength, label) {
   if (typeof value !== 'string') throw new GuardianConsentError(400, `Enter a valid ${label}.`);
@@ -143,7 +160,7 @@ export async function createChildLearnerAccount(admin, {
     await deleteGuardianApproval(admin, approval.id);
     const message = String(error.message || '');
     if (error.status === 422 || /already|exist|registered|duplicate/i.test(message)) {
-      throw new GuardianConsentError(409, 'That email already has an Idilewa account. Use a different email address for your child.');
+      throw new GuardianConsentError(409, 'That email already has an Idilewa sign-in. If it belongs to a child profile you deleted, restore that profile from your family dashboard instead of adding a new one — otherwise use a different email address.');
     }
     console.error('[guardian/children] The learner sign-in could not be created.', { status: error.status, message: message.slice(0, 200) });
     throw new GuardianConsentError(502, 'The child sign-in could not be created. Please try again.');
@@ -519,9 +536,10 @@ export async function registerChildHandler(req, res) {
     admin = authenticatedAdmin;
     const input = validateChildRegistration(body, profile.email);
     const origin = getProductionOrigin();
-    await enforceGuardianRateLimit(admin, input.parentEmail, 'request', 3, 3_600);
-    const clientAddress = getClientAddress(req);
-    if (clientAddress) await enforceGuardianRateLimit(admin, clientAddress, 'request_ip', 12, 3_600);
+    await enforceChildCreationRateLimit(admin, {
+      parentEmail: input.parentEmail,
+      clientAddress: getClientAddress(req),
+    });
 
     const token = createApprovalToken();
     const tokenHash = hashGuardianValue(token);
@@ -643,6 +661,7 @@ export async function registerChildHandler(req, res) {
 
     return sendApiJson(res, 202, {
       message: `A welcome email and a verification link are on their way to ${input.parentEmail}, and ${input.childEmail} has the sign-in codes. ${input.childName}’s profile activates once you open the verification link.`,
+      childId,
       childEmail: input.childEmail,
       parentEmail: input.parentEmail,
       emails: { welcome: true, verification: true, childCodes: true },
