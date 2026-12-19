@@ -123,6 +123,13 @@ These are load-bearing. Do not remove them to make a change easier.
 - `sendFamilyOnboardingEmails` in `src/server/childRegistration.js` is the only sender. It retries each message once and throws if either still fails; the handler then deletes the pending consent row, the child row and the learner sign-in, so a guardian never ends up with a profile that cannot be verified.
 - The verification link is the existing single-use `/api/guardian/consent?token=` route. Do not add a second verification mechanism.
 
+## Tutor Workspace: Registered Families
+
+- `educator-portal.html` is the live tutor dashboard; `src/tutorLiveData.js` (injected by `vite.config.js`) fills its `state` from `/api/dashboard/educator`, including `state.families`.
+- Family cards must stay openable: the card carries `data-action="family"`, the heading is a `.family-open` button, learner chips are `data-action="family-learner"`, and a "View family →" button closes the card. Styles come from `src/tutorFamilyLinks.css`.
+- `familyPage()` (page name `Family`) shows the guardian card and one row per learner with their approval state. Approved learners match by folded name against `state.learners` and open Learner Progress or Booking; unapproved ones explain that the guardian must approve the connection first.
+- Keep the side nav lit on "Registered Families" while a family is open, and never leave a dead button: the page's `refresh` action reloads so live data is fetched again.
+
 ## Homepage Entry and Role Separation
 
 - The splash is followed by the sign-in popup (`openAuthDialog({ role: 'parent', mode: 'signin' })` from `src/splashReveal.js`). No module may send a visitor straight to a dashboard or to the login page.
