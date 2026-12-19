@@ -81,8 +81,8 @@
   .side-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-weight:650;margin:10px 14px 0;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:transform 150ms cubic-bezier(.2,0,0,1),background-color 150ms ease}
   .side-toggle:active{transform:scale(.98)}
   .side-toggle[aria-expanded="true"]{background:#eef5ef}
-  .side{position:fixed;inset:0 auto 0 0;z-index:70;display:flex;flex-direction:column;align-items:stretch;gap:2px;width:min(86vw,320px);max-width:320px;padding:16px 12px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:#fff;border-right:1px solid var(--line);border-bottom:0;border-radius:0 18px 18px 0;box-shadow:0 24px 60px rgba(15,23,42,.22);transform:translateX(-104%);visibility:hidden;transition:transform 300ms cubic-bezier(.22,1,.36,1),visibility 0s linear 300ms;will-change:transform}
-  .side.open{transform:translateX(0);visibility:visible;transition:transform 300ms cubic-bezier(.22,1,.36,1),visibility 0s}
+  .side{position:fixed;inset:0 auto 0 0;z-index:70;display:flex;flex-direction:column;align-items:stretch;gap:2px;width:min(86vw,320px);max-width:320px;padding:16px 12px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:#fff;border-right:1px solid var(--line);border-bottom:0;border-radius:0 18px 18px 0;box-shadow:0 28px 70px rgba(15,23,42,.26),0 0 0 1px rgba(15,23,42,.04);transform:translateX(-102%);visibility:hidden;transition:transform 340ms cubic-bezier(.32,.72,0,1),visibility 0s linear 340ms;will-change:transform}
+  .side.open{transform:translateX(0);visibility:visible;transition:transform 340ms cubic-bezier(.32,.72,0,1),visibility 0s}
   .side .eyebrow{display:block;margin:6px 0 8px;padding:0 8px}
   .side .side-close{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-weight:650;margin:0 0 10px;cursor:pointer}
   .side button,.side .side-home{display:flex;align-items:center;gap:10px;text-align:left;width:100%;height:46px;min-height:46px;margin:1px 0;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:650;white-space:normal;cursor:pointer;transition:background-color 150ms ease,transform 150ms ease}
@@ -90,19 +90,19 @@
   .side button:hover,.side .side-home:hover{background:#f1f6f2}
   .side button:active,.side .side-home:active{transform:scale(.99)}
   .side .side-home{color:var(--dark)}
-  .side.open>*{animation:sideItemIn 320ms cubic-bezier(.22,1,.36,1) both}
-  .side.open>:nth-child(1){animation-delay:10ms}
-  .side.open>:nth-child(2){animation-delay:34ms}
-  .side.open>:nth-child(3){animation-delay:58ms}
-  .side.open>:nth-child(4){animation-delay:82ms}
-  .side.open>:nth-child(5){animation-delay:106ms}
-  .side.open>:nth-child(6){animation-delay:130ms}
-  .side.open>:nth-child(n+7){animation-delay:150ms}
-  .side-backdrop{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity 260ms cubic-bezier(.22,1,.36,1)}
+  .side.open>*{animation:sideItemIn 340ms cubic-bezier(.32,.72,0,1) both}
+  .side.open>:nth-child(1){animation-delay:8ms}
+  .side.open>:nth-child(2){animation-delay:30ms}
+  .side.open>:nth-child(3){animation-delay:52ms}
+  .side.open>:nth-child(4){animation-delay:74ms}
+  .side.open>:nth-child(5){animation-delay:96ms}
+  .side.open>:nth-child(6){animation-delay:118ms}
+  .side.open>:nth-child(n+7){animation-delay:140ms}
+  .side-backdrop{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(6px) saturate(.92);backdrop-filter:blur(6px) saturate(.92);opacity:0;pointer-events:none;transition:opacity 240ms cubic-bezier(.32,.72,0,1),-webkit-backdrop-filter 240ms cubic-bezier(.32,.72,0,1),backdrop-filter 240ms cubic-bezier(.32,.72,0,1)}
   .side-backdrop.open{opacity:1;pointer-events:auto}
   body.side-locked{overflow:hidden;touch-action:none}
 }
-@keyframes sideItemIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes sideItemIn{from{opacity:0;transform:translate3d(-14px,6px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @media(prefers-reduced-motion:reduce){.side,.side-backdrop,.side-toggle{transition:none}.side.open>*{animation:none}}
 h1,h2,h3,h4{letter-spacing:-0.02em;line-height:1.2}body{line-height:1.5}p{line-height:1.5}</style><link rel="stylesheet" href="./src/tutorFamilyLinks.css" /><link rel="stylesheet" href="./src/dashboardSkin.css" /></head><body><!--nav-rows-pinned-v2-->
 <header class="top"><a class="brand" href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">idilewa</span></span></a><div class="identity"><div class="who"><b>Tutor</b><small>Approved tutor</small></div><button type="button" class="avatarBtn" id="accountToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu" aria-label="Account menu"><span class="avatar" aria-hidden="true">TU</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="accountMenu" id="accountMenu" role="menu" aria-labelledby="accountToggle" hidden><div class="menuHead"><b>Tutor</b><small>Approved tutor</small></div><button type="button" class="menuItem" role="menuitem" data-action="nav" data-id="Profile &amp; Availability"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.6-3.4 4.2-5 7.5-5s5.9 1.6 7.5 5"/></svg>Profile &amp; Availability</button><button type="button" class="menuItem" role="menuitem" data-action="nav" data-id="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5h-15S6 13 6 9Z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg>Notifications</button><a class="menuItem" role="menuitem" href="/tutor-verification"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>Verification &amp; badge</a><div class="menuSep" role="separator"></div><button type="button" class="menuItem isDanger" role="menuitem" data-action="signout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 17l5-5-5-5"/><path d="M20 12H9"/><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/></svg>Sign out</button></div></div></header>

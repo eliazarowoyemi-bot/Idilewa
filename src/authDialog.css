@@ -33,11 +33,12 @@
   text-decoration: none;
 }
 
-/* Headings and buttons inside the account dialog read in title case instead of
-   inheriting the site-wide shouted buttons and lowercased headings. The [open]
-   qualifier outranks the global `html body :is(button, ...)` label rule. */
+/* Headings and buttons inside the account dialog keep the sentence case they are
+   written in, instead of inheriting the site-wide shouted buttons and lowercased
+   headings. The [open] qualifier outranks the global `html body :is(button, ...)`
+   label rule. */
 html body .id-auth-dialog[open] :is(h2, h3, button) {
-  text-transform: capitalize;
+  text-transform: none;
 }
 
 html body .id-auth-dialog[open] button {

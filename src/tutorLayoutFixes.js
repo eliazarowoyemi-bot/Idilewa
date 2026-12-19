@@ -39,14 +39,17 @@ body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-c
      open tab has little on it. Pin the nav row to its own height and give all
      the spare height to the main panel instead. */
   .shell{grid-template-rows:auto 1fr!important;align-content:start!important;align-items:start!important}
-  .side{flex-direction:row!important;align-items:center!important;gap:5px!important;padding:8px!important;border-right:0!important;border-bottom:1px solid var(--line)!important;height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;align-self:start!important;overflow-x:auto!important;overflow-y:hidden!important}
-  .side .eyebrow{display:none!important}
+  /* Only the static sidebar becomes a row. The open drawer keeps the column
+     layout its own stylesheet gives it. */
+  .side:not(.open){flex-direction:row!important;align-items:center!important;gap:5px!important;padding:8px!important;border-right:0!important;border-bottom:1px solid var(--line)!important;height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;align-self:start!important;overflow-x:auto!important;overflow-y:hidden!important}
+  .side:not(.open) .eyebrow{display:none!important}
   .side button,.side button:hover,.side button:active,.side button:focus,.side button.active{
     flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;margin:0!important;
     height:42px!important;min-height:42px!important;max-height:42px!important;
   }
   .main{align-self:stretch!important}
 }
+.side.open{gap:2px!important}
 `;
 
 export function installLayoutFixes() {

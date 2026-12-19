@@ -796,24 +796,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     mobileNav.hidden = false;
     document.body.classList.add('has-mobile-bottom-navigation');
     if (parentPortal) {
-      const items = page === 'parent-dashboard'
-        ? [
-          { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
-          { route: 'parent-children', label: 'Children', ico: 'people' },
-          { route: 'parent-progress', label: 'Progress', ico: 'chart' },
-          { route: 'parent-messages', label: 'Tutorship', ico: 'school' },
-          { route: 'parent-settings', label: 'More', ico: 'settings' },
-        ]
-        : [
-          { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
-          { route: 'parent-children', label: 'Children', ico: 'people' },
-          { route: 'parent-progress', label: 'Progress', ico: 'chart' },
-          { route: 'parent-messages', label: 'Tutorship', ico: 'school' },
-          { route: 'parent-settings', label: 'Settings', ico: 'settings' },
-        ];
+      const items = [
+        { href: '/', label: 'Home', ico: 'home' },
+        { route: 'parent-dashboard', label: 'Overview', ico: 'grid' },
+        { route: 'parent-children', label: 'Children', ico: 'people' },
+        { route: 'parent-progress', label: 'Progress', ico: 'chart' },
+        { route: 'parent-messages', label: 'Tutorship', ico: 'school' },
+        { route: 'parent-settings', label: page === 'parent-dashboard' ? 'More' : 'Settings', ico: 'settings' },
+      ];
       mobileNav.innerHTML = items.map((item) => {
-        const active = page === item.route;
-        return `<a href="#/${item.route}" data-route="${item.route}" class="mobile-tab mobile-navigation-item ${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${icon(item.ico, 20)}<span>${item.label}</span></a>`;
+        const href = item.href || `#/${item.route}`;
+        const active = Boolean(item.route) && page === item.route;
+        const routeAttribute = item.route ? ` data-route="${item.route}"` : '';
+        return `<a href="${href}"${routeAttribute} class="mobile-tab mobile-navigation-item ${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${icon(item.ico, 20)}<span>${item.label}</span></a>`;
       }).join('');
       return;
     }

@@ -14300,6 +14300,13 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
+  /* Six parent tabs, so three columns keep both rows even. */
+  body[data-page^="parent-"] #mobile-nav.mobile-bottom-navigation {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body[data-page^="parent-"].has-mobile-bottom-navigation #main {
+    padding-bottom: calc(146px + env(safe-area-inset-bottom));
+  }
   .mobile-navigation-item {
     position: relative;
     display: flex;

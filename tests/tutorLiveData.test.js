@@ -200,8 +200,13 @@ test('the nav column pins each row so no state can stretch it', () => {
 
 test('the narrow shell never stretches the nav row into white space', () => {
   assert.match(LAYOUT_FIX_CSS, /\.shell\{grid-template-rows:auto 1fr!important/);
-  assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{[\s\S]*?\.side\{[^}]*height:auto!important/);
-  assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{[\s\S]*?\.side\{[^}]*align-self:start!important/);
+  assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{[\s\S]*?\.side:not\(\.open\)\{[^}]*height:auto!important/);
+  assert.match(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{[\s\S]*?\.side:not\(\.open\)\{[^}]*align-self:start!important/);
+});
+
+test('the open drawer keeps the column layout its own stylesheet sets', () => {
+  assert.match(LAYOUT_FIX_CSS, /\.side:not\(\.open\)\{flex-direction:row!important/);
+  assert.doesNotMatch(LAYOUT_FIX_CSS, /@media\(max-width:850px\)\{\s*[\s\S]*?[^:]\.side\{flex-direction:row/);
 });
 
 test('the nav label and the request count are separate so the row cannot wrap', () => {
