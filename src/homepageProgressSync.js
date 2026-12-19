@@ -159,22 +159,7 @@ export function installHomepageProgressSync({
   status.hidden = true;
   feedback.insertAdjacentElement('afterend', status);
 
-  const isHomepageEntry = windowObject.location.pathname === '/';
   const onAuthSessionChecked = dependencies.onAuthSessionChecked;
-  function routeHomepageEntry({ user, error }) {
-    if (!isHomepageEntry || error) return;
-    if (user?.role === 'parent') {
-      windowObject.location.replace('/parents.html#/parent-dashboard');
-      return;
-    }
-    if (['educator', 'tutor'].includes(user?.role)) {
-      windowObject.location.replace('/educator-portal.html#/tutor-dashboard');
-      return;
-    }
-    if (['child', 'adult'].includes(user?.role)) {
-      windowObject.location.replace('/profile.html');
-    }
-  }
 
   const accountSummary = documentObject.createElement('div');
   accountSummary.id = 'accountProgressSummary';
@@ -214,7 +199,6 @@ export function installHomepageProgressSync({
   const sync = createHomepageProgressSync({
     ...dependencies,
     onAuthSessionChecked(result) {
-      routeHomepageEntry(result);
       onAuthSessionChecked?.(result);
     },
     setStatus(message) {

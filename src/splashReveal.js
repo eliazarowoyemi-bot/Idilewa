@@ -27,20 +27,32 @@ function releaseLock() {
   document.documentElement.classList.remove('id-splash-lock');
 }
 
-function hasExistingUser() {
+function storedRole() {
   try {
-    return Boolean(window.localStorage && window.localStorage.getItem('idilewa_auth_user'));
+    const raw = window.localStorage && window.localStorage.getItem('idilewa_auth_user');
+    const user = raw ? JSON.parse(raw) : null;
+    return typeof user?.role === 'string' ? user.role : '';
   } catch (error) {
-    return false;
+    return '';
   }
 }
 
-function goToSignIn() {
-  try {
-    window.location.assign('/parents.html#/parent-login');
-  } catch (error) {
-    window.location.href = '/parents.html#/parent-login';
-  }
+function openSignInDialog() {
+  void import('./authDialog.js')
+    .then(({ openAuthDialog }) => openAuthDialog({ role: 'parent', mode: 'signin' }))
+    .catch(() => { /* the homepage stays usable without the dialog */ });
+}
+
+/**
+ * The splash is followed by the sign-in popup, never by a silent jump to a
+ * dashboard or to the login page. Parents and tutors are held on the homepage
+ * role gate instead, and learners carry on into the learning space.
+ */
+function afterSplash() {
+  const role = storedRole();
+  if (role === 'parent' || role === 'educator' || role === 'tutor') return;
+  if (role === 'child' || role === 'adult') return;
+  openSignInDialog();
 }
 
 function run() {
@@ -61,17 +73,12 @@ function run() {
     window.setTimeout(() => {
       overlay.remove();
       releaseLock();
-      if (hasExistingUser()) {
-        goToSignIn();
-      }
+      afterSplash();
     }, skipped ? 220 : 620);
     releaseLock();
-    if (hasExistingUser() && skipped) {
-      goToSignIn();
-    }
   }
 
-  // Brand splash is a welcome (about 2.2s) and never a gate; redirect existing users after it.
+  // Brand splash is a welcome (about 2.2s) and never a gate; the sign-in popup follows it.
   later(() => finish(false), SPLASH_DURATION_MS);
 
   overlay.addEventListener('click', () => finish(true), { once: true });

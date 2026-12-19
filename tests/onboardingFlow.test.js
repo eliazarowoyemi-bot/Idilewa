@@ -11,12 +11,11 @@ const onboardingStyles = await readFile(new URL('../styles/onboarding.css', impo
 const authDialogStyles = await readFile(new URL('../src/authDialog.css', import.meta.url), 'utf8');
 const onboardingHtml = await readFile(new URL('../onboarding.html', import.meta.url), 'utf8');
 
-test('first-time root visitors see the homepage and signed-in users retain role destinations', () => {
+test('the homepage never bounces a visitor into a dashboard or into onboarding', () => {
   assert.doesNotMatch(homepageProgressSource, /windowObject\.location\.replace\('\/onboarding\.html#\/onboarding\/splash'\)/);
-  assert.match(homepageProgressSource, /const isHomepageEntry = windowObject\.location\.pathname === '\/'/);
-  assert.match(homepageProgressSource, /\/parents\.html#\/parent-dashboard/);
-  assert.match(homepageProgressSource, /\/educator-portal\.html#\/tutor-dashboard/);
-  assert.match(homepageProgressSource, /windowObject\.location\.replace\('\/profile\.html'\)/);
+  assert.doesNotMatch(homepageProgressSource, /\/parents\.html#\/parent-dashboard/);
+  assert.doesNotMatch(homepageProgressSource, /\/educator-portal\.html#\/tutor-dashboard/);
+  assert.doesNotMatch(homepageProgressSource, /location\.replace\('\/profile\.html'\)/);
   assert.match(appSource, /await restoreAuthSession\(\)/);
   assert.match(onboardingSource, /setTimeout\(\(\) => \{[\s\S]*?\}, 2600\)/);
   assert.match(onboardingSource, /gsap\.fromTo\(/);

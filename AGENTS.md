@@ -123,6 +123,14 @@ These are load-bearing. Do not remove them to make a change easier.
 - `sendFamilyOnboardingEmails` in `src/server/childRegistration.js` is the only sender. It retries each message once and throws if either still fails; the handler then deletes the pending consent row, the child row and the learner sign-in, so a guardian never ends up with a profile that cannot be verified.
 - The verification link is the existing single-use `/api/guardian/consent?token=` route. Do not add a second verification mechanism.
 
+## Homepage Entry and Role Separation
+
+- The splash is followed by the sign-in popup (`openAuthDialog({ role: 'parent', mode: 'signin' })` from `src/splashReveal.js`). No module may send a visitor straight to a dashboard or to the login page.
+- `src/homepageProgressSync.js` must never redirect on `/`. It used to push parents, tutors and learners to their dashboards; that behaviour is gone on purpose.
+- `src/homeRoleGate.js` holds a signed-in **parent** or **tutor/educator** on the homepage: the gate names the account, links to their own portal (`/parents.html#/parent-dashboard`, `/educator-portal.html#/tutor-dashboard`) and offers "Sign out and use a child's account" → `/learner-login.html`. `#main` and `#site-header` are made `inert` while it is up.
+- The learning space belongs to `child` and `adult` accounts. Parents and tutors reach lessons only through a child's credentials.
+- `homeRoleGate.css` is linked from `index.html` (not imported by the module) so the module stays importable in Node tests.
+
 ## Child Profile Access (delete and restore)
 
 - **Delete** (`DELETE /api/guardian/children` with `{ childId }`) is reversible: the RPC sets `children.status` and `parent_consents.status` to `withdrawn`, and `setChildSignInBlocked` bans the learner auth user (`ban_duration`) so the password stops working. The child row and sign-in stay so the profile can come back.

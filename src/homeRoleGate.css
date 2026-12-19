@@ -1,0 +1,130 @@
+/* Homepage role gate: a parent or tutor account is held here, never the lessons. */
+html.id-gate-lock { overflow: hidden; }
+
+.id-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  display: grid;
+  place-items: center;
+  padding: clamp(18px, 4vw, 40px);
+  padding-bottom: calc(clamp(18px, 4vw, 40px) + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 50% 18%, rgba(27, 67, 50, 0.55) 0%, rgba(7, 19, 14, 0) 62%),
+    linear-gradient(160deg, #07130E 0%, #0C2019 55%, #0A1A14 100%);
+  color: #F4F7F4;
+  -webkit-tap-highlight-color: transparent;
+  animation: idGateIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.id-gate__card {
+  width: min(100%, 460px);
+  display: grid;
+  gap: 12px;
+  padding: 26px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 24px 60px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(14px);
+  text-align: left;
+}
+
+.id-gate__mark {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  color: #B8ECCA;
+  background: rgba(184, 236, 202, 0.1);
+}
+
+.id-gate__mark svg { width: 32px; height: 32px; }
+
+#idHomeRoleGate .id-gate__eyebrow {
+  margin: 2px 0 0;
+  color: #B8ECCA;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#idHomeRoleGate .id-gate__card h1 {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: clamp(24px, 6vw, 30px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+#idHomeRoleGate .id-gate__body {
+  margin: 0;
+  color: rgba(244, 247, 244, 0.82);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.id-gate__primary,
+.id-gate__secondary {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), background 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+#idHomeRoleGate .id-gate__primary {
+  margin-top: 4px;
+  border: 1px solid transparent;
+  color: #07130E;
+  background: #B8ECCA;
+}
+
+.id-gate__primary:hover { background: #D2F4DE; }
+
+#idHomeRoleGate .id-gate__secondary {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #F4F7F4;
+  background: transparent;
+}
+
+.id-gate__secondary:hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.06); }
+
+.id-gate__primary:active,
+.id-gate__secondary:active { transform: scale(0.98); }
+
+.id-gate__primary:focus-visible,
+.id-gate__secondary:focus-visible {
+  outline: 2px solid #B8ECCA;
+  outline-offset: 3px;
+}
+
+.id-gate__secondary:disabled { opacity: 0.6; cursor: progress; }
+
+#idHomeRoleGate .id-gate__hint {
+  margin: 2px 0 0;
+  color: rgba(244, 247, 244, 0.6);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@keyframes idGateIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-gate { animation: none; }
+  .id-gate__primary,
+  .id-gate__secondary { transition: none; }
+}
