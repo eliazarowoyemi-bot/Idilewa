@@ -787,7 +787,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const mobileNav = document.getElementById('mobile-nav');
     mobileNav.className = 'mobile-nav mobile-bottom-navigation';
     mobileNav.setAttribute('aria-label', 'Primary navigation');
-    if (page === 'ai-conversation' || page.startsWith('tutor') || currentUser?.role === 'educator') {
+    // Parent dashboards navigate from the slide-in drawer, so they never get a tab bar.
+    if (parentPortal || page === 'ai-conversation' || page.startsWith('tutor') || currentUser?.role === 'educator') {
       mobileNav.replaceChildren();
       mobileNav.hidden = true;
       document.body.classList.remove('has-mobile-bottom-navigation');
@@ -795,23 +796,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     mobileNav.hidden = false;
     document.body.classList.add('has-mobile-bottom-navigation');
-    if (parentPortal) {
-      const items = [
-        { href: '/', label: 'Home', ico: 'home' },
-        { route: 'parent-dashboard', label: 'Overview', ico: 'grid' },
-        { route: 'parent-children', label: 'Children', ico: 'people' },
-        { route: 'parent-progress', label: 'Progress', ico: 'chart' },
-        { route: 'parent-messages', label: 'Tutorship', ico: 'school' },
-        { route: 'parent-settings', label: page === 'parent-dashboard' ? 'More' : 'Settings', ico: 'settings' },
-      ];
-      mobileNav.innerHTML = items.map((item) => {
-        const href = item.href || `#/${item.route}`;
-        const active = Boolean(item.route) && page === item.route;
-        const routeAttribute = item.route ? ` data-route="${item.route}"` : '';
-        return `<a href="${href}"${routeAttribute} class="mobile-tab mobile-navigation-item ${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${icon(item.ico, 20)}<span>${item.label}</span></a>`;
-      }).join('');
-      return;
-    }
     const items = [
       { route: 'voice_lessons', label: 'Learn', ico: 'book', active: page === 'index' || page === 'voice_lessons' || page.startsWith('voice-') || ['languages', 'course', 'lesson', 'kids'].includes(page) },
       { route: 'heritage-library', label: 'Explore', ico: 'quote', active: ['heritage-library', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'keepers', 'about'].includes(page) },
@@ -4911,12 +4895,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   const PARENT_DASHBOARD_NAV = [
     { href: '/', label: 'Home', icon: 'home' },
     { route: 'parent-dashboard', label: 'Overview', icon: 'home' },
-    { route: 'parent-children', label: 'My Children', icon: 'people' },
-    { route: 'parent-progress', label: 'Learning Progress', icon: 'chart' },
+    { route: 'parent-children', label: 'My children', icon: 'people' },
+    { route: 'parent-progress', label: 'Learning progress', icon: 'chart' },
     { route: 'parent-messages', label: 'Tutorship', icon: 'school' },
-    { href: '/family-tasks.html', label: 'Family Tasks', icon: 'check' },
+    { href: '/family-tasks.html', label: 'Family tasks', icon: 'check' },
     { href: '/milestone-achievement.html', label: 'Rewards', icon: 'star' },
-    { route: 'parent-settings', label: 'Parental Controls', icon: 'shield' },
+    { route: 'parent-settings', label: 'Parental controls', icon: 'shield' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
   const PARENT_DASHBOARD_SAMPLE_CHILDREN = [
@@ -5081,6 +5065,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const routeAttribute = item.route ? `data-route="${item.route}"` : '';
       return `<a href="${href}" ${routeAttribute} class="family-sidebar-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`;
     }).join('');
+    const drawerLinks = PARENT_DASHBOARD_NAV.map((item) => {
+      const isActive = item.route === active && (active !== 'parent-settings' || item.label === 'Settings');
+      const href = item.href || `#/${item.route}`;
+      const routeAttribute = item.route ? ` data-route="${item.route}"` : '';
+      return `<a href="${href}"${routeAttribute} class="family-drawer-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 18)}<span>${item.label}</span></a>`;
+    }).join('');
     const topbarTitle = page === 'parent-dashboard'
       ? `<div class="family-dashboard-welcome"><span class="family-welcome-line"><span class="family-welcome-greet">Welcome back,</span><strong>${esc(firstName)}</strong><a class="family-welcome-toggle" href="#/parent-settings" data-route="parent-settings" aria-label="Open your parent account settings">${icon('chevronDown', 16)}</a></span><small>Your family’s learning, in one place.</small></div>`
       : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
@@ -5088,16 +5078,74 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`;
     const topbarHome = `<a class="family-topbar-home" href="/" aria-label="Ìdíléwa home">${brandLogo()}</a>`;
     const sidebarBrand = `${brandLogo()}<small>Parent Dashboard</small>`;
+    const drawerToggle = `<button class="family-topbar-menu" type="button" data-action="toggle-parent-drawer" aria-label="Open menu" aria-expanded="false" aria-controls="parent-drawer">${icon('menu', 20)}</button>`;
+    const parentDrawer = `<div class="family-drawer" id="parent-drawer" hidden>
+      <button class="family-drawer-backdrop" type="button" data-action="close-parent-drawer" aria-label="Close menu" tabindex="-1"></button>
+      <aside class="family-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="parent-drawer-title">
+        <div class="family-drawer-head"><span class="family-drawer-brand">${brandLogo()}</span><button class="family-drawer-close" type="button" data-action="close-parent-drawer" aria-label="Close menu">${icon('close', 20)}</button></div>
+        <p class="family-drawer-title" id="parent-drawer-title">Parent navigation</p>
+        <nav class="family-drawer-nav" aria-label="Family portal">${drawerLinks}</nav>
+        <div class="family-drawer-foot"><span class="family-drawer-avatar">${renderParentAvatarContent(name)}</span><span class="family-drawer-user"><strong>${esc(name)}</strong><small>Parent account</small></span><button class="family-drawer-signout" type="button" data-action="profile-sign-out">Sign out</button></div>
+      </aside>
+    </div>`;
     return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
         <nav class="family-sidebar-nav" aria-label="Family portal">${links}</nav>
         <aside class="family-sidebar-note"><span>${icon('shield', 18)}</span><strong>Learning, together</strong><p>A safer, smarter learning journey for every family.</p></aside>
         <button type="button" class="family-sidebar-user" aria-label="Sign out of parent account" data-action="profile-sign-out"><span class="family-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Parent · Sign out</small></span>${icon('arrow', 14)}</button>
       </aside>
-      <div class="family-workspace-main"><header class="family-topbar">${topbarHome}${topbarTitle}${topbarActions}</header>
+      <div class="family-workspace-main"><header class="family-topbar">${drawerToggle}${topbarHome}${topbarTitle}${topbarActions}</header>
         <div class="family-workspace-content">${content}</div>
       </div>
+      ${parentDrawer}
     </div>`;
+  }
+
+  function parentDrawerElements() {
+    const drawer = document.getElementById('parent-drawer');
+    if (!drawer) return null;
+    return {
+      drawer,
+      panel: drawer.querySelector('.family-drawer-panel'),
+      toggle: document.querySelector('[data-action="toggle-parent-drawer"]'),
+    };
+  }
+
+  function parentDrawerIsOpen() {
+    const drawer = document.getElementById('parent-drawer');
+    return Boolean(drawer && !drawer.hidden);
+  }
+
+  function openParentDrawer() {
+    const els = parentDrawerElements();
+    if (!els || !els.drawer.hidden) return;
+    els.drawer.hidden = false;
+    document.body.classList.add('parent-drawer-open');
+    els.toggle?.setAttribute('aria-expanded', 'true');
+    // Paint the closed state once so the slide-in transition actually runs.
+    requestAnimationFrame(() => {
+      els.drawer.classList.add('is-open');
+      els.drawer.querySelector('.family-drawer-close')?.focus({ preventScroll: true });
+    });
+  }
+
+  function closeParentDrawer({ restoreFocus = false } = {}) {
+    const els = parentDrawerElements();
+    if (!els || els.drawer.hidden) return;
+    els.drawer.classList.remove('is-open');
+    document.body.classList.remove('parent-drawer-open');
+    els.toggle?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) els.toggle?.focus({ preventScroll: true });
+    const finish = () => {
+      if (!els.drawer.classList.contains('is-open')) els.drawer.hidden = true;
+    };
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (els.panel && !reduced) {
+      els.panel.addEventListener('transitionend', finish, { once: true });
+      setTimeout(finish, 420);
+    } else {
+      finish();
+    }
   }
 
   function renderParentHeading(kicker, title, description, actions = '') {
@@ -7794,6 +7842,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       activeCodeRobotScene.destroy();
       activeCodeRobotScene = null;
     }
+    // A route change rebuilds the parent drawer, so its scroll lock must not outlive it.
+    document.body.classList.remove('parent-drawer-open');
     const location = parseLocation();
     if (location.removedRoute) {
       navigate('index', {}, true);
@@ -7844,6 +7894,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       void mainElement.offsetWidth;
       mainElement.classList.add('route-enter');
     }
+    // #main carries a perspective transform, which would trap a fixed drawer inside it.
+    document.querySelectorAll('body > #parent-drawer').forEach((node) => node.remove());
+    const parentDrawerNode = mainElement.querySelector('#parent-drawer');
+    if (parentDrawerNode) document.body.appendChild(parentDrawerNode);
     ensureSingleSharedFooter();
     if (page.startsWith('tutor')) applyTutorProfileMedia();
     syncBreadcrumbScroll();
@@ -8366,6 +8420,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     switch (action) {
+      case 'toggle-parent-drawer':
+        if (parentDrawerIsOpen()) closeParentDrawer({ restoreFocus: true });
+        else openParentDrawer();
+        break;
+      case 'close-parent-drawer':
+        closeParentDrawer({ restoreFocus: true });
+        break;
       case 'tutor-toggle-preference': {
         const key = el.dataset.setting;
         if (!['emailUpdates', 'lessonReminders'].includes(key)) break;
@@ -9333,6 +9394,36 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
+  document.addEventListener('keydown', (event) => {
+    if (!parentDrawerIsOpen()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeParentDrawer({ restoreFocus: true });
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const panel = document.querySelector('#parent-drawer .family-drawer-panel');
+    const focusables = panel ? [...panel.querySelectorAll('a[href], button:not([disabled])')] : [];
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!panel.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    // The drawer only exists below the desktop breakpoint; drop it when the sidebar returns.
+    if (parentDrawerIsOpen() && window.innerWidth > 959) closeParentDrawer();
+  });
+
   document.addEventListener('click', (event) => {
     const tutorMenu = document.getElementById('id-tutor-navigation');
     if (tutorMenu && event.target === tutorMenu) {
@@ -9343,6 +9434,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const routeEl = event.target.closest('[data-route]');
     if (routeEl) {
       if (routeEl.tagName.toLowerCase() === 'a') event.preventDefault();
+      if (parentDrawerIsOpen()) closeParentDrawer();
       const modalRoot = document.getElementById('modal-root');
       if (modalRoot) modalRoot.innerHTML = '';
       const route = routeEl.dataset.route;

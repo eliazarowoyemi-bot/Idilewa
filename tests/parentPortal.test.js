@@ -78,14 +78,25 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-sidebar \{[^}]*background: #FFFFFF;/i);
   assert.match(styleSource, /\.family-reference-metrics \{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-sidebar-nav \{ display: none; \}/);
-  assert.match(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
-  assert.match(styleSource, /body\[data-page\^="parent-"\] \.mobile-nav\.mobile-bottom-navigation \{[\s\S]*?inset-inline: 10px;[\s\S]*?width: auto;[\s\S]*?transform: none;/);
-  assert.match(styleSource, /body\[data-page\^="parent-"\] \.mobile-navigation-item \{ font-size: 13px; padding-inline: 2px; \}/);
-  assert.match(styleSource, /body\[data-page\^="parent-"\] #idilewa-support-assistant \.id-support-launcher[\s\S]*?bottom: calc\(88px \+ env\(safe-area-inset-bottom, 0px\)\);/);
+  assert.doesNotMatch(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns/);
+  assert.match(styleSource, /\.family-drawer\.is-open \.family-drawer-backdrop \{ opacity: 1; \}/);
+  assert.match(styleSource, /\.family-drawer\.is-open \.family-drawer-panel \{ transform: translate3d\(0, 0, 0\); \}/);
+  assert.match(styleSource, /body\.parent-drawer-open \{ overflow: hidden; \}/);
+  assert.match(styleSource, /@media \(max-width: 959px\) \{\s*body\[data-page\^="parent-"\] \.family-topbar-menu \{/);
+  assert.match(styleSource, /body\[data-page\^="parent-"\] #idilewa-support-assistant \.id-support-launcher \{\s*bottom: calc\(20px \+ env\(safe-area-inset-bottom, 0px\)\);\s*\}/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-child-card/);
-  for (const label of ['My Children', 'Learning Progress', 'Tutorship', 'Family Tasks', 'Rewards', 'Parental Controls', 'Settings']) {
+  for (const label of ['My children', 'Learning progress', 'Tutorship', 'Family tasks', 'Rewards', 'Parental controls', 'Settings']) {
     assert.match(appSource, new RegExp(`label: '${label}'`));
   }
+  assert.match(appSource, /<button class="family-topbar-menu" type="button" data-action="toggle-parent-drawer" aria-label="Open menu" aria-expanded="false" aria-controls="parent-drawer">/);
+  assert.match(appSource, /<div class="family-drawer" id="parent-drawer" hidden>/);
+  assert.match(appSource, /<nav class="family-drawer-nav" aria-label="Family portal">\$\{drawerLinks\}<\/nav>/);
+  assert.match(appSource, /case 'toggle-parent-drawer':/);
+  assert.match(appSource, /case 'close-parent-drawer':/);
+  assert.match(appSource, /if \(!parentDrawerIsOpen\(\)\) return;/);
+  assert.match(appSource, /if \(event\.key === 'Escape'\) \{\s*event\.preventDefault\(\);\s*closeParentDrawer\(\{ restoreFocus: true \}\);/);
+  assert.match(appSource, /if \(event\.key !== 'Tab'\) return;/);
+  assert.match(appSource, /document\.body\.appendChild\(parentDrawerNode\)/);
 });
 
 test('Parent dashboard matches the selected reference while other parent views keep live data', () => {
@@ -141,7 +152,7 @@ test('Parent views keep learner data behind guardian-approved authentication and
   assert.match(appSource, /withdraw-child-consent/);
   assert.match(appSource, /renderParentBilling/);
   assert.match(appSource, /\/api\/payments\/cancel/);
-  assert.match(appSource, /href: '\/family-tasks\.html', label: 'Family Tasks'/);
+  assert.match(appSource, /href: '\/family-tasks\.html', label: 'Family tasks'/);
   assert.match(appSource, /Direct messages aren’t enabled yet/);
   assert.match(appSource, /PARENT_PORTAL_LINKS/);
 });

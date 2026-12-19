@@ -10401,14 +10401,7 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
 }
 @media (max-width: 959px) {
   .family-workspace-parent-dashboard .family-sidebar-note { display: none; }
-  body[data-page^="parent-"] #mobile-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   body[data-page^="parent-"] .family-workspace { grid-template-columns: minmax(0, 1fr); }
-  body[data-page^="parent-"] #idilewa-support-assistant .id-support-launcher {
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  }
-  body[data-page^="parent-"] #idilewa-support-assistant .id-support-panel {
-    bottom: calc(154px + env(safe-area-inset-bottom, 0px));
-  }
   body[data-page^="parent-"] .family-sidebar {
     min-height: 58px;
     padding: 0 16px;
@@ -10456,16 +10449,6 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
   }
   body[data-page^="parent-"] .family-sidebar-user strong,
   body[data-page^="parent-"] .family-sidebar-user > .icon { display: none; }
-}
-@media (max-width: 760px) {
-  body[data-page^="parent-"] .mobile-nav.mobile-bottom-navigation {
-    inset-inline: 10px;
-    width: auto;
-    transform: none;
-  }
-}
-@media (max-width: 360px) {
-  body[data-page^="parent-"] .mobile-navigation-item { padding-inline: 2px; }
 }
 @media (max-width: 520px) {
   .family-workspace-parent-dashboard .family-topbar { gap: 8px; }
@@ -15650,4 +15633,263 @@ button.family-reference-notifications { border: 0; padding: 0; cursor: pointer; 
   .family-delete-actions .family-button {
     flex: 1 1 140px;
   }
+}
+
+/* ── Parent dashboard drawer ────────────────────────────────────────────────
+   The family workspace swaps its sidebar for a slide-in drawer below 960px,
+   mirroring the tutor workspace: dimmed page, panel slides from the inline
+   start edge, closes on backdrop click, Escape, or a route change. */
+.family-topbar-menu { display: none; }
+body.parent-drawer-open { overflow: hidden; }
+
+.family-drawer { position: fixed; inset: 0; z-index: 110; }
+.family-drawer[hidden] { display: none; }
+
+/* The drawer lives outside #app, so opt its controls out of the shouted button style. */
+html body #parent-drawer :is(button, a) { text-transform: none; letter-spacing: 0; }
+
+.family-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(15, 23, 42, 0.5);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.family-drawer-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(86vw, 320px);
+  padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: #FFFFFF;
+  border-radius: 0 20px 20px 0;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.08);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translate3d(-102%, 0, 0);
+  transition: transform 340ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+.family-drawer.is-open .family-drawer-backdrop { opacity: 1; }
+.family-drawer.is-open .family-drawer-panel { transform: translate3d(0, 0, 0); }
+
+.family-drawer-head,
+.family-drawer-title,
+.family-drawer-link,
+.family-drawer-foot {
+  opacity: 0;
+  transform: translate3d(-10px, 0, 0);
+  transition: opacity 200ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.family-drawer.is-open .family-drawer-head,
+.family-drawer.is-open .family-drawer-title,
+.family-drawer.is-open .family-drawer-link,
+.family-drawer.is-open .family-drawer-foot {
+  opacity: 1;
+  transform: none;
+}
+
+.family-drawer.is-open .family-drawer-head { transition-delay: 60ms; }
+.family-drawer.is-open .family-drawer-title { transition-delay: 90ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(1) { transition-delay: 110ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(2) { transition-delay: 150ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(3) { transition-delay: 170ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(4) { transition-delay: 190ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(5) { transition-delay: 210ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(6) { transition-delay: 230ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(7) { transition-delay: 250ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(8) { transition-delay: 270ms; }
+.family-drawer.is-open .family-drawer-link:nth-child(9) { transition-delay: 290ms; }
+.family-drawer.is-open .family-drawer-foot { transition-delay: 320ms; }
+
+.family-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 2px 12px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.family-drawer-brand { display: inline-flex; align-items: center; min-width: 0; }
+.family-drawer-brand .brand-logo { display: block; width: 132px; max-width: 100%; height: auto; border-radius: 6px; }
+
+.family-drawer-close {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 12px;
+  background: #F3F4F6;
+  color: #0F172A;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.family-drawer-close:hover { background: #E5E7EB; }
+.family-drawer-close:active { transform: scale(0.96); }
+
+.family-drawer-title {
+  margin: 8px 4px 2px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.family-drawer-nav { display: grid; gap: 2px; }
+
+.family-drawer-link {
+  min-height: 46px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  color: #0F172A;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.family-drawer-link .icon { color: #475569; transition: color 150ms cubic-bezier(0.2, 0, 0, 1); }
+.family-drawer-link:hover { background: #F3F4F6; }
+.family-drawer-link:active { transform: scale(0.99); }
+.family-drawer-link.is-active { background: rgba(27, 67, 50, 0.1); color: #1b4332; box-shadow: inset 3px 0 0 #1b4332; }
+.family-drawer-link.is-active .icon { color: #1b4332; }
+
+.family-drawer-foot {
+  margin-top: auto;
+  padding: 14px 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.family-drawer-avatar {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(27, 67, 50, 0.1);
+  color: #1b4332;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.family-drawer-avatar img,
+.family-drawer-avatar svg { width: 100%; height: 100%; object-fit: cover; }
+
+.family-drawer-user { min-width: 0; display: grid; gap: 2px; }
+.family-drawer-user strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0F172A; font-size: 13.5px; }
+.family-drawer-user small { color: #475569; font-size: 12px; }
+
+.family-drawer-signout {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 9999px;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.family-drawer-signout:hover { background: #F3F4F6; }
+.family-drawer-signout:active { transform: scale(0.96); }
+
+@media (max-width: 959px) {
+  body[data-page^="parent-"] .family-topbar-menu {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #0F172A;
+    cursor: pointer;
+    transition: background 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  body[data-page^="parent-"] .family-topbar-menu:hover { background: #F3F4F6; }
+  body[data-page^="parent-"] .family-topbar-menu:active { transform: scale(0.96); }
+
+  /* The tab bar is gone, so the support launcher returns to the corner. */
+  body[data-page^="parent-"] #idilewa-support-assistant .id-support-launcher {
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body[data-page^="parent-"] #idilewa-support-assistant .id-support-panel {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 959px) {
+  body[data-page^="parent-"] .family-workspace.family-workspace-parent-dashboard-reference .family-topbar {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'menu home actions'
+      'welcome welcome welcome';
+    align-items: center;
+    justify-content: normal;
+    gap: 4px 10px;
+    padding: 10px 14px;
+  }
+
+  body[data-page^="parent-"] .family-workspace.family-workspace-parent-dashboard-reference .family-topbar-menu { grid-area: menu; }
+  body[data-page^="parent-"] .family-workspace.family-workspace-parent-dashboard-reference .family-topbar-home { grid-area: home; border-right: 0; padding-right: 0; }
+  body[data-page^="parent-"] .family-workspace.family-workspace-parent-dashboard-reference .family-dashboard-welcome { grid-area: welcome; }
+  body[data-page^="parent-"] .family-workspace.family-workspace-parent-dashboard-reference .family-topbar-crumbs { grid-area: welcome; }
+  body[data-page^="parent-"] .family-workspace.family-workspace-parent-dashboard-reference .family-topbar-actions { grid-area: actions; justify-self: end; }
+}
+
+@media (min-width: 960px) {
+  .family-drawer { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .family-drawer-panel,
+  .family-drawer-backdrop,
+  .family-drawer-head,
+  .family-drawer-title,
+  .family-drawer-link,
+  .family-drawer-foot,
+  .family-topbar-menu { transition: none !important; }
+
+  .family-drawer-head,
+  .family-drawer-title,
+  .family-drawer-link,
+  .family-drawer-foot { opacity: 1; transform: none; }
 }
