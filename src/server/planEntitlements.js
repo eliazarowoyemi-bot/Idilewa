@@ -1,21 +1,16 @@
-import { BILLING_CATALOG, PAID_CHILD_PROFILE_LIMITS } from '../billingCatalog.js';
+import { BILLING_CATALOG } from '../billingCatalog.js';
 
 // A plan is only honoured once the subscription behind it is live. 'past_due'
 // and 'canceled' still appear in the table, so status is the gate, not the row.
 const PAID_STATUSES = new Set(['active', 'trialing']);
 const COUNTED_CHILD_STATUSES = ['pending_consent', 'active'];
 
-export function paidProfileLimit(limit) {
-  const requested = Number.isFinite(limit) ? Math.trunc(limit) : PAID_CHILD_PROFILE_LIMITS.maximum;
-  return Math.min(PAID_CHILD_PROFILE_LIMITS.maximum, Math.max(PAID_CHILD_PROFILE_LIMITS.minimum, requested));
-}
-
 export function planEntitlement(planId) {
   const plan = BILLING_CATALOG[planId] || BILLING_CATALOG.free;
   return {
     plan: plan.id,
-    // Paying for any tier buys at least five children and at most ten.
-    profileLimit: plan.id === 'free' ? plan.profileLimit : paidProfileLimit(plan.profileLimit),
+    // Three on the free plan, no cap at all once a subscription is live.
+    profileLimit: plan.profileLimit,
     zoomLessons: Boolean(plan.zoomLessons),
     familyTasks: Boolean(plan.familyTasks),
   };
@@ -67,8 +62,8 @@ export async function countChildProfiles(admin, parentUserId, parentEmail) {
 }
 
 export function childProfileLimitMessage(entitlement) {
-  if (entitlement.plan === 'family') {
-    return `Your Family plan already has ${entitlement.profileLimit} child profiles. Contact support if you need more.`;
+  if (!Number.isFinite(entitlement.profileLimit)) {
+    return 'Your plan has no limit on child profiles. If one will not save, contact support and we will look at it with you.';
   }
-  return `Your current plan includes ${entitlement.profileLimit} child profiles. Choose the Family plan to add up to ${BILLING_CATALOG.family.profileLimit}.`;
+  return `The Free plan includes ${entitlement.profileLimit} child profiles. Choose Premium or Family to add as many children as you like.`;
 }

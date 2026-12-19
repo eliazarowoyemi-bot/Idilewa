@@ -130,7 +130,10 @@ async function loadQuote() {
   const price = formatMoney(result.amountMinorUnits, result.currency);
   document.getElementById('planName').textContent = result.planName;
   document.getElementById('billingText').textContent = billingPeriod === 'yearly' ? '/ year' : '/ month';
-  document.getElementById('profiles').textContent = `Up to ${result.profileLimit} child profiles`;
+  const profileLabel = result.profileLimitLabel || (result.profileLimit === null ? 'Unlimited' : String(result.profileLimit));
+  document.getElementById('profiles').textContent = profileLabel === 'Unlimited'
+    ? 'Unlimited child profiles'
+    : `Up to ${profileLabel} child profiles`;
   document.getElementById('summaryPrice').textContent = price;
   document.getElementById('total').textContent = price;
   if (chargeNote) {

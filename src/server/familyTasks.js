@@ -110,7 +110,7 @@ async function assertFamilyTasksAllowed(admin, parentUserId) {
   if (entitlement.familyTasks) return;
   throw new GuardianConsentError(
     403,
-    'Family tasks are part of the Family plan. Choose the Family plan to open them for up to ten child profiles.',
+    'Family tasks are part of the Family plan. Choose the Family plan to open them for as many child profiles as you like.',
   );
 }
 

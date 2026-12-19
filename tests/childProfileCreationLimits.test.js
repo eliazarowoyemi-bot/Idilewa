@@ -11,7 +11,7 @@ import {
   enforceChildCreationRateLimit,
 } from '../src/server/childRegistration.js';
 import { enforceGuardianRateLimit } from '../src/server/guardianConsent.js';
-import { BILLING_CATALOG, PAID_CHILD_PROFILE_LIMITS } from '../src/billingCatalog.js';
+import { planEntitlement } from '../src/server/planEntitlements.js';
 
 const root = path.join(import.meta.dirname, '..');
 const registration = readFileSync(path.join(root, 'src/server/childRegistration.js'), 'utf8');
@@ -116,15 +116,30 @@ test('a counter that cannot be reached lets the guardian through', async () => {
   await enforceGuardianRateLimit(admin, 'parent@example.com', 'child-profile', 1, 3_600);
 });
 
-test('a guardian on the largest plan can add every profile in one sitting', async () => {
+test('a paying family can add more children than the old ten-child ceiling', async () => {
   const { admin } = limiterStub();
-  await createMany(admin, PAID_CHILD_PROFILE_LIMITS.maximum);
-  assert.ok(CHILD_PROFILE_HOURLY_LIMIT >= PAID_CHILD_PROFILE_LIMITS.maximum);
+  await createMany(admin, 12);
 });
 
-test('the middle plan fills without hitting the hourly ceiling', async () => {
-  const { admin } = limiterStub();
-  await createMany(admin, BILLING_CATALOG.family.profileLimit);
+test('the hourly guard sits far above any real family', () => {
+  assert.ok(CHILD_PROFILE_HOURLY_LIMIT >= 20, 'a large family must never meet the guard');
+  assert.ok(CHILD_PROFILE_HOURLY_IP_LIMIT > CHILD_PROFILE_HOURLY_LIMIT);
+});
+
+test('a paid plan is never the reason a child is refused', () => {
+  for (const plan of ['premium', 'family']) {
+    const limit = planEntitlement(plan).profileLimit;
+    for (const owned of [0, 3, 10, 25]) {
+      assert.equal(owned >= limit, false, `${plan} must accept another child with ${owned} already on the account`);
+    }
+  }
+});
+
+test('a free plan stops at the fourth child and says how to go further', () => {
+  const limit = planEntitlement('free').profileLimit;
+  assert.equal(limit, 3);
+  for (const owned of [0, 1, 2]) assert.equal(owned >= limit, false, `child ${owned + 1} must be allowed`);
+  assert.equal(3 >= limit, true, 'the fourth child must be refused');
 });
 
 test('the ceiling still closes on a guardian who keeps going', async () => {
@@ -135,8 +150,8 @@ test('the ceiling still closes on a guardian who keeps going', async () => {
 
 test('one address can add a whole plan of children', async () => {
   const { admin } = limiterStub();
-  await createMany(admin, PAID_CHILD_PROFILE_LIMITS.maximum);
-  assert.ok(CHILD_PROFILE_HOURLY_IP_LIMIT >= PAID_CHILD_PROFILE_LIMITS.maximum);
+  await createMany(admin, 12);
+  assert.ok(CHILD_PROFILE_HOURLY_IP_LIMIT >= 12);
 });
 
 test('the profile id comes back so the saved credentials stay linked to it', () => {

@@ -33,7 +33,6 @@ import {
   sendChildSignInEmail,
 } from './childAccessCodes.js';
 import { createFamilyVerificationEmail, createFamilyWelcomeEmail } from './welcomeEmail.js';
-import { PAID_CHILD_PROFILE_LIMITS } from '../billingCatalog.js';
 
 const AGE_GROUPS = new Set(['under_6', '6_8', '9_12', '13_17']);
 const GENDERS = new Set(['boy', 'girl', 'not_specified']);
@@ -43,9 +42,9 @@ const LANGUAGES = new Set(['yoruba', 'igbo', 'hausa', 'pidgin', 'kiswahili', 'ot
 const INTERESTS = new Set(['stories', 'games', 'arts_crafts', 'proverbs', 'oriki', 'voices', 'coding', 'songs']);
 const ALL_INTERESTS = ['stories', 'games', 'arts_crafts', 'proverbs', 'oriki', 'voices', 'coding'];
 const RELATIONSHIPS = new Set(['parent', 'legal_guardian', 'authorized_caregiver']);
-// A guardian who buys the largest plan must be able to fill it in one sitting,
-// so the hourly ceiling follows the plan ceiling instead of a fixed small number.
-export const CHILD_PROFILE_HOURLY_LIMIT = PAID_CHILD_PROFILE_LIMITS.maximum;
+// A paid plan has no profile cap, so this hourly ceiling is the only guard
+// against scripted creation. It is set far above any real family.
+export const CHILD_PROFILE_HOURLY_LIMIT = 20;
 export const CHILD_PROFILE_HOURLY_IP_LIMIT = CHILD_PROFILE_HOURLY_LIMIT * 2;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,50}$/;
 const CHILD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
