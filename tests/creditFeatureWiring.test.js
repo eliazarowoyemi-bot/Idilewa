@@ -17,7 +17,7 @@ const SERVER_CHARGED = [
 ];
 
 const BROWSER_CHARGED = [
-  ['games', 'kids.html'],
+  ['games', 'src/homepageArcadeIntegration.js'],
   ['development', 'src/development-center/App.tsx'],
 ];
 
@@ -37,7 +37,9 @@ for (const [feature, path] of BROWSER_CHARGED) {
   });
 }
 
-test('the development centre mounts the meter, not just the bridge call', async () => {
-  const entry = await read('src/development-center/main.tsx');
-  assert.match(entry, /creditsExperience/, 'without this the bridge is undefined and the gate silently passes');
-});
+for (const entry of ['src/development-center/main.tsx', 'src/homepageArcadeIntegration.js']) {
+  test(`${entry} mounts the meter, not just the bridge call`, async () => {
+    const source = await read(entry);
+    assert.match(source, /creditsExperience/, 'without this the bridge is undefined and the gate silently passes');
+  });
+}

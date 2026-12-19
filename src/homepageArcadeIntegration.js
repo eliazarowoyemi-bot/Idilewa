@@ -1,3 +1,5 @@
+import './creditsExperience.js';
+
 export const HOMEPAGE_ARCADE_GAMES = Object.freeze([
   Object.freeze({
     id: 'turbo-racers',
@@ -110,17 +112,20 @@ export function installHomepageArcadeIntegration(documentRef, windowRef) {
   }
 
   let activeArcadeGame = null;
+  let creditAskPending = false;
 
-  windowRef.openCodeGame = (id) => {
-    const game = HOMEPAGE_ARCADE_GAMES.find((entry) => entry.id === id);
-    if (!game) {
-      if (activeArcadeGame) {
-        gameFrame.src = 'about:blank';
-        activeArcadeGame = null;
-      }
-      return originalOpen(id);
+  const canPlayArcade = async () => {
+    const bridge = windowRef.idilewaCredits;
+    if (!bridge || typeof bridge.spend !== 'function') return true;
+    try {
+      const result = await bridge.spend('games');
+      return !result?.exhausted;
+    } catch {
+      return true;
     }
+  };
 
+  const openArcadeGame = (game) => {
     if (typeof windowRef.go !== 'function') {
       throw new Error('The Code Playground navigation is unavailable.');
     }
@@ -137,6 +142,31 @@ export function installHomepageArcadeIntegration(documentRef, windowRef) {
     gameFrame.src = game.path;
     const top = gameNavigation.getBoundingClientRect().top + windowRef.scrollY - 110;
     windowRef.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+  };
+
+  windowRef.openCodeGame = (id) => {
+    const game = HOMEPAGE_ARCADE_GAMES.find((entry) => entry.id === id);
+    if (!game) {
+      if (activeArcadeGame) {
+        gameFrame.src = 'about:blank';
+        activeArcadeGame = null;
+      }
+      return originalOpen(id);
+    }
+
+    if (creditAskPending) return undefined;
+    creditAskPending = true;
+    canPlayArcade()
+      .then((allowed) => {
+        if (allowed) openArcadeGame(game);
+      })
+      .catch((error) => {
+        console.error('[credits] The game could not open.', error);
+      })
+      .finally(() => {
+        creditAskPending = false;
+      });
+    return undefined;
   };
 
   windowRef.closeCodeGame = () => {
