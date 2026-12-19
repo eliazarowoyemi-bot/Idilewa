@@ -7,6 +7,7 @@
  * same for translation. The browser only needs to know that these three
  * functions exist, so swapping providers never touches a page again.
  */
+import { reportCreditExhaustion } from './creditsClient.js';
 import { synthesizePlotweaverSpeech, transcribeWithPlotweaver } from './plotweaverClient.js';
 
 /**
@@ -53,6 +54,9 @@ export async function translateWithService({
   }
 
   if (!response.ok) {
+    if (response.status === 402 && result?.code === 'credits_exhausted') {
+      reportCreditExhaustion(result);
+    }
     const error = new Error(
       typeof result?.error === 'string' ? result.error : 'The translation service could not translate that text.',
     );

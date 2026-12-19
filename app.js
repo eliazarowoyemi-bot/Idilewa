@@ -10,6 +10,7 @@ import landingFeatureAiUrl from './assets/landing-feature-ai.webp';
 import landingFeatureHeritageUrl from './assets/landing-feature-heritage.webp';
 import landingJourneyLearnersUrl from './assets/landing-journey-learners.webp';
 import './src/convexClient.js';
+import './src/creditsExperience.js';
 import {
   init3DCodeRobotGlyphs,
   init3DAuthCanvas,
@@ -2806,6 +2807,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
+        if (response.status === 402 && result?.code === 'credits_exhausted') {
+          const { reportCreditExhaustion } = await import('./src/creditsClient.js');
+          reportCreditExhaustion(result);
+        }
         throw new Error(result?.error || 'The private compiler is not available on this host.');
       }
 

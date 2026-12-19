@@ -1,6 +1,7 @@
 import educatorDashboardHandler from '../../src/server/dashboardEducator.js';
 import parentDashboardHandler from '../../src/server/dashboardParent.js';
 import childDashboardHandler from '../../src/server/dashboardChild.js';
+import learningCreditsHandler from '../../src/server/learningCreditsHandler.js';
 import lessonRoomHandler from '../../src/server/lessonRoom.js';
 import tutorMarketplaceHandler from '../../src/server/tutorMarketplace.js';
 import tutorVerificationHandler from '../../src/server/tutorVerification.js';
@@ -33,6 +34,7 @@ export function resolveRoute(req) {
   const pathname = new URL(req.url || '/', 'https://idilewa.local').pathname;
   if (pathname === '/api/marketplace/tutors') return 'marketplace';
   if (pathname.startsWith('/api/verification/')) return 'verification';
+  if (pathname.startsWith('/api/credits/')) return 'credits';
   return '';
 }
 
@@ -51,6 +53,7 @@ export default async function handler(req, res) {
   const route = resolveRoute(req);
   if (route === 'marketplace') return tutorMarketplaceHandler(req, res);
   if (route === 'verification') return tutorVerificationHandler(req, res, queryValue(req, 'action'));
+  if (route === 'credits') return learningCreditsHandler(req, res, queryValue(req, 'action'));
 
   const routeHandler = handlers[route];
   if (!routeHandler) return sendApiJson(res, 404, { error: 'Dashboard endpoint not found.' });

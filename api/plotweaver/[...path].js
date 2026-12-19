@@ -1,4 +1,5 @@
 import { guardApiRequest } from '../../src/server/requestGuard.js';
+import { chargeAndRespond } from '../../src/server/learningCredits.js';
 import { synthesizeSpeech, transcribeAudio } from '../../src/server/voiceService.js';
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
@@ -337,6 +338,12 @@ export default async function handler(req, res) {
   if (!allowedMethods.includes(req.method)) {
     res.setHeader('Allow', allowedMethods.join(', '));
     return sendJson(res, 405, { error: 'Method not allowed.' });
+  }
+
+  // Listening to a voice and transcribing a child's speech are voice practice,
+  // so they draw on the daily credits. Listing languages and voices is free.
+  if (path === 'speech' || path === 'transcriptions' || path === 'translations') {
+    if (await chargeAndRespond(req, res, 'voice', sendJson)) return undefined;
   }
 
   const requiresKey = path !== 'languages';

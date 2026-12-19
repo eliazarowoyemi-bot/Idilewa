@@ -24,11 +24,12 @@ test('the deployment stays inside the twelve-function Hobby limit', async () => 
   assert.ok(total <= 12, `api/ holds ${total} serverless functions; Vercel Hobby allows 12`);
 });
 
-test('marketplace and verification URLs are rewritten onto the dashboard function', async () => {
+test('marketplace, verification and credit URLs are rewritten onto the dashboard function', async () => {
   const config = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
   const rewrites = new Map(config.rewrites.map((rule) => [rule.source, rule.destination]));
   assert.equal(rewrites.get('/api/marketplace/tutors'), '/api/dashboard/marketplace');
   assert.equal(rewrites.get('/api/verification/:action'), '/api/dashboard/verification?action=:action');
+  assert.equal(rewrites.get('/api/credits/:action'), '/api/dashboard/credits?action=:action');
 });
 
 test('the dashboard function routes both the rewritten and the direct path', () => {
@@ -39,4 +40,6 @@ test('the dashboard function routes both the rewritten and the direct path', () 
   assert.equal(resolveRoute({ url: '/api/dashboard/verification' }), 'verification');
   assert.equal(resolveRoute({ url: '/api/dashboard/parent' }), 'parent');
   assert.equal(resolveRoute({ url: '/api/dashboard/nope' }), 'nope');
+  assert.equal(resolveRoute({ url: '/api/credits/status' }), 'credits');
+  assert.equal(resolveRoute({ url: '/api/credits/spend' }), 'credits');
 });

@@ -57,6 +57,10 @@
       "destination": "/api/dashboard/marketplace"
     },
     {
+      "source": "/api/credits/:action",
+      "destination": "/api/dashboard/credits?action=:action"
+    },
+    {
       "source": "/api/verification/:action",
       "destination": "/api/dashboard/verification?action=:action"
     },

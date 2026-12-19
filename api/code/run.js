@@ -6,6 +6,7 @@ import {
   sendJson,
 } from '../../src/server/judge0.js';
 import { guardApiRequest } from '../../src/server/requestGuard.js';
+import { chargeAndRespond } from '../../src/server/learningCredits.js';
 
 export const config = { maxDuration: 30 };
 
@@ -19,6 +20,10 @@ export default async function handler(req, res) {
     maxBodyBytes: 64 * 1024,
   });
   if (guard === undefined) return undefined;
+  // Listing runtimes is free; running a program is what a learner spends on.
+  if (operation !== 'languages') {
+    if (await chargeAndRespond(req, res, 'code', sendJson)) return undefined;
+  }
   if (operation === 'languages') {
     if (req.method !== 'GET') {
       res.setHeader('Allow', 'GET');

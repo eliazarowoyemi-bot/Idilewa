@@ -23,7 +23,9 @@ const frame=document.getElementById('gameFrame');
 const home=document.getElementById('home'),play=document.getElementById('play');
 const nav={home:document.getElementById('homeBtn'),racer:document.getElementById('racerBtn'),ludo:document.getElementById('ludoBtn')};
 let active='home';
-function show(which){
+function gateRun(next){let c=window.idilewaCredits;if(!c||typeof c.spend!=='function'){next();return}c.spend('games').then(function(r){if(!r||!r.exhausted)next()}).catch(function(){next()})}
+function show(which){if(which==='home'){renderGame(which);return}gateRun(function(){renderGame(which)})}
+function renderGame(which){
  if(!Object.prototype.hasOwnProperty.call(nav,which))return;
  if(which===active)return;
  active=which;
@@ -37,4 +39,5 @@ function show(which){
 nav.home.onclick=()=>show('home');nav.racer.onclick=()=>show('racer');nav.ludo.onclick=()=>show('ludo');
 document.getElementById('launchRacer').onclick=()=>show('racer');
 document.getElementById('launchLudo').onclick=()=>show('ludo');
-</script><script type="module" src="./src/glassUi.js"></script><script type="module" src="./src/uiKit.js"></script></body></html>
+</script><script type="module" src="./src/glassUi.js"></script><script type="module" src="./src/uiKit.js"></script>
+<script type="module" src="./src/creditsExperience.js"></script></body></html>

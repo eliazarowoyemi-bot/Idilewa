@@ -3,6 +3,7 @@ import knowledgeHandler from '../../src/server/aiKnowledgeHandler.js';
 import { getApiRoutePath } from '../../src/server/apiRoutePath.js';
 import { sendApiJson } from '../../src/server/authenticatedRequest.js';
 import { guardApiRequest } from '../../src/server/requestGuard.js';
+import { chargeAndRespond } from '../../src/server/learningCredits.js';
 
 const handlers = {
   conversation: conversationHandler,
@@ -21,7 +22,12 @@ export default async function handler(req, res) {
     skipRateLimit: true,
   });
   if (guard === undefined) return;
-  const routeHandler = handlers[getApiRoutePath(req, '/api/ai')];
+  const route = getApiRoutePath(req, '/api/ai');
+  const routeHandler = handlers[route];
   if (!routeHandler) return sendApiJson(res, 404, { error: 'AI endpoint not found.' });
+  // Reading knowledge is free; holding a conversation is what a learner spends on.
+  if (route === 'conversation' && req.method === 'POST') {
+    if (await chargeAndRespond(req, res, 'ai', sendApiJson)) return undefined;
+  }
   return routeHandler(req, res);
 }
