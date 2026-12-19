@@ -70,6 +70,7 @@ export default function App() {
 
   const [runningStackIds, setRunningStackIds] = useState<Set<string>>(new Set());
   const runTokenRef = useRef(0);
+  const creditAskRef = useRef(false);
   const pressedKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -212,7 +213,20 @@ export default function App() {
     [buildExecutionContext]
   );
 
-  const handleGreenFlag = useCallback(() => {
+  const canSpendDevelopmentCredits = useCallback(async () => {
+    const bridge = (window as unknown as {
+      idilewaCredits?: { spend?: (feature: string) => Promise<{ exhausted?: boolean }> };
+    }).idilewaCredits;
+    if (!bridge?.spend) return true;
+    try {
+      const result = await bridge.spend('development');
+      return !result?.exhausted;
+    } catch {
+      return true;
+    }
+  }, []);
+
+  const startProject = useCallback(() => {
     stopAll();
     const nextToken = runTokenRef.current;
     const ctx = buildExecutionContext();
@@ -232,6 +246,17 @@ export default function App() {
       });
     });
   }, [buildExecutionContext, stopAll]);
+
+  const handleGreenFlag = useCallback(async () => {
+    if (creditAskRef.current) return;
+    creditAskRef.current = true;
+    try {
+      if (!(await canSpendDevelopmentCredits())) return;
+      startProject();
+    } finally {
+      creditAskRef.current = false;
+    }
+  }, [canSpendDevelopmentCredits, startProject]);
 
   const handleSpriteClick = useCallback(
     (spriteId: string) => {
