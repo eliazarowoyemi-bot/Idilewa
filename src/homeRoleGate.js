@@ -1,5 +1,5 @@
 import { AUTH_STATE_CHANGED_EVENT } from './authState.js';
-import { getCurrentUser, signOut } from './supabaseClient.js';
+import { getCurrentUser } from './supabaseClient.js';
 
 export const HOME_GATE_ID = 'idHomeRoleGate';
 
@@ -8,9 +8,9 @@ const GATE_KINDS = { parent: 'parent', tutor: 'tutor', educator: 'tutor' };
 const COPY = {
   parent: {
     eyebrow: 'Signed in as a parent',
-    dashboardLabel: 'Open the family dashboard',
+    dashboardLabel: 'Open the parent dashboard',
     dashboardHref: '/parents.html#/parent-dashboard',
-    body: 'Your parent account opens the family dashboard, not the lessons. Lessons, games and stories on this page belong to the child profiles you manage.',
+    body: 'Your parent account opens the parent dashboard, not the lessons. Lessons, games and stories on this page belong to the child profiles you manage.',
   },
   tutor: {
     eyebrow: 'Signed in as a tutor',
@@ -43,7 +43,6 @@ export function gateMarkup(kind, name = '') {
     <h1 id="idGateTitle">This is the children’s learning space</h1>
     <p id="idGateBody" class="id-gate__body">${escapeHtml(copy.body)}</p>
     <a class="id-gate__primary" href="${copy.dashboardHref}">${copy.dashboardLabel}</a>
-    <button class="id-gate__secondary" type="button" data-gate-action="use-child-account">Sign out and use a child’s account</button>
     <p class="id-gate__hint">Children sign in with the sign-in name and code from their profile card at idilewa.com/learner-login.</p>
   </div>`;
 }
@@ -56,7 +55,6 @@ export function installHomeRoleGate({
   windowObject = typeof window !== 'undefined' ? window : null,
   documentObject = typeof document !== 'undefined' ? document : null,
   getUser = getCurrentUser,
-  signOutUser = signOut,
 } = {}) {
   if (!windowObject || !documentObject?.body) return () => {};
 
@@ -87,18 +85,6 @@ export function installHomeRoleGate({
       .filter(Boolean);
     inerted.forEach((element) => element.setAttribute('inert', ''));
     documentObject.documentElement.classList.add('id-gate-lock');
-
-    container.querySelector('[data-gate-action="use-child-account"]')?.addEventListener('click', async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      button.textContent = 'Signing out…';
-      try {
-        await signOutUser();
-      } catch {
-        // A failed sign-out still clears the cached user, so carry on to the child sign-in page.
-      }
-      windowObject.location.assign('/learner-login.html');
-    });
   }
 
   function sync() {

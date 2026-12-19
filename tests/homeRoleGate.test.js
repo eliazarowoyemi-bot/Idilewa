@@ -64,13 +64,12 @@ test('the gate sends each account to its own portal and points children at their
   const parent = gateMarkup('parent', 'Ada Obi');
   assert.match(parent, /Signed in as Ada Obi/);
   assert.match(parent, /This is the children’s learning space/);
-  assert.match(parent, /href="\/parents\.html#\/parent-dashboard"/);
-  assert.match(parent, /data-gate-action="use-child-account"/);
+  assert.match(parent, /<a class="id-gate__primary" href="\/parents\.html#\/parent-dashboard">Open the parent dashboard<\/a>/);
   assert.match(parent, /learner-login/);
 
   const tutor = gateMarkup('tutor');
   assert.match(tutor, /Signed in as a tutor/);
-  assert.match(tutor, /href="\/educator-portal\.html#\/tutor-dashboard"/);
+  assert.match(tutor, /href="\/educator-portal\.html#\/tutor-dashboard">Open the tutor portal<\/a>/);
 
   assert.equal(gateMarkup('child'), '');
 });
@@ -88,7 +87,7 @@ test('a signed-in parent is held on the homepage instead of being sent to a dash
   assert.equal(created.length, 1);
   const gate = created[0];
   assert.equal(gate.dataset.role, 'parent');
-  assert.match(gate.innerHTML, /family dashboard/);
+  assert.match(gate.innerHTML, /Open the parent dashboard/);
   assert.equal(elements['site-header'].attributes.inert, true);
   assert.equal(elements.main.attributes.inert, true);
   assert.equal(classes.has('id-gate-lock'), true);
@@ -100,6 +99,16 @@ test('a signed-in parent is held on the homepage instead of being sent to a dash
   assert.equal(classes.has('id-gate-lock'), false);
 
   dispose();
+});
+
+test('the gate offers the dashboard, never a sign-out that drops the parent', () => {
+  for (const kind of ['parent', 'tutor']) {
+    const markup = gateMarkup(kind);
+    assert.doesNotMatch(markup, /<button/);
+    assert.doesNotMatch(markup, /Sign out/i);
+    assert.doesNotMatch(markup, /use-child-account/);
+    assert.equal((markup.match(/class="id-gate__primary"/g) || []).length, 1);
+  }
 });
 
 test('a learner or a guest never sees the gate', () => {

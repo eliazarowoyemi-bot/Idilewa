@@ -68,8 +68,7 @@ html.id-gate-lock { overflow: hidden; }
   line-height: 1.55;
 }
 
-.id-gate__primary,
-.id-gate__secondary {
+.id-gate__primary {
   min-height: 48px;
   display: inline-flex;
   align-items: center;
@@ -92,24 +91,12 @@ html.id-gate-lock { overflow: hidden; }
 
 .id-gate__primary:hover { background: #D2F4DE; }
 
-#idHomeRoleGate .id-gate__secondary {
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #F4F7F4;
-  background: transparent;
-}
+.id-gate__primary:active { transform: scale(0.98); }
 
-.id-gate__secondary:hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.06); }
-
-.id-gate__primary:active,
-.id-gate__secondary:active { transform: scale(0.98); }
-
-.id-gate__primary:focus-visible,
-.id-gate__secondary:focus-visible {
+.id-gate__primary:focus-visible {
   outline: 2px solid #B8ECCA;
   outline-offset: 3px;
 }
-
-.id-gate__secondary:disabled { opacity: 0.6; cursor: progress; }
 
 #idHomeRoleGate .id-gate__hint {
   margin: 2px 0 0;
@@ -125,6 +112,5 @@ html.id-gate-lock { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .id-gate { animation: none; }
-  .id-gate__primary,
-  .id-gate__secondary { transition: none; }
+  .id-gate__primary { transition: none; }
 }

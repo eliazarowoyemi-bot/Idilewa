@@ -134,7 +134,7 @@ These are load-bearing. Do not remove them to make a change easier.
 
 - The splash is followed by the sign-in popup (`openAuthDialog({ role: 'parent', mode: 'signin' })` from `src/splashReveal.js`). No module may send a visitor straight to a dashboard or to the login page.
 - `src/homepageProgressSync.js` must never redirect on `/`. It used to push parents, tutors and learners to their dashboards; that behaviour is gone on purpose.
-- `src/homeRoleGate.js` holds a signed-in **parent** or **tutor/educator** on the homepage: the gate names the account, links to their own portal (`/parents.html#/parent-dashboard`, `/educator-portal.html#/tutor-dashboard`) and offers "Sign out and use a child's account" → `/learner-login.html`. `#main` and `#site-header` are made `inert` while it is up.
+- `src/homeRoleGate.js` holds a signed-in **parent** or **tutor/educator** on the homepage: the gate names the account and offers one action that opens their own portal ("Open the parent dashboard" → `/parents.html#/parent-dashboard`, "Open the tutor portal" → `/educator-portal.html#/tutor-dashboard`). It never signs the account out; a hint line points children at `/learner-login`. `#main` and `#site-header` are made `inert` while it is up.
 - The learning space belongs to `child` and `adult` accounts. Parents and tutors reach lessons only through a child's credentials.
 - `homeRoleGate.css` is linked from `index.html` (not imported by the module) so the module stays importable in Node tests.
 
