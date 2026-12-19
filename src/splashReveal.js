@@ -45,8 +45,8 @@ function openSignInDialog() {
 
 /**
  * The splash is followed by the sign-in popup, never by a silent jump to a
- * dashboard or to the login page. Parents and tutors are held on the homepage
- * role gate instead, and learners carry on into the learning space.
+ * dashboard or to the login page. A signed-in visitor gets the home role gate
+ * instead: a short hand-off card that opens their own page for them.
  */
 function afterSplash() {
   const role = storedRole();

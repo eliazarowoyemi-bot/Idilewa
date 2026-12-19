@@ -45,10 +45,9 @@ html.id-gate-lock { overflow: hidden; }
 #idHomeRoleGate .id-gate__eyebrow {
   margin: 2px 0 0;
   color: #B8ECCA;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 #idHomeRoleGate .id-gate__card h1 {
@@ -98,6 +97,31 @@ html.id-gate-lock { overflow: hidden; }
   outline-offset: 3px;
 }
 
+#idHomeRoleGate .id-gate__progress {
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+#idHomeRoleGate .id-gate__progress::after {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: #B8ECCA;
+  transform-origin: left center;
+  animation: idGateHandoff var(--id-gate-handoff, 5000ms) linear forwards;
+}
+
+@keyframes idGateHandoff {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 #idHomeRoleGate .id-gate__hint {
   margin: 2px 0 0;
   color: rgba(244, 247, 244, 0.6);
@@ -111,6 +135,7 @@ html.id-gate-lock { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #idHomeRoleGate .id-gate__progress::after { animation: none; opacity: 0.4; }
   .id-gate { animation: none; }
   .id-gate__primary { transition: none; }
 }
