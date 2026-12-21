@@ -126,11 +126,29 @@ html, body { overflow-x: hidden; }
   --id-shadow-lift: 0 2px 4px rgba(19, 42, 31, 0.05), 0 18px 40px -20px rgba(19, 42, 31, 0.3);
   --id-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 
+  /* Motion scale. Four durations and three curves cover every transition on
+     the site; a control never invents its own timing. The press, progress and
+     celebrate steps follow the reference in design-systems/duolingo/DESIGN.md,
+     which supplies timing and rhythm only. The palette above is Idilewa's and
+     is never taken from that reference. */
   --id-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --id-ease-spring: cubic-bezier(0.22, 1.4, 0.36, 1);
+  --id-ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --id-dur-press: 120ms;
   --id-dur-fast: 150ms;
   --id-dur: 240ms;
+  --id-dur-progress: 320ms;
+  --id-dur-celebrate: 480ms;
   --id-dur-slow: 520ms;
+
+  /* Tactile press: the control dips on pointer down and springs back. */
+  --id-press-transform: translateY(1px) scale(0.99);
+  --id-press-rest: translateY(0) scale(1);
+
+  /* Type rhythm. Display copy is tighter than body copy, never the reverse. */
+  --id-leading-display: 1.06;
+  --id-leading-heading: 1.16;
+  --id-leading-subhead: 1.24;
 }
 
 .featureTile .featureIcon:has(img)::before { display: none; }

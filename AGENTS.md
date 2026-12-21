@@ -175,3 +175,9 @@ Re-apply that in a fresh workspace before pushing.
 ## Homepage Splash
 
 The splash in `index.html` is a welcome, never a gate. It may hold the page for one bounce of the wordmark (about 2 seconds) and must end on a tap, a key or a touch. Do not raise the hold time and do not ship it without a skip.
+
+## Reference Material
+
+`design-systems/duolingo/DESIGN.md` is a third-party reference kept for motion timing, layout rhythm and typographic scale only. Its palette is never adopted: Idilewa's colours come from the tokens in `design-system.css` and nowhere else.
+
+Motion runs on the `--id-dur-*` and `--id-ease-*` scale. A control does not invent its own duration; if a new step is genuinely needed, add it to the scale rather than hardcoding a number.
