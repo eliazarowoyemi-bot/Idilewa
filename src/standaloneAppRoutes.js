@@ -66,6 +66,7 @@ const nativeAppPages = new Set([
 export const standalonePages = new Set([
   'family-tasks',
   'journey',
+  'welcome',
   'lesson-recordings',
   'lesson-room',
   'mathematics-champions',

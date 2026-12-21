@@ -244,9 +244,9 @@ body{background:#fff!important}.premiumFooter{background:#f5faf6;color:#173f2a;t
     function dismissSplash() {
       if (finished) return;
       if (frontDoor) {
-        /* Stay on the splash until the journey screen paints, so nothing flashes. */
+        /* Stay on the splash until the welcome screen paints, so nothing flashes. */
         finished = true;
-        window.location.replace('/journey');
+        window.location.replace('/welcome');
         return;
       }
       var splash = document.getElementById('idSplash');

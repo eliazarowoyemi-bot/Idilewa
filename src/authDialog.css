@@ -1,4 +1,5 @@
 .id-auth-route-placeholder {
+  box-sizing: border-box;
   width: min(660px, calc(100% - 32px));
   margin: clamp(48px, 12vh, 120px) auto;
   padding: clamp(28px, 5vw, 52px);

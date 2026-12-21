@@ -381,6 +381,7 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'trainer.html',
     'voice_lessons.html',
     'voices.html',
+    'welcome.html',
   ]);
 
   assert.ok(pages.length > 0);
