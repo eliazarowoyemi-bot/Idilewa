@@ -1,4 +1,16 @@
+import '../styles/phase1-system.css';
+import '../styles/phase1-shell.css';
+import '../styles/phase2-path-runner.css';
+import '../styles/phase3-playground-stories.css';
+import '../styles/v5-media-motion.css';
+import '../styles/phase2-funnel-info.css';
 import { createSiteBrandMarkup } from './siteFooterMarkup.js';
+import { createAnimatedMascotMarkup, createLanguageEmblemSvg } from './mascotCompanion.js';
+import { V5_ASSETS, v5Img } from './v5Assets.js';
+import { isMuted, onMuteChange, playTapPop, toggleMute } from './uiSoundEffects.js';
+import { initPhase2Learning } from './phase2LearningPath.js';
+import { initPhase3Experience } from './phase3Experience.js';
+import { initPhase2FunnelAndInfo } from './phase2InfoAndFunnel.js';
 /*
  * Homepage app shell: a Duolingo-style, mobile-first 3-zone layout.
  *
@@ -19,6 +31,10 @@ const ICONS = {
   practise: '<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
   stories: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H19"/>',
   profile: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  more: '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>',
+  tutor: '<path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-5 4V6Z"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 5"/>',
+  progress: '<path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-6"/>',
   flame: '<path d="M12 3c.6 3 4 4.3 4 8a4 4 0 0 1-8 0c0-2 1.3-3 2.2-4.6.9.8 1.5 1.7 1.8 2.5C12.6 7.2 12.2 5 12 3Z"/>',
   star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9z"/>',
   heart: '<path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 7.5 4 4 0 0 1 19 10.5C19 15.6 12 20 12 20Z"/>',
@@ -28,13 +44,24 @@ const ICONS = {
 
 const TABS = [
   { id: 'learn', label: 'Learn', icon: 'learn' },
-  { id: 'code', label: 'Code', icon: 'code' },
-  { id: 'practise', label: 'Practise', icon: 'practise' },
+  { id: 'practise', label: 'Practice', icon: 'practise' },
+  { id: 'code', label: 'Code Lab', icon: 'code' },
   { id: 'stories', label: 'Stories', icon: 'stories' },
-  { id: 'profile', label: 'Profile', icon: 'profile' },
+  { id: 'more', label: 'More', icon: 'more' },
 ];
 
-const TAB_ROOTS = { learn: 'home', code: 'codeLab', practise: 'studio', stories: 'heritageLab', profile: 'progress' };
+const DESKTOP_NAV = [
+  { id: 'learning', label: 'Learn', icon: 'learn' },
+  { id: 'studio', label: 'Translate & Listen', icon: 'practise' },
+  { id: 'aiChat', label: 'Ìjìròrò Tutor', icon: 'tutor' },
+  { id: 'codeLab', label: 'Code Lab', icon: 'code' },
+  { id: 'heritageLab', label: 'Heritage Stories', icon: 'stories' },
+  { id: 'tutors', label: 'Live Tutors', icon: 'people' },
+  { id: 'progress', label: 'My Progress', icon: 'progress' },
+  { id: 'appMoreView', label: 'More', icon: 'more' },
+];
+
+const TAB_ROOTS = { learn: 'learning', code: 'codeLab', practise: 'studio', stories: 'heritageLab', more: 'appMoreView' };
 
 const SECTION_TAB = {
   home: 'learn',
@@ -49,19 +76,22 @@ const SECTION_TAB = {
   studio: 'practise',
   aiChat: 'practise',
   heritageLab: 'stories',
-  tutors: 'stories',
   testimonials: 'stories',
-  progress: 'profile',
+  tutors: 'more',
+  progress: 'more',
+  appMoreView: 'more',
+  appAboutView: 'more',
+  appFaqView: 'more',
+  appPricingView: 'more',
 };
 
 const SUBVIEWS = {
   practise: [
-    { id: 'studio', label: 'Dictionary' },
-    { id: 'aiChat', label: 'Tutor' },
+    { id: 'studio', label: 'Translate & Listen' },
+    { id: 'aiChat', label: 'Ìjìròrò Tutor' },
   ],
   stories: [
-    { id: 'heritageLab', label: 'Heritage' },
-    { id: 'tutors', label: 'Live Tutors' },
+    { id: 'heritageLab', label: 'Heritage Stories' },
     { id: 'testimonials', label: 'Learner Stories' },
   ],
 };
@@ -100,6 +130,9 @@ let quizWasOpen = false;
 let stats = { streak: 1, lastDay: '', hearts: 5, bonusPoints: 0 };
 let guideNode = null;
 let focusFrame = 0;
+let phase2Api = null;
+let phase3Api = null;
+let funnelApi = null;
 
 const svg = (name) => `<svg class="app-icon app-icon--${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
 
@@ -185,6 +218,8 @@ function renderStats() {
   });
   const heartsButton = byId('appHeartsBtn');
   if (heartsButton) heartsButton.setAttribute('aria-label', `Hearts: ${stats.hearts} of 5. Open the language challenge`);
+  refreshDailyQuest();
+  phase3Api?.refreshArena?.();
 }
 
 function refreshSideProgress() {
@@ -217,10 +252,64 @@ function refreshSideProgress() {
 
 function statMirrorMarkup() {
   return `
-    <span class="app-stat" aria-label="Day streak"><span class="app-stat__icon app-stat__icon--flame">${svg('flame')}</span><span class="app-stat__value" data-mirror="streak">1</span></span>
-    <span class="app-stat" aria-label="Points"><span class="app-stat__icon app-stat__icon--star">${svg('star')}</span><span class="app-stat__value" data-mirror="points">0</span></span>
-    <button type="button" class="app-stat app-stat--heart" id="appHeartsBtn" aria-label="Hearts"><span class="app-stat__icon app-stat__icon--heart">${svg('heart')}</span><span class="app-stat__value" data-mirror="hearts">5</span></button>
+    <span class="app-stat" aria-label="Day streak"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></span>
+    <span class="app-stat" aria-label="Points"><span class="app-stat__emoji" aria-hidden="true">⭐</span><span class="app-stat__value" data-mirror="points">0</span></span>
+    <button type="button" class="app-stat app-stat--heart" id="appHeartsBtn" aria-label="Hearts"><span class="app-stat__emoji" aria-hidden="true">❤️</span><span class="app-stat__value" data-mirror="hearts">5</span></button>
   `;
+}
+
+function readDailyGoalMinutes() {
+  try {
+    const prefs = JSON.parse(localStorage.getItem('idilewa-onboarding-preferences') || '{}') || {};
+    const m = Number(prefs.dailyGoalMinutes);
+    return Number.isFinite(m) && m >= 5 ? m : 10;
+  } catch {
+    return 10;
+  }
+}
+
+function refreshDailyQuest() {
+  const goalMinutes = readDailyGoalMinutes();
+  const points = totalPoints();
+  const targetPoints = goalMinutes * 5;
+  const ratio = Math.min(1, Math.max(0.06, points / targetPoints));
+  const fill = byId('p1QuestFill');
+  const label = byId('p1QuestLabel');
+  const goalChip = byId('p1QuestGoal');
+  if (fill) fill.style.setProperty('--p1-progress', String(ratio));
+  if (label) label.textContent = `${Math.min(points, targetPoints)} / ${targetPoints} XP`;
+  if (goalChip) goalChip.textContent = `${goalMinutes} min`;
+  const railFlag = byId('p1TopFlag');
+  const sideFlag = byId('p1SideFlag');
+  const currentLang = window.__idAppBridge?.getLang?.() || byId('appLanguage')?.value || 'Yorùbá';
+  const code = CODE_BY_LANG[currentLang] || 'yo';
+  const emblem = createLanguageEmblemSvg(code);
+  if (railFlag) railFlag.innerHTML = emblem;
+  if (sideFlag) sideFlag.innerHTML = emblem;
+}
+
+function sfxButtonMarkup() {
+  const m = isMuted();
+  return `<button type="button" class="p1-sfx-btn" data-p1-sfx-toggle aria-pressed="${m ? 'true' : 'false'}" aria-label="${m ? 'Unmute sound effects' : 'Mute sound effects'}" title="${m ? 'Sound off' : 'Sound on'}">${m ? '🔇' : '🔊'}</button>`;
+}
+
+function syncSfxButtons() {
+  const m = isMuted();
+  document.querySelectorAll('[data-p1-sfx-toggle]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', m ? 'true' : 'false');
+    btn.setAttribute('aria-label', m ? 'Unmute sound effects' : 'Mute sound effects');
+    btn.setAttribute('title', m ? 'Sound off' : 'Sound on');
+    btn.textContent = m ? '🔇' : '🔊';
+  });
+}
+
+function ensureGoogleFonts() {
+  if (document.getElementById('p1GoogleFonts')) return;
+  const link = document.createElement('link');
+  link.id = 'p1GoogleFonts';
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Nunito:wght@600;700;800;900&display=swap';
+  document.head.append(link);
 }
 
 function buildTopbar() {
@@ -231,6 +320,7 @@ function buildTopbar() {
   topbar.innerHTML = `
     <div class="app-topbar__inner">
       <label class="app-lang" for="appLanguage">
+        <span class="app-lang__flag" id="p1TopFlag" aria-hidden="true">${createLanguageEmblemSvg('yo')}</span>
         <span class="app-lang__label">Language</span>
         <select id="appLanguage" aria-label="Active language">
           <option value="Yorùbá">Yorùbá</option>
@@ -239,11 +329,10 @@ function buildTopbar() {
           <option value="Swahili">Kiswahili</option>
         </select>
       </label>
-      <div class="app-stats" role="group" aria-label="Your learning stats">${statMirrorMarkup()}</div>
+      <div class="app-stats" role="group" aria-label="Your learning stats">${statMirrorMarkup()}${sfxButtonMarkup()}</div>
     </div>`;
   document.body.prepend(topbar);
-  // The heart button markup is shared by topbar, tablet bar and focus bars;
-  // keep one real button with the appHeartsBtn id.
+  // Keep one real heart button with the appHeartsBtn id.
   topbar.querySelectorAll('.app-stat--heart').forEach((button, index) => {
     if (index > 0) button.remove();
   });
@@ -258,11 +347,11 @@ function buildRail() {
   rail.innerHTML = `
     <a class="app-rail__brand" href="/" aria-label="Ìdíléwa home">${createSiteBrandMarkup()}</a>
     <nav class="app-rail__nav" aria-label="Main sections">
-      ${TABS.map((tab) => `<button type="button" class="app-tab app-rail__tab" data-app-tab="${tab.id}"><span class="app-tab__icon">${svg(tab.icon)}</span><span class="app-tab__label">${tab.label}</span></button>`).join('')}
+      ${DESKTOP_NAV.map((item) => `<button type="button" class="app-tab app-rail__tab" data-app-nav="${item.id}" data-app-goto="${item.id}"><span class="app-tab__icon">${svg(item.icon)}</span><span class="app-tab__label">${item.label}</span></button>`).join('')}
     </nav>
     <div class="app-rail__foot">
       <a class="app-btn app-btn--ghost" href="/login">Sign in</a>
-      <button type="button" class="app-btn app-btn--primary" data-app-goto="academy">Get started</button>
+      <a class="app-btn app-btn--primary" href="/onboarding.html#/onboarding/welcome" data-p2-open-funnel="landing">Get started</a>
     </div>`;
   document.body.insertBefore(rail, byId('appTopbar') || document.body.firstChild);
 }
@@ -279,6 +368,33 @@ function buildTabbar() {
   document.body.append(tabbar);
 }
 
+function buildMoreView() {
+  if (byId('appMoreView')) return;
+  const main = byId('main');
+  if (!main) return;
+  const sec = document.createElement('section');
+  sec.id = 'appMoreView';
+  sec.className = 'hidden p1-more-view';
+  sec.setAttribute('aria-label', 'More sections and settings');
+  sec.innerHTML = `
+    <div class="p1-more-head">
+      <h1>More</h1>
+      ${sfxButtonMarkup()}
+    </div>
+    <div class="p1-more-grid">
+      <button type="button" class="p1-more-card" data-app-goto="progress"><span class="p1-more-card__art">${v5Img('learner', { decorative: true, sizes: '320px' })}</span><strong>My Progress</strong><span>XP, streaks &amp; saved words</span></button>
+      <button type="button" class="p1-more-card" data-app-goto="tutors"><span class="p1-more-card__art">${v5Img('tutorMarket', { decorative: true, sizes: '320px' })}</span><strong>Live Tutors</strong><span>Adé, Nneka, Sani &amp; Asha</span></button>
+      <button type="button" class="p1-more-card" data-app-goto="aiChat"><span class="p1-more-card__art">${v5Img('conversation', { decorative: true, sizes: '320px' })}</span><strong>Ìjìròrò Tutor</strong><span>Offline tones &amp; proverbs</span></button>
+      <button type="button" class="p1-more-card" data-app-goto="testimonials"><span class="p1-more-card__art">${v5Img('presentation', { decorative: true, sizes: '320px' })}</span><strong>Learner Stories</strong><span>Tọ́yìn, Túndé, Zainab, Amina</span></button>
+      <button type="button" class="p1-more-card" data-app-goto="appAboutView"><span class="p1-more-card__art">${v5Img('about', { decorative: true, sizes: '320px' })}</span><strong>About Ìdíléwa</strong><span>Our mission &amp; heritage</span></button>
+      <button type="button" class="p1-more-card" data-app-goto="appFaqView"><span class="p1-more-card__art">${v5Img('faq', { decorative: true, sizes: '320px' })}</span><strong>FAQ</strong><span>Common learner questions</span></button>
+      <button type="button" class="p1-more-card" data-app-goto="appPricingView"><span class="p1-more-card__art">${v5Img('pricing', { decorative: true, sizes: '320px' })}</span><strong>Pricing</strong><span>Plans &amp; family access</span></button>
+      <a class="p1-more-card" href="/creative-studio.html"><span class="p1-more-card__art">${v5Img('creative', { decorative: true, sizes: '320px' })}</span><strong>Creative Studio</strong><span>Remix &amp; build projects</span></a>
+      <button type="button" class="p1-more-card" data-p2-open-funnel="landing"><span class="p1-more-card__art">${v5Img('roleExplore', { decorative: true, sizes: '320px' })}</span><strong>Welcome Tour</strong><span>Replay setup &amp; daily goal</span></button>
+    </div>`;
+  main.append(sec);
+}
+
 function buildSidebar() {
   if (byId('appSidebar')) return;
   const sidebar = document.createElement('aside');
@@ -286,15 +402,45 @@ function buildSidebar() {
   sidebar.className = 'app-sidebar';
   sidebar.setAttribute('aria-label', 'Learning summary');
   sidebar.innerHTML = `
-    <section class="app-side-card app-side-stats" aria-label="Your stats">
-      <div class="app-side-stat"><span class="app-side-stat__icon app-stat__icon--flame">${svg('flame')}</span><strong data-mirror="streak">1</strong><small>Day streak</small></div>
-      <div class="app-side-stat"><span class="app-side-stat__icon app-stat__icon--star">${svg('star')}</span><strong data-mirror="points">0</strong><small>Points</small></div>
-      <div class="app-side-stat"><span class="app-side-stat__icon app-stat__icon--heart">${svg('heart')}</span><strong data-mirror="hearts">5</strong><small>Hearts</small></div>
+    <section class="app-side-card app-side-stats-bar" aria-label="Your stats">
+      <span class="app-lang__flag" id="p1SideFlag" aria-hidden="true">${createLanguageEmblemSvg('yo')}</span>
+      <span class="app-stat" aria-label="Day streak"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></span>
+      <span class="app-stat" aria-label="Points"><span class="app-stat__emoji" aria-hidden="true">⭐</span><span class="app-stat__value" data-mirror="points">0</span></span>
+      <span class="app-stat app-stat--heart" aria-label="Hearts"><span class="app-stat__emoji" aria-hidden="true">❤️</span><span class="app-stat__value" data-mirror="hearts">5</span></span>
+      ${sfxButtonMarkup()}
+    </section>
+    <section class="app-side-card" aria-label="Daily XP Quest">
+      <div class="app-side-head"><h2>Daily XP Quest</h2><span class="app-side-chip" id="p1QuestGoal">${readDailyGoalMinutes()} min</span></div>
+      <div class="p1-quest-row">
+        <div class="p1-quest-meta"><strong>Earn daily XP</strong><span id="p1QuestLabel">0 / ${readDailyGoalMinutes() * 5} XP</span></div>
+        <div class="p1-progress-track" role="progressbar" aria-label="Daily quest progress"><span class="p1-progress-fill" id="p1QuestFill" style="--p1-progress:0.08"></span></div>
+      </div>
+    </section>
+    <section class="app-side-card p1-tutor-card" aria-label="Ìjìròrò Quick Tutor">
+      ${createAnimatedMascotMarkup({
+        id: 'p1RailMascot',
+        src: V5_ASSETS.conversation.sm,
+        state: 'idle',
+        size: 'sm',
+        message: 'Ask Ìjìròrò about tones, proverbs, or code!',
+      })}
+      <button type="button" class="app-btn app-btn--primary" data-app-goto="aiChat">Open Quick Tutor</button>
+    </section>
+    <section class="app-side-card" aria-label="Live Tutorship Preview">
+      <div class="app-side-head"><h2>Live Tutors</h2><span class="app-side-chip">4 languages</span></div>
+      <div class="p1-rail-art">${v5Img('tutorMarket', { alt: 'Verified tutors ready to guide learners', sizes: '320px' })}</div>
+      <div class="p1-tutors-preview-row">
+        <span class="p1-tutor-pill">Adé <small>YO</small></span>
+        <span class="p1-tutor-pill">Nneka <small>IG</small></span>
+        <span class="p1-tutor-pill">Sani <small>HA</small></span>
+        <span class="p1-tutor-pill">Asha <small>SW</small></span>
+      </div>
+      <button type="button" class="app-btn app-btn--soft" data-app-goto="tutors">Meet Live Tutors</button>
     </section>
     <section class="app-side-card app-side-progress-card" aria-label="My progress">
-      <div class="app-side-head"><h2>my progress</h2><span class="app-side-chip" id="appSidePercent">0 / 20</span></div>
+      <div class="app-side-head"><h2>My Progress</h2><span class="app-side-chip" id="appSidePercent">0 / 20</span></div>
       <div id="appSideProgress"></div>
-      <button type="button" class="app-btn app-btn--soft" data-app-tab="profile">View my progress</button>
+      <button type="button" class="app-btn app-btn--soft" data-app-goto="progress">View progress</button>
     </section>
     <section class="app-side-card app-side-guide" id="appSidebarGuide" aria-label="Play and Create vocabulary guide"></section>`;
   document.body.append(sidebar);
@@ -347,9 +493,9 @@ function buildProfilePanel() {
         <button type="button" class="app-btn app-btn--ghost" data-app-goto="academy">Get started</button>
       </div>
       <nav class="app-profile__links" aria-label="About Ìdíléwa">
-        <a href="/about.html">About Us</a>
-        <button type="button" data-app-footer="faq">FAQ</button>
-        <button type="button" data-app-footer="pricing">Pricing</button>
+        <button type="button" data-app-goto="appAboutView">About Us</button>
+        <button type="button" data-app-goto="appFaqView">FAQ</button>
+        <button type="button" data-app-goto="appPricingView">Pricing</button>
         <a href="/creative-studio.html">Creative Studio</a>
         <a href="/development-center.html">Development Centre</a>
       </nav>
@@ -445,12 +591,26 @@ function syncShell(id) {
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
+  document.querySelectorAll('[data-app-nav]').forEach((button) => {
+    const navId = button.getAttribute('data-app-nav');
+    const active = navId === normalized || (normalized === 'home' && navId === 'learning') || (normalized === 'academy' && navId === 'learning');
+    button.classList.toggle('is-active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   syncSubnav(tab, normalized);
   syncLanguageFromState();
   refreshSideProgress();
   renderStats();
   markRevealed(id === 'discoveryGames' ? 'codeLab' : id);
-  if (normalized === 'learning') scheduleLessonFocus();
+  if (normalized === 'learning') {
+    phase2Api?.refreshPath?.();
+    scheduleLessonFocus();
+  } else if (normalized === 'progress') {
+    phase2Api?.refreshProgress?.();
+  } else if (normalized === 'studio') {
+    phase2Api?.refreshStudio?.();
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -487,6 +647,11 @@ function applyLanguage(name, { source = null, persist = true } = {}) {
     }
   }
   languageGuard = false;
+  refreshDailyQuest();
+  phase2Api?.refreshPath?.();
+  phase2Api?.refreshStudio?.();
+  phase2Api?.refreshProgress?.();
+  phase3Api?.refreshArena?.();
 }
 
 function bindLanguageSelects() {
@@ -640,6 +805,7 @@ function bindFocusControls() {
   byId('gameFocusAction')?.addEventListener('click', runGamePrimary);
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    if (phase2Api?.isRunnerOpen?.()) return;
     if (document.body.classList.contains('app-game-mode')) {
       if (typeof window.closeCodeGame === 'function') window.closeCodeGame();
     } else if (document.body.classList.contains('app-focus-mode')) {
@@ -781,9 +947,15 @@ function bindGlobalEvents() {
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    if (target.closest('[data-p1-sfx-toggle]')) {
+      event.preventDefault();
+      toggleMute();
+      return;
+    }
     const tabButton = target.closest('[data-app-tab]');
     if (tabButton) {
       event.preventDefault();
+      playTapPop();
       const tab = tabButton.getAttribute('data-app-tab');
       if (tab && TAB_ROOTS[tab]) window.go(TAB_ROOTS[tab]);
       return;
@@ -791,14 +963,27 @@ function bindGlobalEvents() {
     const gotoButton = target.closest('[data-app-goto]');
     if (gotoButton) {
       event.preventDefault();
+      playTapPop();
       const id = gotoButton.getAttribute('data-app-goto');
       if (id) window.go(id);
+      return;
+    }
+    const openFunnelBtn = target.closest('[data-p2-open-funnel]');
+    if (openFunnelBtn) {
+      event.preventDefault();
+      playTapPop();
+      const step = openFunnelBtn.getAttribute('data-p2-open-funnel') || 'landing';
+      funnelApi?.openFunnel?.(step);
       return;
     }
     const footerButton = target.closest('[data-app-footer]');
     if (footerButton) {
       event.preventDefault();
-      if (typeof window.openFooterInfo === 'function') window.openFooterInfo(footerButton.getAttribute('data-app-footer'));
+      const key = footerButton.getAttribute('data-app-footer');
+      if (key === 'faq') window.go('appFaqView');
+      else if (key === 'pricing') window.go('appPricingView');
+      else if (key === 'about') window.go('appAboutView');
+      else if (typeof window.openFooterInfo === 'function') window.openFooterInfo(key);
       return;
     }
     const step = target.closest('.step');
@@ -885,9 +1070,12 @@ function initAppShell() {
   guideNode = document.querySelector('#codeLab .academy-intro.compact-intro');
   stats = loadStats();
 
+  ensureGoogleFonts();
+  onMuteChange(syncSfxButtons);
   buildTopbar();
   buildRail();
   buildTabbar();
+  buildMoreView();
   buildSidebar();
   buildSubnav();
   buildProfilePanel();
@@ -918,15 +1106,95 @@ function initAppShell() {
   refreshSideProgress();
   placeGuide();
 
+  phase2Api = initPhase2Learning({
+    getLang: () => window.__idAppBridge?.getLang?.() || byId('appLanguage')?.value || 'Yorùbá',
+    getHearts: () => stats.hearts,
+    getStreak: () => stats.streak,
+    getPoints: () => totalPoints(),
+    loseHeart: () => {
+      stats.hearts = Math.max(0, stats.hearts - 1);
+      saveStats();
+      renderStats();
+      return stats.hearts;
+    },
+    addBonusXp: (xp) => {
+      const amount = Number(xp);
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      stats.bonusPoints += Math.round(amount);
+      saveStats();
+      renderStats();
+    },
+    refreshAll: () => {
+      renderStats();
+      refreshSideProgress();
+      phase2Api?.refreshProgress?.();
+      if (typeof window.renderProgress === 'function') window.renderProgress();
+    },
+  });
+
+  phase3Api = initPhase3Experience({
+    getLang: () => window.__idAppBridge?.getLang?.() || byId('appLanguage')?.value || 'Yorùbá',
+    getPoints: () => totalPoints(),
+    getStreak: () => stats.streak,
+    addBonusXp: (xp) => {
+      const amount = Number(xp);
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      stats.bonusPoints += Math.round(amount);
+      saveStats();
+      renderStats();
+    },
+  });
+
+  funnelApi = initPhase2FunnelAndInfo({
+    onSelectLanguage: (langName) => {
+      if (langName && CODE_BY_LANG[langName]) applyLanguage(langName);
+    },
+    onOpenView: (id) => {
+      if (id && byId(id)) window.go(id);
+    },
+    onStartStageOne: (langName) => {
+      if (langName && CODE_BY_LANG[langName]) applyLanguage(langName);
+      window.go('learning');
+      refreshDailyQuest();
+      window.setTimeout(() => {
+        phase2Api?.openLesson?.(0);
+      }, 60);
+    },
+  });
+
+  const searchParams = new URLSearchParams(window.location.search);
+  const startStageParam = searchParams.get('startStage');
+  const viewParam = searchParams.get('view');
   const restoredLesson = Boolean(window.history?.state?.idilewaLearningLesson);
+  const onboardingComplete = (() => {
+    try {
+      return localStorage.getItem('idilewa_onboarding_complete') === 'true';
+    } catch {
+      return false;
+    }
+  })();
+
   if (restoredLesson) {
     syncShell('learning');
     scheduleLessonFocus();
+  } else if (startStageParam === '1') {
+    try {
+      localStorage.setItem('idilewa_onboarding_complete', 'true');
+    } catch {
+      /* ignore */
+    }
+    window.go('learning');
+    refreshDailyQuest();
+    window.setTimeout(() => {
+      phase2Api?.openLesson?.(0);
+    }, 120);
   } else {
-    const view = new URLSearchParams(window.location.search).get('view');
-    const viewElement = view ? byId(view) : null;
-    const validView = view && (view === 'home' || (viewElement && viewElement.tagName === 'SECTION'));
-    window.go(validView ? view : 'home');
+    const viewElement = viewParam ? byId(viewParam) : null;
+    const validView = viewParam && (viewElement && viewElement.tagName === 'SECTION');
+    window.go(validView ? viewParam : 'learning');
+    if (!onboardingComplete && !viewParam) {
+      funnelApi.openFunnel('landing');
+    }
   }
   syncGameMode();
   document.body.classList.add('app-ready');
