@@ -98,7 +98,6 @@ let activeGameId = null;
 let languageGuard = false;
 let quizWasOpen = false;
 let stats = { streak: 1, lastDay: '', hearts: 5, bonusPoints: 0 };
-let guideNode = null;
 let focusFrame = 0;
 
 const svg = (name) => `<svg class="app-icon app-icon--${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
@@ -292,11 +291,15 @@ function buildSidebar() {
       <div class="app-side-stat"><span class="app-side-stat__icon app-stat__icon--heart">${svg('heart')}</span><strong data-mirror="hearts">5</strong><small>Hearts</small></div>
     </section>
     <section class="app-side-card app-side-progress-card" aria-label="My progress">
-      <div class="app-side-head"><h2>my progress</h2><span class="app-side-chip" id="appSidePercent">0 / 20</span></div>
+      <div class="app-side-head"><h2>My progress</h2><span class="app-side-chip" id="appSidePercent">0 / 20</span></div>
       <div id="appSideProgress"></div>
       <button type="button" class="app-btn app-btn--soft" data-app-tab="profile">View my progress</button>
     </section>
-    <section class="app-side-card app-side-guide" id="appSidebarGuide" aria-label="Play and Create vocabulary guide"></section>`;
+    <section class="app-side-card app-side-promo" aria-label="Play and Create">
+      <h2>Play &amp; Create</h2>
+      <p>Code, play and remix games in your language.</p>
+      <button type="button" class="app-btn app-btn--soft" data-app-tab="code">Open Code</button>
+    </section>`;
   document.body.append(sidebar);
 }
 
@@ -840,24 +843,7 @@ function bindGlobalEvents() {
     syncGameMode();
   }
 
-  const desktopQuery = window.matchMedia('(min-width: 1100px)');
-  const onBreakpoint = () => placeGuide();
-  if (desktopQuery.addEventListener) desktopQuery.addEventListener('change', onBreakpoint);
-  else desktopQuery.addListener?.(onBreakpoint);
-
   window.addEventListener('popstate', () => window.setTimeout(scheduleLessonFocus, 0));
-}
-
-function placeGuide() {
-  if (!guideNode) return;
-  const mount = byId('appSidebarGuide');
-  const codeLab = byId('codeLab');
-  if (!mount || !codeLab) return;
-  if (window.matchMedia('(min-width: 1100px)').matches) {
-    if (guideNode.parentElement !== mount) mount.append(guideNode);
-  } else if (guideNode.parentElement !== codeLab) {
-    codeLab.insertBefore(guideNode, byId('all-coding-games') || codeLab.firstChild);
-  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -882,9 +868,7 @@ function initAppShell() {
     if (section) section.classList.add('hidden');
   }
 
-  guideNode = document.querySelector('#codeLab .academy-intro.compact-intro');
   stats = loadStats();
-
   buildTopbar();
   buildRail();
   buildTabbar();
@@ -916,7 +900,6 @@ function initAppShell() {
 
   renderStats();
   refreshSideProgress();
-  placeGuide();
 
   const restoredLesson = Boolean(window.history?.state?.idilewaLearningLesson);
   if (restoredLesson) {
