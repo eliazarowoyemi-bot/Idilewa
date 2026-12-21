@@ -1011,22 +1011,40 @@ export async function verifyHandler(req, res) {
   }
 }
 
+/**
+ * Stripe signs the exact bytes it sent, so a parsed body is useless. The host
+ * parses application/json before the handler runs, which is the content type
+ * Stripe uses, so the stream is tried first and the parsed body only remains as
+ * a fallback for a runtime that has already drained it.
+ */
+async function readBodyStream(req) {
+  if (req.readableEnded || req.destroyed) return Buffer.alloc(0);
+  const chunks = [];
+  let length = 0;
+  try {
+    for await (const chunk of req) {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      length += buffer.length;
+      if (length > 1_000_000) throw new GuardianConsentError(413, 'The webhook payload is too large.');
+      chunks.push(buffer);
+    }
+  } catch (error) {
+    if (error instanceof GuardianConsentError) throw error;
+    return Buffer.alloc(0);
+  }
+  return Buffer.concat(chunks);
+}
+
 async function readRawBody(req) {
   if (Buffer.isBuffer(req.body)) return req.body;
   if (typeof req.body === 'string') return Buffer.from(req.body);
+
+  const streamed = await readBodyStream(req);
+  if (streamed.length > 0) return streamed;
   if (req.body && typeof req.body === 'object') {
     throw new GuardianConsentError(400, 'The webhook must be delivered as an unparsed request body.');
   }
-
-  const chunks = [];
-  let length = 0;
-  for await (const chunk of req) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    length += buffer.length;
-    if (length > 1_000_000) throw new GuardianConsentError(413, 'The webhook payload is too large.');
-    chunks.push(buffer);
-  }
-  return Buffer.concat(chunks);
+  return streamed;
 }
 
 function stripeWebhookSecret() {
