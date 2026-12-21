@@ -181,3 +181,9 @@ The splash in `index.html` is a welcome, never a gate. It may hold the page for 
 `design-systems/duolingo/DESIGN.md` is a third-party reference kept for motion timing, layout rhythm and typographic scale only. Its palette is never adopted: Idilewa's colours come from the tokens in `design-system.css` and nowhere else.
 
 Motion runs on the `--id-dur-*` and `--id-ease-*` scale. A control does not invent its own duration; if a new step is genuinely needed, add it to the scale rather than hardcoding a number.
+
+## The Front Door
+
+`journey.html` (`/journey`) is what a visitor meets after the splash: four cards — learn, parent, teach, explore. The splash in `index.html` sends anyone without a stored session there and keeps the splash opaque until the page paints, so nothing flashes. Two exceptions stay on the app: a stored session, and any `?view=` in the query string, which is someone asking for a specific page.
+
+It is a standalone page, so it is listed in `standalonePages` (`src/standaloneAppRoutes.js`) and in the native-page list in `tests/standaloneAppRoutes.test.js`. It loads `design-system.css` plus the shared layers, never `styles.css` — so it may only use tokens those files define.

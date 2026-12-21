@@ -243,12 +243,33 @@ body{background:#fff!important}.premiumFooter{background:#f5faf6;color:#173f2a;t
     var finished = false;
     function dismissSplash() {
       if (finished) return;
+      if (frontDoor) {
+        /* Stay on the splash until the journey screen paints, so nothing flashes. */
+        finished = true;
+        window.location.replace('/journey');
+        return;
+      }
       var splash = document.getElementById('idSplash');
       if (!splash) { finished = true; root.classList.remove('id-splash-lock'); return; }
       finished = true;
       splash.classList.add('is-exiting');
       window.setTimeout(function () { splash.remove(); root.classList.remove('id-splash-lock'); }, 700);
     }
+    /* A stored session means this is someone's app, not the front door. */
+    function hasSession() {
+      try {
+        for (var i = 0; i < localStorage.length; i += 1) {
+          var key = localStorage.key(i);
+          if (!key || key.indexOf('sb-') !== 0 || key.indexOf('-auth-token') === -1) continue;
+          var raw = localStorage.getItem(key);
+          if (raw && raw !== 'null' && raw.length > 2) return true;
+        }
+      } catch (error) { /* private mode */ }
+      return false;
+    }
+    /* A view in the query string is someone asking for a page, not the door. */
+    var askedForAPage = window.location.search.length > 1;
+    var frontDoor = !hasSession() && !askedForAPage;
     /* One bounce of the wordmark, then the page. A tap or a key ends it early. */
     window.setTimeout(dismissSplash, 2200);
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (type) {
