@@ -65,7 +65,7 @@ test('the parent dashboard hero carries the reference banner', () => {
   assert.match(app, /class="family-parent-hero-pill">\$\{icon\('people', 15\)\} Parent dashboard/);
   assert.match(app, /class="family-parent-hero-swoosh"/);
   assert.match(app, /stroke="#F5C242"/);
-  assert.match(app, /src="\/assets\/african-kids-friends\.jpg"/);
+  assert.match(app, /class="family-parent-hero-art"><img src="\/assets\/aistudio\/v5-role-explore-800_1768aafa\.webp" alt="Three Ìdíléwa learners reading together"/);
   assert.match(skin, /\.family-parent-hero \{/);
   assert.match(skin, /grid-template-areas:\s*\n\s*'home \. actions'/);
 });

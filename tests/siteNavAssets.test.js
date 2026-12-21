@@ -4,15 +4,16 @@ import test from 'node:test';
 
 const source = await readFile(new URL('../src/siteNav.js', import.meta.url), 'utf8');
 
-test('homepage and feature artwork use Vite-managed asset URLs', () => {
-  for (const [symbol, file] of [
-    ['landingHomeHero', 'landing-home-hero'],
-    ['landingFeatureVoice', 'landing-feature-voice'],
-    ['landingFeatureCode', 'landing-feature-code'],
-    ['landingFeatureAi', 'landing-feature-ai'],
-    ['landingFeatureHeritage', 'landing-feature-heritage'],
+test('homepage and feature artwork use the v5 asset manifest', () => {
+  assert.match(source, /import \{ V5_ASSETS \} from '\.\/v5Assets\.js';/);
+  for (const [symbol, key, size] of [
+    ['landingHomeHero', 'journey', 'full'],
+    ['landingFeatureVoice', 'vocabulary', 'sm'],
+    ['landingFeatureCode', 'coding', 'sm'],
+    ['landingFeatureAi', 'conversation', 'sm'],
+    ['landingFeatureHeritage', 'heritage', 'sm'],
   ]) {
-    assert.match(source, new RegExp(`import ${symbol}Url from '\\.\\./assets/${file}\\.webp'`));
+    assert.match(source, new RegExp(`const ${symbol}Url = V5_ASSETS\\.${key}\\.${size};`));
   }
 
   assert.match(source, /heroIllustration\.src = landingHomeHeroUrl/);
