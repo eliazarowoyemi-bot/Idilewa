@@ -28,11 +28,12 @@
 }
 
 :where(.card, .tile, .featureTile, .photo, .thumb) img {
-  transition: transform 420ms var(--id-ease-out);
+  transform: none;
+  transition: none;
 }
 
 :where(a.card, button.card, .card, .tile, .featureTile):hover img {
-  transform: scale(1.03);
+  transform: none;
 }
 
 /* Buttons step on hover and press on click. */
