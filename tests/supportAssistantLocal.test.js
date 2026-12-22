@@ -12,9 +12,9 @@ test('local guide answers greetings without requiring the AI service', () => {
 test('local guide gives a clear language breakdown and current availability caveat', () => {
   const result = getLocalSupportAssistantReply('Which languages can I learn?');
 
-  assert.match(result.reply, /Yorùbá, Igbo, Hausa, and Kiswahili/);
+  assert.match(result.reply, /Yorùbá, Igbo, Hausa, And Kiswahili/);
   assert.match(result.reply, /Nigerian Pidgin/);
-  assert.match(result.reply, /Availability varies by service/);
+  assert.match(result.reply, /Availability Varies By Service/);
   assert.ok(result.sources.some((source) => source.url === '/?view=academy'));
 });
 
@@ -22,7 +22,7 @@ test('local guide explains family onboarding and child approval', () => {
   const result = getLocalSupportAssistantReply('How can my family get started?');
 
   assert.match(result.reply, /Parent Portal/);
-  assert.match(result.reply, /approval by email/);
+  assert.match(result.reply, /Approval By Email/);
   assert.ok(result.sources.some((source) => source.url === '/parents'));
 });
 

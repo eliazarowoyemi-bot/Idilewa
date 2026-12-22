@@ -181,13 +181,13 @@ function appendRouteNavigation(html, route) {
     ? [
       ['/', 'Academy'],
       ['/about.html', 'About'],
-      ['/?view=codeLab#all-coding-games', 'All games'],
-      ['/parents.html#/parent-login', 'Parent sign in'],
-      ['/parents.html#/parent-signup', 'Family account'],
+      ['/?view=codeLab#all-coding-games', 'All Games'],
+      ['/parents.html#/parent-login', 'Parent Sign In'],
+      ['/parents.html#/parent-signup', 'Family Account'],
     ]
     : null;
   if (!links) return html;
-  const navigation = `<nav class="idilewa-route-nav" aria-label="More Ìdíléwa pages">${links
+  const navigation = `<nav class="idilewa-route-nav" aria-label="More Ìdíléwa Pages">${links
     .map(([href, label]) => `<a href="${href}">${label}</a>`)
     .join('')}</nav>`;
   return insertAfterClosingElement(
@@ -209,14 +209,14 @@ function transformAboutHtml(html) {
   ];
   const heroPattern = /<div class="hero-art"[^>]*>[\s\S]*?<\/div>/;
   if (!heroPattern.test(html)) {
-    throw new Error('About page is missing its hero image container.');
+    throw new Error('About Page Is Missing Its Hero Image Container.');
   }
   let transformed = html.replace(
     heroPattern,
-    '<div class="hero-art"><img src="/assets/aistudio/v5-m-about_2ff618e3.webp" alt="A mother and children sharing an African heritage storybook" width="1600" height="900" fetchpriority="high" decoding="async"></div>',
+    '<div class="hero-art"><img src="/assets/aistudio/v5-m-about_2ff618e3.webp" alt="A Mother And Children Sharing An African Heritage Storybook" width="1600" height="900" fetchpriority="high" decoding="async"></div>',
   );
   const closingHeadIndex = transformed.toLowerCase().lastIndexOf('</head>');
-  if (closingHeadIndex === -1) throw new Error('About page is missing its closing head tag.');
+  if (closingHeadIndex === -1) throw new Error('About Page Is Missing Its Closing Head Tag.');
   transformed = transformed.slice(0, closingHeadIndex)
     .concat(`<style id="idilewa-about-hero-photo">
 .hero-art{padding:0;overflow:hidden}
@@ -228,11 +228,11 @@ function transformAboutHtml(html) {
   }
   const primaryNavigationPattern = /<nav id="nav" class="desktop-nav"[^>]*>[\s\S]*?<\/nav>/i;
   if (!primaryNavigationPattern.test(transformed)) {
-    throw new Error('About page is missing its primary navigation.');
+    throw new Error('About Page Is Missing Its Primary Navigation.');
   }
   transformed = transformed.replace(
     primaryNavigationPattern,
-    '<nav id="nav" class="desktop-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/voice_lessons.html">Voice Lessons</a><a href="/development-center.html">Code</a></nav>',
+    '<nav id="nav" class="desktop-nav" aria-label="Main Navigation"><a href="/">Home</a><a href="/voice_lessons.html">Voice Lessons</a><a href="/development-center.html">Code</a></nav>',
   );
   return transformed;
 }
@@ -259,7 +259,7 @@ function transformMilestoneAchievementHtml(html) {
   const closingHeadIndex = html.toLowerCase().lastIndexOf('</head>');
   const closingBodyIndex = html.toLowerCase().lastIndexOf('</body>');
   if (closingHeadIndex === -1 || closingBodyIndex === -1 || closingBodyIndex < closingHeadIndex) {
-    throw new Error('Moral Champions is missing its document boundary tags.');
+    throw new Error('Moral Champions Is Missing Its Document Boundary Tags.');
   }
   const withStorageBootstrap = html.slice(0, closingHeadIndex)
     .concat(milestoneStorageBootstrap, html.slice(closingHeadIndex));
@@ -284,7 +284,7 @@ function guardBilingualGame(html) {
     if (html.includes(guarded)) return html;
     if (html.includes(unguarded)) return html.replaceAll(unguarded, guarded);
   }
-  throw new Error('Standalone app is missing the expected embedded bilingual-game script.');
+  throw new Error('Standalone App Is Missing The Expected Embedded Bilingual-Game Script.');
 }
 
 function renderRouteRedirect(routeName) {
@@ -377,7 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const routeNavigation = appendRouteNavigation(html, route);
   const closingHeadIndex = routeNavigation.toLowerCase().lastIndexOf('</head>');
   if (closingHeadIndex === -1) {
-    throw new Error('Native app page is missing its closing head tag.');
+    throw new Error('Native App Page Is Missing Its Closing Head Tag.');
   }
   const styles = ['kids', 'tutor'].includes(route)
     ? nativeRouteNavigationStyles
@@ -388,7 +388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .concat(styles, tutorAccessibilityStyles, tutorPortalNavigation, aboutNavigation, nativeAppNavigation, routeNavigation.slice(closingHeadIndex));
   const closingBodyIndex = withHeadContent.toLowerCase().lastIndexOf('</body>');
   if (closingBodyIndex === -1) {
-    throw new Error('Native app page is missing its closing body tag.');
+    throw new Error('Native App Page Is Missing Its Closing Body Tag.');
   }
   return withHeadContent.slice(0, closingBodyIndex)
     .concat(siteFooterBootstrap, withHeadContent.slice(closingBodyIndex));
@@ -396,10 +396,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function transformCreativeStudioHtml(html) {
   const title = '<title>Creative Studio | Ìdíléwa</title>';
-  const navigation = `<nav class="studio-site-nav" aria-label="Ìdíléwa navigation">
+  const navigation = `<nav class="studio-site-nav" aria-label="Ìdíléwa Navigation">
     <a href="/">Home</a>
     <a href="/development-center.html">Development Center</a>
-    <a href="/?view=codeLab#all-coding-games">All games</a>
+    <a href="/?view=codeLab#all-coding-games">All Games</a>
     <a href="/about.html">About</a>
     <a href="/tutor-login.html">Tutorship</a>
   </nav>`;
@@ -407,13 +407,13 @@ function transformCreativeStudioHtml(html) {
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path></svg>
     <span>Menu</span>
   </button>
-  <div class="studio-menu-panel" id="studioNavigationMenu" role="region" aria-label="Creative Studio and site navigation" hidden>
+  <div class="studio-menu-panel" id="studioNavigationMenu" role="region" aria-label="Creative Studio And Site Navigation" hidden>
     <section class="studio-menu-group" aria-labelledby="studioToolsLabel">
       <h2 id="studioToolsLabel">Creative Studio</h2>
-      <nav class="tabs" id="tabs" aria-label="Creative Studio tools"></nav>
+      <nav class="tabs" id="tabs" aria-label="Creative Studio Tools"></nav>
     </section>
     <section class="studio-menu-group" aria-labelledby="studioPagesLabel">
-      <h2 id="studioPagesLabel">Ìdíléwa pages</h2>
+      <h2 id="studioPagesLabel">Ìdíléwa Pages</h2>
       ${navigation}
     </section>
   </div>`;
@@ -460,7 +460,7 @@ window.idilewaCreativeStudioBridge = {
   const bodyMarker = '</body>';
 
   if (!titlePattern.test(html) || !html.includes(actionsMarker) || !html.includes(tabsMarker) || !html.toLowerCase().includes(bodyMarker)) {
-    throw new Error('Creative Studio is missing a required document landmark.');
+    throw new Error('Creative Studio Is Missing A Required Document Landmark.');
   }
 
   const titled = html.replace(titlePattern, title);
@@ -469,7 +469,7 @@ window.idilewaCreativeStudioBridge = {
   const closingHeadIndex = withNavigation.toLowerCase().lastIndexOf('</head>');
   const closingBodyIndex = withNavigation.toLowerCase().lastIndexOf(bodyMarker);
   if (closingHeadIndex === -1 || closingBodyIndex === -1) {
-    throw new Error('Creative Studio is missing its document boundaries.');
+    throw new Error('Creative Studio Is Missing Its Document Boundaries.');
   }
 
   const styled = withNavigation.slice(0, closingHeadIndex)
@@ -479,11 +479,11 @@ window.idilewaCreativeStudioBridge = {
     .concat(bridge, styled.slice(adjustedBodyIndex));
 }
 
-const homepagePrimaryNavigation = `<nav aria-label="Main navigation" class="id-nav__links">
+const homepagePrimaryNavigation = `<nav aria-label="Main Navigation" class="id-nav__links">
   <div class="id-nav__dropdown" data-id-dropdown>
     <div class="id-nav__category">
       <a class="id-nav__link id-nav__category-link" data-id-primary="home" href="/">Home</a>
-      <button aria-controls="idHomeMenu" aria-expanded="false" aria-label="Open Home pages" class="id-nav__link id-nav__trigger id-nav__disclosure" type="button">
+      <button aria-controls="idHomeMenu" aria-expanded="false" aria-label="Open Home Pages" class="id-nav__link id-nav__trigger id-nav__disclosure" type="button">
         <svg aria-hidden="true" class="id-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
@@ -496,7 +496,7 @@ const homepagePrimaryNavigation = `<nav aria-label="Main navigation" class="id-n
   <div class="id-nav__dropdown" data-id-dropdown>
     <div class="id-nav__category">
       <a class="id-nav__link id-nav__category-link" data-id-primary="voiceLessons" href="/voice_lessons.html">Voice Lessons</a>
-      <button aria-controls="idVoiceLessonsMenu" aria-expanded="false" aria-label="Open Voice Lessons pages" class="id-nav__link id-nav__trigger id-nav__disclosure" type="button">
+      <button aria-controls="idVoiceLessonsMenu" aria-expanded="false" aria-label="Open Voice Lessons Pages" class="id-nav__link id-nav__trigger id-nav__disclosure" type="button">
         <svg aria-hidden="true" class="id-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
@@ -510,37 +510,37 @@ const homepagePrimaryNavigation = `<nav aria-label="Main navigation" class="id-n
   <div class="id-nav__dropdown" data-id-dropdown>
     <div class="id-nav__category">
       <a class="id-nav__link id-nav__category-link" data-id-primary="code" href="/development-center.html">Code</a>
-      <button aria-controls="idCodeMenu" aria-expanded="false" aria-label="Open Code pages" class="id-nav__link id-nav__trigger id-nav__disclosure" type="button">
+      <button aria-controls="idCodeMenu" aria-expanded="false" aria-label="Open Code Pages" class="id-nav__link id-nav__trigger id-nav__disclosure" type="button">
         <svg aria-hidden="true" class="id-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
     <div class="id-nav__menu" data-open="false" id="idCodeMenu">
       <a href="/development-center.html">Development Center</a>
-      <a href="/?view=codeLab#all-coding-games">All games</a>
+      <a href="/?view=codeLab#all-coding-games">All Games</a>
       <a href="/creative-studio.html">Creative Studio</a>
     </div>
   </div>
 </nav>`;
 
 function replaceHomepagePrimaryNavigation(html) {
-  const navigationPattern = /<nav aria-label="Main navigation" class="id-nav__links">[\s\S]*?<\/nav>/;
+  const navigationPattern = /<nav aria-label="Main Navigation" class="id-nav__links">[\s\S]*?<\/nav>/;
   if (!navigationPattern.test(html)) {
-    throw new Error('Standalone app is missing the expected primary navigation.');
+    throw new Error('Standalone App Is Missing The Expected Primary Navigation.');
   }
   return html.replace(navigationPattern, homepagePrimaryNavigation);
 }
 
 function transformAppHtml(html) {
   if (!html.includes(footerYearAssignment)) {
-    throw new Error('Standalone app is missing the expected optional footer-year script.');
+    throw new Error('Standalone App Is Missing The Expected Optional Footer-Year Script.');
   }
   if (!html.includes('<h3>Source</h3>')) {
-    throw new Error('Standalone app is missing the expected translation source heading.');
+    throw new Error('Standalone App Is Missing The Expected Translation Source Heading.');
   }
   const codeLabHeader = `<div class="labTop"><h1>💻 Code Playground</h1><button class="secondary" onclick="go('home')">← Home</button></div>`;
   const codeLabHeaderWithStudio = `<div class="labTop"><h1>💻 Code Playground</h1><a class="secondary" href="/creative-studio.html">🎨 Creative Studio</a><button class="secondary" onclick="go('home')">← Home</button></div>`;
   if (!html.includes(codeLabHeader)) {
-    throw new Error('Standalone app is missing the expected Code Playground navigation.');
+    throw new Error('Standalone App Is Missing The Expected Code Playground Navigation.');
   }
 
   const viewBootstrap = `<script>
@@ -638,7 +638,7 @@ function transformAppHtml(html) {
 </script>`;
   const navigationCtaPattern = /<sakuga-button\b(?=[^>]*class="sakuga-nav-cta")(?=[^>]*onclick="go\('academy'\)")[^>]*>([\s\S]*?)<\/sakuga-button>/;
   if (!navigationCtaPattern.test(html)) {
-    throw new Error('Standalone app is missing the expected header call to action.');
+    throw new Error('Standalone App Is Missing The Expected Header Call To Action.');
   }
   const withNavigationCta = html.replace(
     navigationCtaPattern,
@@ -654,13 +654,13 @@ function transformAppHtml(html) {
   const guarded = guardBilingualGame(transformed);
   const closingHeadIndex = guarded.toLowerCase().lastIndexOf('</head>');
   if (closingHeadIndex === -1) {
-    throw new Error('Standalone app is missing its closing head tag.');
+    throw new Error('Standalone App Is Missing Its Closing Head Tag.');
   }
   const styled = guarded.slice(0, closingHeadIndex)
     .concat(accessibilityStyles, codeLabNavigationStyles, guarded.slice(closingHeadIndex));
   const closingBodyIndex = styled.toLowerCase().lastIndexOf('</body>');
   if (closingBodyIndex === -1) {
-    throw new Error('Standalone app is missing its closing body tag.');
+    throw new Error('Standalone App Is Missing Its Closing Body Tag.');
   }
 
   return styled.slice(0, closingBodyIndex)
@@ -677,7 +677,7 @@ function injectSupportAssistant(html) {
   if (/src="\/src\/supportAssistant\.js"/.test(html)) return html;
   const closingBodyIndex = html.toLowerCase().lastIndexOf('</body>');
   if (closingBodyIndex === -1) {
-    throw new Error('Public page is missing its closing body tag.');
+    throw new Error('Public Page Is Missing Its Closing Body Tag.');
   }
   return html.slice(0, closingBodyIndex)
     .concat(supportAssistantBootstrap, html.slice(closingBodyIndex));

@@ -28,7 +28,7 @@ export function setFieldError(field, message) {
     error.textContent = message;
     error.hidden = false;
   }
-  const input = field.querySelector('input, textarea, select');
+  const input = field.querySelector('Input, Textarea, Select');
   input?.setAttribute('aria-invalid', 'true');
 }
 
@@ -37,7 +37,7 @@ export function clearFieldError(field) {
   field.classList.remove('is-invalid');
   const error = field.querySelector('.id-field__error');
   if (error) error.hidden = true;
-  field.querySelector('input, textarea, select')?.removeAttribute('aria-invalid');
+  field.querySelector('Input, Textarea, Select')?.removeAttribute('aria-invalid');
 }
 
 /** Loading state that keeps the button width locked, so nothing jumps. */
@@ -51,7 +51,7 @@ export function setButtonLoading(button, loading) {
 
 function bindFields(root) {
   root.querySelectorAll('.id-field').forEach((field) => {
-    const input = field.querySelector('input, textarea, select');
+    const input = field.querySelector('Input, Textarea, Select');
     if (!input || field.dataset.fieldBound === 'true') return;
     field.dataset.fieldBound = 'true';
     input.addEventListener('input', () => clearFieldError(field), { passive: true });

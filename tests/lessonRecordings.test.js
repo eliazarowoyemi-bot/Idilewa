@@ -192,13 +192,13 @@ test('the room asks before it records and stops when someone new joins', async (
 
 test('the recordings page is private and stays on idilewa.com', async () => {
   const html = await readFile(new URL('../lesson-recordings.html', import.meta.url), 'utf8');
-  assert.match(html, /<title>Lesson recordings · Idilewa<\/title>/);
+  assert.match(html, /<title>Lesson Recordings · Idilewa<\/title>/);
   assert.match(html, /src\/lessonRecordings\.js/);
   assert.deepEqual(html.match(/href="https?:\/\/[^"]+"/g) || [], []);
 
   const source = await readFile(new URL('../src/lessonRecordings.js', import.meta.url), 'utf8');
   assert.match(source, /\/api\/lesson-recordings\?meeting=/);
-  assert.match(source, /Sign in to watch this lesson/);
+  assert.match(source, /Sign In To Watch This Lesson/);
   assert.match(source, /No recordings for this lesson yet/);
   assert.match(source, /Everyone in the lesson agreed/);
 });

@@ -189,7 +189,7 @@ function renderMeter(status) {
       + '<circle class="id-meter-track" cx="20" cy="20" r="16"></circle>'
       + '<circle class="id-meter-fill" cx="20" cy="20" r="16"></circle></svg>'
       + '<span class="id-meter-text"><span class="id-meter-value"></span>'
-      + '<span class="id-meter-label">credits left</span></span>';
+      + '<span class="id-meter-label">Credits Left</span></span>';
     // Read the balance when it is opened, not when the meter was built.
     meter.addEventListener('click', openCreditsPanel);
     document.body.append(meter);
@@ -266,9 +266,9 @@ function openPaywall(status) {
         AI conversation, coding, the development centre and the game centre.`
       + (used > 0 ? ` You have used ${used.toLocaleString('en-US')} today.` : ' Nothing has been spent yet today.');
   const resetLine = finished
-    ? `Credits come back in <strong data-credits-countdown>${countdownTo(resetsAt) || 'a few hours'}</strong>.`
-    : `Fresh credits in <strong data-credits-countdown>${countdownTo(resetsAt) || 'a few hours'}</strong>.`;
-  const skipLabel = finished ? 'Keep looking around' : 'Back to learning';
+    ? `Credits Come Back In <strong data-credits-countdown>${countdownTo(resetsAt) || 'a few hours'}</strong>.`
+    : `Fresh Credits In <strong data-credits-countdown>${countdownTo(resetsAt) || 'a few hours'}</strong>.`;
+  const skipLabel = finished ? 'Keep Looking Around' : 'Back To Learning';
 
   const backdrop = document.createElement('div');
   backdrop.className = 'id-credits-backdrop';
@@ -288,19 +288,19 @@ function openPaywall(status) {
           <circle class="id-orb-drain" cx="64" cy="64" r="${RING_RADIUS}"></circle>
         </svg>
         <span class="id-credits-orb-count" data-orb-count>${remaining.toLocaleString('en-US')}</span>
-        <span class="id-credits-orb-note">left today</span>
+        <span class="id-credits-orb-note">Left Today</span>
       </div>
       <h2 class="id-credits-title" id="id-credits-title">${title}</h2>
       <p class="id-credits-copy" id="id-credits-copy">${copy}</p>
       <div class="id-credits-plans">
         <a class="id-credits-plan" href="/payment.html?plan=family&amp;billing=monthly">
           <span class="id-credits-plan-tag">Monthly</span>
-          <span class="id-credits-plan-price">$29<small>/month</small></span>
-          <span class="id-credits-plan-note">Unlimited learning, cancel anytime</span>
+          <span class="id-credits-plan-price">$29<small>/Month</small></span>
+          <span class="id-credits-plan-note">Unlimited Learning, Cancel Anytime</span>
         </a>
         <a class="id-credits-plan id-plan-best" href="/payment.html?plan=family&amp;billing=yearly">
           <span class="id-credits-plan-tag">Yearly</span>
-          <span class="id-credits-plan-price">$290<small>/year</small></span>
+          <span class="id-credits-plan-price">$290<small>/Year</small></span>
           <span class="id-credits-plan-note">Works out at $24.17 a month</span>
         </a>
       </div>

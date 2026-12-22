@@ -38,10 +38,10 @@ const LANGS = ['Yorùbá', 'Igbo', 'Hausa', 'Kiswahili', 'Pidgin'];
 /** Badges come from the learner's own numbers, never from an assumption. */
 function earnedAchievements(stats) {
   const list = [];
-  if (stats.lessons >= 1) list.push(['🎯', 'First lesson completed']);
-  if (stats.lessons >= 5) list.push(['📚', 'Five lessons completed']);
-  if (stats.lessons >= 10) list.push(['🏆', 'Ten lessons completed']);
-  if (stats.streak >= 7) list.push(['🔥', 'Seven-day learning streak']);
+  if (stats.lessons >= 1) list.push(['🎯', 'First Lesson Completed']);
+  if (stats.lessons >= 5) list.push(['📚', 'Five Lessons Completed']);
+  if (stats.lessons >= 10) list.push(['🏆', 'Ten Lessons Completed']);
+  if (stats.streak >= 7) list.push(['🔥', 'Seven-Day Learning Streak']);
   return list;
 }
 
@@ -59,8 +59,8 @@ function buildModal() {
     <div class="rewards-stage">
       <div class="rewards-step active" data-step="0">
         <div>
-          <div class="rewards-title">Your reward stats</div>
-          <div class="rewards-sub">Your own progress, earned by completing lessons</div>
+          <div class="rewards-title">Your Reward Stats</div>
+          <div class="rewards-sub">Your Own Progress, Earned By Completing Lessons</div>
           <div class="reward-card">
             <div class="label">Total XP</div>
             <div class="stat" data-stat="xp" data-count="0">0</div>
@@ -73,8 +73,8 @@ function buildModal() {
       </div>
       <div class="rewards-step" data-step="1">
         <div>
-          <div class="rewards-title">Language cards</div>
-          <div class="rewards-sub">Your learning tracks, stacked and ready</div>
+          <div class="rewards-title">Language Cards</div>
+          <div class="rewards-sub">Your Learning Tracks, Stacked And Ready</div>
           <div class="card-stack">
             ${LANGS.map((l, i) => `<div class="stack-card" data-i="${i}">${l}</div>`).join('')}
           </div>
@@ -83,9 +83,9 @@ function buildModal() {
       <div class="rewards-step" data-step="2">
         <div>
           <div class="rewards-title">Achievements</div>
-          <div class="rewards-sub">Badges you have earned so far</div>
+          <div class="rewards-sub">Badges You Have Earned So Far</div>
           <div class="achievement-list" data-achievements></div>
-          <button class="rewards-cta" type="button">Continue to dashboard</button>
+          <button class="rewards-cta" type="button">Continue To Dashboard</button>
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ function buildModal() {
 
   let current = 0;
   const steps = modal.querySelectorAll('.rewards-step');
-  const dots = modal.querySelectorAll('.rewards-dots button');
+  const dots = modal.querySelectorAll('.Rewards-Dots Button');
 
   function paintStats() {
     modal.querySelectorAll('[data-stat]').forEach((el) => {

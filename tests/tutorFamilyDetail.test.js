@@ -26,15 +26,15 @@ test('a family card opens the family detail page and the side nav keeps the sect
 });
 
 test('the family detail names the guardian, every learner and their approval state', () => {
-  assert.match(familyPageSource, /hero\(name,'Registered family\./);
+  assert.match(familyPageSource, /hero\(name,'Registered Family\./);
   assert.match(familyPageSource, /card\('Guardian'/);
   assert.match(familyPageSource, /card\('Learners'/);
   assert.match(familyPageSource, /class="learner-row"/);
-  assert.match(familyPageSource, /Approved · ready to book a lesson/);
-  assert.match(familyPageSource, /Awaiting guardian approval before lessons can be arranged/);
+  assert.match(familyPageSource, /Approved · Ready To Book A Lesson/);
+  assert.match(familyPageSource, /Awaiting Guardian Approval Before Lessons Can Be Arranged/);
   assert.match(familyPageSource, /l\.ageGroup/);
   assert.match(familyPageSource, /family\.bio/);
-  assert.match(familyPageSource, /Back to families/);
+  assert.match(familyPageSource, /Back To Families/);
 });
 
 test('an approved learner opens their record, an unapproved learner explains why not', () => {
@@ -46,7 +46,7 @@ test('an approved learner opens their record, an unapproved learner explains why
 });
 
 test('a family that is no longer listed offers a way back instead of an empty page', () => {
-  assert.match(familyPageSource, /Family not found/);
-  assert.match(familyPageSource, /btn\('Back to families','nav','Registered Families'\)/);
+  assert.match(familyPageSource, /Family Not Found/);
+  assert.match(familyPageSource, /btn\('Back To Families','nav','Registered Families'\)/);
   assert.match(page, /if\(a==='refresh'\)\{location\.reload\(\);return\}/);
 });

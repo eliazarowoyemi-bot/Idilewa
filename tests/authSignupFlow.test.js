@@ -19,7 +19,7 @@ test('the popup lets a child sign in only, never sign up', () => {
 
 test('the child signs in with the family code their email received', () => {
   assert.match(authDialogSource, /name="familyCode"/);
-  assert.match(authDialogSource, /Family code/);
+  assert.match(authDialogSource, /Family Code/);
   assert.match(authDialogSource, /\/api\/guardian\/child-code/);
   assert.match(authDialogSource, /codeCheck\?\.required && !codeCheck\.valid/);
 });
@@ -43,11 +43,11 @@ test('parent, tutor, and child flows share the popup while child profiles remain
   assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.match(authDialogSource, /data-auth-form="tutor"/);
   assert.match(authDialogSource, /function childForm\(\)/);
-  assert.match(authDialogSource, /Sign in to your child account/);
-  assert.match(authDialogSource, /Children can’t sign up on their own/);
+  assert.match(authDialogSource, /Sign In To Your Child Account/);
+  assert.match(authDialogSource, /Children Can’t Sign Up On Their Own/);
   assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
   assert.match(authDialogSource, /role === 'child'/);
-  assert.match(authDialogSource, /A verified parent account manages the profile and confirms consent/);
+  assert.match(authDialogSource, /A Verified Parent Account Manages The Profile And Confirms Consent/);
   assert.match(authDialogSource, /\/api\/guardian\/children/);
   assert.match(authDialogSource, /consent: formData\.get\('consent'\) === 'on'/);
   assert.doesNotMatch(childSignupSource, /<form[^>]*action="\/api\/guardian\/children"/);
@@ -85,12 +85,12 @@ test('signup handles both immediate sessions and confirmation-required accounts'
 test('successful sign-ups send each role to its intended destination', async () => {
   const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
   assert.match(authDialogSource, /redirectRoute: 'tutor-dashboard'/);
-  assert.match(authDialogSource, /After confirmation, you’ll go straight to your tutor dashboard/);
+  assert.match(authDialogSource, /After Confirmation, You’ll Go Straight To Your Tutor Dashboard/);
   assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-dashboard'\)/);
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /beginMfaCheck\('parent', user, message, 'parent-dashboard'\)/);
   assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
-  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome Back\. Your Child Account Is Ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
   assert.match(callbackSource, /destination === 'tutor-profile'[\s\S]*?\/educator-portal\.html#\/tutor-profile/);
   assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
@@ -130,7 +130,7 @@ test('tutor sign-in keeps the submit button outside its field grid', () => {
 });
 
 test('successful role sign-ins route to the matching profile or dashboard', () => {
-  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome Back\. Your Child Account Is Ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /beginMfaCheck\(role, user,[\s\S]*?'parent-dashboard'\)/);
   assert.match(authDialogSource, /span: !signup/);
 });
@@ -182,7 +182,7 @@ test('parent sign-in is password-based on the family auth screen', () => {
   assert.match(supabaseClientSource, /startsWith\('This email belongs to '\)/);
   assert.match(authDialogSource, /accountRole === 'adult'/);
   assert.match(authDialogSource, /: '\/profile\.html'\);/);
-  assert.match(supabaseClientSource, /Email codes are only available for password recovery/);
+  assert.match(supabaseClientSource, /Email Codes Are Only Available For Password Recovery/);
   assert.match(supabaseClientSource, /export async function requestPasswordReset\(email\)/);
   assert.match(supabaseClientSource, /export async function verifyPasswordRecoveryCode\(email, token\)/);
   assert.match(supabaseClientSource, /type: 'recovery'/);
@@ -216,7 +216,7 @@ test('family auth screens keep their heading, email label and form mode in sync'
 
 test('family sign-in errors render inline above the submit button', () => {
   assert.match(authDialogSource, /data-auth-feedback role="\$\{feedback\?\.kind === 'error' \? 'alert' : 'status'\}"/);
-  assert.match(authDialogSource, /Your account could not be verified\. Please try again\./);
+  assert.match(authDialogSource, /Your Account Could Not Be Verified\. Please Try Again\./);
   assert.doesNotMatch(appSource, /id="authInlineError"/);
 });
 

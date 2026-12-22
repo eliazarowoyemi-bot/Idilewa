@@ -20,7 +20,7 @@ test('stage 8: inbox messages carry the learner name, topic and body', () => {
 
 test('stage 8: the tutor workspace renders the inbox instead of a placeholder', () => {
   assert.match(tutorUi, /Messages: messagesPage/);
-  assert.match(tutorUi, /Every message here has already passed the guardian gate for child learners/);
-  assert.match(tutorUi, /Messages learners send you appear here once a guardian approves them/);
-  assert.match(tutorUi, /Messaging is not open yet/);
+  assert.match(tutorUi, /Every Message Here Has Already Passed The Guardian Gate For Child Learners/);
+  assert.match(tutorUi, /Messages Learners Send You Appear Here Once A Guardian Approves Them/);
+  assert.match(tutorUi, /Messaging Is Not Open Yet/);
 });

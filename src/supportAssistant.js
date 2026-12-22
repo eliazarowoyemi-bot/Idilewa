@@ -7,7 +7,7 @@ if (!document.getElementById(assistantId)) {
   const host = document.createElement('div');
   host.id = assistantId;
   host.innerHTML = `
-    <button class="id-support-launcher" type="button" aria-expanded="false" aria-controls="id-support-panel" aria-label="Open Ìdíléwa help assistant">
+    <button class="id-support-launcher" type="button" aria-expanded="false" aria-controls="id-support-panel" aria-label="Open Ìdíléwa Help Assistant">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-5.5a7.5 7.5 0 1 1 17-4Z"></path>
         <path d="M8 11h8M8 14.5h5"></path>
@@ -18,28 +18,28 @@ if (!document.getElementById(assistantId)) {
       <header class="id-support-header">
         <div>
           <h2 id="id-support-title">Ask Ìdíléwa</h2>
-          <p>AI guide for Idilewa</p>
+          <p>AI Guide For Idilewa</p>
         </div>
-        <button class="id-support-close" type="button" aria-label="Close help assistant">
+        <button class="id-support-close" type="button" aria-label="Close Help Assistant">
           <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
             <path d="m5 5 10 10M15 5 5 15"></path>
           </svg>
         </button>
       </header>
-      <div class="id-support-log" role="log" aria-label="Idilewa assistant conversation" aria-relevant="additions">
+      <div class="id-support-log" role="log" aria-label="Idilewa Assistant Conversation" aria-relevant="additions">
       </div>
-      <div class="id-support-suggestions" role="group" aria-label="Suggested questions">
-        <p>Try asking</p>
-        <button type="button">Which languages can I learn?</button>
-        <button type="button">How can my family get started?</button>
-        <button type="button">What can I do in Code and Creative Studio?</button>
+      <div class="id-support-suggestions" role="group" aria-label="Suggested Questions">
+        <p>Try Asking</p>
+        <button type="button">Which Languages Can I Learn?</button>
+        <button type="button">How Can My Family Get Started?</button>
+        <button type="button">What Can I Do In Code And Creative Studio?</button>
       </div>
       <form class="id-support-form">
-        <label for="id-support-input">Your question</label>
-        <p id="id-support-hint">Ask about pages, features, plans, or how they work together.</p>
+        <label for="id-support-input">Your Question</label>
+        <p id="id-support-hint">Ask About Pages, Features, Plans, Or How They Work Together.</p>
         <div class="id-support-compose">
           <textarea id="id-support-input" name="message" rows="2" maxlength="1000" required aria-describedby="id-support-hint" placeholder="Ask anything about Idilewa"></textarea>
-          <button type="submit" aria-label="Send message">
+          <button type="submit" aria-label="Send Message">
             <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
               <path d="M3 10h13M10 4l6 6-6 6"></path>
             </svg>
@@ -49,7 +49,7 @@ if (!document.getElementById(assistantId)) {
       <footer class="id-support-footer">
         <a href="/faq.html">Browse FAQs</a>
         <a href="/parents.html#/privacy">Privacy</a>
-        <a href="mailto:support@idilewa.com">Email support</a>
+        <a href="mailto:support@idilewa.com">Email Support</a>
       </footer>
     </aside>
   `;
@@ -81,7 +81,7 @@ if (!document.getElementById(assistantId)) {
     const container = document.createElement('div');
     container.className = 'id-support-sources';
     const label = document.createElement('p');
-    label.textContent = 'Explore related pages';
+    label.textContent = 'Explore Related Pages';
     const links = document.createElement('div');
     links.className = 'id-support-source-links';
     sources.slice(0, 5).forEach((source) => {
@@ -129,7 +129,7 @@ if (!document.getElementById(assistantId)) {
     } catch (error) {
       status.remove();
       appendTextMessage(
-        error instanceof Error ? error.message : 'The assistant could not complete this request. Please try again.',
+        error instanceof Error ? error.message : 'The Assistant Could Not Complete This Request. Please Try Again.',
         'assistant',
       );
     } finally {
@@ -141,7 +141,7 @@ if (!document.getElementById(assistantId)) {
   }
 
   appendTextMessage(
-    'Hi! I’m Ìdíléwa’s AI guide. Ask about our pages and features, or how different parts of the site work together.',
+    'Hi! I’m Ìdíléwa’s AI Guide. Ask About Our Pages And Features, Or How Different Parts Of The Site Work Together.',
     'assistant',
   );
 

@@ -28,7 +28,7 @@ export function renderFallbackVisual(containerElement, label = 'Idilewa Cultural
       <div class="webgl-fallback-icon" aria-hidden="true">🥁</div>
       <div class="webgl-fallback-text">
         <strong>${label}</strong>
-        <small>Warm cultural learning space · WebGL fallback active</small>
+        <small>Warm Cultural Learning Space · Webgl Fallback Active</small>
       </div>
     </div>
   `;
@@ -395,7 +395,7 @@ export function init3DCodeRobotGlyphs(containerElement) {
     if (context) {
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.fillStyle = '#ffffff';
-      context.font = '800 70px "Nunito", sans-serif';
+      context.font = '800 70px "Nunito", Sans-Serif';
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.shadowColor = 'rgba(0, 0, 0, 0.45)';
@@ -1109,7 +1109,7 @@ export function init3DAudioVisualizer(canvasElement) {
  */
 export function init3DTiltEngine() {
   if (prefersReducedMotion()) return;
-  const cards = document.querySelectorAll('.feature-card, .activity-card, .language-card, .c4k-hub-card, .yoruba-editor-card, .auth-clean-card, .stat-card, .proverb-card, .plan-card, .code-hero-3d-card, .vowels-3d-card, .teacher-profile-card, .learner-request-card, .role-portal-card');
+  const cards = document.querySelectorAll('.Feature-Card, .Activity-Card, .Language-Card, .C4K-Hub-Card, .Yoruba-Editor-Card, .Auth-Clean-Card, .Stat-Card, .Proverb-Card, .Plan-Card, .Code-Hero-3D-Card, .Vowels-3D-Card, .Teacher-Profile-Card, .Learner-Request-Card, .Role-Portal-Card');
 
   cards.forEach((card) => {
     if (card.__tiltInitialized) return;

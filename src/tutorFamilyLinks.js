@@ -26,8 +26,8 @@ export function findApprovedLearner(learners, name) {
 
 export function learnerStatus(approved) {
   return approved
-    ? 'Approved · ready to book a lesson'
-    : 'Awaiting guardian approval before lessons can be arranged';
+    ? 'Approved · Ready To Book A Lesson'
+    : 'Awaiting Guardian Approval Before Lessons Can Be Arranged';
 }
 
 export function initials(name) {
@@ -43,7 +43,7 @@ function avatar(name, url) {
 }
 
 function familyPill() {
-  return '<span class="pill">Registered family</span>';
+  return '<span class="pill">Registered Family</span>';
 }
 
 export function renderFamilyCard(family, approvedLearners = []) {
@@ -65,7 +65,7 @@ export function renderFamilyCard(family, approvedLearners = []) {
     + '<div class="person">' + avatar(name, family?.avatarUrl) + '<div>' + familyPill()
     + '<br><small>' + esc(learners.length + (learners.length === 1 ? ' learner' : ' learners')) + '</small></div></div>'
     + (family?.bio ? '<p class="muted family-bio">' + esc(family.bio) + '</p>' : '')
-    + (chips ? '<div class="child-chips">' + chips + '</div>' : '<p class="muted">No learner added yet.</p>')
+    + (chips ? '<div class="child-chips">' + chips + '</div>' : '<p class="muted">No Learner Added Yet.</p>')
     + '<div class="actions"><button type="button" data-action="family" data-id="' + id + '">View family →</button></div>'
     + '</section>';
 }
@@ -93,7 +93,7 @@ export function renderFamilyDetail(family, approvedLearners = []) {
         + (learner.bio ? '<p class="muted">' + esc(learner.bio) + '</p>' : '')
         + '</div>' + actions + '</div>';
     }).join('')
-    : '<p class="muted">No learner added yet.</p>';
+    : '<p class="muted">No Learner Added Yet.</p>';
 
   return '<section class="card"><h3>Guardian</h3>'
     + '<div class="person">' + avatar(name, family?.avatarUrl) + '<div>' + familyPill()

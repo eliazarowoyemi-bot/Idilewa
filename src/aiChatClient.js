@@ -36,7 +36,7 @@ async function requestConversation(url, options = {}) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('AI Conversation returned an invalid response. Please try again.', { cause: error });
+    throw new Error('AI Conversation Returned An Invalid Response. Please Try Again.', { cause: error });
   }
   if (!response.ok) {
     if (response.status === 402 && result?.code === 'credits_exhausted') {
@@ -44,7 +44,7 @@ async function requestConversation(url, options = {}) {
     }
     const error = new Error(typeof result?.error === 'string'
       ? result.error
-      : 'AI Conversation could not complete this request. Please try again.');
+      : 'AI Conversation Could Not Complete This Request. Please Try Again.');
     error.status = response.status;
     throw error;
   }
@@ -61,16 +61,16 @@ export async function sendAiChatMessage({
   signal,
 }) {
   if (!SUPPORTED_LANGUAGES.has(language)) {
-    throw new Error('Choose Yorùbá, Igbo, Hausa, Kiswahili, or Nigerian Pidgin for AI Conversation.');
+    throw new Error('Choose Yorùbá, Igbo, Hausa, Kiswahili, Or Nigerian Pidgin For AI Conversation.');
   }
   if (!['3-5', '6-8', '9-12', '13-17', '18+'].includes(ageGroup)) {
-    throw new Error('Choose a supported learner age group.');
+    throw new Error('Choose A Supported Learner Age Group.');
   }
   if (!['Elementary', 'Intermediate', 'Advanced'].includes(level)) {
-    throw new Error('Choose Elementary, Intermediate, or Advanced.');
+    throw new Error('Choose Elementary, Intermediate, Or Advanced.');
   }
   if (typeof message !== 'string' || !message.trim()) {
-    throw new Error('Type a message before sending it.');
+    throw new Error('Type A Message Before Sending It.');
   }
   const result = await requestConversation('/api/ai/conversation', {
     method: 'POST',
@@ -86,7 +86,7 @@ export async function sendAiChatMessage({
     signal,
   });
   if (typeof result.reply !== 'string' || !result.reply.trim() || result.language !== language) {
-    throw new Error('AI Conversation returned an incomplete reply. Please try again.');
+    throw new Error('AI Conversation Returned An Incomplete Reply. Please Try Again.');
   }
   return {
     reply: result.reply.trim(),
@@ -100,14 +100,14 @@ export async function sendAiChatMessage({
 
 export async function loadAiChatConversation({ conversationId, signal }) {
   if (!/^[0-9a-f-]{36}$/i.test(conversationId || '')) {
-    throw new Error('Choose a valid saved conversation.');
+    throw new Error('Choose A Valid Saved Conversation.');
   }
   const result = await requestConversation(
     `/api/ai/conversation?id=${encodeURIComponent(conversationId)}`,
     { method: 'GET', signal },
   );
   if (result.conversation?.id !== conversationId || !Array.isArray(result.messages)) {
-    throw new Error('AI Conversation returned an incomplete saved conversation.');
+    throw new Error('AI Conversation Returned An Incomplete Saved Conversation.');
   }
   return result;
 }

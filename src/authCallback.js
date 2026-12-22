@@ -31,22 +31,22 @@ function showError(message) {
 function showTutorSignupLink(message) {
   status.textContent = message;
   loginLink.href = '/educator-portal.html#/tutor-signup';
-  loginLink.textContent = 'Continue tutor sign-up';
+  loginLink.textContent = 'Continue Tutor Sign-Up';
   loginLink.hidden = false;
 }
 
 function showTutorSignupForm(message, session, pendingSignup = null) {
   if (!session?.access_token) {
-    showTutorSignupLink('Sign in with Google to complete tutor registration.');
+    showTutorSignupLink('Sign In With Google To Complete Tutor Registration.');
     return;
   }
-  title.textContent = 'Complete your tutor sign-up';
+  title.textContent = 'Complete Your Tutor Sign-Up';
   status.textContent = message;
   tutorSignupSession = session;
-  tutorSignupEmail.textContent = session.user?.email || 'Verified Google account';
+  tutorSignupEmail.textContent = session.user?.email || 'Verified Google Account';
   tutorSignupForm.hidden = false;
   loginLink.href = '/';
-  loginLink.textContent = 'Return to homepage';
+  loginLink.textContent = 'Return To Homepage';
   loginLink.hidden = false;
 
   const values = {
@@ -66,14 +66,14 @@ function showTutorSignupForm(message, session, pendingSignup = null) {
 function showTutorLogin(message) {
   status.textContent = message;
   loginLink.href = '/educator-portal.html#/tutor-login';
-  loginLink.textContent = 'Return to tutor sign in';
+  loginLink.textContent = 'Return To Tutor Sign In';
   loginLink.hidden = false;
 }
 
 function showParentSignup(message) {
   status.textContent = message;
   loginLink.href = '/parents.html#/parent-signup';
-  loginLink.textContent = 'Return to parent sign-up';
+  loginLink.textContent = 'Return To Parent Sign-Up';
   loginLink.hidden = false;
 }
 
@@ -82,10 +82,10 @@ async function ensureMfaForSession(session) {
   try {
     const { verifiedFactorId } = await getMfaFactorState();
     if (!verifiedFactorId) return true;
-    const code = window.prompt('Enter the 6-digit code from your authenticator app to finish signing in.');
+    const code = window.prompt('Enter The 6-Digit Code From Your Authenticator App To Finish Signing In.');
     if (!code) {
       await signOutAccount({ notify: false }).catch(() => {});
-      showError('Two-step verification is required to sign in with this account.');
+      showError('Two-Step Verification Is Required To Sign In With This Account.');
       return false;
     }
     await verifyTotpCode(verifiedFactorId, code.trim());
@@ -93,7 +93,7 @@ async function ensureMfaForSession(session) {
     return true;
   } catch (error) {
     try { await signOutAccount({ notify: false }); } catch {}
-    showError(error instanceof Error ? error.message : 'Two-step verification could not be completed.');
+    showError(error instanceof Error ? error.message : 'Two-Step Verification Could Not Be Completed.');
     return false;
   }
 }
@@ -103,11 +103,11 @@ async function initializeAuthCallback() {
   try {
     callback = await completeAuthCallback(window.location.href);
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'This sign-in link could not be verified.');
+    showError(error instanceof Error ? error.message : 'This Sign-In Link Could Not Be Verified.');
   }
 
   if (callback?.type === 'recovery') {
-    status.textContent = 'Your email is verified. Choose a new password to finish recovery.';
+    status.textContent = 'Your Email Is Verified. Choose A New Password To Finish Recovery.';
     recoveryForm.hidden = false;
   } else if (callback) {
     if (callback.session?.access_token) {
@@ -123,12 +123,12 @@ async function initializeAuthCallback() {
       try {
         const providers = callback.session.user.app_metadata?.providers;
         if (!Array.isArray(providers) || !providers.includes('google')) {
-          throw new Error('Use a verified Google account to complete parent registration.');
+          throw new Error('Use A Verified Google Account To Complete Parent Registration.');
         }
         await completeParentGoogleSignup({ accessToken: callback.session.access_token });
         const user = await restoreAuthSession();
         if (user?.role !== 'parent') {
-          throw new Error('Google sign-in succeeded, but the parent role could not be confirmed.');
+          throw new Error('Google Sign-In Succeeded, But The Parent Role Could Not Be Confirmed.');
         }
         window.location.replace(returnToHomepage ? '/' : '/parents.html#/parent-dashboard');
       } catch (error) {
@@ -138,13 +138,13 @@ async function initializeAuthCallback() {
           showParentSignup(`${error instanceof Error ? error.message : 'Google parent signup could not be completed.'} Your sign-in could not be cleared; contact Idilewa support.`);
           return;
         }
-        showParentSignup(error instanceof Error ? error.message : 'Google parent signup could not be completed. Please try again.');
+        showParentSignup(error instanceof Error ? error.message : 'Google Parent Signup Could Not Be Completed. Please Try Again.');
       }
       return;
     }
     if (destination === 'tutor-dashboard') {
       if (callback.user.role !== 'educator' && callback.user.role !== 'tutor') {
-        showTutorLogin('Your email is confirmed, but this account is not registered as a tutor.');
+        showTutorLogin('Your Email Is Confirmed, But This Account Is Not Registered As A Tutor.');
         return;
       }
       window.location.replace('/educator-portal.html#/tutor-dashboard');
@@ -152,7 +152,7 @@ async function initializeAuthCallback() {
     }
     if (destination === 'tutor-profile') {
       if (callback.user.role !== 'educator' && callback.user.role !== 'tutor') {
-        showTutorLogin('Your email is confirmed, but this account is not registered as a tutor.');
+        showTutorLogin('Your Email Is Confirmed, But This Account Is Not Registered As A Tutor.');
         return;
       }
       window.location.replace('/educator-portal.html#/tutor-profile');
@@ -173,20 +173,20 @@ async function initializeAuthCallback() {
       try {
         pendingSignup = getPendingEducatorGoogleSignup();
       } catch (error) {
-        showError(error instanceof Error ? error.message : 'Your pending Google tutor signup could not be read.');
+        showError(error instanceof Error ? error.message : 'Your Pending Google Tutor Signup Could Not Be Read.');
         return;
       }
 
       if (pendingSignup) {
         if (!isGoogleAccount) {
-          showTutorSignupLink('This tutor signup was started with Google. Return to the tutor signup page and try again.');
+          showTutorSignupLink('This Tutor Signup Was Started With Google. Return To The Tutor Signup Page And Try Again.');
           return;
         }
         try {
           clearPendingEducatorGoogleSignup();
         } catch (error) {
           showTutorSignupForm(
-            error instanceof Error ? error.message : 'Your tutor details could not be prepared for completion.',
+            error instanceof Error ? error.message : 'Your Tutor Details Could Not Be Prepared For Completion.',
             callback.session,
             pendingSignup,
           );
@@ -201,7 +201,7 @@ async function initializeAuthCallback() {
           signupCompleted = true;
           const user = await restoreAuthSession();
           if (user?.role !== 'educator' && user?.role !== 'tutor') {
-            throw new Error('Google sign-in succeeded, but the educator role could not be confirmed.');
+            throw new Error('Google Sign-In Succeeded, But The Educator Role Could Not Be Confirmed.');
           }
           window.location.replace('/educator-portal.html#/tutor-dashboard');
         } catch (error) {
@@ -229,7 +229,7 @@ async function initializeAuthCallback() {
 
       if (isGoogleAccount && callback.user.role === 'adult') {
         showTutorSignupForm(
-          'Your Google account is ready. Complete these tutor details to finish registration.',
+          'Your Google Account Is Ready. Complete These Tutor Details To Finish Registration.',
           callback.session,
         );
         return;
@@ -238,10 +238,10 @@ async function initializeAuthCallback() {
       try {
         await signOutAccount({ notify: false });
       } catch {
-        showTutorLogin('This Google account is not an educator account, and its sign-in could not be cleared. Contact Idilewa support.');
+        showTutorLogin('This Google Account Is Not An Educator Account, And Its Sign-In Could Not Be Cleared. Contact Idilewa Support.');
         return;
       }
-      showTutorLogin('This account is not registered as an Idilewa tutor. Use a tutor account or complete tutor sign-up.');
+      showTutorLogin('This Account Is Not Registered As An Idilewa Tutor. Use A Tutor Account Or Complete Tutor Sign-Up.');
       return;
     }
     const redirectUrl = destination === 'tutor-login'
@@ -259,7 +259,7 @@ tutorSignupForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   tutorSignupError.hidden = true;
   if (!tutorSignupSession?.access_token) {
-    showTutorSignupLink('Your Google session expired. Sign in with Google again to complete tutor registration.');
+    showTutorSignupLink('Your Google Session Expired. Sign In With Google Again To Complete Tutor Registration.');
     return;
   }
   if (!tutorSignupForm.reportValidity()) return;
@@ -267,7 +267,7 @@ tutorSignupForm.addEventListener('submit', async (event) => {
   const formData = new FormData(tutorSignupForm);
   const submitButton = tutorSignupForm.querySelector('button[type="submit"]');
   submitButton.disabled = true;
-  submitButton.textContent = 'Completing tutor sign-up…';
+  submitButton.textContent = 'Completing Tutor Sign-Up…';
   let signupCompleted = false;
   try {
     await completeEducatorGoogleSignup({
@@ -285,7 +285,7 @@ tutorSignupForm.addEventListener('submit', async (event) => {
     signupCompleted = true;
     const user = await restoreAuthSession();
     if (user?.role !== 'educator' && user?.role !== 'tutor') {
-      throw new Error('Your tutor account is ready, but your educator profile could not be confirmed.');
+      throw new Error('Your Tutor Account Is Ready, But Your Educator Profile Could Not Be Confirmed.');
     }
     window.location.replace('/educator-portal.html#/tutor-dashboard');
   } catch (error) {
@@ -297,13 +297,13 @@ tutorSignupForm.addEventListener('submit', async (event) => {
     }
     tutorSignupError.textContent = error instanceof Error
       ? error.message
-      : 'Your tutor account could not be completed. Review your details and try again.';
+      : 'Your Tutor Account Could Not Be Completed. Review Your Details And Try Again.';
     tutorSignupError.hidden = false;
     tutorSignupError.focus();
   } finally {
     if (submitButton.isConnected && !signupCompleted) {
       submitButton.disabled = false;
-      submitButton.textContent = 'Complete tutor sign-up';
+      submitButton.textContent = 'Complete Tutor Sign-Up';
     }
   }
 });
@@ -314,12 +314,12 @@ recoveryForm.addEventListener('submit', async (event) => {
   const password = document.getElementById('authRecoveryPassword').value;
   const confirmation = document.getElementById('authRecoveryConfirm').value;
   if (!isSignupPasswordValid(password)) {
-    recoveryError.textContent = 'Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.';
+    recoveryError.textContent = 'Use 12–128 Characters With Uppercase And Lowercase Letters, A Number, And A Symbol.';
     recoveryError.hidden = false;
     return;
   }
   if (password !== confirmation) {
-    recoveryError.textContent = 'The passwords do not match.';
+    recoveryError.textContent = 'The Passwords Do Not Match.';
     recoveryError.hidden = false;
     return;
   }
@@ -329,10 +329,10 @@ recoveryForm.addEventListener('submit', async (event) => {
   try {
     await updateAccountPassword(password);
     void sendAuthActivityEmail('password-reset').catch(() => {});
-    status.textContent = 'Your password has been updated. Returning to Idilewa…';
+    status.textContent = 'Your Password Has Been Updated. Returning To Idilewa…';
     window.location.replace('/#/index');
   } catch (error) {
-    recoveryError.textContent = error instanceof Error ? error.message : 'Your password could not be updated.';
+    recoveryError.textContent = error instanceof Error ? error.message : 'Your Password Could Not Be Updated.';
     recoveryError.hidden = false;
     submitButton.disabled = false;
   }

@@ -67,7 +67,7 @@ test('the marketplace page renders the badge only for badged tutors', () => {
   assert.match(page, /Verified And Badged Tutors/);
   assert.match(page, /\/api\/marketplace\/tutors/);
   assert.match(page, /if \(tutor\.badged\) return `<span class="badge">/, 'the tick is gated on the paid badge');
-  assert.match(page, /if \(tutor\.verified\) return '<span class="status is-verified">Verified tutor/, 'an unpaid tutor gets a label, not the tick');
+  assert.match(page, /if \(tutor\.verified\) return '<span class="status is-verified">Verified Tutor/, 'an unpaid tutor gets a label, not the tick');
   assert.match(page, /Still Verifying/, 'the second band says what those tutors are waiting on');
   assert.doesNotMatch(page, /class="badge"[^`]*Not verified/, 'unverified tutors never get a badge');
 });
@@ -97,7 +97,7 @@ test('the tutor verification page explains every step of the journey', () => {
     assert.equal(page.includes(marker), true, `missing ${marker}`);
   }
   const script = readFileSync(new URL('../src/tutorVerificationPage.js', import.meta.url), 'utf8');
-  for (const step of ['Register', 'Verify application', 'Admin review', 'Teaching permission', 'Badge displayed', 'Parent approval', 'Lesson booking', 'Classroom access']) {
+  for (const step of ['Register', 'Verify Application', 'Admin Review', 'Teaching Permission', 'Badge Displayed', 'Parent Approval', 'Lesson Booking', 'Classroom Access']) {
     assert.equal(script.includes(`'${step}'`), true, `missing pipeline step ${step}`);
   }
   assert.match(script, /\/api\/verification\/status/);
@@ -128,13 +128,13 @@ test('the verification page is linked where the tutor finds settings and sign ou
 
 test('parents and children can reach the marketplace', () => {
   const nav = readFileSync(new URL('../src/siteNav.js', import.meta.url), 'utf8');
-  assert.match(nav, /\['\/tutors', 'Find a Tutor'\]/);
+  assert.match(nav, /\['\/tutors', 'Find A Tutor'\]/);
 
   const parent = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  assert.match(parent, /href="\/tutors">Tutor marketplace/);
+  assert.match(parent, /href="\/tutors">Tutor Marketplace/);
 
   const learner = readFileSync(new URL('../src/learnerWorkspace.js', import.meta.url), 'utf8');
-  assert.match(learner, /href="\/tutors">Browse the tutor marketplace/);
+  assert.match(learner, /href="\/tutors">Browse The Tutor Marketplace/);
 
   const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
   assert.match(vite, /'tutors'/);

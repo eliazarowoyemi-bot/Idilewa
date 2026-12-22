@@ -128,8 +128,8 @@ test('the dashboard shows a delete control on every managed child card', () => {
 
 test('the confirmation dialog posts a real delete request', () => {
   assert.match(page, /sendParentPortalAction\('\/api\/guardian\/children', 'DELETE', \{ childId: id, delete: true \}\)/);
-  assert.match(page, /Delete \$\{esc\(childName\)\}’s profile\?/);
-  assert.match(page, /It cannot be undone\./);
+  assert.match(page, /Delete \$\{esc\(childName\)\}’S Profile\?/);
+  assert.match(page, /It Cannot Be Undone\./);
 });
 
 test('the withdraw route can actually respond (the response helper is imported)', () => {

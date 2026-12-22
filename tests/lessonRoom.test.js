@@ -98,15 +98,15 @@ test('names, initials, timer and peer states read well', () => {
   assert.equal(formatDuration(65), '01:05');
   assert.equal(formatDuration(3725), '1:02:05');
   assert.equal(describePeerState('connected'), 'Connected');
-  assert.equal(describePeerState('failed'), 'Connection lost');
+  assert.equal(describePeerState('failed'), 'Connection Lost');
   assert.equal(createPeerId().startsWith('p'), true);
 });
 
 test('blocked cameras explain themselves instead of failing silently', () => {
-  assert.match(describeMediaError({ name: 'NotAllowedError' }), /blocked the camera and microphone/);
-  assert.match(describeMediaError({ name: 'NotFoundError' }), /No camera or microphone/);
-  assert.match(describeMediaError({ name: 'NotReadableError' }), /Another app is using/);
-  assert.match(describeMediaError(new Error('boom')), /could not start/);
+  assert.match(describeMediaError({ name: 'NotAllowedError' }), /Blocked The Camera And Microphone/);
+  assert.match(describeMediaError({ name: 'NotFoundError' }), /No Camera Or Microphone/);
+  assert.match(describeMediaError({ name: 'NotReadableError' }), /Another App Is Using/);
+  assert.match(describeMediaError(new Error('boom')), /Could Not Start/);
 });
 
 test('the room knows where the lesson sits in time', () => {
@@ -117,7 +117,7 @@ test('the room knows where the lesson sits in time', () => {
   assert.equal(roomPhase(base, Date.parse('2026-12-20T17:30:00Z')), 'open');
   assert.equal(roomPhase(base, Date.parse('2026-12-20T18:00:00Z')), 'ended');
   assert.equal(roomPhase({ ...base, endedAt: '2026-12-20T17:10:00Z' }, Date.parse('2026-12-20T17:12:00Z')), 'ended');
-  assert.equal(describeRoomPhase('open'), 'Room open');
+  assert.equal(describeRoomPhase('open'), 'Room Open');
 });
 
 test('the room is a real call: camera, microphone, screen share and peer connections', () => {
@@ -164,7 +164,7 @@ test('the lesson endpoint stops handing out an outside meeting link', () => {
 
 test('the tutor dashboard opens the in-app room from its own buttons', () => {
   assert.match(bridge, /window\.location\.assign\(path\)/);
-  assert.match(bridge, /Open lesson room/);
+  assert.match(bridge, /Open Lesson Room/);
   assert.match(bridge, /function interceptRoomEntry\(\)/);
   assert.match(bridge, /closest\('\[data-action="start"\]'\)/);
   assert.match(bridge, /event\.stopPropagation\(\);[\s\S]{0,80}window\.location\.assign\(path\)/);

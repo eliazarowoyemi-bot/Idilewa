@@ -130,7 +130,7 @@ test('voice tools expose every authored lesson without an artificial lesson cap'
   assert.doesNotMatch(appSource, /60 (?:Audio )?Lessons|60 lessons/);
   assert.doesNotMatch(appSource, /Course complete/);
   assert.match(appSource, /voiceLessonDisplayTitle\(featureLesson,/);
-  assert.match(appSource, /Explore this phrase, or enter any English phrase below to translate it\./);
+  assert.match(appSource, /Explore This Phrase, Or Enter Any English Phrase Below To Translate It\./);
   assert.match(appSource, /replace\(\/\^lesson\\s\+\\d\+/);
   assert.match(appSource, /practiceLessons\[activeIndex \+ 1\] \|\| null/);
   assert.match(appSource, /const previousLesson = currentIndex > 0 \? lessons\[currentIndex - 1\] : null/);
@@ -187,16 +187,16 @@ test('choosing a voice lesson language opens age-adaptive paths before the lesso
 test('Yoruba lesson 3 displays its English meaning instead of repeating its Yoruba pronunciation', () => {
   assert.match(
     appSource,
-    /TRAINER_CURRICULUM\.yoruba\.beginner\.find\(\(lesson\) => lesson\.id === 3\)\.translation\s*=\s*'My name is Temitope, and I am happy\.'/
+    /TRAINER_CURRICULUM\.yoruba\.beginner\.find\(\(lesson\) => lesson\.id === 3\)\.translation\s*=\s*'My Name Is Temitope, And I Am Happy\.'/
   );
   assert.match(appSource, /voice-practice-translation/);
-  assert.match(appSource, /English translation/);
+  assert.match(appSource, /English Translation/);
 });
 
 test('Yoruba lesson 1 displays the English meaning of its greeting', () => {
   assert.match(
     appSource,
-    /TRAINER_CURRICULUM\.yoruba\.beginner\.find\(\(lesson\) => lesson\.id === 1\)\.translation\s*=\s*'Good morning, and thank you very much\.'/
+    /TRAINER_CURRICULUM\.yoruba\.beginner\.find\(\(lesson\) => lesson\.id === 1\)\.translation\s*=\s*'Good Morning, And Thank You Very Much\.'/
   );
   assert.match(appSource, /const hasEnglishTranslation = Boolean\(activeLesson\?\.translation\)/);
 });

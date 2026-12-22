@@ -48,14 +48,14 @@ function ensureProgressLoaded() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
-      throw new Error('Stored learning progress is invalid.');
+      throw new Error('Stored Learning Progress Is Invalid.');
     }
     if (validAge(saved.selectedAge)) activeAge = saved.selectedAge;
     if (saved.progressByAge && typeof saved.progressByAge === 'object' && !Array.isArray(saved.progressByAge)) {
       progressByAge = saved.progressByAge;
     }
   } catch {
-    storageNotice = 'Saved progress could not be loaded. A new learning journey is ready for this visit.';
+    storageNotice = 'Saved Progress Could Not Be Loaded. A New Learning Journey Is Ready For This Visit.';
   }
 }
 
@@ -94,7 +94,7 @@ function saveProgress(patch) {
     }));
     storageNotice = '';
   } catch {
-    storageNotice = 'This browser could not save progress. Your current answers will remain available until you leave this page.';
+    storageNotice = 'This Browser Could Not Save Progress. Your Current Answers Will Remain Available Until You Leave This Page.';
   }
   updateStorageNotice();
 }
@@ -102,7 +102,7 @@ function saveProgress(patch) {
 function updateStorageNotice() {
   const status = document.getElementById('heritage-storage-status');
   if (!status) return;
-  status.textContent = storageNotice || 'Reflections are saved only in this browser on this device.';
+  status.textContent = storageNotice || 'Reflections Are Saved Only In This Browser On This Device.';
   status.dataset.warning = String(Boolean(storageNotice));
 }
 
@@ -134,23 +134,23 @@ function renderStageContent(story, progress) {
   const hasYoruba = Array.isArray(story.yo) && story.yo.length > 0;
   switch (progress.step) {
     case 0:
-      return `<h3>Welcome to the Proverb Collection</h3>
-        <p>Explore an original story about integrity and kindness. Each age group has its own setting, characters and moral challenge.</p>`;
+      return `<h3>Welcome To The Proverb Collection</h3>
+        <p>Explore An Original Story About Integrity And Kindness. Each Age Group Has Its Own Setting, Characters And Moral Challenge.</p>`;
     case 1:
-      return `<h3>Your learning goals</h3>
-        <p>Understand <strong>ìwà</strong> (character), notice a difficult moral choice, explain its consequences, and apply the lesson in everyday life.</p>`;
+      return `<h3>Your Learning Goals</h3>
+        <p>Understand <strong>Ìwà</strong> (character), notice a difficult moral choice, explain its consequences, and apply the lesson in everyday life.</p>`;
     case 2: {
       const passages = progress.lang === 'yo' && hasYoruba ? story.yo : story.en;
       const language = progress.lang === 'yo' && hasYoruba ? 'yo' : 'en';
-      return `<div class="heritage-language-switch" aria-label="Story language">
+      return `<div class="heritage-language-switch" aria-label="Story Language">
           <button type="button" data-action="heritage-language" data-language="en" aria-pressed="${progress.lang === 'en'}">English</button>
           <button type="button" data-action="heritage-language" data-language="yo" aria-pressed="${progress.lang === 'yo'}" ${hasYoruba ? '' : 'disabled'}>Yorùbá${hasYoruba ? '' : ' · pending'}</button>
         </div>
         ${renderPassages(passages, language)}
-        <label class="heritage-check"><input type="checkbox" data-heritage-field="readDone" ${progress.readDone ? 'checked' : ''}><span>I have finished reading this story.</span></label>`;
+        <label class="heritage-check"><input type="checkbox" data-heritage-field="readDone" ${progress.readDone ? 'checked' : ''}><span>I Have Finished Reading This Story.</span></label>`;
     }
     case 3:
-      return `<h3>Think carefully</h3>
+      return `<h3>Think Carefully</h3>
         <fieldset class="heritage-quiz">
           <legend>${escapeHtml(story.question)}</legend>
           ${story.opts.map((option, index) => `<label class="heritage-choice">
@@ -159,40 +159,40 @@ function renderStageContent(story, progress) {
           </label>`).join('')}
         </fieldset>
         ${renderQuizFeedback(story, progress)}
-        <p class="heritage-muted">Question translation is pending fluent-speaker review.</p>`;
+        <p class="heritage-muted">Question Translation Is Pending Fluent-Speaker Review.</p>`;
     case 4: {
       const words = [
-        ['Ìwà', 'Character or conduct'],
+        ['Ìwà', 'Character Or Conduct'],
         ['Ẹwà', 'Beauty'],
-        ['Ìwà rere', 'Good character'],
+        ['Ìwà rere', 'Good Character'],
         ['Òtítọ́', 'Truth'],
         ['Ìrànlọ́wọ́', 'Help'],
         ['Ojúṣe', 'Responsibility'],
       ];
-      return `<h3>Words that matter</h3>
-        <p>Discover the meaning behind the story.</p>
+      return `<h3>Words That Matter</h3>
+        <p>Discover The Meaning Behind The Story.</p>
         <dl class="heritage-vocabulary">${words.map(([yoruba, english]) => `<div>
           <dt lang="yo">${yoruba}</dt><dd>${english}</dd>
         </div>`).join('')}</dl>
-        <p class="heritage-note">Pronunciation audio will be enabled only after reviewed recordings and performer-rights clearance.</p>`;
+        <p class="heritage-note">Pronunciation Audio Will Be Enabled Only After Reviewed Recordings And Performer-Rights Clearance.</p>`;
     }
     case 5:
-      return `<h3>Your character challenge</h3>
+      return `<h3>Your Character Challenge</h3>
         <p>${escapeHtml(story.activity)}</p>
-        <label class="heritage-check"><input type="checkbox" data-heritage-field="activityDone" ${progress.activityDone ? 'checked' : ''}><span>I completed this activity or discussed it with a trusted adult.</span></label>`;
+        <label class="heritage-check"><input type="checkbox" data-heritage-field="activityDone" ${progress.activityDone ? 'checked' : ''}><span>I Completed This Activity Or Discussed It With A Trusted Adult.</span></label>`;
     case 6:
-      return `<h3>Reflect on your choices</h3>
-        <p>What would you do differently after reading this story?</p>
-        <label class="heritage-field-label" for="heritage-reflection">My reflection</label>
+      return `<h3>Reflect On Your Choices</h3>
+        <p>What Would You Do Differently After Reading This Story?</p>
+        <label class="heritage-field-label" for="heritage-reflection">My Reflection</label>
         <textarea id="heritage-reflection" class="heritage-reflection" data-heritage-field="reflection" rows="5" placeholder="Write a short reflection here…">${escapeHtml(progress.reflection)}</textarea>
         <p id="heritage-storage-status" class="heritage-muted heritage-storage-status" data-warning="${Boolean(storageNotice)}" aria-live="polite">${escapeHtml(storageNotice || 'Your response is saved only in this browser on this device.')}</p>`;
     case 7:
       return `<div class="heritage-completion">
-        <h3 lang="yo">Ẹ kú iṣẹ́!</h3>
-        <p>You completed your Ìwà l'ẹwà learning journey.</p>
+        <h3 lang="yo">Ẹ Kú iṣẹ́!</h3>
+        <p>You Completed Your Ìwà L'ẹwà Learning Journey.</p>
         <span class="heritage-completion-mark">Wisdom Star · Ages ${escapeHtml(story.age)}</span>
-        <p class="heritage-muted">Good character grows through the choices we make. This learning marker is not a verified credential.</p>
-        <a class="button button-outline" href="#heritage-age-paths">Explore another age</a>
+        <p class="heritage-muted">Good Character Grows Through The Choices We Make. This Learning Marker Is Not A Verified Credential.</p>
+        <a class="button button-outline" href="#heritage-age-paths">Explore Another Age</a>
       </div>`;
     default:
       return '';
@@ -208,11 +208,11 @@ function renderLearningJourney() {
       <div>
         <p class="heritage-age-label">Ages ${escapeHtml(story.age)} · ${STEPS[progress.step]}</p>
         <h2 id="heritage-learning-title" tabindex="-1">${escapeHtml(progress.lang === 'yo' && Array.isArray(story.yo) ? story.yoTitle : story.title)}</h2>
-        <p class="heritage-proverb" lang="yo">Ìwà l'ẹwà · Good character is beauty</p>
+        <p class="heritage-proverb" lang="yo">Ìwà L'ẹwà · Good Character Is Beauty</p>
       </div>
-      <a class="heritage-change-age" href="#heritage-age-paths">Choose another age</a>
+      <a class="heritage-change-age" href="#heritage-age-paths">Choose Another Age</a>
     </header>
-    <nav class="heritage-stage-nav" aria-label="Learning stages">
+    <nav class="heritage-stage-nav" aria-label="Learning Stages">
       <ol>${STEPS.map((label, index) => `<li>
         <button type="button" data-action="heritage-step" data-step="${index}" ${progress.step === index ? 'aria-current="step"' : ''}>
           <span class="heritage-stage-number">${index + 1}</span><span>${label}</span>
@@ -238,7 +238,7 @@ function collectionCard(category, count) {
     <img src="${art.src}" alt="${escapeHtml(art.alt)}" width="${art.width}" height="${art.height}" loading="lazy" decoding="async">
     <span class="heritage-collection-copy">
       <strong>${escapeHtml(CATEGORY_TITLES[category] || category)}</strong>
-      <span>${count} ${count === 1 ? 'catalogue record' : 'catalogue records'} · educational drafts and samples</span>
+      <span>${count} ${count === 1 ? 'catalogue record' : 'catalogue records'} · Educational Drafts And Samples</span>
     </span>
   </button>`;
 }
@@ -251,7 +251,7 @@ function renderRecordDetails(record) {
   const fullStory = record.body || record.story;
   const questions = Array.isArray(record.questions) ? record.questions : [];
   return `<details class="heritage-entry-details">
-    <summary>Read draft details</summary>
+    <summary>Read Draft Details</summary>
     <div class="heritage-entry-detail-copy">
       ${fullStory ? `<p class="heritage-full-story">${escapeHtml(fullStory)}</p>` : ''}
       ${record.moral ? `<p><strong>Learning note:</strong> ${escapeHtml(record.moral)}</p>` : ''}
@@ -324,11 +324,11 @@ export function updateHeritageCatalogue() {
   const pageRecords = filtered.slice(start, start + PAGE_SIZE);
   resultsRoot.innerHTML = pageRecords.length
     ? pageRecords.map(renderRecordCard).join('')
-    : '<p class="heritage-empty-results">No entries match these filters. Try another search or clear the filters.</p>';
+    : '<p class="heritage-empty-results">No Entries Match These Filters. Try Another Search Or Clear The Filters.</p>';
   const count = document.getElementById('heritage-count');
   if (count) count.textContent = filtered.length
     ? `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} catalogue entries`
-    : 'No catalogue entries match the current filters.';
+    : 'No Catalogue Entries Match The Current Filters.';
   const pagination = document.getElementById('heritage-pagination');
   if (pagination) {
     pagination.innerHTML = `<button type="button" class="button button-outline" data-action="heritage-page-prev" ${cataloguePage <= 1 ? 'disabled' : ''}>Previous</button>
@@ -343,44 +343,44 @@ function renderCatalogue() {
   return `<section class="heritage-library-section" aria-labelledby="heritage-library-title">
     <header class="heritage-section-heading">
       <h2 id="heritage-library-title">Heritage &amp; Stories Library</h2>
-      <p>Discover African stories, traditions and wisdom. Choose a collection or explore the age-based learning journeys above.</p>
+      <p>Discover African Stories, Traditions And Wisdom. Choose A Collection Or Explore The Age-Based Learning Journeys Above.</p>
     </header>
-    <div class="heritage-collection-grid" aria-label="Heritage collections">
+    <div class="heritage-collection-grid" aria-label="Heritage Collections">
       ${categories.map((category) => collectionCard(category, counts[category])).join('')}
     </div>
     <section class="heritage-most-read" aria-labelledby="heritage-most-read-title">
       <div>
         <h3 id="heritage-most-read-title">Most Read Stories</h3>
-        <p>Community favourites will appear when verified reading activity is available.</p>
+        <p>Community Favourites Will Appear When Verified Reading Activity Is Available.</p>
       </div>
     </section>
     <details class="heritage-catalogue-disclosure" id="heritage-catalogue">
-      <summary>More Heritage Stories — Explore the 300-concept register</summary>
+      <summary>More Heritage Stories — Explore The 300-Concept Register</summary>
       <div class="heritage-catalogue-content">
         <p class="heritage-catalogue-note">The 300-entry expansion register is a development target. This catalogue currently contains 40 cultural concept records and 6 editorial lessons; language verification, rights checks and age adaptations remain pending.</p>
-        <p class="heritage-note"><strong>Editorial status:</strong> 18 English drafts and samples are available (6 earlier samples and 12 new drafts); 282 of 300 planned concepts are not drafted, and none are publication-ready. The collection counters above count catalogue records, not finished lessons.</p>
-        <search class="heritage-filters" aria-label="Search and filter heritage entries">
-          <label class="heritage-search-field" for="heritage-search">Search stories and concepts
+        <p class="heritage-note"><strong>Editorial Status:</strong> 18 English drafts and samples are available (6 earlier samples and 12 new drafts); 282 of 300 planned concepts are not drafted, and none are publication-ready. The collection counters above count catalogue records, not finished lessons.</p>
+        <search class="heritage-filters" aria-label="Search And Filter Heritage Entries">
+          <label class="heritage-search-field" for="heritage-search">Search Stories And Concepts
             <input id="heritage-search" type="search" data-heritage-filter="query" placeholder="Search by title or topic" autocomplete="off">
           </label>
           <label for="heritage-language-filter">Language
             <select id="heritage-language-filter" data-heritage-filter="language">
-              <option value="">All languages</option>
+              <option value="">All Languages</option>
               <option>Yorùbá</option><option>Igbo</option><option>Hausa</option><option>Kiswahili</option>
             </select>
           </label>
           <label for="heritage-category-filter">Collection
             <select id="heritage-category-filter" data-heritage-filter="category">
-              <option value="">All collections</option>
+              <option value="">All Collections</option>
               ${categories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(CATEGORY_TITLES[category] || category)}</option>`).join('')}
             </select>
           </label>
-          <label for="heritage-age-filter">Age adaptation
+          <label for="heritage-age-filter">Age Adaptation
             <select id="heritage-age-filter" data-heritage-filter="age" disabled aria-describedby="heritage-age-filter-note">
-              <option value="">All ages</option>
+              <option value="">All Ages</option>
               ${DATA.ageStories.map((story) => `<option value="${escapeHtml(story.age)}">${escapeHtml(story.age)}</option>`).join('')}
             </select>
-            <span id="heritage-age-filter-note">Age suitability for catalogue entries is awaiting editorial review.</span>
+            <span id="heritage-age-filter-note">Age Suitability For Catalogue Entries Is Awaiting Editorial Review.</span>
           </label>
           <label for="heritage-sort-filter">Sort
             <select id="heritage-sort-filter" data-heritage-filter="sort">
@@ -390,7 +390,7 @@ function renderCatalogue() {
         </search>
         <p id="heritage-count" class="heritage-result-count" aria-live="polite"></p>
         <div id="heritage-results" class="heritage-entry-grid"></div>
-        <nav id="heritage-pagination" class="heritage-pagination" aria-label="Heritage catalogue pages"></nav>
+        <nav id="heritage-pagination" class="heritage-pagination" aria-label="Heritage Catalogue Pages"></nav>
       </div>
     </details>
   </section>`;
@@ -408,13 +408,13 @@ export function renderHeritageLibrary() {
   const markup = `<div class="container route-page heritage-library-page">
     <div class="breadcrumbs"><a href="#/index" data-route="index">Home</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>Heritage Library</strong></div>
     <header class="heritage-intro">
-      <h1>Discover the beauty of good character.</h1>
-      <p>Five age-adapted journeys through the Yorùbá proverb <span lang="yo">Ìwà l'ẹwà</span>. Read, reflect, learn and celebrate meaningful progress.</p>
+      <h1>Discover The Beauty Of Good Character.</h1>
+      <p>Five Age-Adapted Journeys Through The Yorùbá Proverb <span lang="yo">Ìwà L'ẹwà</span>. Read, Reflect, Learn And Celebrate Meaningful Progress.</p>
     </header>
     <section class="heritage-age-section" id="heritage-age-paths" aria-labelledby="heritage-age-title">
       <header class="heritage-section-heading">
-        <h2 id="heritage-age-title">Choose an age journey</h2>
-        <p>Stories and challenges change with age. Select a card to open its learning journey.</p>
+        <h2 id="heritage-age-title">Choose An Age Journey</h2>
+        <p>Stories And Challenges Change With Age. Select A Card To Open Its Learning Journey.</p>
       </header>
       <div class="heritage-age-grid">${ageCards}</div>
     </section>
@@ -442,8 +442,8 @@ export function handleHeritageFieldChange(element) {
     if (status) {
       const correct = answer === story.correct;
       status.textContent = correct
-        ? 'Well done! Your answer is supported by the story.'
-        : 'Not quite. Reread the important decision and try again.';
+        ? 'Well Done! Your Answer Is Supported By The Story.'
+        : 'Not Quite. Reread The Important Decision And Try Again.';
       status.className = `heritage-feedback ${correct ? 'is-success' : 'is-error'}`;
     } else {
       const fieldset = document.querySelector('.heritage-quiz');
@@ -490,19 +490,19 @@ export function handleHeritageAction(action, element) {
     case 'heritage-next': {
       const story = currentStory();
       if (progress.step === 2 && !progress.readDone) {
-        learningStageError('Finish reading the story before continuing.');
+        learningStageError('Finish Reading The Story Before Continuing.');
         return false;
       }
       if (progress.step === 3 && progress.answer !== story.correct) {
-        learningStageError('Choose the answer supported by the story before continuing.');
+        learningStageError('Choose The Answer Supported By The Story Before Continuing.');
         return false;
       }
       if (progress.step === 5 && !progress.activityDone) {
-        learningStageError('Complete the activity or discuss it with a trusted adult before continuing.');
+        learningStageError('Complete The Activity Or Discuss It With A Trusted Adult Before Continuing.');
         return false;
       }
       if (progress.step === 6 && !progress.reflection.trim()) {
-        learningStageError('Write a short reflection before continuing.');
+        learningStageError('Write A Short Reflection Before Continuing.');
         return false;
       }
       if (progress.step >= STEPS.length - 1) return false;

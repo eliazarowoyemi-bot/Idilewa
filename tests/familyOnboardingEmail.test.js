@@ -73,10 +73,10 @@ test('the child handler sends the verification email and undoes the profile when
 
 test('the parent sees a created confirmation naming the child, not a rotating code', () => {
   assert.match(page, /openChildCreatedDialog\(\{/);
-  assert.match(page, /Child profile created successfully/);
-  assert.match(page, /credentials created and sent/);
+  assert.match(page, /Child Profile Created Successfully/);
+  assert.match(page, /Credentials Created And Sent/);
   assert.match(page, /A verification link also went to/);
-  assert.match(page, /Sending the verification email…/);
+  assert.match(page, /Sending The Verification Email…/);
   assert.doesNotMatch(page, /changes every 30 seconds/);
   assert.doesNotMatch(page, /Secret for the authenticator app/);
   assert.doesNotMatch(page, /childLiveCode/);

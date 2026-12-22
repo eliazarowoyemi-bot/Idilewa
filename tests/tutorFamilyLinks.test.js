@@ -37,7 +37,7 @@ test('a family learner is matched to their approved record regardless of case or
 
 test('learner status says plainly whether lessons can be arranged', () => {
   assert.match(learnerStatus(true), /Approved/);
-  assert.match(learnerStatus(false), /Awaiting guardian approval/);
+  assert.match(learnerStatus(false), /Awaiting Guardian Approval/);
 });
 
 test('every family card opens the family', () => {
@@ -61,13 +61,13 @@ test('an approved learner can be booked straight from the family page', () => {
   const markup = renderFamilyDetail(family, approved);
   assert.match(markup, /data-action="book" data-id="child-1"/);
   assert.match(markup, /data-action="progress" data-id="child-2"/);
-  assert.match(markup, /Approved · ready to book a lesson/);
+  assert.match(markup, /Approved · Ready To Book A Lesson/);
 });
 
 test('an unapproved learner is offered the guardian route instead', () => {
   const markup = renderFamilyDetail(family, approved);
   assert.match(markup, /data-action="family-approve-help" data-id="fam-1" data-name="Kasala"/);
-  assert.match(markup, /Awaiting guardian approval/);
+  assert.match(markup, /Awaiting Guardian Approval/);
   assert.equal((markup.match(/data-action="book"/g) || []).length, 2);
 });
 

@@ -22,26 +22,26 @@ import { playCelebrateFanfare, playCorrectChime, playTapPop, playWrongThud } fro
 import { getPronunciationGuide } from './legacyLearningEngine.js';
 
 const STAGES = [
-  'Welcome & greetings',
-  'Sounds & pronunciation',
-  'Introducing yourself',
-  'Family & relationships',
+  'Welcome & Greetings',
+  'Sounds & Pronunciation',
+  'Introducing Yourself',
+  'Family & Relationships',
   'Numbers',
-  'Colours & descriptions',
-  'Food & meals',
-  'Home & everyday objects',
-  'Animals & nature',
-  'Body & wellbeing',
-  'Actions & verbs',
-  'Time & routines',
-  'Places & directions',
-  'Questions & answers',
-  'Reading comprehension',
-  'Writing practice',
-  'Listening comprehension',
+  'Colours & Descriptions',
+  'Food & Meals',
+  'Home & Everyday Objects',
+  'Animals & Nature',
+  'Body & Wellbeing',
+  'Actions & Verbs',
+  'Time & Routines',
+  'Places & Directions',
+  'Questions & Answers',
+  'Reading Comprehension',
+  'Writing Practice',
+  'Listening Comprehension',
   'Translation',
-  'Speaking challenge',
-  'Final review',
+  'Speaking Challenge',
+  'Final Review',
 ];
 
 const STAGE_ICONS = ['🤝', '🎧', '👋', '👨‍👩‍👧', '🔢', '🎨', '🥘', '🏡', '🐘', '❤️', '🏃', '⏰', '🗺️', '❓', '📖', '✍️', '🔊', '🔁', '🎤', '🏆'];
@@ -49,9 +49,9 @@ const STAGE_ICONS = ['🤝', '🎧', '👋', '👨‍👩‍👧', '🔢', '🎨
 // Exact curated phrases matching Idilewa's curriculum in index.html
 const CURRICULUM = {
   'Yorùbá': [
-    ['Ẹ káàárọ̀', 'Good morning', '☀️'],
-    ['Ẹ káàsán', 'Good afternoon', '🌤️'],
-    ['Orúkọ mi ni Adé', 'My name is Ade', '🙋🏿'],
+    ['Ẹ káàárọ̀', 'Good Morning', '☀️'],
+    ['Ẹ káàsán', 'Good Afternoon', '🌤️'],
+    ['Orúkọ mi ni Adé', 'My Name Is Ade', '🙋🏿'],
     ['Ìyá', 'Mother', '👩🏿'],
     ['Ọ̀kan', 'One', '1️⃣'],
     ['Pupa', 'Red', '🔴'],
@@ -62,18 +62,18 @@ const CURRICULUM = {
     ['Rìn', 'Walk', '🚶🏿'],
     ['Òní', 'Today', '📅'],
     ['Ọjà', 'Market', '🛍️'],
-    ['Báwo ni?', 'How are you?', '💬'],
+    ['Báwo ni?', 'How Are You?', '💬'],
     ['Ìtàn', 'Story', '📖'],
-    ['Mo fẹ́ kọ́ èdè Yorùbá', 'I want to learn Yoruba', '✍️'],
-    ['Ẹ ṣé', 'Thank you', '🙏'],
+    ['Mo fẹ́ kọ́ èdè Yorùbá', 'I Want To Learn Yoruba', '✍️'],
+    ['Ẹ ṣé', 'Thank You', '🙏'],
     ['Ó dàbọ̀', 'Goodbye', '👋'],
     ['Ẹ jọ̀ọ́', 'Please', '🎙️'],
-    ['Ẹ kú àbọ̀', 'Welcome back', '🏆'],
+    ['Ẹ kú àbọ̀', 'Welcome Back', '🏆'],
   ],
   'Igbo': [
-    ['Ụtụtụ ọma', 'Good morning', '☀️'],
-    ['Ehihie ọma', 'Good afternoon', '🌤️'],
-    ['Aha m bụ Ada', 'My name is Ada', '🙋🏿'],
+    ['Ụtụtụ ọma', 'Good Morning', '☀️'],
+    ['Ehihie ọma', 'Good Afternoon', '🌤️'],
+    ['Aha m bụ Ada', 'My Name Is Ada', '🙋🏿'],
     ['Nne', 'Mother', '👩🏿'],
     ['Otu', 'One', '1️⃣'],
     ['Uhie', 'Red', '🔴'],
@@ -84,18 +84,18 @@ const CURRICULUM = {
     ['Ije', 'Journey', '🚶🏿'],
     ['Taa', 'Today', '📅'],
     ['Ahịa', 'Market', '🛍️'],
-    ['Kedu ka ị mere?', 'How are you?', '💬'],
+    ['Kedu ka ị mere?', 'How Are You?', '💬'],
     ['Akụkọ', 'Story', '📖'],
-    ['Achọrọ m ịmụ Igbo', 'I want to learn Igbo', '✍️'],
-    ['Daalụ', 'Thank you', '🙏'],
+    ['Achọrọ m ịmụ Igbo', 'I Want To Learn Igbo', '✍️'],
+    ['Daalụ', 'Thank You', '🙏'],
     ['Ka ọ dị', 'Goodbye', '👋'],
     ['Biko', 'Please', '🎙️'],
     ['Nnọọ', 'Welcome', '🏆'],
   ],
   'Hausa': [
-    ['Ina kwana', 'Good morning', '☀️'],
-    ['Barka da rana', 'Good afternoon', '🌤️'],
-    ['Sunana Amina', 'My name is Amina', '🙋🏿'],
+    ['Ina Kwana', 'Good Morning', '☀️'],
+    ['Barka Da Rana', 'Good Afternoon', '🌤️'],
+    ['Sunana Amina', 'My Name Is Amina', '🙋🏿'],
     ['Uwa', 'Mother', '👩🏿'],
     ['Ɗaya', 'One', '1️⃣'],
     ['Ja', 'Red', '🔴'],
@@ -106,18 +106,18 @@ const CURRICULUM = {
     ['Tafiya', 'Journey', '🚶🏿'],
     ['Yau', 'Today', '📅'],
     ['Kasuwa', 'Market', '🛍️'],
-    ['Yaya kake?', 'How are you? (to a male)', '💬'],
+    ['Yaya Kake?', 'How are you? (to a male)', '💬'],
     ['Labari', 'Story', '📖'],
-    ['Ina son koyon Hausa', 'I want to learn Hausa', '✍️'],
-    ['Na gode', 'Thank you', '🙏'],
-    ['Sai an jima', 'See you later', '👋'],
+    ['Ina Son Koyon Hausa', 'I Want To Learn Hausa', '✍️'],
+    ['Na Gode', 'Thank You', '🙏'],
+    ['Sai An Jima', 'See You Later', '👋'],
     ['Don Allah', 'Please', '🎙️'],
-    ['Barka da zuwa', 'Welcome', '🏆'],
+    ['Barka Da Zuwa', 'Welcome', '🏆'],
   ],
   'Swahili': [
-    ['Habari za asubuhi', 'Good morning', '☀️'],
-    ['Habari za mchana', 'Good afternoon', '🌤️'],
-    ['Jina langu ni Asha', 'My name is Asha', '🙋🏿'],
+    ['Habari Za Asubuhi', 'Good Morning', '☀️'],
+    ['Habari Za Mchana', 'Good Afternoon', '🌤️'],
+    ['Jina Langu Ni Asha', 'My Name Is Asha', '🙋🏿'],
     ['Mama', 'Mother', '👩🏿'],
     ['Moja', 'One', '1️⃣'],
     ['Nyekundu', 'Red', '🔴'],
@@ -125,13 +125,13 @@ const CURRICULUM = {
     ['Nyumba', 'House', '🏠'],
     ['Mbwa', 'Dog', '🐕'],
     ['Jicho', 'Eye', '👁️'],
-    ['Kutembea', 'To walk', '🚶🏿'],
+    ['Kutembea', 'To Walk', '🚶🏿'],
     ['Leo', 'Today', '📅'],
     ['Soko', 'Market', '🛍️'],
-    ['Habari yako?', 'How are you?', '💬'],
+    ['Habari Yako?', 'How Are You?', '💬'],
     ['Hadithi', 'Story', '📖'],
-    ['Ninataka kujifunza Kiswahili', 'I want to learn Swahili', '✍️'],
-    ['Asante', 'Thank you', '🙏'],
+    ['Ninataka Kujifunza Kiswahili', 'I Want To Learn Swahili', '✍️'],
+    ['Asante', 'Thank You', '🙏'],
     ['Kwaheri', 'Goodbye', '👋'],
     ['Tafadhali', 'Please', '🎙️'],
     ['Karibu', 'Welcome', '🏆'],
@@ -139,10 +139,10 @@ const CURRICULUM = {
 };
 
 const UNITS = [
-  { id: 1, kicker: 'Unit 1', title: 'Greetings & First Sounds', desc: 'Warm welcomes, tone marks, names, and numbers.', start: 0, end: 5, vignetteLabel: 'Warm hello', vignetteSide: 'right', vignetteAt: 2 },
-  { id: 2, kicker: 'Unit 2', title: 'Everyday Life & Home', desc: 'Colours, food, home objects, nature, and wellbeing.', start: 5, end: 10, vignetteLabel: 'Home words', vignetteSide: 'left', vignetteAt: 7 },
-  { id: 3, kicker: 'Unit 3', title: 'Movement & Conversation', desc: 'Actions, time, places, questions, and short stories.', start: 10, end: 15, vignetteLabel: 'Keep talking', vignetteSide: 'right', vignetteAt: 12 },
-  { id: 4, kicker: 'Unit 4', title: 'Mastery & Cultural Voice', desc: 'Writing, listening, translation, speaking, and review.', start: 15, end: 20, vignetteLabel: 'Final stretch', vignetteSide: 'left', vignetteAt: 17 },
+  { id: 1, kicker: 'Unit 1', title: 'Greetings & First Sounds', desc: 'Warm Welcomes, Tone Marks, Names, And Numbers.', start: 0, end: 5, vignetteLabel: 'Warm Hello', vignetteSide: 'right', vignetteAt: 2 },
+  { id: 2, kicker: 'Unit 2', title: 'Everyday Life & Home', desc: 'Colours, Food, Home Objects, Nature, And Wellbeing.', start: 5, end: 10, vignetteLabel: 'Home Words', vignetteSide: 'left', vignetteAt: 7 },
+  { id: 3, kicker: 'Unit 3', title: 'Movement & Conversation', desc: 'Actions, Time, Places, Questions, And Short Stories.', start: 10, end: 15, vignetteLabel: 'Keep Talking', vignetteSide: 'right', vignetteAt: 12 },
+  { id: 4, kicker: 'Unit 4', title: 'Mastery & Cultural Voice', desc: 'Writing, Listening, Translation, Speaking, And Review.', start: 15, end: 20, vignetteLabel: 'Final Stretch', vignetteSide: 'left', vignetteAt: 17 },
 ];
 
 const GRAMMAR_TIPS = {
@@ -160,14 +160,14 @@ const GRAMMAR_TIPS = {
   },
   'Hausa': {
     1: { marks: 'ɓ · ɗ · ƙ · ƴ', tip: 'Hooked letters like "ɗ" in "Ɗaya" (one) are crisp implosive consonants. Time greetings start with "Ina" or "Barka da".' },
-    2: { marks: 'Noun gender: masculine / feminine', tip: 'Pay attention to word endings — many feminine nouns end in "-a", which guides pronouns and "how are you?".' },
-    3: { marks: 'Yaya kake? (m) / Yaya kike? (f)', tip: 'Adjust the pronoun ending for who you are greeting: "kake" for males, "kike" for females.' },
+    2: { marks: 'Noun Gender: Masculine / Feminine', tip: 'Pay Attention To Word Endings — Many Feminine Nouns End In "-A", Which Guides Pronouns And "How Are You?".' },
+    3: { marks: 'Yaya kake? (m) / Yaya kike? (f)', tip: 'Adjust The Pronoun Ending For Who You Are Greeting: "Kake" For Males, "Kike" For Females.' },
     4: { marks: 'Ina son… (I like/want…)', tip: 'Follow "Ina son" with a verbal noun like "koyon Hausa" (learning Hausa) to express goals naturally.' },
   },
   'Swahili': {
-    1: { marks: 'Clear syllable stress on the 2nd-to-last beat', tip: 'Kiswahili vowels (a, e, i, o, u) are always pure and crisp — pronounce every syllable evenly.' },
-    2: { marks: 'Noun classes shape prefixes', tip: 'Words like "Habari za…" use "za" to agree with the noun "Habari" (news), making phrases flow rhythmically.' },
-    3: { marks: 'ku- marks infinitive verbs', tip: 'Notice "kutembea" (to walk) and "kujifunza" (to learn) — the prefix "ku-" turns roots into action verbs.' },
+    1: { marks: 'Clear Syllable Stress On The 2Nd-To-Last Beat', tip: 'Kiswahili vowels (a, e, i, o, u) are always pure and crisp — pronounce every syllable evenly.' },
+    2: { marks: 'Noun Classes Shape Prefixes', tip: 'Words like "Habari za…" use "za" to agree with the noun "Habari" (news), making phrases flow rhythmically.' },
+    3: { marks: 'Ku- Marks Infinitive Verbs', tip: 'Notice "kutembea" (to walk) and "kujifunza" (to learn) — the prefix "ku-" turns roots into action verbs.' },
     4: { marks: 'Ni-na-taka (I + present + want)', tip: 'Kiswahili glues subject + tense + verb together cleanly: "ni-" (I) + "-na-" (now) + "-taka" (want).' },
   },
 };
@@ -367,7 +367,7 @@ function buildWordBankExercise(lang, stageIndex) {
   ];
   return {
     type: 'wordbank',
-    promptTitle: 'Build the English meaning',
+    promptTitle: 'Build The English Meaning',
     native: current[0],
     english: current[1],
     emoji: current[2],
@@ -408,7 +408,7 @@ function buildMcqExercise(lang, stageIndex) {
   });
   return {
     type: 'mcq',
-    promptTitle: 'Choose the correct meaning',
+    promptTitle: 'Choose The Correct Meaning',
     native: current[0],
     english: current[1],
     emoji: current[2],
@@ -564,8 +564,8 @@ export function initPhase2Learning(ctx = {}) {
     <div class="p2-modal__card">
       <div class="p2-modal__head">
         <div>
-          <h2 class="p2-modal__title">Leave this lesson?</h2>
-          <p class="p2-modal__sub">Your progress on this stage won't be saved until you finish all 3 steps.</p>
+          <h2 class="p2-modal__title">Leave This Lesson?</h2>
+          <p class="p2-modal__sub">Your Progress On This Stage Won't Be Saved Until You Finish All 3 Steps.</p>
         </div>
       </div>
       <div class="p2-modal__actions">
@@ -589,7 +589,7 @@ export function initPhase2Learning(ctx = {}) {
   runnerEl.setAttribute('aria-hidden', 'true');
   runnerEl.setAttribute('role', 'dialog');
   runnerEl.setAttribute('aria-modal', 'true');
-  runnerEl.setAttribute('aria-label', 'Interactive lesson runner');
+  runnerEl.setAttribute('aria-label', 'Interactive Lesson Runner');
   runnerEl.setAttribute('data-p1-root', 'true');
   document.body.append(runnerEl);
 
@@ -624,7 +624,7 @@ export function initPhase2Learning(ctx = {}) {
             <h2 class="p2-modal__title">${escapeHtml(unit.title)}</h2>
             <p class="p2-modal__sub">${escapeHtml(unit.desc)}</p>
           </div>
-          <button type="button" class="p2-close-btn" data-p2-close-guide aria-label="Close guidebook">×</button>
+          <button type="button" class="p2-close-btn" data-p2-close-guide aria-label="Close Guidebook">×</button>
         </div>
         <div class="p2-guide-tip">
           <div class="p2-guide-tip__head">
@@ -662,16 +662,16 @@ export function initPhase2Learning(ctx = {}) {
         <div class="p2-modal__head">
           <div>
             <span class="p2-path-eyebrow">${outOfLives ? 'Out of hearts' : `${remainingHearts} of 5 hearts left`}</span>
-            <h2 class="p2-modal__title">💔 Life lost! · Language Challenge</h2>
+            <h2 class="p2-modal__title">💔 Life Lost! · Language Challenge</h2>
             <p class="p2-modal__sub">${outOfLives
               ? 'You ran out of hearts! Play a quick Language Challenge to win back a heart and keep learning.'
               : 'Keep the tone marks sharp! Take a quick Language Challenge to win back a heart, or keep going.'}</p>
           </div>
-          <button type="button" class="p2-close-btn" data-p2-close-life aria-label="Close modal">×</button>
+          <button type="button" class="p2-close-btn" data-p2-close-life aria-label="Close Modal">×</button>
         </div>
         <div class="p2-danger-banner">
           <span aria-hidden="true">🎯</span>
-          <span>Correct expression: <strong>${escapeHtml(correctPhrase)}</strong> — ${escapeHtml(toneGuide)}</span>
+          <span>Correct Expression: <strong>${escapeHtml(correctPhrase)}</strong> — ${escapeHtml(toneGuide)}</span>
         </div>
         <div class="p2-modal__actions">
           <button type="button" class="p1-btn p1-btn--primary" id="p2LaunchChallengeBtn">Continue Game →</button>
@@ -786,7 +786,7 @@ export function initPhase2Learning(ctx = {}) {
         <div class="p2-path-meta">
           <span class="p2-path-eyebrow">Language Academy · 20 Stages</span>
           <h1 class="p2-path-title">${escapeHtml(displayLang(lang))} Path</h1>
-          <span class="p2-path-sub">Stage ${activeIndex + 1} unlocked · ${doneCount} of 20 completed</span>
+          <span class="p2-path-sub">Stage ${activeIndex + 1} unlocked · ${doneCount} Of 20 Completed</span>
         </div>
         <div class="p2-path-summary">
           <span class="p2-path-pct">${pct}%</span>
@@ -825,7 +825,7 @@ export function initPhase2Learning(ctx = {}) {
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof window.MediaRecorder === 'undefined') {
-      if (statusNode) statusNode.textContent = 'Microphone recording is unavailable in this browser. Tap Listen to practise aloud.';
+      if (statusNode) statusNode.textContent = 'Microphone Recording Is Unavailable In This Browser. Tap Listen To Practise Aloud.';
       return;
     }
     try {
@@ -836,7 +836,7 @@ export function initPhase2Learning(ctx = {}) {
       recordingActive = true;
       buttonNode?.classList.add('is-recording');
       if (buttonNode) buttonNode.textContent = '⏹ Stop';
-      if (statusNode) statusNode.textContent = 'Recording your voice… tap Stop when ready.';
+      if (statusNode) statusNode.textContent = 'Recording Your Voice… Tap Stop When Ready.';
 
       recorder.addEventListener('dataavailable', (e) => {
         if (e.data && e.data.size > 0) recordedChunks.push(e.data);
@@ -855,9 +855,9 @@ export function initPhase2Learning(ctx = {}) {
           recordedAudioUrl = URL.createObjectURL(blob);
           const audio = new Audio(recordedAudioUrl);
           audio.play().catch(() => {});
-          if (statusNode) statusNode.textContent = 'Playing back your recording! Compare tones with Listen.';
+          if (statusNode) statusNode.textContent = 'Playing Back Your Recording! Compare Tones With Listen.';
         } else if (statusNode) {
-          statusNode.textContent = 'No audio captured. Tap Record to try again.';
+          statusNode.textContent = 'No Audio Captured. Tap Record To Try Again.';
         }
       });
       recorder.start();
@@ -865,7 +865,7 @@ export function initPhase2Learning(ctx = {}) {
       recordingActive = false;
       buttonNode?.classList.remove('is-recording');
       if (buttonNode) buttonNode.textContent = '🎙 Record';
-      if (statusNode) statusNode.textContent = 'Microphone permission denied. Tap Listen and repeat aloud.';
+      if (statusNode) statusNode.textContent = 'Microphone Permission Denied. Tap Listen And Repeat Aloud.';
     }
   }
 
@@ -990,7 +990,7 @@ export function initPhase2Learning(ctx = {}) {
             ? placedTokens.map((t) => `<button type="button" class="p2-word-pill p2-word-pill--selected" data-p2-unplace="${escapeHtml(t.id)}"${runnerState.checked ? ' disabled' : ''}>${escapeHtml(t.text)}</button>`).join('')
             : '<span class="p2-slot-placeholder">Tap word tiles below to build the meaning…</span>'}
         </div>
-        <div class="p2-word-bank" aria-label="Word bank">
+        <div class="p2-word-bank" aria-label="Word Bank">
           ${ex.bank.map((t) => {
             const placed = runnerState.placedIds.includes(t.id);
             return `<button type="button" class="p2-word-pill${placed ? ' is-placed' : ''}" data-p2-place="${escapeHtml(t.id)}"${placed || runnerState.checked ? ' disabled aria-hidden="true"' : ''}>${escapeHtml(t.text)}</button>`;
@@ -1002,13 +1002,13 @@ export function initPhase2Learning(ctx = {}) {
         <div class="p2-flip-stage">
           <button type="button" class="p2-flip-card${runnerState.cardFlipped ? ' is-flipped' : ''}" id="p2FlipCard" aria-label="Tap to flip flashcard">
             <span class="p2-flip-face">
-              <span class="p2-flip-kicker">${escapeHtml(displayLang(lang))} · Tap to flip</span>
+              <span class="p2-flip-kicker">${escapeHtml(displayLang(lang))} · Tap To Flip</span>
               <span class="p2-flip-emoji" aria-hidden="true">${escapeHtml(ex.emoji)}</span>
               <span class="p2-flip-main">${escapeHtml(ex.native)}</span>
               <span class="p2-flip-hint">${escapeHtml(ex.toneGuide)}</span>
             </span>
             <span class="p2-flip-face p2-flip-face--back">
-              <span class="p2-flip-kicker">English Meaning · Tap to flip back</span>
+              <span class="p2-flip-kicker">English Meaning · Tap To Flip Back</span>
               <span class="p2-flip-emoji" aria-hidden="true">${escapeHtml(ex.emoji)}</span>
               <span class="p2-flip-main">${escapeHtml(ex.english)}</span>
               <span class="p2-flip-hint">${escapeHtml(ex.native)}</span>
@@ -1021,7 +1021,7 @@ export function initPhase2Learning(ctx = {}) {
           <button type="button" class="p2-audio-chip p2-audio-chip--record" id="p2RecordBtn">🎙 Record</button>
           <button type="button" class="p2-audio-chip p2-audio-chip--save${saved ? ' is-saved' : ''}" id="p2SaveBtn">${saved ? '★ Saved' : '☆ Save'}</button>
         </div>
-        <p class="p2-record-status" id="p2RecordStatus">Flip the card to reveal the English meaning, then tap Got It to continue.</p>`;
+        <p class="p2-record-status" id="p2RecordStatus">Flip The Card To Reveal The English Meaning, Then Tap Got It To Continue.</p>`;
     } else if (ex.type === 'mcq') {
       bodyMarkup = `
         <div class="p2-mascot-row">
@@ -1035,7 +1035,7 @@ export function initPhase2Learning(ctx = {}) {
             </div>
           </div>
         </div>
-        <div class="p2-choices" role="radiogroup" aria-label="Answer choices">
+        <div class="p2-choices" role="radiogroup" aria-label="Answer Choices">
           ${ex.options.map((opt, idx) => {
             const classes = ['p2-choice'];
             if (runnerState.checked) {
@@ -1093,7 +1093,7 @@ export function initPhase2Learning(ctx = {}) {
             <div class="p2-drawer__feedback">
               <span class="p2-drawer__badge" aria-hidden="true">✓</span>
               <div class="p2-drawer__copy">
-                <div class="p2-drawer__title">Nicely done!<span class="p2-drawer__xp">+10 XP</span></div>
+                <div class="p2-drawer__title">Nicely Done!<span class="p2-drawer__xp">+10 XP</span></div>
                 <div class="p2-drawer__detail">${escapeHtml(ex.native)} — ${escapeHtml(ex.english)}</div>
               </div>
             </div>
@@ -1108,7 +1108,7 @@ export function initPhase2Learning(ctx = {}) {
           <div class="p2-drawer__feedback">
             <span class="p2-drawer__badge" aria-hidden="true">✕</span>
             <div class="p2-drawer__copy">
-              <div class="p2-drawer__title">💔 Life lost! Check the tone marks</div>
+              <div class="p2-drawer__title">💔 Life Lost! Check The Tone Marks</div>
               <div class="p2-drawer__detail"><strong>${escapeHtml(ex.native)}</strong> → ${escapeHtml(ex.english)} (${escapeHtml(correctTone)})</div>
             </div>
           </div>
@@ -1129,7 +1129,7 @@ export function initPhase2Learning(ctx = {}) {
 
     runnerEl.innerHTML = `
       <header class="p2-runner__header">
-        <button type="button" class="p2-runner__close" id="p2RunnerCloseBtn" aria-label="Close lesson">×</button>
+        <button type="button" class="p2-runner__close" id="p2RunnerCloseBtn" aria-label="Close Lesson">×</button>
         <div class="p2-segments" role="progressbar" aria-label="Lesson step progress" aria-valuemin="0" aria-valuemax="${runnerState.exercises.length}" aria-valuenow="${runnerState.completed ? runnerState.exercises.length : runnerState.step + 1}">
           ${segMarkup}
         </div>
@@ -1250,20 +1250,20 @@ export function initPhase2Learning(ctx = {}) {
           <span class="p2-path-eyebrow" id="p2StudioDeckMeta">Yorùbá → English · Card 1 / 20</span>
           <h3 class="p2-studio-card-title">Translate &amp; Listen Deck</h3>
         </div>
-        <button type="button" class="p2-audio-chip p2-audio-chip--slow" id="p2StudioSwap">⇄ Swap direction</button>
+        <button type="button" class="p2-audio-chip p2-audio-chip--slow" id="p2StudioSwap">⇄ Swap Direction</button>
       </div>
       <div class="p2-flip-stage">
-        <button type="button" class="p2-flip-card" id="p2StudioFlipBtn" aria-label="Flip translation flashcard">
+        <button type="button" class="p2-flip-card" id="p2StudioFlipBtn" aria-label="Flip Translation Flashcard">
           <span class="p2-flip-face">
-            <span class="p2-flip-kicker" id="p2StudioFrontKicker">Source Phrase · Tap to flip</span>
+            <span class="p2-flip-kicker" id="p2StudioFrontKicker">Source Phrase · Tap To Flip</span>
             <span class="p2-flip-emoji" id="p2StudioEmoji" aria-hidden="true">☀️</span>
             <span class="p2-flip-main" id="p2StudioFront">Ẹ káàárọ̀</span>
             <span class="p2-flip-hint" id="p2StudioTone"></span>
           </span>
           <span class="p2-flip-face p2-flip-face--back">
-            <span class="p2-flip-kicker" id="p2StudioBackKicker">Translation · Tap to flip back</span>
+            <span class="p2-flip-kicker" id="p2StudioBackKicker">Translation · Tap To Flip Back</span>
             <span class="p2-flip-emoji" id="p2StudioBackEmoji" aria-hidden="true">☀️</span>
-            <span class="p2-flip-main" id="p2StudioBack">Good morning</span>
+            <span class="p2-flip-main" id="p2StudioBack">Good Morning</span>
             <span class="p2-flip-hint" id="p2StudioBackHint"></span>
           </span>
         </button>
@@ -1279,7 +1279,7 @@ export function initPhase2Learning(ctx = {}) {
         <div class="p2-deck-track" aria-hidden="true"><span class="p2-deck-fill" id="p2StudioFill" style="--p2-deck-pct:0.05"></span></div>
         <button type="button" class="p1-btn p1-btn--primary p2-deck-btn" id="p2StudioNext">Next →</button>
       </div>
-      <p class="p2-record-status" id="p2StudioStatus">Tap the card to flip, play slow tones, or swap direction anytime.</p>`;
+      <p class="p2-record-status" id="p2StudioStatus">Tap The Card To Flip, Play Slow Tones, Or Swap Direction Anytime.</p>`;
     panel.before(mount);
 
     const activeEntry = (lang) => {
@@ -1295,8 +1295,8 @@ export function initPhase2Learning(ctx = {}) {
       const emoji = entry[2] || '🗣️';
       const frontText = studioSwapDirection ? englishText : nativeText;
       const backText = studioSwapDirection ? nativeText : englishText;
-      const frontKicker = studioSwapDirection ? 'English · Tap to flip' : `${displayLang(lang)} · Tap to flip`;
-      const backKicker = studioSwapDirection ? `${displayLang(lang)} · Tap to flip back` : 'English · Tap to flip back';
+      const frontKicker = studioSwapDirection ? 'English · Tap To Flip' : `${displayLang(lang)} · Tap to flip`;
+      const backKicker = studioSwapDirection ? `${displayLang(lang)} · Tap to flip back` : 'English · Tap To Flip Back';
       const tone = getPronunciationGuide(nativeText, lang);
 
       const meta = byId('p2StudioDeckMeta');
@@ -1319,7 +1319,7 @@ export function initPhase2Learning(ctx = {}) {
       if (bKick) bKick.textContent = backKicker;
       if (fEmoji) fEmoji.textContent = emoji;
       if (bEmoji) bEmoji.textContent = emoji;
-      if (toneEl) toneEl.textContent = studioSwapDirection ? 'Think of the phrase before flipping' : tone;
+      if (toneEl) toneEl.textContent = studioSwapDirection ? 'Think Of The Phrase Before Flipping' : tone;
       if (backHint) backHint.textContent = studioSwapDirection ? tone : nativeText;
       if (fill) fill.style.setProperty('--p2-deck-pct', String(idxHuman / 20));
       if (saveBtn) {
@@ -1383,14 +1383,14 @@ export function initPhase2Learning(ctx = {}) {
       e.currentTarget.classList.toggle('is-saved', saved);
       e.currentTarget.textContent = saved ? '★ Saved' : '☆ Save';
       const status = byId('p2StudioStatus');
-      if (status) status.textContent = saved ? 'Saved to your flashcards locally!' : 'Removed from saved flashcards.';
+      if (status) status.textContent = saved ? 'Saved To Your Flashcards Locally!' : 'Removed From Saved Flashcards.';
       renderProgressDashboard();
     });
 
     byId('source')?.addEventListener('input', () => syncStudioCard(true));
     byId('studioLang')?.addEventListener('change', () => window.setTimeout(() => syncStudioCard(false), 30));
     studio.addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('#phrases button, .row button')) {
+      if (e.target instanceof Element && e.target.closest('#phrases Button, .Row Button')) {
         window.setTimeout(() => syncStudioCard(true), 30);
       }
     });
@@ -1458,11 +1458,11 @@ export function initPhase2Learning(ctx = {}) {
 
     const milestones = [
       { id: 'first', icon: '🌱', title: 'First Greeting', desc: 'Complete Stage 1', done: done >= 1, progress: Math.min(1, done / 1) },
-      { id: 'unit1', icon: '🔥', title: 'Unit 1 Finisher', desc: 'Complete 5 stages', done: done >= 5, progress: Math.min(1, done / 5) },
-      { id: 'half', icon: '⭐', title: 'Halfway Hero', desc: 'Complete 10 stages', done: done >= 10, progress: Math.min(1, done / 10) },
-      { id: 'vocab', icon: '☆', title: 'Word Collector', desc: 'Save 3 flashcards', done: saved.length >= 3, progress: Math.min(1, saved.length / 3) },
-      { id: 'xp', icon: '⚡', title: 'XP Spark', desc: 'Earn 100 XP total', done: points >= 100, progress: Math.min(1, points / 100) },
-      { id: 'champ', icon: '🏆', title: 'Academy Champion', desc: 'Complete all 20 stages', done: done >= 20, progress: Math.min(1, done / 20) },
+      { id: 'unit1', icon: '🔥', title: 'Unit 1 Finisher', desc: 'Complete 5 Stages', done: done >= 5, progress: Math.min(1, done / 5) },
+      { id: 'half', icon: '⭐', title: 'Halfway Hero', desc: 'Complete 10 Stages', done: done >= 10, progress: Math.min(1, done / 10) },
+      { id: 'vocab', icon: '☆', title: 'Word Collector', desc: 'Save 3 Flashcards', done: saved.length >= 3, progress: Math.min(1, saved.length / 3) },
+      { id: 'xp', icon: '⚡', title: 'XP Spark', desc: 'Earn 100 XP Total', done: points >= 100, progress: Math.min(1, points / 100) },
+      { id: 'champ', icon: '🏆', title: 'Academy Champion', desc: 'Complete All 20 Stages', done: done >= 20, progress: Math.min(1, done / 20) },
     ];
 
     const savedMarkup = saved.length
@@ -1477,14 +1477,14 @@ export function initPhase2Learning(ctx = {}) {
               <button type="button" class="p2-saved-rm" data-p2-saved-rm="${escapeHtml(card.native)}" data-p2-saved-lang="${escapeHtml(card.lang || lang)}" aria-label="Remove ${escapeHtml(card.native)}">×</button>
             </div>
           </div>`).join('')
-      : '<p class="p2-progress-empty">Tap ☆ Save on any flashcard to collect tricky phrases here.</p>';
+      : '<p class="p2-progress-empty">Tap ☆ Save On Any Flashcard To Collect Tricky Phrases Here.</p>';
 
     mount.innerHTML = `
       <div class="p2-prog-stats">
         <article class="p2-prog-stat p2-prog-stat--streak">
           <span class="p2-prog-stat__icon" aria-hidden="true">🔥</span>
           <strong>${streak}</strong>
-          <span>Day streak</span>
+          <span>Day Streak</span>
         </article>
         <article class="p2-prog-stat p2-prog-stat--xp">
           <span class="p2-prog-stat__icon" aria-hidden="true">⭐</span>
@@ -1604,7 +1604,7 @@ export function initPhase2Learning(ctx = {}) {
       if (typeof window.idilewaOpenLanguageChallenge === 'function') {
         window.idilewaOpenLanguageChallenge('fruit');
       } else {
-        showToast('Practise this stage to protect your remaining hearts!');
+        showToast('Practise This Stage To Protect Your Remaining Hearts!');
       }
     }
   });
@@ -1653,7 +1653,7 @@ export function initPhase2Learning(ctx = {}) {
         btn.textContent = saved ? '★ Saved' : '☆ Save';
       }
       const status = byId('p2RecordStatus');
-      if (status) status.textContent = saved ? 'Saved to your flashcards!' : 'Removed from saved flashcards.';
+      if (status) status.textContent = saved ? 'Saved To Your Flashcards!' : 'Removed From Saved Flashcards.';
       return;
     }
     const animateWordGlide = (selectorAttr, id, mutate) => {

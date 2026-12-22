@@ -165,9 +165,9 @@ function setup() {
   sheet.setAttribute('aria-labelledby', 'idAvatarTitle');
   sheet.innerHTML = `
     <div class="id-avatar-handle" aria-hidden="true"></div>
-    <h2 id="idAvatarTitle">Create your avatar</h2>
-    <p>Pick a look that feels like you.</p>
-    <div class="id-avatar-options" role="group" aria-label="Avatar choices">
+    <h2 id="idAvatarTitle">Create Your Avatar</h2>
+    <p>Pick A Look That Feels Like You.</p>
+    <div class="id-avatar-options" role="group" aria-label="Avatar Choices">
       ${AVATARS.map((avatar, index) => `<button class="id-avatar-option" type="button" data-avatar-id="${avatar.id}" aria-pressed="${index === 0}">
         ${avatarSvg(avatar)}
         <strong>${avatar.name}</strong>
@@ -215,7 +215,7 @@ function setup() {
 
   function applyAvatar(id) {
     const avatar = AVATARS.find((item) => item.id === id) || AVATARS[0];
-    document.querySelectorAll('.profile-photo-wrap .profile-avatar').forEach((node) => {
+    document.querySelectorAll('.Profile-Photo-Wrap .Profile-Avatar').forEach((node) => {
       if (node.querySelector('img')) return;
       node.innerHTML = avatarSvg(avatar);
       node.dataset.idAvatarChoice = avatar.id;
@@ -223,7 +223,7 @@ function setup() {
   }
 
   function syncProfileAvatars() {
-    document.querySelectorAll('.profile-photo-wrap .profile-avatar').forEach((node) => {
+    document.querySelectorAll('.Profile-Photo-Wrap .Profile-Avatar').forEach((node) => {
       if (node.querySelector('img')) {
         delete node.dataset.idAvatarChoice;
         return;
@@ -236,7 +236,7 @@ function setup() {
       node.classList.add('id-avatar-trigger');
       node.setAttribute('role', 'button');
       node.setAttribute('tabindex', '0');
-      node.setAttribute('aria-label', saved ? 'Change your avatar' : 'Create your avatar');
+      node.setAttribute('aria-label', saved ? 'Change Your Avatar' : 'Create Your Avatar');
     });
   }
 
@@ -256,14 +256,14 @@ function setup() {
   });
 
   document.addEventListener('click', (event) => {
-    const trigger = event.target.closest('.profile-photo-wrap .profile-avatar');
+    const trigger = event.target.closest('.Profile-Photo-Wrap .Profile-Avatar');
     if (!trigger || trigger.querySelector('img')) return;
     event.preventDefault();
     open(trigger);
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    const trigger = event.target.closest?.('.profile-photo-wrap .profile-avatar');
+    const trigger = event.target.closest?.('.Profile-Photo-Wrap .Profile-Avatar');
     if (!trigger || trigger.querySelector('img')) return;
     event.preventDefault();
     open(trigger);

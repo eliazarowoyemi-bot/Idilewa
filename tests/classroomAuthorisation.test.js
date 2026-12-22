@@ -59,6 +59,6 @@ test('stage 10: guardian approval authorises the meeting outright', () => {
 
 test('stage 10: the learner cannot join without authorisation', () => {
   assert.match(workspace, /if \(meeting\.authorised === false\) return false;/);
-  assert.match(workspace, /Your guardian has been asked to authorise this classroom invitation/);
-  assert.match(workspace, /Your guardian declined this classroom invitation/);
+  assert.match(workspace, /Your Guardian Has Been Asked To Authorise This Classroom Invitation/);
+  assert.match(workspace, /Your Guardian Declined This Classroom Invitation/);
 });

@@ -65,15 +65,15 @@ test('AI Conversation surfaces backend failures and rejects unsupported language
     );
     await assert.rejects(
       sendAiChatMessage({ language: 'xx', message: 'Hello', messages: [{ role: 'user', text: 'Hello' }] }),
-      /Yorùbá, Igbo, Hausa, Kiswahili, or Nigerian Pidgin/,
+      /Yorùbá, Igbo, Hausa, Kiswahili, Or Nigerian Pidgin/,
     );
     await assert.rejects(
       sendAiChatMessage({ language: 'yo', message: '', messages: [] }),
-      /Type a message/,
+      /Type A Message/,
     );
     await assert.rejects(
       sendAiChatMessage({ language: 'yo', ageGroup: '0-2', message: 'Hello' }),
-      /age group/,
+      /Age Group/,
     );
   } finally {
     globalThis.fetch = originalFetch;

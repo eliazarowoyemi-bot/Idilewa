@@ -16,7 +16,7 @@ function loadAuthDialog(intent) {
   if (!authDialogPromise) {
     authDialogPromise = import('./authDialog.js').catch((error) => {
       authDialogPromise = undefined;
-      console.error('The shared account dialog could not be loaded.', error);
+      console.error('The Shared Account Dialog Could Not Be Loaded.', error);
       throw error;
     });
   }

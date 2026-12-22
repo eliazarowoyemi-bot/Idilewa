@@ -22,12 +22,12 @@ let tutorName = '';
 let tutorAvatarUrl = '';
 
 const LIVE_TOAST_REWRITES = [
-  [/^Proposal sent in demo$/, 'Saved to this workspace only · the family has not been emailed.'],
-  [/^Record saved$/, 'Saved to this workspace only.'],
-  [/^Demo concern recorded$/, 'Concern noted in this workspace only.'],
-  [/^Demo guardian approved invitation$/, 'Marked approved in this workspace only.'],
-  [/^Scheduled entry time simulated$/, 'Entry unlocked. Your room is ready when you are.'],
-  [/^Demo reset$/, 'Workspace reset.'],
+  [/^Proposal sent in demo$/, 'Saved To This Workspace Only · The Family Has Not Been Emailed.'],
+  [/^Record saved$/, 'Saved To This Workspace Only.'],
+  [/^Demo concern recorded$/, 'Concern Noted In This Workspace Only.'],
+  [/^Demo guardian approved invitation$/, 'Marked Approved In This Workspace Only.'],
+  [/^Scheduled entry time simulated$/, 'Entry Unlocked. Your Room Is Ready When You Are.'],
+  [/^Demo reset$/, 'Workspace Reset.'],
 ];
 
 function readNotes() {
@@ -77,9 +77,9 @@ export function roomPath(meetingId) {
 }
 
 function addRoomButtons() {
-  const active = document.querySelector('#side button.active');
+  const active = document.querySelector('#side Button.Active');
   if (!active || !/Live Classroom/.test(active.textContent)) return;
-  document.querySelectorAll('.main .card').forEach((card) => {
+  document.querySelectorAll('.Main .Card').forEach((card) => {
     const actions = card.querySelector('.actions');
     if (!actions || card.querySelector('[data-room-join]')) return;
     const trigger = actions.querySelector('[data-action="start"], [data-action="demoTime"]');
@@ -89,7 +89,7 @@ function addRoomButtons() {
     button.type = 'button';
     button.className = 'primary';
     button.dataset.roomJoin = trigger.dataset.id;
-    button.textContent = 'Open lesson room';
+    button.textContent = 'Open Lesson Room';
     actions.appendChild(button);
   });
 }
@@ -98,13 +98,13 @@ function decorateLivePage() {
   if (!live) return;
   addRoomButtons();
   document.querySelectorAll('main details.card > summary').forEach((summary) => {
-    if (summary.textContent.trim() === 'Prototype controls') summary.parentElement.hidden = true;
+    if (summary.textContent.trim() === 'Prototype Controls') summary.parentElement.hidden = true;
   });
   const identity = document.querySelector('.identity b');
   if (identity && tutorName) identity.textContent = tutorName;
-  const role = document.querySelector('.identity small');
-  if (role) role.textContent = 'Approved tutor · Live data';
-  const avatar = document.querySelector('.identity .avatar');
+  const role = document.querySelector('.Identity Small');
+  if (role) role.textContent = 'Approved Tutor · Live Data';
+  const avatar = document.querySelector('.Identity .Avatar');
   if (avatar && tutorAvatarUrl) {
     avatar.classList.add('avatar-photo');
     avatar.textContent = '';
@@ -117,10 +117,10 @@ function decorateLivePage() {
   } else if (avatar && tutorName) {
     avatar.textContent = tutorName.slice(0, 2).toUpperCase();
   }
-  const menuName = document.querySelector('.accountMenu .menuHead b');
+  const menuName = document.querySelector('.Accountmenu .Menuhead B');
   if (menuName && tutorName) menuName.textContent = tutorName;
-  const menuRole = document.querySelector('.accountMenu .menuHead small');
-  if (menuRole) menuRole.textContent = 'Approved tutor · Live data';
+  const menuRole = document.querySelector('.Accountmenu .Menuhead Small');
+  if (menuRole) menuRole.textContent = 'Approved Tutor · Live Data';
 }
 
 async function hydrate() {
@@ -238,7 +238,7 @@ function wireSignOut() {
     event.preventDefault();
     if (button.disabled) return;
     button.disabled = true;
-    button.textContent = 'Signing out…';
+    button.textContent = 'Signing Out…';
     try {
       await signOutAccount();
     } catch (_) {
@@ -258,7 +258,7 @@ function interceptLiveActions() {
     if (action === 'reply') {
       event.preventDefault();
       event.stopPropagation();
-      toast('Tutor replies are not delivered yet · this message was not sent.');
+      toast('Tutor Replies Are Not Delivered Yet · This Message Was Not Sent.');
       return;
     }
 
@@ -268,15 +268,15 @@ function interceptLiveActions() {
 
     event.preventDefault();
     event.stopPropagation();
-    if (action === 'decline' && !confirm('Decline this request?')) return;
+    if (action === 'decline' && !confirm('Decline This Request?')) return;
     target.disabled = true;
     try {
       await decideEducatorTeachingRequest(learner.connectionId, action === 'accept' ? 'accept' : 'reject');
       await hydrate();
-      toast(action === 'accept' ? 'Connection accepted.' : 'Connection declined.');
+      toast(action === 'accept' ? 'Connection Accepted.' : 'Connection Declined.');
     } catch (error) {
       target.disabled = false;
-      toast(error instanceof Error ? error.message : 'That request could not be updated.');
+      toast(error instanceof Error ? error.message : 'That Request Could Not Be Updated.');
     }
   }, true);
 }

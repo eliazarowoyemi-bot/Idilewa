@@ -26,13 +26,13 @@ const ROLE_KEY = 'idilewa_selected_role';
 const WIZARD_LANGUAGES = [
   { code: 'yo', appName: 'Yorùbá', label: 'Yorùbá', greeting: 'Ẹ Káàbọ̀!', speechLang: 'yo-NG', note: 'Àṣà, oríkì & òwe' },
   { code: 'ig', appName: 'Igbo', label: 'Igbo', greeting: 'Nnọọ!', speechLang: 'ig-NG', note: 'Asụsụ na omenala' },
-  { code: 'ha', appName: 'Hausa', label: 'Hausa', greeting: 'Barka Da Zuwa!', speechLang: 'ha-NG', note: 'Harshe da al’ada' },
-  { code: 'sw', appName: 'Swahili', label: 'Kiswahili', greeting: 'Karibu!', speechLang: 'sw-KE', note: 'Lugha na utamaduni' },
+  { code: 'ha', appName: 'Hausa', label: 'Hausa', greeting: 'Barka Da Zuwa!', speechLang: 'ha-NG', note: 'Harshe Da Al’ada' },
+  { code: 'sw', appName: 'Swahili', label: 'Kiswahili', greeting: 'Karibu!', speechLang: 'sw-KE', note: 'Lugha Na Utamaduni' },
 ];
 
 const SITE_LANG_COPY = {
   en: {
-    siteLangLabel: 'Site language',
+    siteLangLabel: 'Site Language',
     heroTitle: 'Our Language. Our Future.',
     heroSubtitle: 'Master Yorùbá, Igbo, Hausa, And Kiswahili Through Daily Bite-Sized Lessons, Stories, And Interactive Code.',
     mascotWelcome: 'Ẹ Káàbọ̀! Ready To Speak With Confidence?',
@@ -59,29 +59,29 @@ const SITE_LANG_COPY = {
     familyLink: 'Mepụta akaụntụ ezinụlọ ma ọ bụ onye nkuzi',
   },
   ha: {
-    siteLangLabel: 'Harshen shafi',
+    siteLangLabel: 'Harshen Shafi',
     heroTitle: 'Our Language. Our Future.',
-    heroSubtitle: 'Koyi Yorùbá, Igbo, Hausa, da Kiswahili ta hanyar darussa, labarai, da wasannin lamba.',
-    mascotWelcome: 'Barka da zuwa! Ka shirya farawa?',
+    heroSubtitle: 'Koyi Yorùbá, Igbo, Hausa, Da Kiswahili Ta Hanyar Darussa, Labarai, Da Wasannin Lamba.',
+    mascotWelcome: 'Barka Da Zuwa! Ka Shirya Farawa?',
     getStarted: 'Get Started',
     haveAccount: 'I Already Have An Account',
     familyLink: 'Buɗe asusun iyali ko malami',
   },
   sw: {
-    siteLangLabel: 'Lugha ya tovuti',
+    siteLangLabel: 'Lugha Ya Tovuti',
     heroTitle: 'Our Language. Our Future.',
-    heroSubtitle: 'Jifunze Yorùbá, Igbo, Hausa, na Kiswahili kupitia masomo mafupi, hadithi, na michezo ya kodi.',
-    mascotWelcome: 'Karibu! Uko tayari kuanza?',
+    heroSubtitle: 'Jifunze Yorùbá, Igbo, Hausa, Na Kiswahili Kupitia Masomo Mafupi, Hadithi, Na Michezo Ya Kodi.',
+    mascotWelcome: 'Karibu! Uko Tayari Kuanza?',
     getStarted: 'Get Started',
     haveAccount: 'I Already Have An Account',
-    familyLink: 'Fungua akaunti ya familia au mwalimu',
+    familyLink: 'Fungua Akaunti Ya Familia Au Mwalimu',
   },
 };
 
 const WIZARD_PROFICIENCY = [
-  { id: 'beginner', level: 1, title: "I'm new to the language", detail: 'Start from greetings, sounds, and tone marks' },
-  { id: 'some', level: 2, title: 'I know some common words', detail: 'Build everyday phrases for home and family' },
-  { id: 'conversational', level: 3, title: 'I can have basic conversations', detail: 'Sharpen fluency, proverbs, and storytelling' },
+  { id: 'beginner', level: 1, title: "I'm New To The Language", detail: 'Start From Greetings, Sounds, And Tone Marks' },
+  { id: 'some', level: 2, title: 'I Know Some Common Words', detail: 'Build Everyday Phrases For Home And Family' },
+  { id: 'conversational', level: 3, title: 'I Can Have Basic Conversations', detail: 'Sharpen Fluency, Proverbs, And Storytelling' },
 ];
 
 const WIZARD_AGE_GROUPS = [
@@ -92,9 +92,9 @@ const WIZARD_AGE_GROUPS = [
 ];
 
 const WIZARD_GOALS = [
-  { minutes: 5, label: 'Casual', icon: '🌱', detail: '5m · Warm daily habit' },
-  { minutes: 10, label: 'Regular', icon: '🔥', detail: '10m · Steady progress' },
-  { minutes: 15, label: 'Serious', icon: '⚡', detail: '15m · Fast fluency' },
+  { minutes: 5, label: 'Casual', icon: '🌱', detail: '5M · Warm Daily Habit' },
+  { minutes: 10, label: 'Regular', icon: '🔥', detail: '10M · Steady Progress' },
+  { minutes: 15, label: 'Serious', icon: '⚡', detail: '15M · Fast Fluency' },
 ];
 
 function loadWizardPrefs() {
@@ -156,7 +156,7 @@ function bindTactilePress() {
   document.addEventListener('pointerdown', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const control = target.closest('.p1-btn, .p1-tile, .p1-lang-chip, .p1-wizard__back');
+    const control = target.closest('.P1-Btn, .P1-Tile, .P1-Lang-Chip, .P1-Wizard__Back');
     if (!control) return;
     control.classList.add('is-pressed');
     const clear = () => {
@@ -170,7 +170,7 @@ bindTactilePress();
 const CHILD_AVATAR_ART = {
   'child-avatar-boy': {
     file: 'child-avatar-boy.png',
-    alt: 'Smiling boy wearing green and yellow traditional clothing',
+    alt: 'Smiling Boy Wearing Green And Yellow Traditional Clothing',
     kind: 'boy',
     width: 1374,
     height: 1145,
@@ -269,11 +269,11 @@ function topbar(title = '', back = '', skipRoute = '') {
 
 function splashScreen() {
   document.title = 'Ìdíléwa';
-  main.innerHTML = `<section class="splash" aria-label="Ìdíléwa welcome">
+  main.innerHTML = `<section class="splash" aria-label="Ìdíléwa Welcome">
     <div class="splash-inner">
       <img class="splash-logo" src="${V5_ASSETS.journey.sm}" alt="Ìdíléwa welcome illustration">
       <h1>Ìdílẹ́wà</h1>
-      <p>Preserving and Promoting African Voice</p>
+      <p>Preserving And Promoting African Voice</p>
       <span class="splash-loader" role="status" aria-label="Loading Idilewa"></span>
       <div class="splash-art">
         <img src="${V5_ASSETS.roleLearn.full}" srcset="${V5_ASSETS.roleLearn.srcset}" sizes="(max-width: 640px) 100vw, 480px" alt="Smiling learner ready to explore African languages" loading="eager" decoding="async" />
@@ -288,7 +288,7 @@ function splashScreen() {
     try {
       localStorage.setItem(INTRO_SEEN_KEY, 'true');
     } catch (error) {
-      toast('This browser could not save your welcome preference. You can still continue.', 'error');
+      toast('This Browser Could Not Save Your Welcome Preference. You Can Still Continue.', 'error');
     }
     navigate('/onboarding/welcome');
   }, 2600);
@@ -297,15 +297,15 @@ function splashScreen() {
 function welcomeScreen() {
   document.title = 'Ìdíléwa — Our Language. Our Future.';
   const copy = SITE_LANG_COPY[wizardPrefs.siteLanguage] || SITE_LANG_COPY.en;
-  main.innerHTML = `<section class="p1-landing" data-p1-root aria-label="Ìdíléwa welcome">
+  main.innerHTML = `<section class="p1-landing" data-p1-root aria-label="Ìdíléwa Welcome">
     <header class="p1-landing__header">
-      <a class="p1-landing__brand" href="/" aria-label="Ìdíléwa home">
+      <a class="p1-landing__brand" href="/" aria-label="Ìdíléwa Home">
         <img src="/assets/idilewa-mark.png" alt="" width="34" height="34">
         <strong>Ìdíléwa</strong>
       </a>
       <label class="p1-site-lang" for="p1SiteLanguage">
         <span class="p1-site-lang__label">${escapeHtml(copy.siteLangLabel)}</span>
-        <select id="p1SiteLanguage" class="p1-site-lang__select" aria-label="Site language">
+        <select id="p1SiteLanguage" class="p1-site-lang__select" aria-label="Site Language">
           <option value="en"${wizardPrefs.siteLanguage === 'en' ? ' selected' : ''}>English</option>
           <option value="yo"${wizardPrefs.siteLanguage === 'yo' ? ' selected' : ''}>Yorùbá</option>
           <option value="ig"${wizardPrefs.siteLanguage === 'ig' ? ' selected' : ''}>Igbo</option>
@@ -346,7 +346,7 @@ function welcomeScreen() {
     </div>
 
     <div class="p1-lang-strip-wrap">
-      <div class="p1-lang-strip" role="list" aria-label="Available languages">
+      <div class="p1-lang-strip" role="list" aria-label="Available Languages">
         ${WIZARD_LANGUAGES.map((lang) => `
           <button type="button" role="listitem" class="p1-lang-chip" data-pick-lang="${lang.code}" aria-label="Start learning ${escapeHtml(lang.label)}">
             ${createLanguageEmblemSvg(lang.code)}
@@ -398,8 +398,8 @@ function wizardHeader(step, backRoute) {
 }
 
 function wizardLanguageScreen() {
-  document.title = 'Choose your language — Ìdíléwa';
-  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 1: Choose a language">
+  document.title = 'Choose Your Language — Ìdíléwa';
+  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 1: Choose A Language">
     ${wizardHeader(1, '/onboarding/welcome')}
     <div class="p1-wizard__body">
       <div class="p1-wizard__intro">
@@ -410,9 +410,9 @@ function wizardLanguageScreen() {
           src: V5_ASSETS.vocabulary.sm,
           message: 'Which African language would you like to learn first?',
         })}
-        <h1 class="p1-wizard__title">I want to learn…</h1>
+        <h1 class="p1-wizard__title">I Want To Learn…</h1>
       </div>
-      <div class="p1-wizard__grid p1-wizard__grid--langs" role="radiogroup" aria-label="Select language">
+      <div class="p1-wizard__grid p1-wizard__grid--langs" role="radiogroup" aria-label="Select Language">
         ${WIZARD_LANGUAGES.map((lang) => {
           const selected = wizardPrefs.language === lang.code;
           return `<div class="p1-tile p1-option${selected ? ' is-selected' : ''}" role="radio" tabindex="0" aria-checked="${selected}" data-wizard-lang="${lang.code}">
@@ -430,7 +430,7 @@ function wizardLanguageScreen() {
     </div>
     <footer class="p1-wizard__footer">
       <div class="p1-wizard__footer-inner">
-        <span class="p1-wizard__hint">Tap the speaker icon to hear each greeting.</span>
+        <span class="p1-wizard__hint">Tap The Speaker Icon To Hear Each Greeting.</span>
         <button type="button" class="p1-btn p1-btn--primary p1-wizard__cta" id="p1LangContinue">CONTINUE</button>
       </div>
     </footer>
@@ -482,7 +482,7 @@ function wizardLanguageScreen() {
 function wizardProficiencyScreen() {
   const chosen = WIZARD_LANGUAGES.find((l) => l.code === wizardPrefs.language) || WIZARD_LANGUAGES[0];
   document.title = `Your ${chosen.label} level — Ìdíléwa`;
-  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 2: Proficiency level">
+  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 2: Proficiency Level">
     ${wizardHeader(2, '/onboarding/wizard/language')}
     <div class="p1-wizard__body">
       <div class="p1-wizard__intro">
@@ -495,9 +495,9 @@ function wizardProficiencyScreen() {
             message: `How much ${chosen.label} do you already know?`,
           })}
         </div>
-        <h1 class="p1-wizard__title">Tell us your starting level</h1>
+        <h1 class="p1-wizard__title">Tell Us Your Starting Level</h1>
       </div>
-      <div class="p1-wizard__grid" role="radiogroup" aria-label="Select proficiency">
+      <div class="p1-wizard__grid" role="radiogroup" aria-label="Select Proficiency">
         ${WIZARD_PROFICIENCY.map((opt) => {
           const selected = wizardPrefs.proficiency === opt.id;
           return `<button type="button" class="p1-tile p1-option${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-wizard-level="${opt.id}">
@@ -517,7 +517,7 @@ function wizardProficiencyScreen() {
     </div>
     <footer class="p1-wizard__footer">
       <div class="p1-wizard__footer-inner">
-        <span class="p1-wizard__hint">We’ll match Stage 1 to your comfort zone.</span>
+        <span class="p1-wizard__hint">We’ll Match Stage 1 To Your Comfort Zone.</span>
         <button type="button" class="p1-btn p1-btn--primary p1-wizard__cta" id="p1LevelContinue"${wizardPrefs.proficiency ? '' : ' disabled'}>CONTINUE</button>
       </div>
     </footer>
@@ -538,7 +538,7 @@ function wizardProficiencyScreen() {
         node.setAttribute('aria-checked', String(isSelected));
       });
       if (continueBtn) continueBtn.disabled = false;
-      setAnimatedMascotState(mascot, 'celebrate', 'Awesome! One last quick pick.');
+      setAnimatedMascotState(mascot, 'celebrate', 'Awesome! One Last Quick Pick.');
     });
   });
 
@@ -551,8 +551,8 @@ function wizardProficiencyScreen() {
 
 function wizardGoalScreen() {
   const chosen = WIZARD_LANGUAGES.find((l) => l.code === wizardPrefs.language) || WIZARD_LANGUAGES[0];
-  document.title = 'Age group & daily goal — Ìdíléwa';
-  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 3: Age group and daily goal">
+  document.title = 'Age Group & Daily Goal — Ìdíléwa';
+  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 3: Age Group And Daily Goal">
     ${wizardHeader(3, '/onboarding/wizard/proficiency')}
     <div class="p1-wizard__body">
       <div class="p1-wizard__intro">
@@ -566,8 +566,8 @@ function wizardGoalScreen() {
         <h1 class="p1-wizard__title">Age group &amp; daily goal</h1>
       </div>
 
-      <p class="p1-wizard__section-label">Age group</p>
-      <div class="p2-age-grid" role="radiogroup" aria-label="Select age group">
+      <p class="p1-wizard__section-label">Age Group</p>
+      <div class="p2-age-grid" role="radiogroup" aria-label="Select Age Group">
         ${WIZARD_AGE_GROUPS.map((group) => {
           const selected = wizardPrefs.ageGroup === group.id;
           return `<button type="button" class="p1-tile p2-age-tile${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-wizard-age="${group.id}">
@@ -577,8 +577,8 @@ function wizardGoalScreen() {
         }).join('')}
       </div>
 
-      <p class="p1-wizard__section-label">Tap your daily goal to start ${escapeHtml(chosen.label)} Stage 1</p>
-      <div class="p2-goal-grid" role="group" aria-label="Choose daily goal">
+      <p class="p1-wizard__section-label">Tap Your Daily Goal To Start ${escapeHtml(chosen.label)} Stage 1</p>
+      <div class="p2-goal-grid" role="group" aria-label="Choose Daily Goal">
         ${WIZARD_GOALS.map((goal) => {
           const selected = Number(wizardPrefs.dailyGoalMinutes) === goal.minutes;
           return `<button type="button" class="p1-tile p2-goal-card${selected ? ' is-selected' : ''}" data-wizard-goal="${goal.minutes}">
@@ -607,7 +607,7 @@ function wizardGoalScreen() {
         node.classList.toggle('is-selected', isSelected);
         node.setAttribute('aria-checked', String(isSelected));
       });
-      setAnimatedMascotState(mascot, 'encourage', 'Great! Tap Casual, Regular, or Serious to start Stage 1.');
+      setAnimatedMascotState(mascot, 'encourage', 'Great! Tap Casual, Regular, Or Serious To Start Stage 1.');
     });
   });
 
@@ -671,11 +671,11 @@ function bindWelcomeMotion() {
   if (!rotator || !prompt || !preview || !video || !actionButton) return;
 
   const phrases = [
-    'Learn Yorùbá, Igbo, Hausa and Swahili through culture, stories, games and code.',
-    'Hear proverbs, sing songs, and speak with confidence every day.',
-    'One joyful lesson at a time, with your family beside you.',
+    'Learn Yorùbá, Igbo, Hausa And Swahili Through Culture, Stories, Games And Code.',
+    'Hear Proverbs, Sing Songs, And Speak With Confidence Every Day.',
+    'One Joyful Lesson At A Time, With Your Family Beside You.',
   ];
-  const promptText = 'Tell me a Yorùbá story about a brave tortoise';
+  const promptText = 'Tell Me A Yorùbá Story About A Brave Tortoise';
   let phraseIndex = 0;
 
   if (!reduce) {
@@ -767,15 +767,15 @@ function bindWelcomeMotion() {
 function roleScreen() {
   const role = localStorage.getItem(ROLE_KEY) || '';
   const cards = [
-    ['child', 'As a Child', 'Sign up on your own and start learning.', 'child-avatar-boy.png'],
-    ['parent', 'As a Parent', "Follow your child's progress and manage their plan.", 'role-parent.png'],
-    ['tutor', 'As a Tutor', 'Teach lessons and share cultural knowledge.', 'role-tutor.png'],
+    ['child', 'As A Child', 'Sign Up On Your Own And Start Learning.', 'child-avatar-boy.png'],
+    ['parent', 'As A Parent', "Follow Your Child's Progress And Manage Their Plan.", 'role-parent.png'],
+    ['tutor', 'As A Tutor', 'Teach Lessons And Share Cultural Knowledge.', 'role-tutor.png'],
   ];
-  document.title = 'Choose your Idilewa account';
+  document.title = 'Choose Your Idilewa Account';
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage wide role-stage">
     ${topbar('', '/onboarding/welcome')}
     <div class="screen-pad">
-      <div class="screen-title"><h1>How would you like to join Ìdíléwa?</h1></div>
+      <div class="screen-title"><h1>How Would You Like To Join Ìdíléwa?</h1></div>
       <div class="role-list">${cards.map(([key, title, description, image]) => {
         const imageMarkup = key === 'child'
           ? childAvatarImage(DEFAULT_CHILD_AVATAR, '')
@@ -786,7 +786,7 @@ function roleScreen() {
           <span class="chevron" aria-hidden="true">›</span>
         </button>`;
       }).join('')}</div>
-      <p class="login-link">Already have an account? <a href="/login.html">Log in</a></p>
+      <p class="login-link">Already Have An Account? <a href="/login.html">Log In</a></p>
     </div>
   </div></div></section>`;
 }
@@ -800,26 +800,26 @@ function profileScreen() {
 
 function childProfileScreen() {
   const defaultAvatar = childAvatarDetails(DEFAULT_CHILD_AVATAR);
-  document.title = 'Create your child profile';
+  document.title = 'Create Your Child Profile';
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage wide">
     ${topbar('Create Profile', '/onboarding/role')}
     <div class="screen-pad">
-      <div class="screen-title profile-heading"><h1 id="child-profile-heading">Create Your Profile</h1><p>Let’s set up your learning profile.</p></div>
+      <div class="screen-title profile-heading"><h1 id="child-profile-heading">Create Your Profile</h1><p>Let’s Set Up Your Learning Profile.</p></div>
       <form id="child-profile-form" aria-labelledby="child-profile-heading">
         <div class="profile-layout">
           <aside class="profile-hero child-profile-hero">
             <img src="${childAvatarSource(DEFAULT_CHILD_AVATAR)}" alt="${defaultAvatar.alt}" width="${defaultAvatar.width}" height="${defaultAvatar.height}" data-avatar-kind="${defaultAvatar.kind}">
-            <h2>Your avatar</h2>
+            <h2>Your Avatar</h2>
             <input type="hidden" name="avatar" value="${DEFAULT_CHILD_AVATAR}">
           </aside>
           <div class="profile-form-content">
             <div class="form-grid">
               <div class="field"><label for="child-name">Nickname</label><input id="child-name" name="name" autocomplete="nickname" maxlength="80" enterkeyhint="next" required></div>
-              <div class="field"><label for="child-password">Password</label><input id="child-password" name="password" type="password" autocomplete="new-password" minlength="12" aria-describedby="password-help" enterkeyhint="next" required><small id="password-help">At least 12 characters with uppercase, lowercase, a number, and a symbol.</small></div>
-              <div class="field"><label for="child-age">Age group</label><select id="child-age" name="age" autocomplete="off" required><option value="">Choose age</option><option value="3-5">3–5 years</option><option value="6-10">6–10 years</option><option value="11-14">11–14 years</option><option value="15+">15+ years</option></select></div>
-              <div class="field"><label for="child-language">Language to learn</label><select id="child-language" name="language" required><option value="">Choose language</option><option value="Yorùbá">Yorùbá</option><option value="Igbo">Igbo</option><option value="Hausa">Hausa</option><option value="Swahili">Swahili</option></select></div>
-              <div class="field full"><label for="child-email">Account email</label><input id="child-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required></div>
-              <div class="field full"><label for="guardian-code">Verified parent or guardian approval code</label><input id="guardian-code" name="guardianCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-describedby="guardian-help" enterkeyhint="done" required><small id="guardian-help">A valid six-digit parent or guardian approval code is required before a child account can be created.</small></div>
+              <div class="field"><label for="child-password">Password</label><input id="child-password" name="password" type="password" autocomplete="new-password" minlength="12" aria-describedby="password-help" enterkeyhint="next" required><small id="password-help">At Least 12 Characters With Uppercase, Lowercase, A Number, And A Symbol.</small></div>
+              <div class="field"><label for="child-age">Age Group</label><select id="child-age" name="age" autocomplete="off" required><option value="">Choose Age</option><option value="3-5">3–5 Years</option><option value="6-10">6–10 Years</option><option value="11-14">11–14 Years</option><option value="15+">15+ years</option></select></div>
+              <div class="field"><label for="child-language">Language To Learn</label><select id="child-language" name="language" required><option value="">Choose Language</option><option value="Yorùbá">Yorùbá</option><option value="Igbo">Igbo</option><option value="Hausa">Hausa</option><option value="Swahili">Swahili</option></select></div>
+              <div class="field full"><label for="child-email">Account Email</label><input id="child-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required></div>
+              <div class="field full"><label for="guardian-code">Verified Parent Or Guardian Approval Code</label><input id="guardian-code" name="guardianCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-describedby="guardian-help" enterkeyhint="done" required><small id="guardian-help">A Valid Six-Digit Parent Or Guardian Approval Code Is Required Before A Child Account Can Be Created.</small></div>
             </div>
             <p class="form-error" id="child-error" role="alert" aria-live="polite"></p>
             <div class="profile-actions"><button class="primary-button" type="submit">Create Child Account <span aria-hidden="true">→</span></button></div>
@@ -831,19 +831,19 @@ function childProfileScreen() {
 }
 
 function parentProfileScreen() {
-  document.title = 'Create your parent profile';
+  document.title = 'Create Your Parent Profile';
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage wide">
     ${topbar('Parent Profile', '/onboarding/role')}
     <div class="screen-pad">
       <div class="profile-layout">
-        <aside class="profile-hero"><img src="${asset('role-parent.png')}" alt="Parent profile illustration"><h2>Parent Profile</h2><p>Create your family account.</p></aside>
+        <aside class="profile-hero"><img src="${asset('role-parent.png')}" alt="Parent profile illustration"><h2>Parent Profile</h2><p>Create Your Family Account.</p></aside>
         <form id="parent-profile-form">
           <div class="form-grid">
-            <div class="field full"><label for="parent-name">Full name</label><input id="parent-name" name="name" autocomplete="name" maxlength="120" required></div>
-            <div class="field full"><label for="parent-email">Email address</label><input id="parent-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+            <div class="field full"><label for="parent-name">Full Name</label><input id="parent-name" name="name" autocomplete="name" maxlength="120" required></div>
+            <div class="field full"><label for="parent-email">Email Address</label><input id="parent-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
             <div class="field"><label for="parent-phone">Phone number (optional)</label><input id="parent-phone" name="phone" type="tel" autocomplete="tel"></div>
             <div class="field"><label for="parent-password">Password</label><input id="parent-password" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
-            <div class="field full"><label for="parent-goal">Learning goal</label><select id="parent-goal" name="goal"><option>Build a consistent learning habit</option><option>Support school learning</option><option>Preserve family language</option><option>Prepare for cultural events</option></select></div>
+            <div class="field full"><label for="parent-goal">Learning Goal</label><select id="parent-goal" name="goal"><option>Build A Consistent Learning Habit</option><option>Support School Learning</option><option>Preserve Family Language</option><option>Prepare For Cultural Events</option></select></div>
           </div>
           <p class="form-error" id="parent-error" role="alert" aria-live="polite"></p>
           <div class="profile-actions"><button class="primary-button" type="submit">Create Parent Account <span aria-hidden="true">→</span></button></div>
@@ -854,24 +854,24 @@ function parentProfileScreen() {
 }
 
 function tutorProfileScreen() {
-  document.title = 'Create your tutor profile';
+  document.title = 'Create Your Tutor Profile';
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage wide">
     ${topbar('Tutor Profile', '/onboarding/role')}
     <div class="screen-pad">
       <div class="profile-layout">
-        <aside class="profile-hero"><img src="${asset('role-tutor.png')}" alt="Tutor profile illustration"><h2>Tutor Profile</h2><p>Share your language knowledge.</p></aside>
+        <aside class="profile-hero"><img src="${asset('role-tutor.png')}" alt="Tutor profile illustration"><h2>Tutor Profile</h2><p>Share Your Language Knowledge.</p></aside>
         <form id="tutor-profile-form">
           <div class="form-grid">
-            <div class="field full"><label for="tutor-name">Full name</label><input id="tutor-name" name="name" autocomplete="name" maxlength="120" required></div>
-            <div class="field full"><label for="tutor-email">Email address</label><input id="tutor-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-            <div class="field"><label for="tutor-language">Language taught</label><select id="tutor-language" name="language" required><option value="">Choose language</option><option>Yorùbá</option><option>Igbo</option><option>Hausa</option><option value="Kiswahili">Swahili</option></select></div>
-            <div class="field"><label for="tutor-experience">Teaching experience</label><select id="tutor-experience" name="teachingExperience" required><option value="">Choose experience</option><option>Less than 1 year</option><option>1–3 years</option><option>4–7 years</option><option>8+ years</option></select></div>
+            <div class="field full"><label for="tutor-name">Full Name</label><input id="tutor-name" name="name" autocomplete="name" maxlength="120" required></div>
+            <div class="field full"><label for="tutor-email">Email Address</label><input id="tutor-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+            <div class="field"><label for="tutor-language">Language Taught</label><select id="tutor-language" name="language" required><option value="">Choose Language</option><option>Yorùbá</option><option>Igbo</option><option>Hausa</option><option value="Kiswahili">Swahili</option></select></div>
+            <div class="field"><label for="tutor-experience">Teaching Experience</label><select id="tutor-experience" name="teachingExperience" required><option value="">Choose Experience</option><option>Less Than 1 Year</option><option>1–3 Years</option><option>4–7 Years</option><option>8+ Years</option></select></div>
             <div class="field"><label for="tutor-password">Password</label><input id="tutor-password" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
-            <div class="field"><label for="tutor-country">Country</label><select id="tutor-country" name="country" autocomplete="country-name" required><option value="">Choose country</option><option>United Kingdom</option><option>Nigeria</option><option>Ghana</option><option>United States</option><option>Canada</option><option>Other</option></select></div>
-            <div class="field full"><label for="tutor-bio">Short biography</label><textarea id="tutor-bio" name="bio" maxlength="500" required></textarea></div>
+            <div class="field"><label for="tutor-country">Country</label><select id="tutor-country" name="country" autocomplete="country-name" required><option value="">Choose Country</option><option>United Kingdom</option><option>Nigeria</option><option>Ghana</option><option>United States</option><option>Canada</option><option>Other</option></select></div>
+            <div class="field full"><label for="tutor-bio">Short Biography</label><textarea id="tutor-bio" name="bio" maxlength="500" required></textarea></div>
           </div>
           <p class="form-error" id="tutor-error" role="alert" aria-live="polite"></p>
-          <div class="profile-actions"><button class="primary-button" type="submit">Submit for Verification <span aria-hidden="true">→</span></button></div>
+          <div class="profile-actions"><button class="primary-button" type="submit">Submit For Verification <span aria-hidden="true">→</span></button></div>
         </form>
       </div>
     </div>
@@ -885,7 +885,7 @@ function bottomNav(active) {
     ['culture', '/explore', 'Explore'],
     ['profile', '/profile', 'Profile'],
   ];
-  return `<nav class="bottom-nav" aria-label="Main navigation">
+  return `<nav class="bottom-nav" aria-label="Main Navigation">
     ${destinations.map(([key, path, label]) => `<a class="${active === key ? 'active' : ''}" href="/onboarding.html#${path}" data-route="${path}" ${active === key ? 'aria-current="page"' : ''}>${icons[key]}<span>${label}</span></a>`).join('')}
   </nav>`;
 }
@@ -896,7 +896,7 @@ function appShell(active, content, user) {
   main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage app-stage">
     <header class="app-header">
       <a class="brand-mark" href="/onboarding.html#/dashboard/child" data-route="/dashboard/child"><img src="${asset('splash-tree.png')}" alt="">Ìdíléwa</a>
-      <a class="profile-mini" href="/onboarding.html#/profile" data-route="/profile"><span><strong>${name}</strong><br><small>${roleName(user.role)} account</small></span><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"></a>
+      <a class="profile-mini" href="/onboarding.html#/profile" data-route="/profile"><span><strong>${name}</strong><br><small>${roleName(user.role)} Account</small></span><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"></a>
     </header>
     ${content}
     ${bottomNav(active)}
@@ -905,23 +905,23 @@ function appShell(active, content, user) {
 
 function childHome(user, progress, progressError) {
   const name = escapeHtml(user.name || user.nickname || 'Learner');
-  const language = escapeHtml(user.selected_language || user.language || 'your language');
+  const language = escapeHtml(user.selected_language || user.language || 'Your Language');
   const avatar = childAvatarDetails(user.onboarding_avatar);
   const total = Array.isArray(progress) ? progress.length : null;
   const countMarkup = progressError
     ? `<p class="inline-error" role="status">${escapeHtml(progressError)}</p>`
     : total === null
-      ? '<p class="muted">Your completed learning activities will appear here.</p>'
-      : `<div class="stat-card"><div><small>Completed activities</small><strong>${total}</strong></div>${icons.learn}</div>`;
+      ? '<p class="muted">Your Completed Learning Activities Will Appear Here.</p>'
+      : `<div class="stat-card"><div><small>Completed Activities</small><strong>${total}</strong></div>${icons.learn}</div>`;
   return `<div class="app-content">
-    <section class="home-greeting"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"><div><h1>Hello, ${name}!</h1><p>Keep learning ${language}.</p></div></section>
+    <section class="home-greeting"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"><div><h1>Hello, ${name}!</h1><p>Keep Learning ${language}.</p></div></section>
     <div class="home-progress">${countMarkup}</div>
     <section class="continue-card">
-      <div><h2>Continue learning</h2><p>${total ? `${total} completed ${total === 1 ? 'activity' : 'activities'} in your account.` : 'Start a lesson in your chosen language.'}</p><a class="primary-button" href="/course.html">Open your course</a></div>
+      <div><h2>Continue Learning</h2><p>${total ? `${total} completed ${total === 1 ? 'activity' : 'activities'} in your account.` : 'Start a lesson in your chosen language.'}</p><a class="primary-button" href="/course.html">Open Your Course</a></div>
       ${childAvatarImage(user.onboarding_avatar)}
     </section>
     <section class="home-section">
-      <h2>Keep exploring</h2>
+      <h2>Keep Exploring</h2>
       <div class="category-grid">
         <a class="category-card" href="/kids.html"><span>${icons.game}</span><strong>Games</strong></a>
         <a class="category-card" href="/heritage-library.html"><span>${icons.story}</span><strong>Stories</strong></a>
@@ -930,7 +930,7 @@ function childHome(user, progress, progressError) {
       </div>
     </section>
     <section class="home-section">
-      <div class="home-section-heading"><h2>Our culture</h2><a href="/onboarding.html#/explore" data-route="/explore">See all <span aria-hidden="true">→</span></a></div>
+      <div class="home-section-heading"><h2>Our Culture</h2><a href="/onboarding.html#/explore" data-route="/explore">See All <span aria-hidden="true">→</span></a></div>
       <div class="home-culture-grid">
         <a href="/onboarding.html#/explore" data-route="/explore"><img src="${asset('home-culture.png')}" alt=""><strong>Our Culture</strong></a>
         <a href="/owe.html"><img src="${asset('home-proverbs.png')}" alt=""><strong>Proverbs</strong></a>
@@ -954,13 +954,13 @@ async function dashboardScreen(renderId) {
     window.location.replace('/educator-portal.html#/tutor-dashboard');
     return;
   }
-  document.title = 'Your learning home';
+  document.title = 'Your Learning Home';
   let progress = null;
   let progressError = '';
   try {
     progress = await getUserProgress(user.id);
   } catch (error) {
-    progressError = error instanceof Error ? error.message : 'Your learning progress could not be loaded.';
+    progressError = error instanceof Error ? error.message : 'Your Learning Progress Could Not Be Loaded.';
   }
   if (renderId !== activeRender) return;
   appShell('home', childHome(user, progress, progressError), user);
@@ -972,34 +972,34 @@ async function learnScreen(renderId) {
     navigate('/onboarding/welcome');
     return;
   }
-  document.title = 'Learn with Ìdíléwa';
+  document.title = 'Learn With Ìdíléwa';
   let progress = null;
   let progressError = '';
   try {
     progress = await getUserProgress(user.id);
   } catch (error) {
-    progressError = error instanceof Error ? error.message : 'Your learning progress could not be loaded.';
+    progressError = error instanceof Error ? error.message : 'Your Learning Progress Could Not Be Loaded.';
   }
   if (renderId !== activeRender) return;
-  const language = escapeHtml(user.selected_language || user.language || 'your chosen language');
+  const language = escapeHtml(user.selected_language || user.language || 'Your Chosen Language');
   const completed = Array.isArray(progress) ? progress.length : null;
   const progressCopy = progressError
     ? `<p class="inline-error" role="status">${escapeHtml(progressError)}</p>`
     : completed === null
-      ? '<p class="muted">Your progress will appear after your lessons load.</p>'
-      : `<p class="progress-summary">${completed} completed ${completed === 1 ? 'activity' : 'activities'} in your account.</p>`;
+      ? '<p class="muted">Your Progress Will Appear After Your Lessons Load.</p>'
+      : `<p class="progress-summary">${completed} completed ${completed === 1 ? 'activity' : 'activities'} In Your Account.</p>`;
   appShell('learn', `<div class="app-content">
     <section class="lesson-banner">
-      <div><p>Learn at your pace</p><h1>${language}</h1><span>Open your course to continue.</span></div>
+      <div><p>Learn At Your Pace</p><h1>${language}</h1><span>Open Your Course To Continue.</span></div>
       <img src="${asset('learn-teacher.png')}" alt="Teacher welcoming learners">
     </section>
-    <section class="learn-progress"><h2>Your progress</h2>${progressCopy}</section>
+    <section class="learn-progress"><h2>Your Progress</h2>${progressCopy}</section>
     <section class="lesson-empty">
-      <h2>Your next lesson is ready when you are</h2>
-      <p>Lessons and completion are managed by your Idilewa course.</p>
-      <a class="primary-button" href="/course.html">Open course <span aria-hidden="true">→</span></a>
+      <h2>Your Next Lesson Is Ready When You Are</h2>
+      <p>Lessons And Completion Are Managed By Your Idilewa Course.</p>
+      <a class="primary-button" href="/course.html">Open Course <span aria-hidden="true">→</span></a>
     </section>
-    <a class="secondary-button culture-return" href="/onboarding.html#/explore" data-route="/explore">Explore culture</a>
+    <a class="secondary-button culture-return" href="/onboarding.html#/explore" data-route="/explore">Explore Culture</a>
   </div>`, user);
 }
 
@@ -1015,14 +1015,14 @@ function exploreScreen() {
     ['Ifá & Games', 'culture-ifa.png', '/heritage-library.html'],
     ['Native Voices', 'culture-voices.png', '/voice_lessons.html'],
   ];
-  document.title = 'Explore African culture';
+  document.title = 'Explore African Culture';
   appShell('culture', `<div class="app-content">
-    <div class="explore-heading"><h1>Explore Culture</h1><button class="icon-button" type="button" data-culture-search aria-label="Search cultural collections" aria-expanded="false" aria-controls="culture-search">${icons.search}</button></div>
-    <label class="culture-search hidden" id="culture-search"><span class="sr-only">Filter collections</span><input type="search" placeholder="Search collections" autocomplete="off"></label>
-    <div class="culture-tabs" role="group" aria-label="Featured collections">
+    <div class="explore-heading"><h1>Explore Culture</h1><button class="icon-button" type="button" data-culture-search aria-label="Search Cultural Collections" aria-expanded="false" aria-controls="culture-search">${icons.search}</button></div>
+    <label class="culture-search hidden" id="culture-search"><span class="sr-only">Filter Collections</span><input type="search" placeholder="Search collections" autocomplete="off"></label>
+    <div class="culture-tabs" role="group" aria-label="Featured Collections">
       <a href="/oriki.html">Oríkì</a><a href="/owe.html">Proverbs</a><a href="/heritage-library.html">Traditions</a><a href="/heritage-library.html">Ifá</a>
     </div>
-    <a class="culture-feature" href="/oriki.html" data-culture-card><img src="${asset('culture-oriki.png')}" alt="Elder sharing an Oríkì"><span><strong>Oríkì</strong><small>Celebrate our heritage through powerful oríkì.</small><span class="listen-label">Explore Oríkì <span aria-hidden="true">→</span></span></span></a>
+    <a class="culture-feature" href="/oriki.html" data-culture-card><img src="${asset('culture-oriki.png')}" alt="Elder sharing an Oríkì"><span><strong>Oríkì</strong><small>Celebrate Our Heritage Through Powerful Oríkì.</small><span class="listen-label">Explore Oríkì <span aria-hidden="true">→</span></span></span></a>
     <div class="culture-grid">${cards.map(([title, image, href]) => `<a class="culture-card" href="${href}" data-culture-card><img src="${asset(image)}" alt=""><strong>${title}</strong></a>`).join('')}</div>
   </div>`, user);
 }
@@ -1033,13 +1033,13 @@ async function profileScreenApp(renderId) {
     navigate('/onboarding/welcome');
     return;
   }
-  document.title = 'Your Idilewa profile';
+  document.title = 'Your Idilewa Profile';
   let progress = null;
   let progressError = '';
   try {
     progress = await getUserProgress(user.id);
   } catch (error) {
-    progressError = error instanceof Error ? error.message : 'Your learning progress could not be loaded.';
+    progressError = error instanceof Error ? error.message : 'Your Learning Progress Could Not Be Loaded.';
   }
   if (renderId !== activeRender) return;
   const avatar = childAvatarDetails(user.onboarding_avatar);
@@ -1047,17 +1047,17 @@ async function profileScreenApp(renderId) {
     ? `<p class="inline-error" role="status">${escapeHtml(progressError)}</p>`
     : Array.isArray(progress)
       ? `<p>${progress.length} completed ${progress.length === 1 ? 'activity' : 'activities'}.</p>`
-      : '<p>Your completed activities will appear here.</p>';
+      : '<p>Your Completed Activities Will Appear Here.</p>';
   appShell('profile', `<div class="app-content profile-app">
-    <section class="profile-identity"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"><div><h1>${escapeHtml(user.name || user.nickname || 'Learner')}</h1><p>${roleName(user.role)} account</p></div></section>
-    <section class="profile-progress-card"><div><h2>Your progress</h2>${progressText}</div>${icons.learn}</section>
+    <section class="profile-identity"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"><div><h1>${escapeHtml(user.name || user.nickname || 'Learner')}</h1><p>${roleName(user.role)} Account</p></div></section>
+    <section class="profile-progress-card"><div><h2>Your Progress</h2>${progressText}</div>${icons.learn}</section>
     <section class="plan-card">
-      <h2>My Plan</h2><p>Review your current subscription and available learning plans.</p>
-      <a class="primary-button" href="/pricing.html">View plans <span aria-hidden="true">→</span></a>
+      <h2>My Plan</h2><p>Review Your Current Subscription And Available Learning Plans.</p>
+      <a class="primary-button" href="/pricing.html">View Plans <span aria-hidden="true">→</span></a>
     </section>
-    <nav class="menu-card" aria-label="Profile links">
+    <nav class="menu-card" aria-label="Profile Links">
       <a href="/profile.html">Settings <span aria-hidden="true">›</span></a>
-      <a href="/parents.html#/parent-children">Link a Parent <span aria-hidden="true">›</span></a>
+      <a href="/parents.html#/parent-children">Link A Parent <span aria-hidden="true">›</span></a>
       <a href="/faq.html">Help &amp; Support <span aria-hidden="true">›</span></a>
       <a href="/about.html">About Ìdíléwa <span aria-hidden="true">›</span></a>
     </nav>
@@ -1072,11 +1072,11 @@ async function handleProfileSubmit(event, role) {
   const submit = form.querySelector('[type="submit"]');
   const alert = form.querySelector('.form-error');
   submit.disabled = true;
-  submit.textContent = role === 'tutor' ? 'Submitting…' : 'Creating account…';
+  submit.textContent = role === 'tutor' ? 'Submitting…' : 'Creating Account…';
   alert.textContent = '';
   const data = new FormData(form);
   try {
-    if (!isSupabaseConfigured) throw new Error('Account storage is not configured on this deployment.');
+    if (!isSupabaseConfigured) throw new Error('Account Storage Is Not Configured On This Deployment.');
     let result;
     if (role === 'child') {
       const code = String(data.get('guardianCode') || '').trim();
@@ -1089,10 +1089,10 @@ async function handleProfileSubmit(event, role) {
       try {
         approval = await approvalResponse.json();
       } catch (error) {
-        throw new Error('The guardian approval service returned an unreadable response. Please try again.', { cause: error });
+        throw new Error('The Guardian Approval Service Returned An Unreadable Response. Please Try Again.', { cause: error });
       }
       if (!approvalResponse.ok || !approval?.approvalId) {
-        throw new Error(approval?.error || 'The guardian approval code is invalid or expired.');
+        throw new Error(approval?.error || 'The Guardian Approval Code Is Invalid Or Expired.');
       }
       result = await signUp({
         email: String(data.get('email')),
@@ -1129,9 +1129,9 @@ async function handleProfileSubmit(event, role) {
       });
     }
     if (!result.session) {
-      alert.textContent = 'Your account was created. Confirm the email link before signing in.';
+      alert.textContent = 'Your Account Was Created. Confirm The Email Link Before Signing In.';
       submit.disabled = false;
-      submit.textContent = role === 'tutor' ? 'Submit for Verification' : role === 'parent' ? 'Create Parent Account' : 'Create Child Account';
+      submit.textContent = role === 'tutor' ? 'Submit For Verification' : role === 'parent' ? 'Create Parent Account' : 'Create Child Account';
       return;
     }
     let profileWarning = '';
@@ -1139,7 +1139,7 @@ async function handleProfileSubmit(event, role) {
       localStorage.setItem(ONBOARDING_KEY, 'true');
       if (role === 'child') localStorage.setItem(INTRO_SEEN_KEY, 'true');
     } catch (error) {
-      profileWarning = 'this browser could not save the welcome preference.';
+      profileWarning = 'This Browser Could Not Save The Welcome Preference.';
     }
     try {
       await updateUserProfile({
@@ -1151,14 +1151,14 @@ async function handleProfileSubmit(event, role) {
         teaching_language: role === 'tutor' ? String(data.get('language') || '') : undefined,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Your profile preferences could not be saved.';
+      const message = error instanceof Error ? error.message : 'Your Profile Preferences Could Not Be Saved.';
       profileWarning = `${profileWarning ? `${profileWarning} ` : ''}Profile preferences could not be saved: ${message}`;
     }
     if (profileWarning) {
       alert.textContent = `Your account was created, but ${profileWarning} Continue when you’re ready.`;
       submit.disabled = false;
       submit.type = 'button';
-      submit.textContent = 'Continue to account';
+      submit.textContent = 'Continue To Account';
       submit.addEventListener('click', () => {
         if (role === 'child') {
           navigate('/dashboard/child');
@@ -1178,9 +1178,9 @@ async function handleProfileSubmit(event, role) {
       ? '/parents.html#/parent-dashboard'
       : '/educator-portal.html#/tutor-profile');
   } catch (error) {
-    alert.textContent = error instanceof Error ? error.message : 'Your account could not be created.';
+    alert.textContent = error instanceof Error ? error.message : 'Your Account Could Not Be Created.';
     submit.disabled = false;
-    submit.textContent = role === 'tutor' ? 'Submit for Verification' : role === 'parent' ? 'Create Parent Account' : 'Create Child Account';
+    submit.textContent = role === 'tutor' ? 'Submit For Verification' : role === 'parent' ? 'Create Parent Account' : 'Create Child Account';
   }
 }
 
@@ -1196,7 +1196,7 @@ function bindGlobalEvents() {
       try {
         localStorage.setItem(ROLE_KEY, button.dataset.role);
       } catch (error) {
-        toast('Your role choice could not be saved in this browser. Please try again.', 'error');
+        toast('Your Role Choice Could Not Be Saved In This Browser. Please Try Again.', 'error');
         return;
       }
       navigate('/onboarding/profile');
@@ -1209,18 +1209,18 @@ function bindGlobalEvents() {
     const button = event.currentTarget;
     if (button.getAttribute('aria-disabled') === 'true') return;
     button.setAttribute('aria-disabled', 'true');
-    button.textContent = 'Signing out…';
+    button.textContent = 'Signing Out…';
     try {
       const result = await signOutAccount();
       navigate('/onboarding/welcome');
-      toast(result.activityEmailError ? `You have signed out. ${result.activityEmailError}` : 'You have signed out.', result.activityEmailError ? 'error' : 'status');
+      toast(result.activityEmailError ? `You have signed out. ${result.activityEmailError}` : 'You Have Signed Out.', result.activityEmailError ? 'error' : 'status');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'You could not be signed out. Please try again.';
-      if (message.startsWith('Signed out on this device,')) {
+      const message = error instanceof Error ? error.message : 'You Could Not Be Signed Out. Please Try Again.';
+      if (message.startsWith('Signed Out On This Device,')) {
         navigate('/onboarding/welcome');
       } else {
         button.removeAttribute('aria-disabled');
-        button.textContent = 'Sign out';
+        button.textContent = 'Sign Out';
       }
       toast(message, 'error');
     }
@@ -1235,7 +1235,7 @@ function bindGlobalEvents() {
     else search.querySelector('input').value = '';
     document.querySelectorAll('[data-culture-card]').forEach((card) => { card.hidden = false; });
   });
-  document.querySelector('#culture-search input')?.addEventListener('input', (event) => {
+  document.querySelector('#culture-search Input')?.addEventListener('input', (event) => {
     const query = event.currentTarget.value.trim().toLocaleLowerCase();
     document.querySelectorAll('[data-culture-card]').forEach((card) => {
       card.hidden = !card.textContent.toLocaleLowerCase().includes(query);
@@ -1276,7 +1276,7 @@ async function start() {
     try {
       await restoreAuthSession();
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Your saved sign-in session could not be restored.', 'error');
+      toast(error instanceof Error ? error.message : 'Your Saved Sign-In Session Could Not Be Restored.', 'error');
     }
   }
   const user = getCurrentUser();

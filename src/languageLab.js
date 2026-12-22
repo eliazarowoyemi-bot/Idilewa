@@ -153,7 +153,7 @@ export const TONE_LABELS = Object.freeze({
   H: 'high',
   L: 'low',
   M: 'mid',
-  unknown: 'not marked',
+  unknown: 'Not Marked',
   stress: 'stress',
   plain: 'unstressed',
 });
@@ -185,26 +185,26 @@ export const PHONETICS = Object.freeze({
   'Yorùbá': {
     intro: 'Yorùbá has seven oral vowels (a, e, ẹ, i, o, ọ, u), nasal vowels written with n (an, ẹn, in, ọn, un), three tones — high (´), mid (unmarked) and low (`) — and the double stops gb and kp (written p).',
     vowels: [
-      { sym: 'a', ipa: '/a/', example: 'Ajá', english: 'dog', tone: 'M-H', cue: 'Open the mouth wide, as in “father”.' },
-      { sym: 'e', ipa: '/e/', example: 'Ewé', english: 'leaf', tone: 'M-H', cue: 'Tongue forward and high, lips relaxed — between “ay” and “eh”.' },
-      { sym: 'ẹ', ipa: '/ɛ/', example: 'Ẹja', english: 'fish', tone: 'M-M', cue: 'Open the mouth more than for e, as in “bed”. The dot below marks a different vowel.' },
-      { sym: 'i', ipa: '/i/', example: 'Ilé', english: 'house', tone: 'M-H', cue: 'As in “see”, with the lips spread.' },
-      { sym: 'o', ipa: '/o/', example: 'Omi', english: 'water', tone: 'M-M', cue: 'Lips firmly rounded, tongue high.' },
+      { sym: 'a', ipa: '/a/', example: 'Ajá', english: 'dog', tone: 'M-H', cue: 'Open The Mouth Wide, As In “Father”.' },
+      { sym: 'e', ipa: '/e/', example: 'Ewé', english: 'leaf', tone: 'M-H', cue: 'Tongue Forward And High, Lips Relaxed — Between “Ay” And “Eh”.' },
+      { sym: 'ẹ', ipa: '/ɛ/', example: 'Ẹja', english: 'fish', tone: 'M-M', cue: 'Open The Mouth More Than For E, As In “Bed”. The Dot Below Marks A Different Vowel.' },
+      { sym: 'i', ipa: '/i/', example: 'Ilé', english: 'house', tone: 'M-H', cue: 'As In “See”, With The Lips Spread.' },
+      { sym: 'o', ipa: '/o/', example: 'Omi', english: 'water', tone: 'M-M', cue: 'Lips Firmly Rounded, Tongue High.' },
       { sym: 'ọ', ipa: '/ɔ/', example: 'Ọmọ', english: 'child', tone: 'M-M', cue: 'Open rounded vowel as in “law”. Swapping ọ for o changes the word.' },
-      { sym: 'u', ipa: '/u/', example: 'Ìlú', english: 'town', tone: 'L-H', cue: 'As in “too”, lips rounded.' },
-      { sym: 'an ẹn in ọn un', ipa: '/ã ɛ̃ ĩ ɔ̃ ũ/', example: 'Ìtàn', english: 'story', tone: 'L-H', cue: 'Nasal vowels: let air pass through the nose. Do not add a separate English “n”.' },
+      { sym: 'u', ipa: '/u/', example: 'Ìlú', english: 'town', tone: 'L-H', cue: 'As In “Too”, Lips Rounded.' },
+      { sym: 'an ẹn in ọn un', ipa: '/ã ɛ̃ ĩ ɔ̃ ũ/', example: 'Ìtàn', english: 'story', tone: 'L-H', cue: 'Nasal Vowels: Let Air Pass Through The Nose. Do Not Add A Separate English “N”.' },
     ],
     consonants: [
-      { sym: 'gb', ipa: '/ɡ͡b/', example: 'Igbá', english: 'calabash', tone: 'M-H', cue: 'Close the lips and the back of the tongue, then release both at the same moment.' },
-      { sym: 'p', ipa: '/k͡p/', example: 'Pupa', english: 'red', tone: 'M-M', cue: 'Yorùbá p is k and p released together — never the English p.' },
-      { sym: 'ṣ', ipa: '/ʃ/', example: 'Ẹ ṣé', english: 'thank you', tone: 'M-H', cue: 'As “sh” in “shoe”.' },
-      { sym: 'j', ipa: '/d͡ʒ/', example: 'Oúnjẹ', english: 'food', tone: 'H-M', cue: 'As “j” in “jam”.' },
-      { sym: 'r', ipa: '/ɾ/', example: 'Rìn', english: 'walk', tone: 'L', cue: 'A single light tap of the tongue behind the top teeth.' },
-      { sym: 'w · y', ipa: '/w j/', example: 'Wá · Ìyá', english: 'come · mother', tone: 'H · L-H', cue: 'Smooth glides, close to English w and y.' },
+      { sym: 'gb', ipa: '/ɡ͡b/', example: 'Igbá', english: 'calabash', tone: 'M-H', cue: 'Close The Lips And The Back Of The Tongue, Then Release Both At The Same Moment.' },
+      { sym: 'p', ipa: '/k͡p/', example: 'Pupa', english: 'red', tone: 'M-M', cue: 'Yorùbá P Is K And P Released Together — Never The English P.' },
+      { sym: 'ṣ', ipa: '/ʃ/', example: 'Ẹ ṣé', english: 'Thank You', tone: 'M-H', cue: 'As “Sh” In “Shoe”.' },
+      { sym: 'j', ipa: '/d͡ʒ/', example: 'Oúnjẹ', english: 'food', tone: 'H-M', cue: 'As “J” In “Jam”.' },
+      { sym: 'r', ipa: '/ɾ/', example: 'Rìn', english: 'walk', tone: 'L', cue: 'A Single Light Tap Of The Tongue Behind The Top Teeth.' },
+      { sym: 'w · y', ipa: '/w j/', example: 'Wá · Ìyá', english: 'Come · Mother', tone: 'H · L-H', cue: 'Smooth Glides, Close To English W And Y.' },
     ],
     tones: [
-      { contrast: 'igbá · igba · ìgbà', meanings: 'calabash · two hundred · time', tones: 'M-H · M-M · L-L', cue: 'The consonants and vowels are identical; only pitch separates the three words.' },
-      { contrast: 'ọkọ́ · ọkọ · ọkọ̀', meanings: 'hoe · husband · vehicle', tones: 'M-H · M-M · M-L', cue: 'Listen for the final syllable: it rises, stays level, or falls.' },
+      { contrast: 'igbá · igba · ìgbà', meanings: 'Calabash · Two Hundred · Time', tones: 'M-H · M-M · L-L', cue: 'The consonants and vowels are identical; only pitch separates the three words.' },
+      { contrast: 'ọkọ́ · ọkọ · ọkọ̀', meanings: 'Hoe · Husband · Vehicle', tones: 'M-H · M-M · M-L', cue: 'Listen For The Final Syllable: It Rises, Stays Level, Or Falls.' },
     ],
     note: 'Yorùbá leaves the mid tone unmarked, so a vowel with no accent is mid — not “silent”. Ẹ (with the dot) is also the polite plural “you”, used when greeting an elder.',
   },
@@ -214,70 +214,70 @@ export const PHONETICS = Object.freeze({
       { sym: 'a', ipa: '/a/', example: 'Aka', english: 'hand', tone: 'H-H', cue: 'Open central vowel (heavy set).' },
       { sym: 'e', ipa: '/e/', example: 'Ego', english: 'money', tone: 'H-H', cue: 'Close-mid front vowel (light set).' },
       { sym: 'i', ipa: '/i/', example: 'Isi', english: 'head', tone: 'H-H', cue: 'Tense high front vowel (heavy set).' },
-      { sym: 'ị', ipa: '/ɪ/', example: 'Ịhụ', english: 'to see', tone: 'L-H', cue: 'Lax vowel as in “bit” (light set). The dot below is part of the letter.' },
+      { sym: 'ị', ipa: '/ɪ/', example: 'Ịhụ', english: 'To See', tone: 'L-H', cue: 'Lax vowel as in “bit” (light set). The dot below is part of the letter.' },
       { sym: 'o', ipa: '/o/', example: 'Obi', english: 'heart', tone: 'H-H', cue: 'Rounded close-mid back vowel (heavy set).' },
       { sym: 'ọ', ipa: '/ɔ/', example: 'Ọnụ', english: 'mouth', tone: 'H-H', cue: 'Open rounded vowel as in “ought” (light set).' },
       { sym: 'u', ipa: '/u/', example: 'Udo', english: 'peace', tone: 'H-H', cue: 'Tense rounded back vowel (heavy set).' },
       { sym: 'ụ', ipa: '/ʊ/', example: 'Ụlọ', english: 'house', tone: 'L-L', cue: 'Lax rounded vowel as in “book” (light set).' },
     ],
     consonants: [
-      { sym: 'gb · kp', ipa: '/ɡ͡b k͡p/', example: 'Ịgba · Mkpi', english: 'drum · he-goat', tone: 'L-H', cue: 'Velar and bilabial closures released together.' },
-      { sym: 'gw · kw', ipa: '/ɡʷ kʷ/', example: 'Gwuo · Akwụkwọ', english: 'play · book', tone: 'H-L', cue: 'Round the lips while releasing g or k.' },
-      { sym: 'ṅ', ipa: '/ŋ/', example: 'Aṅụ', english: 'bee · sweetness', tone: 'H-H', cue: 'The “ng” of “sing”, with no hard g.' },
-      { sym: 'nw · ny', ipa: '/ŋʷ ɲ/', example: 'Nwa · Anya', english: 'child · eye', tone: 'H', cue: 'Labialised and palatal nasals; one sound each.' },
-      { sym: 'gh', ipa: '/ɣ/', example: 'Agha', english: 'war', tone: 'H-H', cue: 'A soft voiced sound from the back of the throat, not a hard g.' },
-      { sym: 'ch · sh', ipa: '/t͡ʃ ʃ/', example: 'Chị · Shọ', english: 'day · to seek', tone: 'H · H', cue: 'As “ch” in “chair” and “sh” in “shoe”.' },
+      { sym: 'Gb · Kp', ipa: '/ɡ͡b k͡p/', example: 'Ịgba · Mkpi', english: 'Drum · He-Goat', tone: 'L-H', cue: 'Velar And Bilabial Closures Released Together.' },
+      { sym: 'Gw · Kw', ipa: '/ɡʷ kʷ/', example: 'Gwuo · Akwụkwọ', english: 'Play · Book', tone: 'H-L', cue: 'Round The Lips While Releasing G Or K.' },
+      { sym: 'ṅ', ipa: '/ŋ/', example: 'Aṅụ', english: 'Bee · Sweetness', tone: 'H-H', cue: 'The “Ng” Of “Sing”, With No Hard G.' },
+      { sym: 'Nw · Ny', ipa: '/ŋʷ ɲ/', example: 'Nwa · Anya', english: 'Child · Eye', tone: 'H', cue: 'Labialised and palatal nasals; one sound each.' },
+      { sym: 'gh', ipa: '/ɣ/', example: 'Agha', english: 'war', tone: 'H-H', cue: 'A Soft Voiced Sound From The Back Of The Throat, Not A Hard G.' },
+      { sym: 'Ch · Sh', ipa: '/t͡ʃ ʃ/', example: 'Chị · Shọ', english: 'Day · To Seek', tone: 'H · H', cue: 'As “Ch” In “Chair” And “Sh” In “Shoe”.' },
     ],
     tones: [
-      { contrast: 'ákwá · àkwá · ákwà', meanings: 'weeping · egg · cloth', tones: 'H-H · L-H · H-L', cue: 'Same letters, different pitch: high-high, low-high, high-low.' },
+      { contrast: 'ákwá · àkwá · ákwà', meanings: 'Weeping · Egg · Cloth', tones: 'H-H · L-H · H-L', cue: 'Same Letters, Different Pitch: High-High, Low-High, High-Low.' },
     ],
     note: 'Some Igbo teaching materials mark high tone with an acute accent and may leave low tone unmarked. This lab labels explicit marks only; an unmarked spelling alone is not enough to infer every syllable tone. Vowel-harmony descriptions can also vary by dialect.',
   },
   Hausa: {
     intro: 'Hausa has five vowel qualities, each of which can be short or long, glottalised consonants (ɓ, ɗ, ƙ, ƴ, ts) and lexical tone. Length and tone both change meaning, so they are learned with every new word.',
     vowels: [
-      { sym: 'a · aa', ipa: '/a aː/', example: 'Gari · gaari', english: 'town · flour', tone: 'short · long', cue: 'Hold the long vowel roughly twice as long; the meaning changes.' },
-      { sym: 'e · ee', ipa: '/e eː/', example: 'Gefe', english: 'side', tone: 'H-L', cue: 'A pure mid front vowel, without the English “ey” glide.' },
+      { sym: 'a · aa', ipa: '/a aː/', example: 'Gari · Gaari', english: 'Town · Flour', tone: 'Short · Long', cue: 'Hold the long vowel roughly twice as long; the meaning changes.' },
+      { sym: 'e · ee', ipa: '/e eː/', example: 'Gefe', english: 'side', tone: 'H-L', cue: 'A Pure Mid Front Vowel, Without The English “Ey” Glide.' },
       { sym: 'i · ii', ipa: '/i iː/', example: 'Kifi', english: 'fish', tone: 'H-L', cue: 'Clear high front vowel; length is meaningful.' },
-      { sym: 'o · oo', ipa: '/o oː/', example: 'Zomo', english: 'hare', tone: 'H-L', cue: 'Pure rounded back vowel, with no glide.' },
+      { sym: 'o · oo', ipa: '/o oː/', example: 'Zomo', english: 'hare', tone: 'H-L', cue: 'Pure Rounded Back Vowel, With No Glide.' },
       { sym: 'u · uu', ipa: '/u uː/', example: 'Uwa', english: 'mother', tone: 'H-H', cue: 'Clear high back vowel; keep long vowels long.' },
     ],
     consonants: [
-      { sym: 'ɓ', ipa: '/ɓ/', example: 'Ɓoye', english: 'hide', tone: 'H-L', cue: 'Implosive b: draw air gently inward at the lips.' },
-      { sym: 'ɗ', ipa: '/ɗ/', example: 'Ɗaya', english: 'one', tone: 'H-L', cue: 'Implosive d: a light inward pull with the tongue tip on the ridge.' },
-      { sym: 'ƙ', ipa: '/kʼ/', example: 'Ƙafa', english: 'foot', tone: 'H-L', cue: 'Ejective k: a sharp pop from the throat, with no breathy air.' },
-      { sym: 'ts', ipa: '/t͡sʼ/', example: 'Tsuntsu', english: 'bird', tone: 'H-H', cue: 'An ejective “ts” burst.' },
-      { sym: 'ƴ', ipa: '/ʔʲ/', example: 'Ƴaƴa', english: 'children', tone: 'H-L', cue: 'A glottalised y with a brief catch in the throat.' },
-      { sym: 'r', ipa: '/r/', example: 'Ruwa', english: 'water', tone: 'H-H', cue: 'A tapped or rolled r, not the English approximant.' },
+      { sym: 'ɓ', ipa: '/ɓ/', example: 'Ɓoye', english: 'hide', tone: 'H-L', cue: 'Implosive B: Draw Air Gently Inward At The Lips.' },
+      { sym: 'ɗ', ipa: '/ɗ/', example: 'Ɗaya', english: 'one', tone: 'H-L', cue: 'Implosive D: A Light Inward Pull With The Tongue Tip On The Ridge.' },
+      { sym: 'ƙ', ipa: '/kʼ/', example: 'Ƙafa', english: 'foot', tone: 'H-L', cue: 'Ejective K: A Sharp Pop From The Throat, With No Breathy Air.' },
+      { sym: 'ts', ipa: '/t͡sʼ/', example: 'Tsuntsu', english: 'bird', tone: 'H-H', cue: 'An Ejective “TS” Burst.' },
+      { sym: 'ƴ', ipa: '/ʔʲ/', example: 'Ƴaƴa', english: 'children', tone: 'H-L', cue: 'A Glottalised Y With A Brief Catch In The Throat.' },
+      { sym: 'r', ipa: '/r/', example: 'Ruwa', english: 'water', tone: 'H-H', cue: 'A Tapped Or Rolled R, Not The English Approximant.' },
     ],
     tones: [
-      { contrast: 'gari · gaari', meanings: 'town · flour', tones: 'short · long', cue: 'Vowel length carries this contrast.' },
-      { contrast: 'baba · babba', meanings: 'father · big', tones: 'short · long consonant', cue: 'A held consonant also changes the word.' },
+      { contrast: 'Gari · Gaari', meanings: 'Town · Flour', tones: 'Short · Long', cue: 'Vowel Length Carries This Contrast.' },
+      { contrast: 'Baba · Babba', meanings: 'Father · Big', tones: 'Short · Long Consonant', cue: 'A Held Consonant Also Changes The Word.' },
     ],
     note: 'Hausa is tonal, but tone is usually omitted from everyday spelling. This lab labels explicit tone marks only and does not infer a tone from an unmarked syllable; learn each word with a trusted speaker.',
   },
   Kiswahili: {
     intro: 'Kiswahili is not a tone language. It has five pure vowels and predictable stress on the penultimate (second-to-last) syllable, plus digraphs such as ng’, ny, dh, th, gh, ch and sh.',
     vowels: [
-      { sym: 'a', ipa: '/ɑ/', example: 'Mama', english: 'mother', tone: 'MA-ma', cue: 'Open “ah”, stressed on the penultimate syllable.' },
-      { sym: 'e', ipa: '/ɛ/', example: 'Ndege', english: 'bird', tone: 'nde-GE', cue: 'Clean “eh” as in “bed”, never “ay”.' },
-      { sym: 'i', ipa: '/i/', example: 'Maji', english: 'water', tone: 'MA-ji', cue: 'Clean “ee” as in “see”.' },
-      { sym: 'o', ipa: '/ɔ/', example: 'Soko', english: 'market', tone: 'SO-ko', cue: 'Open rounded “oh”, without a glide.' },
+      { sym: 'a', ipa: '/ɑ/', example: 'Mama', english: 'mother', tone: 'MA-ma', cue: 'Open “Ah”, Stressed On The Penultimate Syllable.' },
+      { sym: 'e', ipa: '/ɛ/', example: 'Ndege', english: 'bird', tone: 'nde-GE', cue: 'Clean “Eh” As In “Bed”, Never “Ay”.' },
+      { sym: 'i', ipa: '/i/', example: 'Maji', english: 'water', tone: 'MA-ji', cue: 'Clean “Ee” As In “See”.' },
+      { sym: 'o', ipa: '/ɔ/', example: 'Soko', english: 'market', tone: 'SO-ko', cue: 'Open Rounded “Oh”, Without A Glide.' },
       { sym: 'u', ipa: '/u/', example: 'Nyumba', english: 'house', tone: 'NYU-mba', cue: 'Pure “oo”; the nasal belongs to the same syllable.' },
     ],
     consonants: [
-      { sym: 'ng’', ipa: '/ŋ/', example: 'Ng’ombe', english: 'cow', tone: 'NG’O-mbe', cue: 'One “ng” sound as in “singer”, with no hard g.' },
-      { sym: 'ny', ipa: '/ɲ/', example: 'Nyumba', english: 'house', tone: 'NYU-mba', cue: 'As “ny” in “canyon”.' },
-      { sym: 'dh', ipa: '/ð/', example: 'Dhahabu', english: 'gold', tone: 'dha-ha-BU', cue: 'As “th” in “this”, voiced.' },
-      { sym: 'th', ipa: '/θ/', example: 'Thelathini', english: 'thirty', tone: 'the-la-THI-ni', cue: 'As “th” in “thin”, voiceless.' },
-      { sym: 'gh', ipa: '/ɣ/', example: 'Ghali', english: 'expensive', tone: 'GHA-li', cue: 'A soft voiced sound from the throat.' },
-      { sym: 'ch · sh', ipa: '/t͡ʃ ʃ/', example: 'Chakula · Shule', english: 'food · school', tone: 'cha-KU-la · SHU-le', cue: 'As “ch” in “chair” and “sh” in “shoe”.' },
+      { sym: 'ng’', ipa: '/ŋ/', example: 'Ng’ombe', english: 'cow', tone: 'NG’O-mbe', cue: 'One “Ng” Sound As In “Singer”, With No Hard G.' },
+      { sym: 'ny', ipa: '/ɲ/', example: 'Nyumba', english: 'house', tone: 'NYU-mba', cue: 'As “Ny” In “Canyon”.' },
+      { sym: 'dh', ipa: '/ð/', example: 'Dhahabu', english: 'gold', tone: 'dha-ha-BU', cue: 'As “Th” In “This”, Voiced.' },
+      { sym: 'th', ipa: '/θ/', example: 'Thelathini', english: 'thirty', tone: 'the-la-THI-ni', cue: 'As “Th” In “Thin”, Voiceless.' },
+      { sym: 'gh', ipa: '/ɣ/', example: 'Ghali', english: 'expensive', tone: 'GHA-li', cue: 'A Soft Voiced Sound From The Throat.' },
+      { sym: 'Ch · Sh', ipa: '/t͡ʃ ʃ/', example: 'Chakula · Shule', english: 'Food · School', tone: 'Cha-KU-La · SHU-Le', cue: 'As “Ch” In “Chair” And “Sh” In “Shoe”.' },
     ],
     tones: [
-      { contrast: 'asante', meanings: 'thank you', tones: 'a-SAN-te', cue: 'Stress the penultimate syllable; the others stay light.' },
-      { contrast: 'habari · karibu · shikamoo', meanings: 'how are you · welcome · respectful greeting', tones: 'ha-BA-ri · ka-RI-bu · shi-ka-MO-o', cue: 'Same rule every time: the second-to-last syllable carries the stress.' },
+      { contrast: 'asante', meanings: 'Thank You', tones: 'a-SAN-te', cue: 'Stress the penultimate syllable; the others stay light.' },
+      { contrast: 'Habari · Karibu · Shikamoo', meanings: 'How Are You · Welcome · Respectful Greeting', tones: 'Ha-BA-Ri · Ka-RI-Bu · Shi-Ka-MO-O', cue: 'Same Rule Every Time: The Second-To-Last Syllable Carries The Stress.' },
     ],
-    note: 'Kiswahili greetings encode respect: “shikamoo” is answered with “marahaba”, and “habari” is answered with “nzuri” or “salama”. Stress is predictable, so no tone marks are needed.',
+    note: 'Kiswahili Greetings Encode Respect: “Shikamoo” Is Answered With “Marahaba”, And “Habari” Is Answered With “Nzuri” Or “Salama”. Stress Is Predictable, So No Tone Marks Are Needed.',
   },
 });
 
@@ -295,34 +295,34 @@ export const HERITAGE_STORIES = Object.freeze({
     {
       title: 'Àgbájọ ọwọ́ — working together',
       native: 'Àgbájọ ọwọ́ la fi ń sọ̀yà.',
-      literal: 'It is with joined hands that a bundle is beaten.',
-      idiomatic: 'People finish together what one person cannot finish alone.',
+      literal: 'It Is With Joined Hands That A Bundle Is Beaten.',
+      idiomatic: 'People Finish Together What One Person Cannot Finish Alone.',
       english: 'A family sweeps the compound before a festival. One child alone fills a single basket; the whole household clears the yard before the drummers arrive.',
       moral: 'Ọmọlúàbí — good character grows where everyone contributes. Sharing work is a form of respect for the household.',
       vocabulary: [
-        { native: 'àgbájọ', english: 'group · joined together' },
+        { native: 'àgbájọ', english: 'Group · Joined Together' },
         { native: 'ọwọ́', english: 'hand' },
-        { native: 'ilé', english: 'house · household' },
+        { native: 'ilé', english: 'House · Household' },
       ],
       question: 'What does “Àgbájọ ọwọ́ la fi ń sọ̀yà” ask a household to do?',
-      options: ['Work and decide together', 'Finish quickly and leave', 'Keep the work for one person'],
+      options: ['Work And Decide Together', 'Finish Quickly And Leave', 'Keep The Work For One Person'],
       correct: 0,
       explanation: 'The proverb joins àgbájọ (group) with ọwọ́ (hands): the bundle is beaten because many hands hold it. Cooperation is the value being taught.',
     },
     {
       title: 'Ọmọ tí a kò kọ́ — the child we do not train',
       native: 'Ọmọ tí a kò kọ́ ni yóò gbé ilé tí a kọ́ tà.',
-      literal: 'The child we did not train is the one who will sell the house we built.',
+      literal: 'The Child We Did Not Train Is The One Who Will Sell The House We Built.',
       idiomatic: 'A child left without guidance can undo the family’s work; upbringing protects what the family builds.',
-      english: 'An elder explains why every adult in the compound teaches the youngest children: training is shared, never left to one tired person.',
+      english: 'An Elder Explains Why Every Adult In The Compound Teaches The Youngest Children: Training Is Shared, Never Left To One Tired Person.',
       moral: 'Ìkọ́ni — training and correction — is a duty of parents, elders and older siblings, and it is done with patience rather than anger.',
       vocabulary: [
         { native: 'ọmọ', english: 'child' },
-        { native: 'kọ́', english: 'to train · to teach' },
+        { native: 'kọ́', english: 'To Train · To Teach' },
         { native: 'ilé', english: 'house' },
       ],
-      question: 'What is the proverb warning a family about?',
-      options: ['Building too many houses', 'Neglecting a child’s training', 'Selling land too early'],
+      question: 'What Is The Proverb Warning A Family About?',
+      options: ['Building Too Many Houses', 'Neglecting A Child’s Training', 'Selling Land Too Early'],
       correct: 1,
       explanation: 'The contrast is between building a house and failing to build the child. Yorùbá teaching stresses ìkọ́ni (training) as the real inheritance.',
     },
@@ -331,34 +331,34 @@ export const HERITAGE_STORIES = Object.freeze({
     {
       title: 'Ọjị — the kola nut of welcome',
       native: 'Onye wetara ọjị wetara ndụ.',
-      literal: 'Whoever brings kola nut brings life.',
-      idiomatic: 'The saying links shared kola with life and welcome.',
-      english: 'At one gathering, an elder shares kola with a visitor before conversation begins.',
+      literal: 'Whoever Brings Kola Nut Brings Life.',
+      idiomatic: 'The Saying Links Shared Kola With Life And Welcome.',
+      english: 'At One Gathering, An Elder Shares Kola With A Visitor Before Conversation Begins.',
       moral: 'In some Igbo communities, sharing kola is a gesture of welcome. The order and meaning of the ritual vary; ask a local host how to take part respectfully.',
       vocabulary: [
-        { native: 'ọjị', english: 'kola nut' },
+        { native: 'ọjị', english: 'Kola Nut' },
         { native: 'ndụ', english: 'life' },
-        { native: 'nwanne', english: 'sibling · kin' },
+        { native: 'nwanne', english: 'Sibling · Kin' },
       ],
       question: 'What does ọjị (kola nut) stand for when it is shared?',
-      options: ['Life, peace and welcome', 'A quiet house', 'A competition between guests'],
+      options: ['Life, Peace And Welcome', 'A Quiet House', 'A Competition Between Guests'],
       correct: 0,
       explanation: '“Onye wetara ọjị wetara ndụ” links kola with ndụ (life) and welcome. The details of sharing vary by community.',
     },
     {
-      title: 'Onye aghala nwanne ya — leave no sibling behind',
-      native: 'Onye aghala nwanne ya.',
-      literal: 'Let no one abandon their sibling.',
-      idiomatic: 'No one should be left behind when the community moves forward.',
-      english: 'When a village builds a bridge, the strongest workers carry materials for the household whose father is ill, so the crossing opens for everyone on the same day.',
+      title: 'Onye Aghala Nwanne Ya — Leave No Sibling Behind',
+      native: 'Onye Aghala Nwanne Ya.',
+      literal: 'Let No One Abandon Their Sibling.',
+      idiomatic: 'No One Should Be Left Behind When The Community Moves Forward.',
+      english: 'When A Village Builds A Bridge, The Strongest Workers Carry Materials For The Household Whose Father Is Ill, So The Crossing Opens For Everyone On The Same Day.',
       moral: 'Solidarity (ịdị n’otu) is practical: the group is only as strong as the member it refuses to leave behind.',
       vocabulary: [
-        { native: 'onye', english: 'person · someone' },
-        { native: 'aghala', english: 'should not abandon' },
+        { native: 'onye', english: 'Person · Someone' },
+        { native: 'aghala', english: 'Should Not Abandon' },
         { native: 'nwanne', english: 'sibling' },
       ],
-      question: 'How is “Onye aghala nwanne ya” practised in the story?',
-      options: ['By finishing the bridge as a group, including the family in need', 'By sending one family away', 'By waiting for another year'],
+      question: 'How Is “Onye Aghala Nwanne Ya” Practised In The Story?',
+      options: ['By Finishing The Bridge As A Group, Including The Family In Need', 'By Sending One Family Away', 'By Waiting For Another Year'],
       correct: 0,
       explanation: 'The saying is not only sympathy; it is a rule for shared work. The bridge opens for everyone because nobody was left out of the labour.',
     },
@@ -367,70 +367,70 @@ export const HERITAGE_STORIES = Object.freeze({
     {
       title: 'Haƙuri — patience in greeting',
       native: 'Haƙuri maganin duniya.',
-      literal: 'Patience is the medicine of the world.',
+      literal: 'Patience Is The Medicine Of The World.',
       idiomatic: 'Patience settles what haste cannot; it heals quarrels and keeps relationships whole.',
-      english: 'A younger neighbour greets an elder with “Ina kwana?” and waits. The elder answers slowly, asks after the family, and only then discusses the matter at hand.',
+      english: 'A Younger Neighbour Greets An Elder With “Ina Kwana?” And Waits. The Elder Answers Slowly, Asks After The Family, And Only Then Discusses The Matter At Hand.',
       moral: 'Gaisuwa (greeting) is not a formality. Asking after someone’s health and household before business is how respect is shown.',
       vocabulary: [
         { native: 'haƙuri', english: 'patience' },
-        { native: 'magani', english: 'medicine · remedy' },
-        { native: 'ina kwana?', english: 'good morning (how did you sleep?)' },
+        { native: 'magani', english: 'Medicine · Remedy' },
+        { native: 'Ina Kwana?', english: 'good morning (how did you sleep?)' },
       ],
-      question: 'What does the proverb call patience?',
-      options: ['A medicine for the world', 'A long journey', 'A kind of greeting'],
+      question: 'What Does The Proverb Call Patience?',
+      options: ['A Medicine For The World', 'A Long Journey', 'A Kind Of Greeting'],
       correct: 0,
-      explanation: 'Magani means medicine, so the proverb presents patience as a remedy rather than a delay. The greeting scene shows the same value in everyday life.',
+      explanation: 'Magani Means Medicine, So The Proverb Presents Patience As A Remedy Rather Than A Delay. The Greeting Scene Shows The Same Value In Everyday Life.',
     },
     {
-      title: 'Komai nisan jifa — the stone returns to the ground',
+      title: 'Komai Nisan Jifa — The Stone Returns To The Ground',
       native: 'Komai nisan jifa, ƙasa zai dawo.',
-      literal: 'However far the throw goes, it returns to the ground.',
-      idiomatic: 'Wherever a person travels, they remain tied to their home and origins.',
-      english: 'A young man leaves the village for work in the city. Years later he returns, bringing what he learned, and the compound receives him with food and questions.',
-      moral: 'Belonging is not weakened by distance. Returning with respect — and sharing what was learned — honours the people who raised you.',
+      literal: 'However Far The Throw Goes, It Returns To The Ground.',
+      idiomatic: 'Wherever A Person Travels, They Remain Tied To Their Home And Origins.',
+      english: 'A Young Man Leaves The Village For Work In The City. Years Later He Returns, Bringing What He Learned, And The Compound Receives Him With Food And Questions.',
+      moral: 'Belonging Is Not Weakened By Distance. Returning With Respect — And Sharing What Was Learned — Honours The People Who Raised You.',
       vocabulary: [
         { native: 'jifa', english: 'a throw' },
-        { native: 'ƙasa', english: 'ground · land · country' },
-        { native: 'komai', english: 'however much · no matter' },
+        { native: 'ƙasa', english: 'Ground · Land · Country' },
+        { native: 'komai', english: 'However Much · No Matter' },
       ],
-      question: 'What does the thrown stone teach in this proverb?',
-      options: ['Distance does not break a person’s link to home', 'Throwing stones is a game for children', 'Travel should be avoided'],
+      question: 'What Does The Thrown Stone Teach In This Proverb?',
+      options: ['Distance Does Not Break A Person’s Link To Home', 'Throwing Stones Is A Game For Children', 'Travel Should Be Avoided'],
       correct: 0,
       explanation: 'The stone always meets ƙasa (the ground). In the same way, the proverb says, a person’s origin still matters however far they travel.',
     },
   ],
   Kiswahili: [
     {
-      title: 'Haraka haraka — the cost of rushing',
-      native: 'Haraka haraka haina baraka.',
-      literal: 'Hurry, hurry has no blessing.',
+      title: 'Haraka Haraka — The Cost Of Rushing',
+      native: 'Haraka Haraka Haina Baraka.',
+      literal: 'Hurry, Hurry Has No Blessing.',
       idiomatic: 'Rushing a task spoils it; patient work is the work that lasts.',
       english: 'A learner wants to finish a drumming lesson first. The teacher replies “pole pole” (slowly, gently) and repeats the rhythm until the learner’s hands keep time.',
       moral: 'Pole pole (gently, steadily) is a value, not a delay. It also carries courtesy: “pole” is used to sympathise when someone is tired or unwell.',
       vocabulary: [
         { native: 'haraka', english: 'hurry' },
         { native: 'baraka', english: 'blessing' },
-        { native: 'pole', english: 'gently · sorry · take it easy' },
+        { native: 'pole', english: 'Gently · Sorry · Take It Easy' },
       ],
-      question: 'What is the proverb warning against?',
-      options: ['Rushing and spoiling the work', 'Greeting too slowly', 'Learning a drum rhythm'],
+      question: 'What Is The Proverb Warning Against?',
+      options: ['Rushing And Spoiling The Work', 'Greeting Too Slowly', 'Learning A Drum Rhythm'],
       correct: 0,
       explanation: 'Baraka (blessing) is withheld from haraka haraka. The lesson is that steady practice, not speed, produces the good result.',
     },
     {
-      title: 'Umoja ni nguvu — unity is strength',
-      native: 'Umoja ni nguvu, utengano ni udhaifu.',
-      literal: 'Unity is strength, separation is weakness.',
-      idiomatic: 'A community that works as one carries what no individual could carry alone.',
-      english: 'Neighbours repair a water point together: one family provides tools, another food, the young ones carry stones, and the tap runs again before the week ends.',
-      moral: 'Harambee — pulling together — is a modern expression of the same value: shared effort, shared benefit, and no one left outside the work.',
+      title: 'Umoja Ni Nguvu — Unity Is Strength',
+      native: 'Umoja Ni Nguvu, Utengano Ni Udhaifu.',
+      literal: 'Unity Is Strength, Separation Is Weakness.',
+      idiomatic: 'A Community That Works As One Carries What No Individual Could Carry Alone.',
+      english: 'Neighbours Repair A Water Point Together: One Family Provides Tools, Another Food, The Young Ones Carry Stones, And The Tap Runs Again Before The Week Ends.',
+      moral: 'Harambee — Pulling Together — Is A Modern Expression Of The Same Value: Shared Effort, Shared Benefit, And No One Left Outside The Work.',
       vocabulary: [
         { native: 'umoja', english: 'unity' },
-        { native: 'nguvu', english: 'strength · power' },
-        { native: 'utengano', english: 'separation · division' },
+        { native: 'nguvu', english: 'Strength · Power' },
+        { native: 'utengano', english: 'Separation · Division' },
       ],
-      question: 'Which pair does the proverb contrast?',
-      options: ['Unity and division', 'Water and food', 'Youth and age'],
+      question: 'Which Pair Does The Proverb Contrast?',
+      options: ['Unity And Division', 'Water And Food', 'Youth And Age'],
       correct: 0,
       explanation: 'Umoja (unity) is set against utengano (division). The water point is repaired because the neighbours choose the first over the second.',
     },
@@ -448,9 +448,9 @@ export function getHeritageStories(language) {
 
 export const PHRASES = Object.freeze({
   'Yorùbá': [
-    { en: 'Good morning', native: 'Ẹ káàárọ̀' },
-    { en: 'Good afternoon', native: 'Ẹ káàsán' },
-    { en: 'My name is Ade', native: 'Orúkọ mi ni Adé' },
+    { en: 'Good Morning', native: 'Ẹ káàárọ̀' },
+    { en: 'Good Afternoon', native: 'Ẹ káàsán' },
+    { en: 'My Name Is Ade', native: 'Orúkọ mi ni Adé' },
     { en: 'Mother', native: 'Ìyá' },
     { en: 'One', native: 'Ọ̀kan' },
     { en: 'Red', native: 'Pupa' },
@@ -461,18 +461,18 @@ export const PHRASES = Object.freeze({
     { en: 'Walk', native: 'Rìn' },
     { en: 'Today', native: 'Òní' },
     { en: 'Market', native: 'Ọjà' },
-    { en: 'How are you?', native: 'Báwo ni?' },
+    { en: 'How Are You?', native: 'Báwo ni?' },
     { en: 'Story', native: 'Ìtàn' },
-    { en: 'I want to learn Yorùbá', native: 'Mo fẹ́ kọ́ èdè Yorùbá' },
-    { en: 'Thank you', native: 'Ẹ ṣé' },
+    { en: 'I Want To Learn Yorùbá', native: 'Mo fẹ́ kọ́ èdè Yorùbá' },
+    { en: 'Thank You', native: 'Ẹ ṣé' },
     { en: 'Goodbye', native: 'Ó dàbọ̀' },
     { en: 'Please', native: 'Ẹ jọ̀ọ́' },
-    { en: 'Welcome back', native: 'Ẹ kú àbọ̀' },
+    { en: 'Welcome Back', native: 'Ẹ kú àbọ̀' },
   ],
   Igbo: [
-    { en: 'Good morning', native: 'Ụtụtụ ọma' },
-    { en: 'Good afternoon', native: 'Ehihie ọma' },
-    { en: 'My name is Ada', native: 'Aha m bụ Ada' },
+    { en: 'Good Morning', native: 'Ụtụtụ ọma' },
+    { en: 'Good Afternoon', native: 'Ehihie ọma' },
+    { en: 'My Name Is Ada', native: 'Aha m bụ Ada' },
     { en: 'Mother', native: 'Nne' },
     { en: 'One', native: 'Otu' },
     { en: 'Red', native: 'Uhie' },
@@ -483,18 +483,18 @@ export const PHRASES = Object.freeze({
     { en: 'Journey', native: 'Ije' },
     { en: 'Today', native: 'Taa' },
     { en: 'Market', native: 'Ahịa' },
-    { en: 'How are you?', native: 'Kedu ka ị mere?' },
+    { en: 'How Are You?', native: 'Kedu ka ị mere?' },
     { en: 'Story', native: 'Akụkọ' },
-    { en: 'I want to learn Igbo', native: 'Achọrọ m ịmụ Igbo' },
-    { en: 'Thank you', native: 'Daalụ' },
+    { en: 'I Want To Learn Igbo', native: 'Achọrọ m ịmụ Igbo' },
+    { en: 'Thank You', native: 'Daalụ' },
     { en: 'Goodbye', native: 'Ka ọ dị' },
     { en: 'Please', native: 'Biko' },
     { en: 'Welcome', native: 'Nnọọ' },
   ],
   Hausa: [
-    { en: 'Good morning', native: 'Ina kwana' },
-    { en: 'Good afternoon', native: 'Barka da rana' },
-    { en: 'My name is Amina', native: 'Sunana Amina' },
+    { en: 'Good Morning', native: 'Ina Kwana' },
+    { en: 'Good Afternoon', native: 'Barka Da Rana' },
+    { en: 'My Name Is Amina', native: 'Sunana Amina' },
     { en: 'Mother', native: 'Uwa' },
     { en: 'One', native: 'Ɗaya' },
     { en: 'Red', native: 'Ja' },
@@ -505,18 +505,18 @@ export const PHRASES = Object.freeze({
     { en: 'Journey', native: 'Tafiya' },
     { en: 'Today', native: 'Yau' },
     { en: 'Market', native: 'Kasuwa' },
-    { en: 'How are you?', native: 'Yaya kake?' },
+    { en: 'How Are You?', native: 'Yaya Kake?' },
     { en: 'Story', native: 'Labari' },
-    { en: 'I want to learn Hausa', native: 'Ina son koyon Hausa' },
-    { en: 'Thank you', native: 'Na gode' },
-    { en: 'See you later', native: 'Sai an jima' },
+    { en: 'I Want To Learn Hausa', native: 'Ina Son Koyon Hausa' },
+    { en: 'Thank You', native: 'Na Gode' },
+    { en: 'See You Later', native: 'Sai An Jima' },
     { en: 'Please', native: 'Don Allah' },
-    { en: 'Welcome', native: 'Barka da zuwa' },
+    { en: 'Welcome', native: 'Barka Da Zuwa' },
   ],
   Kiswahili: [
-    { en: 'Good morning', native: 'Habari za asubuhi' },
-    { en: 'Good afternoon', native: 'Habari za mchana' },
-    { en: 'My name is Asha', native: 'Jina langu ni Asha' },
+    { en: 'Good Morning', native: 'Habari Za Asubuhi' },
+    { en: 'Good Afternoon', native: 'Habari Za Mchana' },
+    { en: 'My Name Is Asha', native: 'Jina Langu Ni Asha' },
     { en: 'Mother', native: 'Mama' },
     { en: 'One', native: 'Moja' },
     { en: 'Red', native: 'Nyekundu' },
@@ -524,13 +524,13 @@ export const PHRASES = Object.freeze({
     { en: 'House', native: 'Nyumba' },
     { en: 'Dog', native: 'Mbwa' },
     { en: 'Eye', native: 'Jicho' },
-    { en: 'To walk', native: 'Kutembea' },
+    { en: 'To Walk', native: 'Kutembea' },
     { en: 'Today', native: 'Leo' },
     { en: 'Market', native: 'Soko' },
-    { en: 'How are you?', native: 'Habari yako?' },
+    { en: 'How Are You?', native: 'Habari Yako?' },
     { en: 'Story', native: 'Hadithi' },
-    { en: 'I want to learn Kiswahili', native: 'Ninataka kujifunza Kiswahili' },
-    { en: 'Thank you', native: 'Asante' },
+    { en: 'I Want To Learn Kiswahili', native: 'Ninataka Kujifunza Kiswahili' },
+    { en: 'Thank You', native: 'Asante' },
     { en: 'Goodbye', native: 'Kwaheri' },
     { en: 'Please', native: 'Tafadhali' },
     { en: 'Welcome', native: 'Karibu' },
@@ -546,7 +546,7 @@ const GLOSSARY = Object.freeze({
   child: { yo: 'Ọmọ', ig: 'Nwa', ha: 'Yaro', sw: 'Mtoto' },
   food: { yo: 'Oúnjẹ', ig: 'Nri', ha: 'Abinci', sw: 'Chakula' },
   school: { yo: 'Ilé ìwé', ig: 'Ụlọ akwụkwọ', ha: 'Makaranta', sw: 'Shule' },
-  teacher: { yo: 'Olùkọ́', ig: 'Onye nkuzi', ha: 'Malami', sw: 'Mwalimu' },
+  teacher: { yo: 'Olùkọ́', ig: 'Onye Nkuzi', ha: 'Malami', sw: 'Mwalimu' },
   dog: { yo: 'Ajá', ig: 'Nkịta', ha: 'Kare', sw: 'Mbwa' },
   book: { yo: 'Ìwé', ig: 'Akwụkwọ', ha: 'Littafi', sw: 'Kitabu' },
   friend: { yo: 'Ọ̀rẹ́', ig: 'Enyi', ha: 'Aboki', sw: 'Rafiki' },
@@ -602,8 +602,8 @@ const PATTERN_TEMPLATES = Object.freeze({
     want: (slot) => `Ninataka ${slot}`,
     wantLearn: (slot) => `Ninataka kujifunza ${slot}`,
     where: (_slot, key) => ({
-      water: 'Maji yako wapi?',
-      house: 'Nyumba iko wapi?',
+      water: 'Maji Yako Wapi?',
+      house: 'Nyumba Iko Wapi?',
     })[key] ?? '',
     howMany: (slot) => `${slot} ngapi?`,
     like: (slot) => `Ninapenda ${slot}`,
@@ -687,9 +687,9 @@ function glossTokens(text, language, direction) {
 
 const STATUS_LABELS = Object.freeze({
   curated: 'Curated',
-  composed: 'Composed from a pattern',
-  gloss: 'Word-by-word gloss',
-  missing: 'Not in the lesson data yet',
+  composed: 'Composed From A Pattern',
+  gloss: 'Word-By-Word Gloss',
+  missing: 'Not In The Lesson Data Yet',
 });
 
 function hasDiacritics(value) {
@@ -713,7 +713,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
     gloss: [],
     note: '',
   };
-  if (!text) return { ...base, note: 'Type a word or a short phrase first.' };
+  if (!text) return { ...base, note: 'Type A Word Or A Short Phrase First.' };
 
   const index = phraseIndex(resolved);
   const key = stripDiacritics(text);
@@ -745,7 +745,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
         native: nativeEntry.native,
         english: nativeEntry.en,
         status: 'curated',
-        statusLabel: 'Curated spelling',
+        statusLabel: 'Curated Spelling',
         confidence: 'high',
         tones: describeTones(nativeEntry.native, resolved),
         note: `You typed without diacritics; the standard spelling is “${nativeEntry.native}” (${nativeEntry.en}). Diacritics are part of the word, so keep them in written work.`,
@@ -762,8 +762,8 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
         confidence: 'high',
         tones: describeTones(nativeEntry.native, resolved),
         note: typedWithoutMarks && canonicalNeedsMarks
-          ? `Curated lesson phrase. Standard spelling: “${nativeEntry.native}”.`
-          : 'Curated lesson phrase, matched with or without diacritics.',
+          ? `Curated Lesson Phrase. Standard Spelling: “${nativeEntry.native}”.`
+          : 'Curated Lesson Phrase, Matched With Or Without Diacritics.',
       };
     }
   }
@@ -778,7 +778,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
       statusLabel: STATUS_LABELS.curated,
       confidence: 'high',
       tones: describeTones(englishEntry.native, resolved),
-      note: 'Curated lesson phrase. Tone marks are part of the spelling, so keep them in written work.',
+      note: 'Curated Lesson Phrase. Tone Marks Are Part Of The Spelling, So Keep Them In Written Work.',
     };
   }
 
@@ -793,7 +793,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
         statusLabel: STATUS_LABELS.curated,
         confidence: 'high',
         tones: describeTones(nativeEntry.native, resolved),
-        note: 'Curated lesson phrase, matched with or without diacritics.',
+        note: 'Curated Lesson Phrase, Matched With Or Without Diacritics.',
       };
     }
     return {
@@ -805,7 +805,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
       statusLabel: STATUS_LABELS.curated,
       confidence: 'high',
       tones: describeTones(englishEntry.native, resolved),
-      note: 'Curated lesson phrase. Tone marks are part of the spelling, so keep them in written work.',
+      note: 'Curated Lesson Phrase. Tone Marks Are Part Of The Spelling, So Keep Them In Written Work.',
     };
   }
 
@@ -821,7 +821,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
         return {
           ...base,
           direction: 'en-native',
-          note: `The noun-class agreement for “${pattern.slot}” has not been reviewed in this lesson data, so no sentence was composed.`,
+          note: `The Noun-Class Agreement For “${pattern.slot}” Has Not Been Reviewed In This Lesson Data, So No Sentence Was Composed.`,
         };
       }
       return {
@@ -833,7 +833,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
         confidence: 'medium',
         tones: describeTones(output, resolved),
         gloss: [{ source: pattern.slot, target: slot, known: true }],
-        note: 'Built from one of the lesson sentence patterns. Longer sentences need a fluent speaker’s check.',
+        note: 'Built From One Of The Lesson Sentence Patterns. Longer Sentences Need A Fluent Speaker’s Check.',
       };
     }
     return {
@@ -842,7 +842,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
       output: '',
       status: 'missing',
       statusLabel: STATUS_LABELS.missing,
-      note: `The pattern is taught, but “${pattern.slot}” is not in the reviewed lesson glossary yet. Try water, house, mother, father, child, food, school, book, friend, market, peace, love, money, road, eye, hand, bird, fish, tree or sun.`,
+      note: `The Pattern Is Taught, But “${pattern.slot}” Is Not In The Reviewed Lesson Glossary Yet. Try Water, House, Mother, Father, Child, Food, School, Book, Friend, Market, Peace, Love, Money, Road, Eye, Hand, Bird, Fish, Tree Or Sun.`,
     };
   }
 
@@ -866,7 +866,7 @@ export function translatePhrase(input, { language = 'Yorùbá', direction = 'aut
   return {
     ...base,
     direction: resolvedDirection,
-    note: `No curated entry for “${text}” in ${resolved} yet. Nothing is guessed here: choose a lesson phrase or ask a fluent speaker to confirm a new word before using it in written work.`,
+    note: `No Curated Entry For “${text}” in ${resolved} yet. Nothing is guessed here: choose a lesson phrase or ask a fluent speaker to confirm a new word before using it in written work.`,
   };
 }
 
@@ -906,7 +906,7 @@ export const CODE_TERMS = Object.freeze({
     name: 'Igbo',
     words: [
       { en: 'Code', native: 'Koodu' },
-      { en: 'Variable', native: 'Igbe nchekwa', descriptive: true },
+      { en: 'Variable', native: 'Igbe Nchekwa', descriptive: true },
       { en: 'Condition', native: 'Ọnọdụ koodu', descriptive: true },
       { en: 'Loop', native: 'Ntụgharị mmegharị', descriptive: true },
       { en: 'Output', native: 'Mpụta' },
@@ -931,7 +931,7 @@ export const CODE_TERMS = Object.freeze({
     name: 'Hausa',
     words: [
       { en: 'Code', native: 'Koodu / Lamba' },
-      { en: 'Variable', native: 'Akwatin ajiya', descriptive: true },
+      { en: 'Variable', native: 'Akwatin Ajiya', descriptive: true },
       { en: 'Condition', native: 'Sharadi' },
       { en: 'Loop', native: 'Maimaitawa' },
       { en: 'Output', native: 'Fitarwa' },
@@ -942,7 +942,7 @@ export const CODE_TERMS = Object.freeze({
       { en: 'Error', native: 'Kuskure' },
     ],
     reason: {
-      output: (value) => `Kwamfuta ta karanta umarninka sannan ta nuna “${value}” a allo.`,
+      output: (value) => `Kwamfuta Ta Karanta Umarninka Sannan Ta Nuna “${value}” a allo.`,
       variable: 'Akwatin ajiya suna ne don lamba ko kalma. Maki (score) da Gudu (speed) akwatunan ajiya ne.',
       condition: 'Idan wani abu ya faru, kwamfuta za ta zaɓi wani mataki. Idan ƙwallo ta bugi katako, tana juyawa.',
       loop: 'Umarnin maimaitawa yana gaya wa kwamfuta ta maimaita aiki ɗaya har manufa ta cimma.',
@@ -956,7 +956,7 @@ export const CODE_TERMS = Object.freeze({
     name: 'Kiswahili',
     words: [
       { en: 'Code', native: 'Msimbo' },
-      { en: 'Variable', native: 'Kisanduku cha data' },
+      { en: 'Variable', native: 'Kisanduku Cha Data' },
       { en: 'Condition', native: 'Sharti' },
       { en: 'Loop', native: 'Kitanzi' },
       { en: 'Output', native: 'Matokeo' },
@@ -967,27 +967,27 @@ export const CODE_TERMS = Object.freeze({
       { en: 'Error', native: 'Hitilafu' },
     ],
     reason: {
-      output: (value) => `Kompyuta ilisoma amri yako na kuonyesha “${value}” kwenye skrini.`,
+      output: (value) => `Kompyuta Ilisoma Amri Yako Na Kuonyesha “${value}” Kwenye Skrini.`,
       variable: 'Kisanduku cha data ni jina la nambari au neno. Alama (score) na Kasi (speed) ni visanduku vya data.',
-      condition: 'Kama jambo fulani likitokea, kompyuta huchagua hatua nyingine. Kama mpira ukigonga ubao, hugeuka.',
-      loop: 'Amri ya kurudia humwambia kompyuta irudie kazi moja hadi lengo litimie.',
-      event: 'Tukio ni kile kinachotokea: kubonyeza kitufe au kusikia sauti.',
-      collision: 'Mgongano ni pale vitu viwili vinapogusana, kama mpira na ubao.',
+      condition: 'Kama Jambo Fulani Likitokea, Kompyuta Huchagua Hatua Nyingine. Kama Mpira Ukigonga Ubao, Hugeuka.',
+      loop: 'Amri Ya Kurudia Humwambia Kompyuta Irudie Kazi Moja Hadi Lengo Litimie.',
+      event: 'Tukio Ni Kile Kinachotokea: Kubonyeza Kitufe Au Kusikia Sauti.',
+      collision: 'Mgongano Ni Pale Vitu Viwili Vinapogusana, Kama Mpira Na Ubao.',
       speed: 'Kasi huonyesha jinsi kitu kinavyosonga haraka; nambari kubwa humaanisha umbali zaidi.',
-      error: 'Hitilafu ni amri ambayo kompyuta haikuelewa. Soma ujumbe wa hitilafu kisha urekebishe msimbo.',
+      error: 'Hitilafu Ni Amri Ambayo Kompyuta Haikuelewa. Soma Ujumbe Wa Hitilafu Kisha Urekebishe Msimbo.',
     },
   },
 });
 
 const ENGLISH_CODE_REASONING = Object.freeze({
-  output: (value) => `The computer reads the instruction in order and displays “${value}” on the screen.`,
-  variable: 'A variable is a named box that stores a value. The score and the speed are both variables: each has a name and a value that can change.',
+  output: (value) => `The Computer Reads The Instruction In Order And Displays “${value}” On The Screen.`,
+  variable: 'A Variable Is A Named Box That Stores A Value. The Score And The Speed Are Both Variables: Each Has A Name And A Value That Can Change.',
   condition: 'A condition asks a question (“if …”). When the answer is true the program runs one block; otherwise it runs the else block. That is why a paddle bounces only when the ball reaches it.',
-  loop: 'A loop repeats the same steps until a goal is reached or the program is told to stop. Without a stop condition a loop would run for ever.',
-  event: 'An event is a moment the program listens for — a key press, a click, a timer tick. The code inside the handler runs only when that moment happens.',
-  collision: 'A collision is detected when two shapes overlap. The program then reacts: the ball bounces, a point is added, or a life is lost.',
-  speed: 'Speed is how far an object moves each frame. A higher number covers more distance in the same time, so the game feels faster.',
-  error: 'An error means the program met an instruction it could not run. Read the message, find the line it names, change one thing, then run again.',
+  loop: 'A Loop Repeats The Same Steps Until A Goal Is Reached Or The Program Is Told To Stop. Without A Stop Condition A Loop Would Run For Ever.',
+  event: 'An Event Is A Moment The Program Listens For — A Key Press, A Click, A Timer Tick. The Code Inside The Handler Runs Only When That Moment Happens.',
+  collision: 'A Collision Is Detected When Two Shapes Overlap. The Program Then Reacts: The Ball Bounces, A Point Is Added, Or A Life Is Lost.',
+  speed: 'Speed Is How Far An Object Moves Each Frame. A Higher Number Covers More Distance In The Same Time, So The Game Feels Faster.',
+  error: 'An Error Means The Program Met An Instruction It Could Not Run. Read The Message, Find The Line It Names, Change One Thing, Then Run Again.',
 });
 
 const GAME_WORD_GROUPS = Object.freeze({
@@ -1006,15 +1006,15 @@ const GAME_WORD_GROUPS = Object.freeze({
     'Change — Gbanwee · Create — Mepụta · Game — Egwuregwu · Rules — Iwu',
   ],
   ha: [
-    'Play — Yi wasa · Pause — Dakatar · Restart — Sake farawa · Score — Maki · Level — Mataki',
-    'Code — Koodu / Lamba · Variable — Akwatin ajiya · Condition — Sharadi · Loop — Maimaitawa · Output — Fitarwa',
+    'Play — Yi Wasa · Pause — Dakatar · Restart — Sake Farawa · Score — Maki · Level — Mataki',
+    'Code — Koodu / Lamba · Variable — Akwatin Ajiya · Condition — Sharadi · Loop — Maimaitawa · Output — Fitarwa',
     'Speed — Gudu · Size — Girma · Lives — Rayuka · Level — Mataki · Colour — Launi',
     'Move — Motsa · Hide — Ɓoye · Collect — Tattara · Start — Fara',
     'Change — Canja · Create — Ƙirƙira · Game — Wasa · Rules — Dokoki',
   ],
   sw: [
-    'Play — Cheza · Pause — Sitisha · Restart — Anza tena · Score — Alama · Level — Kiwango',
-    'Code — Msimbo · Variable — Kisanduku cha data · Condition — Sharti · Loop — Kitanzi · Output — Matokeo',
+    'Play — Cheza · Pause — Sitisha · Restart — Anza Tena · Score — Alama · Level — Kiwango',
+    'Code — Msimbo · Variable — Kisanduku Cha Data · Condition — Sharti · Loop — Kitanzi · Output — Matokeo',
     'Speed — Kasi · Size — Ukubwa · Lives — Maisha · Level — Kiwango · Colour — Rangi',
     'Move — Sogea · Hide — Jificha · Collect — Kusanya · Start — Anza',
     'Change — Badilisha · Create — Unda · Game — Mchezo · Rules — Sheria',
@@ -1061,28 +1061,28 @@ export function explainCodeReasoning(input, languageCode = 'yo') {
 
 const LESSON_SETS = Object.freeze({
   'Yorùbá': {
-    greeting: { native: 'Ẹ káàárọ̀', english: 'Good morning.', note: 'Ẹ is the polite form for an elder or for more than one person; “O káàárọ̀” is for one age-mate. Greetings come before business.', followUp: 'Say it twice — once slowly, then at speaking speed.' },
+    greeting: { native: 'Ẹ káàárọ̀', english: 'Good Morning.', note: 'Ẹ is the polite form for an elder or for more than one person; “O káàárọ̀” is for one age-mate. Greetings come before business.', followUp: 'Say It Twice — Once Slowly, Then At Speaking Speed.' },
     numbers: [['Ọ̀kan', 'one'], ['Èjì', 'two'], ['Ẹ̀ta', 'three'], ['Ẹ̀rin', 'four'], ['Àrún', 'five']],
-    family: [['Ìyá', 'mother'], ['Bàbá', 'father'], ['Ọmọ', 'child'], ['Ẹ̀gbọ́n', 'older sibling'], ['Àbúrò', 'younger sibling']],
+    family: [['Ìyá', 'mother'], ['Bàbá', 'father'], ['Ọmọ', 'child'], ['Ẹ̀gbọ́n', 'Older Sibling'], ['Àbúrò', 'Younger Sibling']],
     pattern: 'Mo fẹ́ kọ́ èdè Yorùbá — I want to learn Yorùbá.',
   },
   Igbo: {
-    greeting: { native: 'Ụtụtụ ọma', english: 'Good morning.', note: '“Kedu?” is the everyday “how are you?”; answer with “Ọ dị mma” (I am well). Greet elders first.', followUp: 'Greet one person at home and tell me what they answered.' },
+    greeting: { native: 'Ụtụtụ ọma', english: 'Good Morning.', note: '“Kedu?” is the everyday “how are you?”; answer with “Ọ dị mma” (I am well). Greet elders first.', followUp: 'Greet One Person At Home And Tell Me What They Answered.' },
     numbers: [['Otu', 'one'], ['Abụọ', 'two'], ['Atọ', 'three'], ['Anọ', 'four'], ['Ise', 'five']],
-    family: [['Nne', 'mother'], ['Nna', 'father'], ['Nwa', 'child'], ['Nwanne', 'sibling'], ['Nna nna', 'grandfather']],
+    family: [['Nne', 'mother'], ['Nna', 'father'], ['Nwa', 'child'], ['Nwanne', 'sibling'], ['Nna Nna', 'grandfather']],
     pattern: 'Achọrọ m ịmụ Igbo — I want to learn Igbo.',
   },
   Hausa: {
-    greeting: { native: 'Ina kwana', english: 'Good morning (how did you sleep?).', note: 'The answer is “Lafiya lau” (fine, peacefully). Ask after the household before raising your own business.', followUp: 'Practise the question and the answer as a pair.' },
+    greeting: { native: 'Ina Kwana', english: 'Good morning (how did you sleep?).', note: 'The answer is “Lafiya lau” (fine, peacefully). Ask after the household before raising your own business.', followUp: 'Practise The Question And The Answer As A Pair.' },
     numbers: [['Ɗaya', 'one'], ['Biyu', 'two'], ['Uku', 'three'], ['Huɗu', 'four'], ['Biyar', 'five']],
     family: [['Uwa', 'mother'], ['Uba', 'father'], ['Yaro', 'child (boy)'], ['Ɗan’uwa', 'sibling'], ['Kaka', 'grandparent']],
-    pattern: 'Ina son koyon Hausa — I want to learn Hausa.',
+    pattern: 'Ina Son Koyon Hausa — I Want To Learn Hausa.',
   },
   Kiswahili: {
-    greeting: { native: 'Habari za asubuhi', english: 'Good morning (news of the morning).', note: 'Answer “Nzuri” (good) or “Salama” (peaceful). To an elder say “Shikamoo”, answered with “Marahaba”.', followUp: 'Try the elder greeting and its answer with someone at home.' },
+    greeting: { native: 'Habari Za Asubuhi', english: 'Good morning (news of the morning).', note: 'Answer “Nzuri” (good) or “Salama” (peaceful). To an elder say “Shikamoo”, answered with “Marahaba”.', followUp: 'Try The Elder Greeting And Its Answer With Someone At Home.' },
     numbers: [['Moja', 'one'], ['Mbili', 'two'], ['Tatu', 'three'], ['Nne', 'four'], ['Tano', 'five']],
-    family: [['Mama', 'mother'], ['Baba', 'father'], ['Mtoto', 'child'], ['Ndugu', 'sibling · relative'], ['Bibi', 'grandmother']],
-    pattern: 'Ninataka kujifunza Kiswahili — I want to learn Kiswahili.',
+    family: [['Mama', 'mother'], ['Baba', 'father'], ['Mtoto', 'child'], ['Ndugu', 'Sibling · Relative'], ['Bibi', 'grandmother']],
+    pattern: 'Ninataka Kujifunza Kiswahili — I Want To Learn Kiswahili.',
   },
 });
 
@@ -1155,7 +1155,7 @@ export function buildTutorReply(input, { language = 'Yorùbá', level = 'Element
           : resolved === 'Yorùbá'
             ? 'Listen for the dot below the letter: it marks a different vowel, not decoration.'
             : 'Use the language-specific examples to hear how each vowel differs.'}`,
-        followUp: 'Listen to each example, then say it aloud.',
+        followUp: 'Listen To Each Example, Then Say It Aloud.',
       }),
       speech: { text: vowels[0].example, language: resolved },
     };
@@ -1169,8 +1169,8 @@ export function buildTutorReply(input, { language = 'Yorùbá', level = 'Element
         target: consonants.map((item) => item.sym).join(' · '),
         pronunciation: consonants.map((item) => `${item.sym} ${item.ipa} — ${item.example} (${item.english})`).join('; '),
         meaning: `Consonants of ${resolved}.`,
-        note: 'Place your tongue and lips first, then release the sound. gb and kp are single sounds, not two letters read in a row.',
-        followUp: 'Listen to a trusted speaker, then repeat the sound slowly before adding it to a word.',
+        note: 'Place Your Tongue And Lips First, Then Release The Sound. Gb And Kp Are Single Sounds, Not Two Letters Read In A Row.',
+        followUp: 'Listen To A Trusted Speaker, Then Repeat The Sound Slowly Before Adding It To A Word.',
       }),
       speech: { text: consonants[0].example, language: resolved },
     };
@@ -1188,7 +1188,7 @@ export function buildTutorReply(input, { language = 'Yorùbá', level = 'Element
         note: `${tones[0].cue} ${info.note}`,
         followUp: isStressLanguage
           ? 'Say each word naturally and give the second-to-last syllable a clear beat; do not force a pitch rise.'
-          : 'Say the pair once with a clear rise and once with a clear fall, then check the contour in the Voice Mirror.',
+          : 'Say The Pair Once With A Clear Rise And Once With A Clear Fall, Then Check The Contour In The Voice Mirror.',
       }),
       speech: { text: tones[0].contrast.split(' · ')[0], language: resolved },
     };
@@ -1203,7 +1203,7 @@ export function buildTutorReply(input, { language = 'Yorùbá', level = 'Element
         pronunciation: describeTones(story.native, resolved),
         meaning: `Literal: ${story.literal} Idiomatic: ${story.idiomatic}`,
         note: `${story.moral} Wording and customs vary by community; confirm the example with a fluent local speaker. Question: ${story.question} (${story.options.join(' / ')})`,
-        followUp: 'Open Heritage Stories and choose the answer that fits the proverb.',
+        followUp: 'Open Heritage Stories And Choose The Answer That Fits The Proverb.',
       }),
       speech: { text: story.native, language: resolved },
     };
@@ -1216,10 +1216,10 @@ export function buildTutorReply(input, { language = 'Yorùbá', level = 'Element
       intent,
       text: replyParts({
         target: `${codeWord.en} — ${codeWord.native}`,
-        pronunciation: describeTones(codeWord.native, resolved) || 'Read the term as written.',
+        pronunciation: describeTones(codeWord.native, resolved) || 'Read The Term As Written.',
         meaning: reasoning.english,
         note: reasoning.native,
-        followUp: 'Open the Code Playground, change one value in the message or the speed, and predict the result before running it.',
+        followUp: 'Open The Code Playground, Change One Value In The Message Or The Speed, And Predict The Result Before Running It.',
       }),
       speech: { text: codeWord.native, language: resolved },
     };
@@ -1236,11 +1236,11 @@ export function completeTutorReply({ input, resolved, resolvedLevel, set, intent
       text: replyParts({
         target: items.map(([native]) => native).join(' · '),
         pronunciation: items.map(([native, english]) => `${native} (${english}) — ${describeTones(native, resolved)}`).join('; '),
-        meaning: intent === 'numbers' ? 'Numbers one to five.' : 'Family words.',
+        meaning: intent === 'numbers' ? 'Numbers One To Five.' : 'Family Words.',
         note: resolvedLevel === 'Advanced'
           ? `${set.pattern} Notice how the possessive follows the noun in this language family.`
-          : 'Learn one word at a time and use it in a full phrase before adding the next.',
-        followUp: intent === 'numbers' ? 'Count three objects near you aloud.' : 'Name two people at home with the words above.',
+          : 'Learn One Word At A Time And Use It In A Full Phrase Before Adding The Next.',
+        followUp: intent === 'numbers' ? 'Count Three Objects Near You Aloud.' : 'Name Two People At Home With The Words Above.',
       }),
       speech: { text: items[0][0], language: resolved },
     };
@@ -1253,11 +1253,11 @@ export function completeTutorReply({ input, resolved, resolvedLevel, set, intent
       text: replyParts({
         target: nativeSentence,
         pronunciation: describeTones(nativeSentence, resolved),
-        meaning: englishSentence || 'A lesson sentence pattern.',
+        meaning: englishSentence || 'A Lesson Sentence Pattern.',
         note: resolvedLevel === 'Advanced'
-          ? 'At this level, change one word and keep the word order: the verb of wanting comes first, then the action.'
-          : 'Sentence patterns are the quickest way to move from single words to real conversation. Learn this frame, then swap one word.',
-        followUp: 'Replace one word in the sentence with a family word or a food word you already know.',
+          ? 'At This Level, Change One Word And Keep The Word Order: The Verb Of Wanting Comes First, Then The Action.'
+          : 'Sentence Patterns Are The Quickest Way To Move From Single Words To Real Conversation. Learn This Frame, Then Swap One Word.',
+        followUp: 'Replace One Word In The Sentence With A Family Word Or A Food Word You Already Know.',
       }),
       speech: { text: nativeSentence, language: resolved },
     };
@@ -1277,7 +1277,7 @@ export function completeTutorReply({ input, resolved, resolvedLevel, set, intent
     return {
       intent: 'translate',
       text: replyParts({
-        target: translation.statusLabel === 'Curated spelling'
+        target: translation.statusLabel === 'Curated Spelling'
           ? translation.native ?? translation.output
           : translation.output,
         pronunciation: translation.tones || describeTones(translation.output, resolved),
@@ -1285,7 +1285,7 @@ export function completeTutorReply({ input, resolved, resolvedLevel, set, intent
           ? `English: ${translation.english ?? translation.output}`
           : `English source: ${translation.input}`,
         note: `${translation.statusLabel}. ${translation.note}`,
-        followUp: 'Say it aloud, then ask me for one more word from the same lesson.',
+        followUp: 'Say It Aloud, Then Ask Me For One More Word From The Same Lesson.',
       }),
       speech: {
         text: translation.direction === 'native-en'
@@ -1302,8 +1302,8 @@ export function completeTutorReply({ input, resolved, resolvedLevel, set, intent
       target: set.greeting.native,
       pronunciation: describeTones(set.greeting.native, resolved),
       meaning: set.greeting.english,
-      note: `I do not have a curated answer for “${String(input ?? '').trim()}”, and I will not invent one. I can teach vowels, consonants, tones, numbers, family words, proverbs, code reasoning, or translate a word from the lesson glossary.`,
-      followUp: 'Try “teach me vowels”, “tell me a proverb”, or “how do you say water?”.',
+      note: `I Do Not Have A Curated Answer For “${String(input ?? '').trim()}”, And I Will Not Invent One. I Can Teach Vowels, Consonants, Tones, Numbers, Family Words, Proverbs, Code Reasoning, Or Translate A Word From The Lesson Glossary.`,
+      followUp: 'Try “Teach Me Vowels”, “Tell Me A Proverb”, Or “How Do You Say Water?”.',
     }),
     speech: { text: set.greeting.native, language: resolved },
   };
@@ -1388,7 +1388,7 @@ export function speakPhrase(text, localeOrLanguage = 'en-US', rate = 1) {
         if (voice) utterance.voice = voice;
         synth.cancel();
         synth.speak(utterance);
-        setStatus('Playing the device voice.');
+        setStatus('Playing The Device Voice.');
         return 'device';
       } catch {
         // fall through to the tone guide
@@ -1397,15 +1397,15 @@ export function speakPhrase(text, localeOrLanguage = 'en-US', rate = 1) {
   }
 
   if (language === 'English') {
-    setStatus('This browser has no speech voice available, so nothing was played.');
+    setStatus('This Browser Has No Speech Voice Available, So Nothing Was Played.');
     return 'none';
   }
 
   if (playToneContour(phrase, language, { rate })) {
-    setStatus('No device voice for this language, so the marked tone contour was played instead.');
+    setStatus('No Device Voice For This Language, So The Marked Tone Contour Was Played Instead.');
     return 'tones';
   }
-  setStatus('No device voice is available, and this spelling does not provide a reliable pitch contour to synthesize.');
+  setStatus('No Device Voice Is Available, And This Spelling Does Not Provide A Reliable Pitch Contour To Synthesize.');
   return 'none';
 }
 
@@ -1420,7 +1420,7 @@ function hasReliablePitchTargets(phrase, language) {
 /** Play the phrase's tone contour as a sequence of short tones. */
 export function playToneContour(phrase, language = 'Yorùbá', { rate = 1, baseHz = 0 } = {}) {
   if (!hasReliablePitchTargets(phrase, language)) {
-    setStatus('No reliable lexical-tone target is available for this language or spelling.');
+    setStatus('No Reliable Lexical-Tone Target Is Available For This Language Or Spelling.');
     return false;
   }
   const ctx = getAudioContext();
@@ -1496,19 +1496,19 @@ export function detectPitch(buffer, sampleRate) {
 const VOICE_MIRROR_MARKUP = `
   <div class="id-voice-mirror__head">
     <div>
-      <p class="id-voice-mirror__eyebrow">Acoustic voice mirror</p>
-      <h2 class="id-voice-mirror__title">Tone studio</h2>
+      <p class="id-voice-mirror__eyebrow">Acoustic Voice Mirror</p>
+      <h2 class="id-voice-mirror__title">Tone Studio</h2>
     </div>
-    <span class="id-voice-mirror__badge" id="voiceProfileBadge">Register: not calibrated</span>
+    <span class="id-voice-mirror__badge" id="voiceProfileBadge">Register: Not Calibrated</span>
   </div>
-  <p class="id-lab-copy" id="vmPhraseLine">The current stage phrase loads here.</p>
+  <p class="id-lab-copy" id="vmPhraseLine">The Current Stage Phrase Loads Here.</p>
   <div class="id-syllable-row" id="syllableBreakdown"></div>
-  <canvas class="id-contour" id="toneCanvas" width="640" height="140" role="img" aria-label="Target tone contour for the current phrase"></canvas>
+  <canvas class="id-contour" id="toneCanvas" width="640" height="140" role="img" aria-label="Target Tone Contour For The Current Phrase"></canvas>
   <div class="id-lab-actions">
-    <button type="button" class="secondary" id="vmRecordBtn">Record my voice</button>
-    <button type="button" class="secondary" id="vmTargetBtn">Hear target tones</button>
-    <button type="button" class="secondary" id="vmPlayBtn">Play my recording</button>
-    <button type="button" class="secondary" id="vmMirrorBtn">Mirror in my register</button>
+    <button type="button" class="secondary" id="vmRecordBtn">Record My Voice</button>
+    <button type="button" class="secondary" id="vmTargetBtn">Hear Target Tones</button>
+    <button type="button" class="secondary" id="vmPlayBtn">Play My Recording</button>
+    <button type="button" class="secondary" id="vmMirrorBtn">Mirror In My Register</button>
   </div>
   <p class="id-lab-feedback" id="vmFeedback" aria-live="polite">Recording lasts up to 10 seconds and stays in this browser tab; nothing is uploaded. The microphone is requested only after you press Record.</p>
   <p class="muted" id="labAudioStatus" role="status"></p>
@@ -1530,7 +1530,7 @@ function mountVoiceMirror() {
   document.getElementById('vmRecordBtn')?.addEventListener('click', () => toggleVoiceRecording());
   document.getElementById('vmTargetBtn')?.addEventListener('click', () => {
     if (playToneContour(currentPhrase, currentLanguage, { baseHz: userBaseline })) {
-      setStatus(`Target tones played${userBaseline ? ` around your ${userBaseline} Hz register` : ' at a practice register'}.`);
+      setStatus(`Target Tones Played${userBaseline ? ` around your ${userBaseline} Hz register` : ' at a practice register'}.`);
     }
   });
   document.getElementById('vmPlayBtn')?.addEventListener('click', playOwnRecording);
@@ -1603,7 +1603,7 @@ function drawContour(target, samples = []) {
     'aria-label',
     target.length
       ? `Target tone contour: ${target.map((point) => `${point.text} ${TONE_LABELS[point.tone] ?? point.tone}`).join(', ')}${samples.length > 1 ? '. Your recording is drawn as a second line.' : ''}`
-      : 'No reliable pitch contour is available for this phrase.',
+      : 'No Reliable Pitch Contour Is Available For This Phrase.',
   );
 }
 
@@ -1645,7 +1645,7 @@ function syncVoiceMirror() {
   if (!hasTarget && !recording && feedback) {
     feedback.textContent = currentLanguage === 'Kiswahili'
       ? 'Kiswahili uses predictable stress rather than lexical tone; this pitch-only mirror cannot assess it.'
-      : 'This spelling does not mark enough tone information for a reliable pitch comparison. Listen to a fluent speaker instead.';
+      : 'This Spelling Does Not Mark Enough Tone Information For A Reliable Pitch Comparison. Listen To A Fluent Speaker Instead.';
   }
   const canvas = document.getElementById('toneCanvas');
   if (canvas) canvas.hidden = !hasTarget;
@@ -1665,16 +1665,16 @@ function segmentMeans(samples, count) {
  * feedback for practice — it is never presented as a pronunciation score.
  */
 export function contourFeedback(target, samples, language = 'Yorùbá') {
-  if (!target.length) return 'Choose a stage phrase first.';
+  if (!target.length) return 'Choose A Stage Phrase First.';
   const resolved = normalizeLanguageName(language);
   if (resolved === 'Kiswahili') {
     return 'Kiswahili uses predictable penultimate stress, not lexical tone. This pitch-only tool cannot assess stress; listen to a trusted speaker and emphasize the second-to-last syllable.';
   }
   if (resolved !== 'Yorùbá' && target.some((point) => point.tone !== 'H' && point.tone !== 'L')) {
-    return 'This spelling does not mark enough tone information for a reliable pitch comparison. Listen to a fluent speaker instead.';
+    return 'This Spelling Does Not Mark Enough Tone Information For A Reliable Pitch Comparison. Listen To A Fluent Speaker Instead.';
   }
   if (!samples.length || samples.length < 4) {
-    return 'Not enough voiced pitch was captured. Hold each syllable a little longer, closer to the microphone, and try again.';
+    return 'Not Enough Voiced Pitch Was Captured. Hold Each Syllable A Little Longer, Closer To The Microphone, And Try Again.';
   }
   const baseline = samples.slice().sort((a, b) => a - b)[Math.floor(samples.length / 2)] || 1;
   const segments = segmentMeans(samples, target.length).map((value) => value / baseline);
@@ -1698,7 +1698,7 @@ export function contourFeedback(target, samples, language = 'Yorùbá') {
 
   const opening = matches.length
     ? `Good: ${matches.slice(0, 2).join('; ')}.`
-    : 'Your contour did not follow the target shape yet.';
+    : 'Your Contour Did Not Follow The Target Shape Yet.';
   const correction = mismatches.length
     ? ` Work on this next: ${mismatches.slice(0, 2).join('; ')}.`
     : ' Now keep the same shape at speaking speed.';
@@ -1721,19 +1721,19 @@ async function toggleVoiceRecording() {
     if (feedback) {
       feedback.textContent = currentLanguage === 'Kiswahili'
         ? 'Kiswahili uses predictable stress rather than lexical tone; this pitch-only mirror cannot assess it.'
-        : 'This spelling does not mark enough tone information for a reliable pitch comparison. Listen to a fluent speaker instead.';
+        : 'This Spelling Does Not Mark Enough Tone Information For A Reliable Pitch Comparison. Listen To A Fluent Speaker Instead.';
     }
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia || typeof window.MediaRecorder === 'undefined') {
-    if (feedback) feedback.textContent = 'This browser cannot record audio. You can still hear the target tones and compare by ear.';
+    if (feedback) feedback.textContent = 'This Browser Cannot Record Audio. You Can Still Hear The Target Tones And Compare By Ear.';
     return;
   }
 
   recordingPending = true;
   if (button) {
     button.disabled = true;
-    button.textContent = 'Requesting microphone…';
+    button.textContent = 'Requesting Microphone…';
   }
   let stream = null;
   let source = null;
@@ -1755,7 +1755,7 @@ async function toggleVoiceRecording() {
     activeRecording = null;
     if (button) {
       button.disabled = false;
-      button.textContent = 'Record my voice';
+      button.textContent = 'Record My Voice';
     }
     if (feedback) feedback.textContent = `Recording failed (${recorderError}).`;
   };
@@ -1772,7 +1772,7 @@ async function toggleVoiceRecording() {
     const context = getAudioContext();
     if (!context) {
       stream.getTracks().forEach((track) => track.stop());
-      if (feedback) feedback.textContent = 'Audio analysis is not available in this browser.';
+      if (feedback) feedback.textContent = 'Audio Analysis Is Not Available In This Browser.';
       return;
     }
     const phrase = currentPhrase;
@@ -1792,7 +1792,7 @@ async function toggleVoiceRecording() {
       if (event.data?.size) chunks.push(event.data);
     });
     recorder.addEventListener('error', (event) => {
-      recorderError = event.error?.name || event.error?.message || 'recording error';
+      recorderError = event.error?.name || event.error?.message || 'Recording Error';
       stopRecorder();
     });
     recorder.addEventListener('stop', () => {
@@ -1810,7 +1810,7 @@ async function toggleVoiceRecording() {
         activeRecording = null;
         if (button) {
           button.disabled = false;
-          button.textContent = 'Record my voice';
+          button.textContent = 'Record My Voice';
         }
       }
 
@@ -1841,8 +1841,8 @@ async function toggleVoiceRecording() {
 
     recorder.start();
     activeRecording = recorder;
-    if (button) button.textContent = 'Stop recording';
-    if (feedback) feedback.textContent = 'Listening — say the phrase once, clearly, then stop. Recording is processed locally.';
+    if (button) button.textContent = 'Stop Recording';
+    if (feedback) feedback.textContent = 'Listening — Say The Phrase Once, Clearly, Then Stop. Recording Is Processed Locally.';
 
     const sample = () => {
       if (activeRecording !== recorder) return;
@@ -1881,13 +1881,13 @@ async function toggleVoiceRecording() {
     if (feedback) {
       feedback.textContent = error?.name === 'NotAllowedError'
         ? 'Microphone access was refused. Allow it in the browser settings and try again; no audio was recorded.'
-        : `${recorderError}. No audio was uploaded.`;
+        : `${recorderError}. No Audio Was Uploaded.`;
     }
   } finally {
     recordingPending = false;
     if (button) {
       button.disabled = false;
-      if (!activeRecording) button.textContent = 'Record my voice';
+      if (!activeRecording) button.textContent = 'Record My Voice';
     }
   }
 }
@@ -1895,19 +1895,19 @@ async function toggleVoiceRecording() {
 function playOwnRecording() {
   const feedback = document.getElementById('vmFeedback');
   if (!recordedUrl) {
-    if (feedback) feedback.textContent = 'Record your voice first, then the playback becomes available.';
+    if (feedback) feedback.textContent = 'Record Your Voice First, Then The Playback Becomes Available.';
     return;
   }
   const audio = new Audio(recordedUrl);
   audio.play().catch(() => {
-    if (feedback) feedback.textContent = 'The recording could not be played in this browser.';
+    if (feedback) feedback.textContent = 'The Recording Could Not Be Played In This Browser.';
   });
 }
 
 function mirrorRegister() {
   const feedback = document.getElementById('vmFeedback');
   if (!userBaseline) {
-    if (feedback) feedback.textContent = 'Record your voice once so the studio can learn your pitch register.';
+    if (feedback) feedback.textContent = 'Record Your Voice Once So The Studio Can Learn Your Pitch Register.';
     playToneContour(currentPhrase, currentLanguage);
     return;
   }
@@ -1951,7 +1951,7 @@ function renderHeritage() {
   const nextButton = document.createElement('button');
   nextButton.type = 'button';
   nextButton.className = 'secondary';
-  nextButton.textContent = 'Next story';
+  nextButton.textContent = 'Next Story';
   nextButton.addEventListener('click', () => {
     heritageIndex = (heritageIndex + 1) % stories.length;
     renderHeritage();
@@ -1975,7 +1975,7 @@ function renderHeritage() {
 
   const reviewNote = document.createElement('p');
   reviewNote.className = 'id-lab-copy';
-  reviewNote.textContent = 'Wording, interpretation, and customs may vary by community. Use this example for practice and confirm it with a fluent local speaker.';
+  reviewNote.textContent = 'Wording, Interpretation, And Customs May Vary By Community. Use This Example For Practice And Confirm It With A Fluent Local Speaker.';
 
   const native = document.createElement('p');
   native.className = 'id-heritage__proverb';
@@ -1988,7 +1988,7 @@ function renderHeritage() {
 
   const meanings = document.createElement('dl');
   meanings.className = 'id-heritage__meanings';
-  [['Literal meaning', story.literal], ['Idiomatic meaning', story.idiomatic]].forEach(([term, value]) => {
+  [['Literal Meaning', story.literal], ['Idiomatic Meaning', story.idiomatic]].forEach(([term, value]) => {
     const dt = document.createElement('dt');
     dt.textContent = term;
     const dd = document.createElement('dd');
@@ -2017,7 +2017,7 @@ function renderHeritage() {
   const hear = document.createElement('button');
   hear.type = 'button';
   hear.className = 'secondary';
-  hear.textContent = 'Hear the proverb';
+  hear.textContent = 'Hear The Proverb';
   hear.addEventListener('click', () => speakPhrase(story.native, heritageLanguage, 0.85));
 
   const question = document.createElement('h3');
@@ -2028,7 +2028,7 @@ function renderHeritage() {
   const feedback = document.createElement('p');
   feedback.className = 'id-lab-feedback';
   feedback.setAttribute('aria-live', 'polite');
-  feedback.textContent = 'Choose the answer that fits the proverb.';
+  feedback.textContent = 'Choose The Answer That Fits The Proverb.';
 
   story.options.forEach((option, index) => {
     const button = document.createElement('button');
@@ -2042,7 +2042,7 @@ function renderHeritage() {
       button.setAttribute('aria-pressed', 'true');
       feedback.textContent = correct
         ? `Correct. ${story.explanation}`
-        : `Not quite — the answer is “${story.options[story.correct]}”. ${story.explanation}`;
+        : `Not Quite — The Answer Is “${story.options[story.correct]}”. ${story.explanation}`;
     });
     choices.appendChild(button);
   });
@@ -2100,8 +2100,8 @@ function appendTutorBubble(text, { mine = false, speech = null, pending = false 
   if (!mine && speech?.text) {
     const listen = document.createElement('button');
     listen.type = 'button';
-    listen.className = 'secondary id-bubble-action';
-    listen.textContent = 'Hear it';
+    listen.className = 'Secondary Id-Bubble-Action';
+    listen.textContent = 'Hear It';
     listen.addEventListener('click', () => playLabSpeech(speech.text, speech.language || tutorState().language));
     bubble.appendChild(listen);
   }
@@ -2122,7 +2122,7 @@ function appendTutorNote(text) {
 
 function setTutorBusy(busy) {
   tutorBusy = busy;
-  const send = document.querySelector('#aiChat .chatControls button.primary');
+  const send = document.querySelector('#aiChat .Chatcontrols Button.Primary');
   if (send) {
     send.disabled = busy;
     send.textContent = busy ? 'Thinking…' : 'Send';
@@ -2164,7 +2164,7 @@ async function sendTutorMessage(customText) {
   const history = tutorHistory.slice(-12);
   tutorHistory.push({ role: 'user', text: value });
 
-  const pending = appendTutorBubble('Ìjìròrò is thinking…', { pending: true });
+  const pending = appendTutorBubble('Ìjìròrò Is Thinking…', { pending: true });
   setTutorBusy(true);
   try {
     const { sendAiChatMessage } = await import('./aiChatClient.js');
@@ -2186,8 +2186,8 @@ async function sendTutorMessage(customText) {
     tutorHistory.push({ role: 'assistant', text: reply.text });
     appendTutorBubble(reply.text, { speech: reply.speech });
     appendTutorNote(
-      `The live tutor is unavailable right now${error?.status === 429 ? ' (too many messages)' : ''}. `
-      + 'This answer comes from the Ìdíléwa lesson notes.',
+      `The Live Tutor Is Unavailable Right Now${error?.status === 429 ? ' (too many messages)' : ''}. `
+      + 'This Answer Comes From The Ìdíléwa Lesson Notes.',
     );
   } finally {
     setTutorBusy(false);
@@ -2202,7 +2202,7 @@ async function recordTutorQuestion(button) {
   if (tutorBusy) return;
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia
     || typeof MediaRecorder === 'undefined') {
-    appendTutorNote('This browser cannot record audio. Type your question instead.');
+    appendTutorNote('This Browser Cannot Record Audio. Type Your Question Instead.');
     return;
   }
 
@@ -2214,7 +2214,7 @@ async function recordTutorQuestion(button) {
   } catch {
     button.disabled = false;
     button.textContent = 'Speak';
-    appendTutorNote('Microphone access was blocked. Allow it in your browser, or type your question.');
+    appendTutorNote('Microphone Access Was Blocked. Allow It In Your Browser, Or Type Your Question.');
     return;
   }
 
@@ -2237,7 +2237,7 @@ async function recordTutorQuestion(button) {
     if (field) field.value = text;
     await sendTutorMessage();
   } catch {
-    appendTutorNote('That recording could not be transcribed. Try again, or type your question.');
+    appendTutorNote('That Recording Could Not Be Transcribed. Try Again, Or Type Your Question.');
   } finally {
     window.clearTimeout(stopTimer);
     stream.getTracks().forEach((track) => track.stop());
@@ -2247,14 +2247,14 @@ async function recordTutorQuestion(button) {
 }
 
 function wireTutorMicrophone() {
-  const controls = document.querySelector('#aiChat .chatControls');
+  const controls = document.querySelector('#aiChat .Chatcontrols');
   if (!controls || controls.querySelector('[data-idilewa-mic]')) return;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'secondary';
   button.dataset.idilewaMic = 'true';
   button.textContent = 'Speak';
-  button.setAttribute('aria-label', 'Speak your question instead of typing it');
+  button.setAttribute('aria-label', 'Speak Your Question Instead Of Typing It');
   button.addEventListener('click', () => recordTutorQuestion(button));
   controls.appendChild(button);
 }
@@ -2287,7 +2287,7 @@ function renderTranslationDetail(result) {
   const status = document.createElement('p');
   status.className = 'id-translation__status';
   status.textContent = result.status === 'missing'
-    ? 'Not translated'
+    ? 'Not Translated'
     : `${result.statusLabel} · confidence ${result.confidence}`;
   panel.appendChild(status);
 
@@ -2324,7 +2324,7 @@ function renderTranslationDetail(result) {
     const listen = document.createElement('button');
     listen.type = 'button';
     listen.className = 'secondary';
-    listen.textContent = 'Hear the translation';
+    listen.textContent = 'Hear The Translation';
     listen.addEventListener('click', () => {
       playLabSpeech(
         result.direction === 'native-en' ? result.input : result.output,
@@ -2376,7 +2376,7 @@ function syncCodeVocabulary() {
   const select = document.getElementById('academyLanguage');
   const code = select?.value || 'yo';
   const groups = gameWordGroups(code);
-  const bodies = document.querySelectorAll('#codeLab .id-accordion-rack .id-learning-accordion .id-acc-body p');
+  const bodies = document.querySelectorAll('#codeLab .Id-Accordion-Rack .Id-Learning-Accordion .Id-Acc-Body P');
   bodies.forEach((node, index) => {
     if (groups[index]) node.textContent = groups[index];
   });
@@ -2399,7 +2399,7 @@ function runCodeExplanation() {
     `English reasoning: ${reasoning.english}`,
     `${reasoning.languageName}: ${reasoning.native}`,
     '',
-    'Key coding words:',
+    'Key Coding Words:',
     reasoning.words.map((word) => `${word.en} — ${word.native}${word.descriptive ? ' (descriptive equivalent)' : ''}`).join(' · '),
   ].join('\n');
 }
@@ -2489,7 +2489,7 @@ export function installLanguageLab() {
   if (requestedView && requestedView !== 'home' && document.getElementById(requestedView)) {
     window.setTimeout(() => {
       if (typeof window.go !== 'function') {
-        setStatus(`The requested view “${requestedView}” could not be opened.`);
+        setStatus(`The Requested View “${requestedView}” Could Not Be Opened.`);
         return;
       }
       window.go(requestedView);

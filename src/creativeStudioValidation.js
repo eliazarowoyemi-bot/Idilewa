@@ -50,13 +50,13 @@ function requireColor(value, label, fallback) {
 function validateCamera(value) {
   const camera = requireRecord(value, 'Camera');
   return {
-    yaw: requireNumber(camera.yaw, 'Camera angle', -1_000_000, 1_000_000),
-    pitch: requireNumber(camera.pitch, 'Camera tilt', -1.6, 1.6),
-    zoom: requireNumber(camera.zoom, 'Camera zoom', 0.1, 10),
+    yaw: requireNumber(camera.yaw, 'Camera Angle', -1_000_000, 1_000_000),
+    pitch: requireNumber(camera.pitch, 'Camera Tilt', -1.6, 1.6),
+    zoom: requireNumber(camera.zoom, 'Camera Zoom', 0.1, 10),
   };
 }
 
-function validateSceneItems(value, label = 'Scene items') {
+function validateSceneItems(value, label = 'Scene Items') {
   if (!Array.isArray(value) || value.length > 500) {
     throw new Error(`${label} must contain no more than 500 objects.`);
   }
@@ -73,21 +73,21 @@ function validateSceneItems(value, label = 'Scene items') {
     const validated = {
       id: object.id,
       kind: object.kind,
-      x: requireNumber(object.x, 'Object X position', -5, 5),
-      z: requireNumber(object.z, 'Object Z position', -5, 5),
-      scale: requireNumber(object.scale, 'Object size', 0.2, 5),
-      rot: requireNumber(object.rot, 'Object rotation', -3_600, 3_600),
+      x: requireNumber(object.x, 'Object X Position', -5, 5),
+      z: requireNumber(object.z, 'Object Z Position', -5, 5),
+      scale: requireNumber(object.scale, 'Object Size', 0.2, 5),
+      rot: requireNumber(object.rot, 'Object Rotation', -3_600, 3_600),
     };
 
-    if (object.name !== undefined) validated.name = requireText(object.name, 'Object name', 80);
-    if (object.visible !== undefined) validated.visible = requireBoolean(object.visible, 'Object visibility');
-    if (object.locked !== undefined) validated.locked = requireBoolean(object.locked, 'Object lock state');
+    if (object.name !== undefined) validated.name = requireText(object.name, 'Object Name', 80);
+    if (object.visible !== undefined) validated.visible = requireBoolean(object.visible, 'Object Visibility');
+    if (object.locked !== undefined) validated.locked = requireBoolean(object.locked, 'Object Lock State');
     if (object.labels !== undefined) {
-      const labels = requireRecord(object.labels, 'Object names');
+      const labels = requireRecord(object.labels, 'Object Names');
       validated.labels = {};
       for (const [language, name] of Object.entries(labels)) {
-        if (!LANGUAGES.has(language)) throw new Error('An object name uses an unsupported language.');
-        validated.labels[language] = requireText(name, 'Object name', 80);
+        if (!LANGUAGES.has(language)) throw new Error('An Object Name Uses An Unsupported Language.');
+        validated.labels[language] = requireText(name, 'Object Name', 80);
       }
     }
     return validated;
@@ -96,29 +96,29 @@ function validateSceneItems(value, label = 'Scene items') {
 
 function sanitizeJson(value, depth = 0, budget = { nodes: 0 }, fieldName = '') {
   budget.nodes += 1;
-  if (budget.nodes > 200_000 || depth > 12) throw new Error('Project data is too complex to import.');
+  if (budget.nodes > 200_000 || depth > 12) throw new Error('Project Data Is Too Complex To Import.');
   if (value === null || typeof value === 'boolean') return value;
   if (typeof value === 'string') {
     const maxLength = fieldName === 'img' ? MAX_FILE_BYTES : 2_000;
-    if (value.length > maxLength) throw new Error('A project text field is too long.');
+    if (value.length > maxLength) throw new Error('A Project Text Field Is Too Long.');
     return value;
   }
   if (typeof value === 'number') {
-    if (!Number.isFinite(value)) throw new Error('Project numbers must be finite.');
+    if (!Number.isFinite(value)) throw new Error('Project Numbers Must Be Finite.');
     return value;
   }
   if (Array.isArray(value)) {
     const maxLength = fieldName === 'triangles' ? 50_000
       : fieldName === 'vertices' ? 10_000
         : 5_000;
-    if (value.length > maxLength) throw new Error('A project list is too large.');
+    if (value.length > maxLength) throw new Error('A Project List Is Too Large.');
     return value.map((entry) => sanitizeJson(entry, depth + 1, budget));
   }
-  if (!isRecord(value)) throw new Error('Project data contains an unsupported value.');
+  if (!isRecord(value)) throw new Error('Project Data Contains An Unsupported Value.');
   const clean = {};
   for (const [key, entry] of Object.entries(value)) {
     if (!/^[\w-]{1,80}$/.test(key) || ['__proto__', 'prototype', 'constructor'].includes(key)) {
-      throw new Error('Project data contains an invalid field name.');
+      throw new Error('Project Data Contains An Invalid Field Name.');
     }
     clean[key] = sanitizeJson(entry, depth + 1, budget, key);
   }
@@ -128,36 +128,36 @@ function sanitizeJson(value, depth = 0, budget = { nodes: 0 }, fieldName = '') {
 function validateGeometry(raw) {
   if (raw === null || raw === undefined) return null;
   if (typeof raw !== 'string' || raw.length > MAX_GEOMETRY_BYTES) {
-    throw new Error('3D geometry is too large to import.');
+    throw new Error('3D Geometry Is Too Large To Import.');
   }
 
   let geometry;
   try {
     geometry = JSON.parse(raw);
   } catch {
-    throw new Error('3D geometry is not valid JSON.');
+    throw new Error('3D Geometry Is Not Valid JSON.');
   }
   requireRecord(geometry, '3D geometry');
   if (geometry.paths !== undefined) {
     if (!Array.isArray(geometry.paths) || geometry.paths.length > 2_000) {
-      throw new Error('3D drawing paths exceed the import limit.');
+      throw new Error('3D Drawing Paths Exceed The Import Limit.');
     }
     for (const path of geometry.paths) {
-      requireRecord(path, 'Drawing path');
+      requireRecord(path, 'Drawing Path');
       if (!Array.isArray(path.points) || path.points.length > 5_000) {
-        throw new Error('A drawing path has too many points.');
+        throw new Error('A Drawing Path Has Too Many Points.');
       }
     }
   }
   if (geometry.mesh?.parts !== undefined) {
     if (!Array.isArray(geometry.mesh.parts) || geometry.mesh.parts.length > 1_800) {
-      throw new Error('3D model parts exceed the import limit.');
+      throw new Error('3D Model Parts Exceed The Import Limit.');
     }
     for (const part of geometry.mesh.parts) {
-      requireRecord(part, '3D model part');
+      requireRecord(part, '3D Model Part');
       if (!Array.isArray(part.vertices) || part.vertices.length > 10_000
         || !Array.isArray(part.triangles) || part.triangles.length > 50_000) {
-        throw new Error('A 3D model part is too complex to import.');
+        throw new Error('A 3D Model Part Is Too Complex To Import.');
       }
     }
   }
@@ -166,21 +166,21 @@ function validateGeometry(raw) {
 
 function validateMode(raw) {
   if (raw === null || raw === undefined) return null;
-  if (typeof raw !== 'string' || raw.length > 2_000) throw new Error('Studio settings are too large.');
+  if (typeof raw !== 'string' || raw.length > 2_000) throw new Error('Studio Settings Are Too Large.');
   let mode;
   try {
     mode = JSON.parse(raw);
   } catch {
-    throw new Error('Studio settings are not valid JSON.');
+    throw new Error('Studio Settings Are Not Valid JSON.');
   }
-  requireRecord(mode, 'Studio settings');
+  requireRecord(mode, 'Studio Settings');
   if (!['drawing', 'toon', 'both'].includes(mode.mode)
-    || !MOTIONS.has(mode.motion)) throw new Error('Studio settings contain an unsupported option.');
+    || !MOTIONS.has(mode.motion)) throw new Error('Studio Settings Contain An Unsupported Option.');
   return JSON.stringify({
     mode: mode.mode,
     motion: mode.motion,
-    speed: requireNumber(mode.speed, 'Drawing speed', 0.25, 4),
-    amplitude: requireNumber(mode.amplitude, 'Drawing movement amount', 0.1, 2),
+    speed: requireNumber(mode.speed, 'Drawing Speed', 0.25, 4),
+    amplitude: requireNumber(mode.amplitude, 'Drawing Movement Amount', 0.1, 2),
   });
 }
 
@@ -189,11 +189,11 @@ function validateProjectState(raw) {
   try {
     project = JSON.parse(raw);
   } catch {
-    throw new Error('The saved project is not valid JSON.');
+    throw new Error('The Saved Project Is Not Valid JSON.');
   }
-  requireRecord(project, 'Saved project');
+  requireRecord(project, 'Saved Project');
   if (!Array.isArray(project.layers) || project.layers.length < 1 || project.layers.length > 50) {
-    throw new Error('A project must contain between 1 and 50 drawing layers.');
+    throw new Error('A Project Must Contain Between 1 And 50 Drawing Layers.');
   }
 
   const layers = project.layers.map((layer, index) => {
@@ -205,59 +205,59 @@ function validateProjectState(raw) {
     }
     return {
       name: requireText(layer.name, `Drawing layer ${index + 1} name`, 80, `Layer ${index + 1}`),
-      visible: requireBoolean(layer.visible, 'Layer visibility', true),
-      locked: requireBoolean(layer.locked, 'Layer lock state', false),
+      visible: requireBoolean(layer.visible, 'Layer Visibility', true),
+      locked: requireBoolean(layer.locked, 'Layer Lock State', false),
       img: layer.img,
     };
   });
 
   if (!Number.isInteger(project.activeLayer) || project.activeLayer < 0 || project.activeLayer >= layers.length) {
-    throw new Error('The active drawing layer is invalid.');
+    throw new Error('The Active Drawing Layer Is Invalid.');
   }
   if (project.scene !== undefined && !SCENE_NAMES.has(project.scene)) {
-    throw new Error('The project uses an unsupported scene.');
+    throw new Error('The Project Uses An Unsupported Scene.');
   }
   const safeProject = sanitizeJson(project);
   safeProject.layers = layers;
-  safeProject.sceneItems = validateSceneItems(project.sceneItems || [], 'Project scene items');
+  safeProject.sceneItems = validateSceneItems(project.sceneItems || [], 'Project Scene Items');
   if (project.camera !== undefined) safeProject.camera = validateCamera(project.camera);
-  if (project.roomColour !== undefined) safeProject.roomColour = requireColor(project.roomColour, 'Room colour');
-  if (project.roomEnabled !== undefined) safeProject.roomEnabled = requireBoolean(project.roomEnabled, 'Room visibility');
-  if (project.gridSnap !== undefined) safeProject.gridSnap = requireBoolean(project.gridSnap, 'Grid snapping');
-  if (project.dialogue !== undefined) safeProject.dialogue = requireText(project.dialogue, 'Story dialogue', 500);
+  if (project.roomColour !== undefined) safeProject.roomColour = requireColor(project.roomColour, 'Room Colour');
+  if (project.roomEnabled !== undefined) safeProject.roomEnabled = requireBoolean(project.roomEnabled, 'Room Visibility');
+  if (project.gridSnap !== undefined) safeProject.gridSnap = requireBoolean(project.gridSnap, 'Grid Snapping');
+  if (project.dialogue !== undefined) safeProject.dialogue = requireText(project.dialogue, 'Story Dialogue', 500);
   return JSON.stringify(safeProject);
 }
 
 export function validateSceneDocument(document) {
-  requireRecord(document, 'Scene file');
+  requireRecord(document, 'Scene File');
   if (document.format !== 'idilewa-scene' || document.version !== 2) {
-    throw new Error('This is not a supported Ìdíléwa scene file.');
+    throw new Error('This Is Not A Supported Ìdíléwa Scene File.');
   }
   const scene = requireRecord(document.scene, 'Scene');
   if (scene.scene !== undefined && !SCENE_NAMES.has(scene.scene)) {
-    throw new Error('The scene uses an unsupported environment.');
+    throw new Error('The Scene Uses An Unsupported Environment.');
   }
   const safeScene = {
-    items: validateSceneItems(scene.items, 'Scene items'),
-    roomEnabled: requireBoolean(scene.roomEnabled, 'Room visibility', true),
-    roomColour: requireColor(scene.roomColour, 'Room colour', '#e8c68c'),
+    items: validateSceneItems(scene.items, 'Scene Items'),
+    roomEnabled: requireBoolean(scene.roomEnabled, 'Room Visibility', true),
+    roomColour: requireColor(scene.roomColour, 'Room Colour', '#e8c68c'),
     scene: scene.scene || 'village',
-    gridSnap: requireBoolean(scene.gridSnap, 'Grid snapping', true),
+    gridSnap: requireBoolean(scene.gridSnap, 'Grid Snapping', true),
   };
   return {
     scene: safeScene,
     camera: validateCamera(document.camera),
-    dialogue: requireText(document.dialogue, 'Story dialogue', 500, ''),
+    dialogue: requireText(document.dialogue, 'Story Dialogue', 500, ''),
   };
 }
 
 export function validateLearnerProjectBundle(bundle, fileSize) {
-  requireRecord(bundle, 'Project file');
-  if (bundle.version !== '11.4') throw new Error('This is not a supported Ìdíléwa project file.');
+  requireRecord(bundle, 'Project File');
+  if (bundle.version !== '11.4') throw new Error('This Is Not A Supported Ìdíléwa Project File.');
   if (!Number.isInteger(fileSize) || fileSize < 1 || fileSize > MAX_FILE_BYTES) {
-    throw new Error('Project files must be smaller than 15 MB.');
+    throw new Error('Project Files Must Be Smaller Than 15 MB.');
   }
-  if (typeof bundle.project !== 'string') throw new Error('The project data is missing.');
+  if (typeof bundle.project !== 'string') throw new Error('The Project Data Is Missing.');
   return {
     project: validateProjectState(bundle.project),
     geometry: validateGeometry(bundle.geometry),
@@ -265,12 +265,12 @@ export function validateLearnerProjectBundle(bundle, fileSize) {
     motion: bundle.motion === undefined || bundle.motion === null
       ? { sceneMotion114: 'bounce', sceneSpeed114: 1, sceneAmount114: 0.65 }
       : (() => {
-        const motion = requireRecord(bundle.motion, 'Scene animation settings');
-        if (!MOTIONS.has(motion.sceneMotion114)) throw new Error('The scene animation is unsupported.');
+        const motion = requireRecord(bundle.motion, 'Scene Animation Settings');
+        if (!MOTIONS.has(motion.sceneMotion114)) throw new Error('The Scene Animation Is Unsupported.');
         return {
           sceneMotion114: motion.sceneMotion114,
-          sceneSpeed114: requireNumber(motion.sceneSpeed114, 'Scene animation speed', 0.25, 4),
-          sceneAmount114: requireNumber(motion.sceneAmount114, 'Scene movement amount', 0.1, 2),
+          sceneSpeed114: requireNumber(motion.sceneSpeed114, 'Scene Animation Speed', 0.25, 4),
+          sceneAmount114: requireNumber(motion.sceneAmount114, 'Scene Movement Amount', 0.1, 2),
         };
       })(),
   };

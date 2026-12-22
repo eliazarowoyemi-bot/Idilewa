@@ -139,7 +139,7 @@ function setLocalItem(key, value) {
 }
 
 function requireSupabase() {
-  if (!supabase) throw new Error('Account storage is not configured.');
+  if (!supabase) throw new Error('Account Storage Is Not Configured.');
   return supabase;
 }
 
@@ -162,41 +162,41 @@ export function normalizeAuthError(error, operation) {
     : text;
 
   if (code === 'email_not_confirmed' || /email.*not confirmed/.test(message)) {
-    return withCode('Confirm your email using the link we sent before signing in. You can request a new confirmation link below.');
+    return withCode('Confirm Your Email Using The Link We Sent Before Signing In. You Can Request A New Confirmation Link Below.');
   }
   if (code === 'invalid_credentials' || /invalid login credentials|invalid password/.test(message)) {
     return withCode('Supabase could not verify this email and password. If this is a new account, confirm its email first; otherwise use Forgot password to recover access.');
   }
   if (code === 'user_already_exists' || /user already registered|already registered/.test(message)) {
-    return withCode('An account may already use this email. Sign in or use Forgot password to recover access.');
+    return withCode('An Account May Already Use This Email. Sign In Or Use Forgot Password To Recover Access.');
   }
   if (code === 'weak_password' || /password.*(too short|at least|weak)/.test(message)) {
-    return withCode('Choose a stronger password that meets the requirements shown on the form.');
+    return withCode('Choose A Stronger Password That Meets The Requirements Shown On The Form.');
   }
   if (/over_.*rate|rate limit|too many requests/.test(`${code} ${message}`)) {
-    return withCode('Too many attempts. Wait a little before trying again.');
+    return withCode('Too Many Attempts. Wait A Little Before Trying Again.');
   }
   if (operation === 'password-recovery' && (code === 'otp_expired' || /token.*(expired|invalid)|invalid.*token/.test(message))) {
-    return withCode('That recovery code is invalid or has expired. Request a new code and try again.');
+    return withCode('That Recovery Code Is Invalid Or Has Expired. Request A New Code And Try Again.');
   }
   if (operation === 'password-reset' && status >= 500) {
-    return withCode('We could not send your password reset email right now. Please try again shortly.');
+    return withCode('We Could Not Send Your Password Reset Email Right Now. Please Try Again Shortly.');
   }
   if (operation === 'signup' && status >= 500) {
-    return withCode('Your account could not be created because profile setup failed. Please try again later or contact Idilewa support.');
+    return withCode('Your Account Could Not Be Created Because Profile Setup Failed. Please Try Again Later Or Contact Idilewa Support.');
   }
   if (status === 502 || status === 503 || status >= 500) {
-    return withCode('The account service is temporarily unavailable. Please try again shortly.');
+    return withCode('The Account Service Is Temporarily Unavailable. Please Try Again Shortly.');
   }
   if (error instanceof TypeError || /failed to fetch|networkerror/.test(message)) {
     if (operation === 'password-reset') {
-      return withCode('We could not reach the password recovery service. Check your connection and try again.');
+      return withCode('We Could Not Reach The Password Recovery Service. Check Your Connection And Try Again.');
     }
-    return withCode('Could not reach the account service. Check your connection and try again.');
+    return withCode('Could Not Reach The Account Service. Check Your Connection And Try Again.');
   }
   return withCode(typeof error?.message === 'string' && error.message.trim()
     ? error.message
-    : 'Authentication failed. Please try again.');
+    : 'Authentication Failed. Please Try Again.');
 }
 
 export function accountRoleMatches(expectedRole, accountRole) {
@@ -282,18 +282,18 @@ function mapAuthUser(authUser, metadata = authUser.user_metadata || {}) {
 async function loadAccountProfile(client, authUser) {
   const { data: profile, error } = await client
     .from('profiles')
-    .select('name, role, avatar_url, profile_avatar_path, profile_background_path, bio, teaching_focus, teaching_language, points, streak, parent_consent_request_id')
+    .select('Name, Role, Avatar_URL, Profile_Avatar_Path, Profile_Background_Path, Bio, Teaching_Focus, Teaching_Language, Points, Streak, Parent_Consent_Request_Id')
     .eq('id', authUser.id)
     .maybeSingle();
-  if (error) throw new Error('Your account profile could not be loaded.', { cause: error });
-  if (!profile) throw new Error('Your account profile is missing. Contact support before continuing.');
+  if (error) throw new Error('Your Account Profile Could Not Be Loaded.', { cause: error });
+  if (!profile) throw new Error('Your Account Profile Is Missing. Contact Support Before Continuing.');
   if (profile.role === 'child') {
     const { data: guardianApproved, error: guardianError } = await client.rpc('child_guardian_is_approved');
     if (guardianError) {
-      throw new Error('Child guardian approval could not be confirmed. Please try again later.', { cause: guardianError });
+      throw new Error('Child Guardian Approval Could Not Be Confirmed. Please Try Again Later.', { cause: guardianError });
     }
     if (guardianApproved !== true || !profile.parent_consent_request_id) {
-      throw new Error('A parent or guardian must approve this child account before sign-in.');
+      throw new Error('A Parent Or Guardian Must Approve This Child Account Before Sign-In.');
     }
   }
   return mapAuthUser(authUser, {
@@ -306,7 +306,7 @@ async function loadAccountProfile(client, authUser) {
 
 async function requestAuthEmailCode(email, purpose) {
   if (!['password-reset', 'recovery'].includes(purpose)) {
-    throw new Error('Email codes are only available for password recovery.');
+    throw new Error('Email Codes Are Only Available For Password Recovery.');
   }
   let response;
   try {
@@ -323,10 +323,10 @@ async function requestAuthEmailCode(email, purpose) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The email-code service returned an invalid response.', { cause: error });
+    throw new Error('The Email-Code Service Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'The code email could not be sent. Please try again.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Code Email Could Not Be Sent. Please Try Again.');
   }
 }
 
@@ -342,16 +342,16 @@ export async function signUp({
 }) {
   const client = requireSupabase();
   if (!['child', 'adult', 'parent', 'educator'].includes(role)) {
-    throw new Error('Choose a supported account type before creating an account.');
+    throw new Error('Choose A Supported Account Type Before Creating An Account.');
   }
   if (!isSignupPasswordValid(password)) {
-    throw new Error('Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.');
+    throw new Error('Use 12–128 Characters With Uppercase And Lowercase Letters, A Number, And A Symbol.');
   }
   if (role === 'child' && !guardianAccessRequestId) {
-    throw new Error('A child account can only be created by a parent or guardian. Ask your parent to sign you up.');
+    throw new Error('A Child Account Can Only Be Created By A Parent Or Guardian. Ask Your Parent To Sign You Up.');
   }
   if (role === 'child' && !/^[0-9a-f-]{36}$/i.test(guardianAccessRequestId)) {
-    throw new Error('A verified guardian approval is required before creating a child account.');
+    throw new Error('A Verified Guardian Approval Is Required Before Creating A Child Account.');
   }
   const normalizedEducatorProfile = role === 'educator'
     ? normalizeEducatorProfile(educatorProfile)
@@ -388,12 +388,12 @@ export async function signUp({
   });
   if (error) {
     const message = normalizeAuthError(error, 'signup');
-    if (role === 'educator' && message.startsWith('An account may already use this email.')) {
+    if (role === 'educator' && message.startsWith('An Account May Already Use This Email.')) {
       throw new Error(duplicateEmailMessage, { cause: error });
     }
     throw new Error(message, { cause: error });
   }
-  if (!data?.user) throw new Error('The authentication service did not return an account.');
+  if (!data?.user) throw new Error('The Authentication Service Did Not Return An Account.');
   if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
     throw new Error(duplicateEmailMessage);
   }
@@ -410,12 +410,12 @@ export async function signUp({
       if (!response.ok) {
         welcomeEmailError = typeof result?.error === 'string'
           ? result.error
-          : 'Your account is ready, but the welcome email could not be sent.';
+          : 'Your Account Is Ready, But The Welcome Email Could Not Be Sent.';
       }
     } catch (error) {
       welcomeEmailError = error instanceof Error
         ? `Your account is ready, but the welcome email could not be sent: ${error.message}`
-        : 'Your account is ready, but the welcome email could not be sent.';
+        : 'Your Account Is Ready, But The Welcome Email Could Not Be Sent.';
     }
   }
 
@@ -425,7 +425,7 @@ export async function signUp({
   } catch (profileError) {
     const { error: signOutError } = await client.auth.signOut({ scope: 'local' });
     if (signOutError) {
-      throw new Error('The account profile could not be loaded and its session could not be cleared.', { cause: signOutError });
+      throw new Error('The Account Profile Could Not Be Loaded And Its Session Could Not Be Cleared.', { cause: signOutError });
     }
     throw profileError;
   }
@@ -448,7 +448,7 @@ export function prepareEducatorGoogleSignup({
   const normalizedLastName = typeof lastName === 'string' ? lastName.trim() : '';
   if (!normalizedFirstName || normalizedFirstName.length > 40
     || !normalizedLastName || normalizedLastName.length > 40) {
-    throw new Error('Enter a first and last name using no more than 40 characters each.');
+    throw new Error('Enter A First And Last Name Using No More Than 40 Characters Each.');
   }
   const profile = normalizeEducatorProfile(educatorProfile);
   const pendingSignup = {
@@ -460,7 +460,7 @@ export function prepareEducatorGoogleSignup({
   try {
     sessionStorage.setItem(SESSION_STORAGE_KEY_TUTOR_GOOGLE_SIGNUP, JSON.stringify(pendingSignup));
   } catch (error) {
-    throw new Error('Your tutor signup details could not be saved for Google sign-in. Please enable session storage and try again.', { cause: error });
+    throw new Error('Your Tutor Signup Details Could Not Be Saved For Google Sign-In. Please Enable Session Storage And Try Again.', { cause: error });
   }
   return pendingSignup;
 }
@@ -486,7 +486,7 @@ export async function signInWithGoogle({
 } = {}) {
   const client = requireSupabase();
   if (!['tutor-login', 'parent-signup'].includes(redirectRoute)) {
-    throw new Error('Choose a supported destination for Google sign-in.');
+    throw new Error('Choose A Supported Destination For Google Sign-In.');
   }
   const redirectUrl = new URL(`/auth-callback.html?next=${encodeURIComponent(redirectRoute)}`, window.location.origin);
   if (returnToHomepage === true) redirectUrl.searchParams.set('returnTo', 'index');
@@ -497,13 +497,13 @@ export async function signInWithGoogle({
       queryParams: { prompt: 'select_account' },
     },
   });
-  if (error) throw new Error('Google sign-in could not be started. Check that Google is enabled for Idilewa and try again.', { cause: error });
-  if (!data?.url) throw new Error('Google sign-in did not return a secure redirect. Please try again.');
+  if (error) throw new Error('Google Sign-In Could Not Be Started. Check That Google Is Enabled For Idilewa And Try Again.', { cause: error });
+  if (!data?.url) throw new Error('Google Sign-In Did Not Return A Secure Redirect. Please Try Again.');
 }
 
 export async function completeParentGoogleSignup({ accessToken }) {
   if (typeof accessToken !== 'string' || !accessToken.trim()) {
-    throw new Error('Your Google session could not be verified. Please sign in again.');
+    throw new Error('Your Google Session Could Not Be Verified. Please Sign In Again.');
   }
   const response = await fetch('/api/auth/welcome?action=complete-google-signup', {
     method: 'POST',
@@ -517,13 +517,13 @@ export async function completeParentGoogleSignup({ accessToken }) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The parent signup service returned an invalid response.', { cause: error });
+    throw new Error('The Parent Signup Service Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'Your Google parent signup could not be completed.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'Your Google Parent Signup Could Not Be Completed.');
   }
   if (result?.role !== 'parent') {
-    throw new Error('The parent signup service did not confirm your parent account.');
+    throw new Error('The Parent Signup Service Did Not Confirm Your Parent Account.');
   }
 }
 
@@ -532,7 +532,7 @@ export function getPendingEducatorGoogleSignup() {
   try {
     raw = sessionStorage.getItem(SESSION_STORAGE_KEY_TUTOR_GOOGLE_SIGNUP);
   } catch (error) {
-    throw new Error('Your pending Google tutor signup could not be read.', { cause: error });
+    throw new Error('Your Pending Google Tutor Signup Could Not Be Read.', { cause: error });
   }
   if (!raw) return null;
   let pendingSignup;
@@ -540,7 +540,7 @@ export function getPendingEducatorGoogleSignup() {
     pendingSignup = JSON.parse(raw);
   } catch (error) {
     clearPendingEducatorGoogleSignup();
-    throw new Error('Your pending Google tutor signup is invalid. Please start again.', { cause: error });
+    throw new Error('Your Pending Google Tutor Signup Is Invalid. Please Start Again.', { cause: error });
   }
   const valid = pendingSignup && typeof pendingSignup === 'object'
     && typeof pendingSignup.createdAt === 'number'
@@ -563,13 +563,13 @@ export function clearPendingEducatorGoogleSignup() {
   try {
     sessionStorage.removeItem(SESSION_STORAGE_KEY_TUTOR_GOOGLE_SIGNUP);
   } catch (error) {
-    throw new Error('Your pending Google tutor signup could not be cleared.', { cause: error });
+    throw new Error('Your Pending Google Tutor Signup Could Not Be Cleared.', { cause: error });
   }
 }
 
 export async function completeEducatorGoogleSignup({ accessToken, educatorProfile, firstName, lastName }) {
   if (typeof accessToken !== 'string' || !accessToken.trim()) {
-    throw new Error('Your Google session could not be verified. Please sign in again.');
+    throw new Error('Your Google Session Could Not Be Verified. Please Sign In Again.');
   }
   const response = await fetch('/api/educator/verify-invite?action=complete-google-signup', {
     method: 'POST',
@@ -589,13 +589,13 @@ export async function completeEducatorGoogleSignup({ accessToken, educatorProfil
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The tutor signup service returned an invalid response.', { cause: error });
+    throw new Error('The Tutor Signup Service Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'Your Google tutor signup could not be completed.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'Your Google Tutor Signup Could Not Be Completed.');
   }
   if (result?.role !== 'educator' && result?.role !== 'tutor') {
-    throw new Error('The tutor signup service did not confirm your educator account.');
+    throw new Error('The Tutor Signup Service Did Not Confirm Your Educator Account.');
   }
 }
 
@@ -603,7 +603,7 @@ export async function resendSignupConfirmation(email) {
   const client = requireSupabase();
   const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-    throw new Error('Enter a valid email address before requesting a new confirmation link.');
+    throw new Error('Enter A Valid Email Address Before Requesting A New Confirmation Link.');
   }
   const { error } = await client.auth.resend({
     type: 'signup',
@@ -618,7 +618,7 @@ export async function resendSignupConfirmation(email) {
 export async function restoreAuthSession() {
   const client = requireSupabase();
   const { data, error } = await client.auth.getSession();
-  if (error) throw new Error('Your saved sign-in session could not be checked.', { cause: error });
+  if (error) throw new Error('Your Saved Sign-In Session Could Not Be Checked.', { cause: error });
   if (!authStateSubscription) {
     const { data: authState } = client.auth.onAuthStateChange((event) => {
       if (event !== 'SIGNED_OUT') return;
@@ -626,7 +626,7 @@ export async function restoreAuthSession() {
         localStorage.removeItem(LOCAL_STORAGE_KEY_USER);
         notifyAuthStateChanged();
       } catch (storageError) {
-        console.error('The signed-out account cache could not be cleared.', storageError);
+        console.error('The Signed-Out Account Cache Could Not Be Cleared.', storageError);
       }
     });
     authStateSubscription = authState.subscription;
@@ -644,7 +644,7 @@ export async function restoreAuthSession() {
   } catch (profileError) {
     const { error: signOutError } = await client.auth.signOut({ scope: 'local' });
     if (signOutError) {
-      throw new Error('Your account profile could not be restored and the local session could not be cleared.', { cause: signOutError });
+      throw new Error('Your Account Profile Could Not Be Restored And The Local Session Could Not Be Cleared.', { cause: signOutError });
     }
     localStorage.removeItem(LOCAL_STORAGE_KEY_USER);
     notifyAuthStateChanged();
@@ -663,7 +663,7 @@ export async function completeAuthCallback(callbackUrl = window.location.href) {
   if (callbackError) throw new Error(callbackError);
 
   const { data: sessionData, error: sessionError } = await client.auth.getSession();
-  if (sessionError) throw new Error('The sign-in link could not be checked.', { cause: sessionError });
+  if (sessionError) throw new Error('The Sign-In Link Could Not Be Checked.', { cause: sessionError });
   let session = sessionData.session;
   const code = url.searchParams.get('code');
   if (!session && code) {
@@ -672,7 +672,7 @@ export async function completeAuthCallback(callbackUrl = window.location.href) {
     session = data.session;
   }
   if (!session?.user) {
-    throw new Error('This sign-in link is invalid or has expired. Request a new link and try again.');
+    throw new Error('This Sign-In Link Is Invalid Or Has Expired. Request A New Link And Try Again.');
   }
 
   const userRecord = await loadAccountProfile(client, session.user);
@@ -687,17 +687,17 @@ export async function completeAuthCallback(callbackUrl = window.location.href) {
 export async function updateAccountPassword(password) {
   const client = requireSupabase();
   if (!isSignupPasswordValid(password)) {
-    throw new Error('Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.');
+    throw new Error('Use 12–128 Characters With Uppercase And Lowercase Letters, A Number, And A Symbol.');
   }
   const { data, error } = await client.auth.updateUser({ password });
   if (error) throw new Error(error.message, { cause: error });
-  if (!data?.user) throw new Error('The authentication service did not confirm your new password.');
+  if (!data?.user) throw new Error('The Authentication Service Did Not Confirm Your New Password.');
 }
 
 export async function requestPasswordReset(email) {
   const normalizedEmail = email.toLowerCase().trim();
   if (!EMAIL_PATTERN.test(normalizedEmail)) {
-    throw new Error('Enter a valid account email address.');
+    throw new Error('Enter A Valid Account Email Address.');
   }
   await requestAuthEmailCode(normalizedEmail, 'recovery');
 }
@@ -707,10 +707,10 @@ export async function verifyPasswordRecoveryCode(email, token) {
   const normalizedEmail = email.toLowerCase().trim();
   const normalizedToken = String(token || '').trim();
   if (!EMAIL_PATTERN.test(normalizedEmail)) {
-    throw new Error('Enter a valid account email address.');
+    throw new Error('Enter A Valid Account Email Address.');
   }
   if (!/^\d{6,8}$/.test(normalizedToken)) {
-    throw new Error('Enter the recovery code from your email.');
+    throw new Error('Enter The Recovery Code From Your Email.');
   }
 
   const { data, error } = await client.auth.verifyOtp({
@@ -720,7 +720,7 @@ export async function verifyPasswordRecoveryCode(email, token) {
   });
   if (error) throw new Error(normalizeAuthError(error, 'password-recovery'), { cause: error });
   if (!data?.user || !data.session) {
-    throw new Error('The recovery code could not be verified. Request a new code and try again.');
+    throw new Error('The Recovery Code Could Not Be Verified. Request A New Code And Try Again.');
   }
   return data;
 }
@@ -733,7 +733,7 @@ export async function signIn({ email, password, expectedRole }) {
     password,
   });
   if (error) throw new Error(normalizeAuthError(error, 'signin'), { cause: error });
-  if (!data?.user || !data.session) throw new Error('The authentication service did not return a signed-in session.');
+  if (!data?.user || !data.session) throw new Error('The Authentication Service Did Not Return A Signed-In Session.');
 
   let userRecord;
   try {
@@ -749,11 +749,11 @@ export async function signIn({ email, password, expectedRole }) {
   } catch (profileError) {
     const { error: signOutError } = await client.auth.signOut();
     if (signOutError) {
-      throw new Error('Your account check failed and the sign-in session could not be cleared.', { cause: signOutError });
+      throw new Error('Your Account Check Failed And The Sign-In Session Could Not Be Cleared.', { cause: signOutError });
     }
     throw profileError instanceof Error && profileError.message.startsWith('This email belongs to ')
       ? profileError
-      : new Error('Signed in, but your account profile could not be loaded. Confirm the Supabase migrations are applied.', { cause: profileError });
+      : new Error('Signed In, But Your Account Profile Could Not Be Loaded. Confirm The Supabase Migrations Are Applied.', { cause: profileError });
   }
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
   return { user: userRecord, session: data.session, error: null };
@@ -784,17 +784,17 @@ export async function signOut({ notify = true } = {}) {
   try {
     localStorage.removeItem(LOCAL_STORAGE_KEY_USER);
   } catch (error) {
-    throw new Error('Signed out, but the local account cache could not be cleared.', { cause: error });
+    throw new Error('Signed Out, But The Local Account Cache Could Not Be Cleared.', { cause: error });
   }
   notifyAuthStateChanged();
   if (authError) {
-    throw new Error('Signed out on this device, but Supabase could not confirm the session revocation.', { cause: authError });
+    throw new Error('Signed Out On This Device, But Supabase Could Not Confirm The Session Revocation.', { cause: authError });
   }
   return {
     signedOut: true,
     activityEmailError: activityEmailError instanceof Error
       ? activityEmailError.message
-      : activityEmailError ? 'The Idilewa sign-out email could not be sent.' : '',
+      : activityEmailError ? 'The Idilewa Sign-Out Email Could Not Be Sent.' : '',
   };
 }
 
@@ -825,7 +825,7 @@ async function postAuthActivity(event, accessToken) {
       if (![404, 501, 503].includes(response.status)) {
         throw new Error(typeof result?.error === 'string'
           ? result.error
-          : 'The Idilewa account activity email could not be sent.');
+          : 'The Idilewa Account Activity Email Could Not Be Sent.');
       }
       authActivityFunctionAvailable = false;
     } catch (error) {
@@ -848,13 +848,13 @@ async function postAuthActivity(event, accessToken) {
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'The Idilewa sign-in email could not be sent.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Idilewa Sign-In Email Could Not Be Sent.');
   }
 }
 
 export async function sendAuthActivityEmail(event) {
   if (!['sign-in', 'sign-out', 'sign-up', 'password-reset'].includes(event)) {
-    throw new Error('The authentication activity is not supported.');
+    throw new Error('The Authentication Activity Is Not Supported.');
   }
   const accessToken = await getSessionAccessToken();
   await postAuthActivity(event, accessToken);
@@ -869,14 +869,14 @@ function clearStaleAuthUser() {
     localStorage.removeItem(LOCAL_STORAGE_KEY_USER);
     notifyAuthStateChanged();
   } catch (error) {
-    console.error('The expired sign-in cache could not be cleared.', error);
+    console.error('The Expired Sign-In Cache Could Not Be Cleared.', error);
   }
 }
 
 export async function getSessionAccessToken() {
   const client = requireSupabase();
   const { data, error } = await client.auth.getSession();
-  if (error) throw new Error('Your sign-in session could not be checked.', { cause: error });
+  if (error) throw new Error('Your Sign-In Session Could Not Be Checked.', { cause: error });
   if (data.session?.access_token) return data.session.access_token;
 
   // The browser can keep a signed-in tutor profile after the access token has
@@ -891,7 +891,7 @@ export async function getSessionAccessToken() {
 export async function getOptionalSessionAccessToken() {
   if (!supabase) return '';
   const { data, error } = await supabase.auth.getSession();
-  if (error) throw new Error('Your sign-in session could not be checked.', { cause: error });
+  if (error) throw new Error('Your Sign-In Session Could Not Be Checked.', { cause: error });
   return data.session?.access_token || '';
 }
 
@@ -916,7 +916,7 @@ export async function ensureAal2Session() {
   } catch (error) {
     // The server checks two-step verification again, so a failed factor lookup
     // must not block a tutor who can otherwise use the dashboard.
-    console.warn('[auth] The two-step verification factors could not be checked.', error);
+    console.warn('[Auth] The Two-Step Verification Factors Could Not Be Checked.', error);
   }
   if (!hasVerifiedFactor) return true;
   let aal = await getSessionAal();
@@ -924,7 +924,7 @@ export async function ensureAal2Session() {
   await client.auth.refreshSession();
   aal = await getSessionAal();
   if (aal !== 'aal2') {
-    throw new Error('Complete two-step verification to use the tutor dashboard.');
+    throw new Error('Complete Two-Step Verification To Use The Tutor Dashboard.');
   }
   return true;
 }
@@ -961,10 +961,10 @@ export async function getRoleDashboard(endpoint) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The dashboard returned an invalid response.', { cause: error });
+    throw new Error('The Dashboard Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'The dashboard could not be loaded.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Dashboard Could Not Be Loaded.');
   }
   return result;
 }
@@ -985,10 +985,10 @@ export async function submitEducatorConnectionRequest(childEmail) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The consent request returned an invalid response.', { cause: error });
+    throw new Error('The Consent Request Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'The consent request could not be sent.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Consent Request Could Not Be Sent.');
   }
   return result;
 }
@@ -1008,10 +1008,10 @@ export async function withdrawEducatorConnection(connectionRequestId) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The consent update returned an invalid response.', { cause: error });
+    throw new Error('The Consent Update Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'Consent could not be withdrawn.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'Consent Could Not Be Withdrawn.');
   }
   return result;
 }
@@ -1031,10 +1031,10 @@ export async function replyToFamilyMessage(childId, body) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The family chat returned an invalid response.', { cause: error });
+    throw new Error('The Family Chat Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'Your message could not be sent.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'Your Message Could Not Be Sent.');
   }
   return result;
 }
@@ -1053,10 +1053,10 @@ export async function decideEducatorTeachingRequest(requestId, decision) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The teaching request returned an invalid response.', { cause: error });
+    throw new Error('The Teaching Request Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'The teaching request could not be updated.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Teaching Request Could Not Be Updated.');
   }
   return result;
 }
@@ -1083,10 +1083,10 @@ export async function createEducatorZoomMeeting(options = {}) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The Zoom meeting returned an invalid response.', { cause: error });
+    throw new Error('The Zoom Meeting Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'The Zoom meeting could not be created.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Zoom Meeting Could Not Be Created.');
   }
   return result;
 }
@@ -1105,10 +1105,10 @@ export async function sendEducatorZoomMeetingEmail(options = {}) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The email request returned an invalid response.', { cause: error });
+    throw new Error('The Email Request Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
-    throw new Error(typeof result?.error === 'string' ? result.error : 'The meeting email could not be sent.');
+    throw new Error(typeof result?.error === 'string' ? result.error : 'The Meeting Email Could Not Be Sent.');
   }
   return result;
 }
@@ -1132,12 +1132,12 @@ export async function approveGuardianAccessRequest(guardianRequestId, consent) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The child approval service returned an invalid response.', { cause: error });
+    throw new Error('The Child Approval Service Returned An Invalid Response.', { cause: error });
   }
   if (!response.ok) {
     throw new Error(typeof result?.error === 'string'
       ? result.error
-      : 'The child account request could not be approved.');
+      : 'The Child Account Request Could Not Be Approved.');
   }
   return result;
 }
@@ -1146,7 +1146,7 @@ export async function updateUserProfile(profile) {
   const client = requireSupabase();
   const { data, error } = await client.auth.updateUser({ data: profile });
   if (error) throw new Error(error.message, { cause: error });
-  if (!data?.user) throw new Error('The account service did not return the updated profile.');
+  if (!data?.user) throw new Error('The Account Service Did Not Return The Updated Profile.');
   const current = getCurrentUser() || {};
   const updated = { ...current, ...profile, id: data.user.id, email: data.user.email };
   setLocalItem(LOCAL_STORAGE_KEY_USER, updated);
@@ -1163,10 +1163,10 @@ function isPrivateProfileImagePath(path, userId, kind) {
 async function requireCurrentAuthUser(expectedUserId) {
   const client = requireSupabase();
   const { data, error } = await client.auth.getUser();
-  if (error) throw new Error('Your signed-in account could not be verified.', { cause: error });
-  if (!data?.user) throw new Error('Sign in to your Idilewa account before updating your profile.');
+  if (error) throw new Error('Your Signed-In Account Could Not Be Verified.', { cause: error });
+  if (!data?.user) throw new Error('Sign In To Your Idilewa Account Before Updating Your Profile.');
   if (expectedUserId && data.user.id !== expectedUserId) {
-    throw new Error('Your account changed while this profile update was in progress. Please try again.');
+    throw new Error('Your Account Changed While This Profile Update Was In Progress. Please Try Again.');
   }
   return { client, user: data.user };
 }
@@ -1176,29 +1176,29 @@ export async function updateEducatorProfile(profile, { expectedUserId } = {}) {
   const payload = {};
   const allowedFields = ['name', 'bio', 'teaching_focus', 'teaching_language', 'profile_avatar_path', 'profile_background_path'];
   for (const field of Object.keys(profile || {})) {
-    if (!allowedFields.includes(field)) throw new Error('This profile field cannot be changed here.');
+    if (!allowedFields.includes(field)) throw new Error('This Profile Field Cannot Be Changed Here.');
   }
 
   if (Object.hasOwn(profile || {}, 'name')) {
     const name = typeof profile.name === 'string' ? profile.name.trim() : '';
-    if (!name || name.length > 60) throw new Error('Enter a name between 1 and 60 characters.');
+    if (!name || name.length > 60) throw new Error('Enter A Name Between 1 And 60 Characters.');
     payload.name = name;
   }
   if (Object.hasOwn(profile || {}, 'bio')) {
     if (typeof profile.bio !== 'string' || profile.bio.length > 500) {
-      throw new Error('Your teaching introduction must be 500 characters or fewer.');
+      throw new Error('Your Teaching Introduction Must Be 500 Characters Or Fewer.');
     }
     payload.bio = profile.bio.trim();
   }
   if (Object.hasOwn(profile || {}, 'teaching_focus')) {
     if (typeof profile.teaching_focus !== 'string' || profile.teaching_focus.length > 240) {
-      throw new Error('Your teaching focus must be 240 characters or fewer.');
+      throw new Error('Your Teaching Focus Must Be 240 Characters Or Fewer.');
     }
     payload.teaching_focus = profile.teaching_focus.trim();
   }
   if (Object.hasOwn(profile || {}, 'teaching_language')) {
     if (typeof profile.teaching_language !== 'string' || !/^[a-z][a-z-]{1,39}$/.test(profile.teaching_language)) {
-      throw new Error('Choose a valid primary teaching language.');
+      throw new Error('Choose A Valid Primary Teaching Language.');
     }
     payload.teaching_language = profile.teaching_language;
   }
@@ -1208,21 +1208,21 @@ export async function updateEducatorProfile(profile, { expectedUserId } = {}) {
   ]) {
     if (!Object.hasOwn(profile || {}, field)) continue;
     if (profile[field] !== null && !isPrivateProfileImagePath(profile[field], user.id, kind)) {
-      throw new Error('The selected profile image is not stored in your private account folder.');
+      throw new Error('The Selected Profile Image Is Not Stored In Your Private Account Folder.');
     }
     payload[field] = profile[field];
   }
-  if (!Object.keys(payload).length) throw new Error('There are no profile changes to save.');
+  if (!Object.keys(payload).length) throw new Error('There Are No Profile Changes To Save.');
 
   const { data, error } = await client
     .from('profiles')
     .update(payload)
     .eq('id', user.id)
     .eq('role', 'educator')
-    .select('id, name, role, avatar_url, profile_avatar_path, profile_background_path, bio, teaching_focus, teaching_language, points, streak')
+    .select('Id, Name, Role, Avatar_URL, Profile_Avatar_Path, Profile_Background_Path, Bio, Teaching_Focus, Teaching_Language, Points, Streak')
     .maybeSingle();
-  if (error) throw new Error('Your educator profile could not be saved.', { cause: error });
-  if (!data) throw new Error('Only the signed-in educator can update this profile.');
+  if (error) throw new Error('Your Educator Profile Could Not Be Saved.', { cause: error });
+  if (!data) throw new Error('Only The Signed-In Educator Can Update This Profile.');
 
   const updated = mapAuthUser(user, { ...user.user_metadata, ...data });
   setLocalItem(LOCAL_STORAGE_KEY_USER, updated);
@@ -1233,22 +1233,22 @@ export async function getTutorProfileMedia(expectedUserId) {
   const { client, user } = await requireCurrentAuthUser(expectedUserId);
   const { data: profile, error } = await client
     .from('profiles')
-    .select('id, role, profile_avatar_path, profile_background_path')
+    .select('Id, Role, Profile_Avatar_Path, Profile_Background_Path')
     .eq('id', user.id)
     .eq('role', 'educator')
     .maybeSingle();
-  if (error) throw new Error('Your private profile images could not be loaded.', { cause: error });
-  if (!profile) throw new Error('Only the signed-in educator can access these profile images.');
+  if (error) throw new Error('Your Private Profile Images Could Not Be Loaded.', { cause: error });
+  if (!profile) throw new Error('Only The Signed-In Educator Can Access These Profile Images.');
 
   const storage = client.storage.from(TUTOR_PROFILE_MEDIA_BUCKET);
   const signedUrl = async (path, kind) => {
     if (!path) return '';
     if (!isPrivateProfileImagePath(path, user.id, kind)) {
-      throw new Error('A saved profile image is outside your private account folder.');
+      throw new Error('A Saved Profile Image Is Outside Your Private Account Folder.');
     }
     const { data, error: signedUrlError } = await storage.createSignedUrl(path, 60 * 60);
-    if (signedUrlError) throw new Error('A private profile image could not be opened.', { cause: signedUrlError });
-    if (!data?.signedUrl) throw new Error('The private image service returned no profile image URL.');
+    if (signedUrlError) throw new Error('A Private Profile Image Could Not Be Opened.', { cause: signedUrlError });
+    if (!data?.signedUrl) throw new Error('The Private Image Service Returned No Profile Image URL.');
     return data.signedUrl;
   };
   const [avatarUrl, backgroundUrl] = await Promise.all([
@@ -1264,22 +1264,22 @@ export async function getTutorProfileMedia(expectedUserId) {
 }
 
 export async function uploadTutorProfileImage(image, kind, { expectedUserId } = {}) {
-  if (!['avatar', 'background'].includes(kind)) throw new Error('Choose a profile picture or cover picture.');
+  if (!['avatar', 'background'].includes(kind)) throw new Error('Choose A Profile Picture Or Cover Picture.');
   if (!(image instanceof Blob) || !['image/webp', 'image/jpeg'].includes(image.type) || image.size < 1 || image.size > TUTOR_PROFILE_IMAGE_MAX_BYTES) {
-    throw new Error('The prepared image must be a WebP or JPEG file no larger than 2 MB.');
+    throw new Error('The Prepared Image Must Be A Webp Or JPEG File No Larger Than 2 MB.');
   }
   const { client, user } = await requireCurrentAuthUser(expectedUserId);
   const { data: profile, error: profileError } = await client
     .from('profiles')
-    .select('id, role, profile_avatar_path, profile_background_path')
+    .select('Id, Role, Profile_Avatar_Path, Profile_Background_Path')
     .eq('id', user.id)
     .eq('role', 'educator')
     .maybeSingle();
-  if (profileError) throw new Error('Your educator profile could not be verified for image upload.', { cause: profileError });
-  if (!profile) throw new Error('Only the signed-in educator can upload profile images.');
+  if (profileError) throw new Error('Your Educator Profile Could Not Be Verified For Image Upload.', { cause: profileError });
+  if (!profile) throw new Error('Only The Signed-In Educator Can Upload Profile Images.');
 
   const imageId = globalThis.crypto?.randomUUID?.();
-  if (!imageId) throw new Error('Secure image naming is unavailable in this browser. Try a current browser.');
+  if (!imageId) throw new Error('Secure Image Naming Is Unavailable In This Browser. Try A Current Browser.');
   const extension = image.type === 'image/webp' ? 'webp' : 'jpg';
   const path = `${user.id}/${kind}/${imageId}.${extension}`;
   const previousPath = kind === 'avatar' ? profile.profile_avatar_path : profile.profile_background_path;
@@ -1289,7 +1289,7 @@ export async function uploadTutorProfileImage(image, kind, { expectedUserId } = 
     contentType: image.type,
     upsert: false,
   });
-  if (uploadError) throw new Error('Your profile image could not be uploaded.', { cause: uploadError });
+  if (uploadError) throw new Error('Your Profile Image Could Not Be Uploaded.', { cause: uploadError });
 
   const profileField = kind === 'avatar' ? 'profile_avatar_path' : 'profile_background_path';
   try {
@@ -1305,7 +1305,7 @@ export async function uploadTutorProfileImage(image, kind, { expectedUserId } = 
   let cleanupWarning = '';
   if (previousPath && previousPath !== path && isPrivateProfileImagePath(previousPath, user.id, kind)) {
     const { error: removeError } = await storage.remove([previousPath]);
-    if (removeError) cleanupWarning = 'Your new image is saved, but the previous image could not be removed automatically.';
+    if (removeError) cleanupWarning = 'Your New Image Is Saved, But The Previous Image Could Not Be Removed Automatically.';
   }
   return { path, cleanupWarning };
 }
@@ -1314,41 +1314,41 @@ export async function getParentProfileAvatar(expectedUserId) {
   const { client, user } = await requireCurrentAuthUser(expectedUserId);
   const { data: profile, error } = await client
     .from('profiles')
-    .select('id, role, profile_avatar_path')
+    .select('Id, Role, Profile_Avatar_Path')
     .eq('id', user.id)
     .eq('role', 'parent')
     .maybeSingle();
-  if (error) throw new Error('Your parent profile picture could not be loaded.', { cause: error });
-  if (!profile) throw new Error('Only the signed-in parent can access this profile picture.');
+  if (error) throw new Error('Your Parent Profile Picture Could Not Be Loaded.', { cause: error });
+  if (!profile) throw new Error('Only The Signed-In Parent Can Access This Profile Picture.');
   const avatarPath = profile.profile_avatar_path || '';
   if (!avatarPath) return { avatarPath: '', avatarUrl: '' };
   if (!isPrivateProfileImagePath(avatarPath, user.id, 'avatar')) {
-    throw new Error('The saved profile picture is outside your private account folder.');
+    throw new Error('The Saved Profile Picture Is Outside Your Private Account Folder.');
   }
   const { data, error: signedUrlError } = await client.storage
     .from(TUTOR_PROFILE_MEDIA_BUCKET)
     .createSignedUrl(avatarPath, 60 * 60);
-  if (signedUrlError) throw new Error('Your private profile picture could not be opened.', { cause: signedUrlError });
-  if (!data?.signedUrl) throw new Error('The private image service returned no profile picture URL.');
+  if (signedUrlError) throw new Error('Your Private Profile Picture Could Not Be Opened.', { cause: signedUrlError });
+  if (!data?.signedUrl) throw new Error('The Private Image Service Returned No Profile Picture URL.');
   return { avatarPath, avatarUrl: data.signedUrl };
 }
 
 export async function uploadParentProfileAvatar(image, { expectedUserId } = {}) {
   if (!(image instanceof Blob) || !['image/webp', 'image/jpeg'].includes(image.type) || image.size < 1 || image.size > TUTOR_PROFILE_IMAGE_MAX_BYTES) {
-    throw new Error('The prepared image must be a WebP or JPEG file no larger than 2 MB.');
+    throw new Error('The Prepared Image Must Be A Webp Or JPEG File No Larger Than 2 MB.');
   }
   const { client, user } = await requireCurrentAuthUser(expectedUserId);
   const { data: profile, error: profileError } = await client
     .from('profiles')
-    .select('id, role, profile_avatar_path')
+    .select('Id, Role, Profile_Avatar_Path')
     .eq('id', user.id)
     .eq('role', 'parent')
     .maybeSingle();
-  if (profileError) throw new Error('Your parent profile could not be verified for image upload.', { cause: profileError });
-  if (!profile) throw new Error('Only the signed-in parent can upload a profile picture.');
+  if (profileError) throw new Error('Your Parent Profile Could Not Be Verified For Image Upload.', { cause: profileError });
+  if (!profile) throw new Error('Only The Signed-In Parent Can Upload A Profile Picture.');
 
   const imageId = globalThis.crypto?.randomUUID?.();
-  if (!imageId) throw new Error('Secure image naming is unavailable in this browser. Try a current browser.');
+  if (!imageId) throw new Error('Secure Image Naming Is Unavailable In This Browser. Try A Current Browser.');
   const extension = image.type === 'image/webp' ? 'webp' : 'jpg';
   const path = `${user.id}/avatar/${imageId}.${extension}`;
   const previousPath = profile.profile_avatar_path || '';
@@ -1358,7 +1358,7 @@ export async function uploadParentProfileAvatar(image, { expectedUserId } = {}) 
     contentType: image.type,
     upsert: false,
   });
-  if (uploadError) throw new Error('Your profile picture could not be uploaded.', { cause: uploadError });
+  if (uploadError) throw new Error('Your Profile Picture Could Not Be Uploaded.', { cause: uploadError });
 
   try {
     const { data, error } = await client
@@ -1366,10 +1366,10 @@ export async function uploadParentProfileAvatar(image, { expectedUserId } = {}) 
       .update({ profile_avatar_path: path })
       .eq('id', user.id)
       .eq('role', 'parent')
-      .select('id, profile_avatar_path')
+      .select('Id, Profile_Avatar_Path')
       .maybeSingle();
-    if (error) throw new Error('Your parent profile picture could not be saved.', { cause: error });
-    if (!data) throw new Error('Only the signed-in parent can update this profile picture.');
+    if (error) throw new Error('Your Parent Profile Picture Could Not Be Saved.', { cause: error });
+    if (!data) throw new Error('Only The Signed-In Parent Can Update This Profile Picture.');
   } catch (error) {
     const { error: cleanupError } = await storage.remove([path]);
     if (cleanupError) {
@@ -1383,7 +1383,7 @@ export async function uploadParentProfileAvatar(image, { expectedUserId } = {}) 
   let cleanupWarning = '';
   if (previousPath && previousPath !== path && isPrivateProfileImagePath(previousPath, user.id, 'avatar')) {
     const { error: removeError } = await storage.remove([previousPath]);
-    if (removeError) cleanupWarning = 'Your new picture is saved, but the previous picture could not be removed automatically.';
+    if (removeError) cleanupWarning = 'Your New Picture Is Saved, But The Previous Picture Could Not Be Removed Automatically.';
   }
   return { path, cleanupWarning };
 }
@@ -1403,7 +1403,7 @@ export async function saveProgress({ userId, lessonType, lessonId, meta = {} }) 
       }, { onConflict: 'user_id,lesson_type,lesson_id' })
       .select('id,user_id,lesson_type,lesson_id,meta,completed_at')
       .single();
-    return mapProgress(requirePersistedResult(data, error, 'Lesson progress could not be saved to your account.'));
+    return mapProgress(requirePersistedResult(data, error, 'Lesson Progress Could Not Be Saved To Your Account.'));
   }
   const entry = {
     id: `prog_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1427,7 +1427,7 @@ export async function getUserProgress(userId) {
       .select('id,user_id,lesson_type,lesson_id,meta,completed_at')
       .eq('user_id', userId)
       .order('completed_at', { ascending: false });
-    if (error) throw new Error('Lesson progress could not be loaded from your account.', { cause: error });
+    if (error) throw new Error('Lesson Progress Could Not Be Loaded From Your Account.', { cause: error });
     return (data || []).map(mapProgress);
   }
   const all = getLocalItem(LOCAL_STORAGE_KEY_PROGRESS, []);
@@ -1448,7 +1448,7 @@ export async function saveCodeSubmission({ userId, title, code, output = '', lan
       })
       .select('id,user_id,title,code,output,language,created_at')
       .single();
-    return mapCodeSubmission(requirePersistedResult(data, error, 'Your code could not be saved to your account.'));
+    return mapCodeSubmission(requirePersistedResult(data, error, 'Your Code Could Not Be Saved To Your Account.'));
   }
   const submission = {
     id: `code_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1473,7 +1473,7 @@ export async function getUserCodeSubmissions(userId) {
       .select('id,user_id,title,code,output,language,created_at')
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
-    if (error) throw new Error('Your saved code could not be loaded from your account.', { cause: error });
+    if (error) throw new Error('Your Saved Code Could Not Be Loaded From Your Account.', { cause: error });
     return (data || []).map(mapCodeSubmission);
   }
   const all = getLocalItem(LOCAL_STORAGE_KEY_CODE, []);
@@ -1495,7 +1495,7 @@ export async function saveVoiceRecord({ userId, text, targetLang, audioScore, pi
       })
       .select('id,user_id,text,target_lang,audio_score,pitch_hz,lesson_id,created_at')
       .single();
-    return mapVoiceRecord(requirePersistedResult(data, error, 'Your voice practice could not be saved to your account.'));
+    return mapVoiceRecord(requirePersistedResult(data, error, 'Your Voice Practice Could Not Be Saved To Your Account.'));
   }
   const record = {
     id: `voice_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1521,7 +1521,7 @@ export async function getUserVoiceRecords(userId) {
       .select('id,user_id,text,target_lang,audio_score,pitch_hz,lesson_id,created_at')
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
-    if (error) throw new Error('Your voice practice records could not be loaded from your account.', { cause: error });
+    if (error) throw new Error('Your Voice Practice Records Could Not Be Loaded From Your Account.', { cause: error });
     return (data || []).map(mapVoiceRecord);
   }
   const all = getLocalItem(LOCAL_STORAGE_KEY_VOICE, []);
@@ -1530,7 +1530,7 @@ export async function getUserVoiceRecords(userId) {
 
 export async function getAdultLearningSummary(userId) {
   if (!isAuthenticatedUserId(userId)) {
-    throw new Error('Sign in to load your learning summary.');
+    throw new Error('Sign In To Load Your Learning Summary.');
   }
   const client = requireSupabase();
   const [
@@ -1557,12 +1557,12 @@ export async function getAdultLearningSummary(userId) {
       .limit(5),
   ]);
   if (lessonError || codingError || voiceError || activityError) {
-    throw new Error('Your learning summary could not be loaded.', {
+    throw new Error('Your Learning Summary Could Not Be Loaded.', {
       cause: lessonError || codingError || voiceError || activityError,
     });
   }
   if (![lessonCount, codingCount, voiceCount].every(Number.isInteger)) {
-    throw new Error('Your learning summary returned incomplete totals.');
+    throw new Error('Your Learning Summary Returned Incomplete Totals.');
   }
   return {
     completedLessons: lessonCount,
@@ -1582,20 +1582,20 @@ export async function getAdultLearningSummary(userId) {
 export async function getMfaFactorState() {
   const client = requireSupabase();
   const { data, error } = await client.auth.mfa.listFactors();
-  if (error) throw new Error('Your two-step verification settings could not be loaded.', { cause: error });
+  if (error) throw new Error('Your Two-Step Verification Settings Could Not Be Loaded.', { cause: error });
   const factors = Array.isArray(data?.all) ? data.all : [...(data?.totp || [])];
   const verified = factors.find((factor) => factor.status === 'verified');
   return { verifiedFactorId: verified?.id || '', factors };
 }
 
-export async function startTotpEnrollment(friendlyName = 'Idilewa authenticator') {
+export async function startTotpEnrollment(friendlyName = 'Idilewa Authenticator') {
   const client = requireSupabase();
   const current = await getMfaFactorState();
   for (const factor of current.factors.filter((item) => item.status !== 'verified')) {
     await client.auth.mfa.unenroll({ factorId: factor.id });
   }
   const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName });
-  if (error) throw new Error('Two-step verification could not start. Try again.', { cause: error });
+  if (error) throw new Error('Two-Step Verification Could Not Start. Try Again.', { cause: error });
   return {
     factorId: data.id,
     qrCode: data.totp?.qr_code || '',
@@ -1605,13 +1605,13 @@ export async function startTotpEnrollment(friendlyName = 'Idilewa authenticator'
 
 export async function verifyTotpCode(factorId, code) {
   const client = requireSupabase();
-  if (!factorId) throw new Error('Two-step verification is not set up for this account.');
+  if (!factorId) throw new Error('Two-Step Verification Is Not Set Up For This Account.');
   if (!/^[0-9]{6}$/.test(String(code || '').trim())) {
-    throw new Error('Enter the 6-digit code from your authenticator app.');
+    throw new Error('Enter The 6-Digit Code From Your Authenticator App.');
   }
   const challenge = await client.auth.mfa.challenge({ factorId });
   if (challenge.error) {
-    throw new Error('The security code could not be checked. Try again.', { cause: challenge.error });
+    throw new Error('The Security Code Could Not Be Checked. Try Again.', { cause: challenge.error });
   }
   const { data, error } = await client.auth.mfa.verify({
     factorId,
@@ -1619,7 +1619,7 @@ export async function verifyTotpCode(factorId, code) {
     code: String(code).trim(),
   });
   if (error) {
-    throw new Error('That code did not work. Enter the newest code from your authenticator app.', { cause: error });
+    throw new Error('That Code Did Not Work. Enter The Newest Code From Your Authenticator App.', { cause: error });
   }
   if (data?.session?.access_token && data.session.refresh_token) {
     await client.auth.setSession({

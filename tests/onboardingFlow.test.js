@@ -102,8 +102,8 @@ test('child onboarding keeps one supplied cartoon portrait and maps saved avatar
 test('learning and profile screens read real account progress instead of sample totals', () => {
   assert.match(onboardingSource, /getUserProgress\(user\.id\)/);
   assert.doesNotMatch(onboardingSource, /Day streak|<strong>120<\/strong>|width:35%/);
-  assert.match(onboardingSource, /progress could not be loaded/);
-  assert.match(onboardingSource, /View plans/);
+  assert.match(onboardingSource, /Progress Could Not Be Loaded/);
+  assert.match(onboardingSource, /View Plans/);
 });
 
 test('the signed-in child profile offers an accessible sign-out action through the shared auth service', () => {
@@ -145,7 +145,7 @@ test('tutor signup submits a valid teaching experience and the auth lamp is hidd
   for (const teachingSubject of subjects) {
     assert.ok(onboardingSource.includes(`<option${teachingSubject === 'Kiswahili' ? ' value="Kiswahili"' : ''}>${teachingSubject === 'Kiswahili' ? 'Swahili' : teachingSubject}</option>`));
   }
-  for (const experience of ['Less than 1 year', '1–3 years', '4–7 years', '8+ years']) {
+  for (const experience of ['Less Than 1 Year', '1–3 Years', '4–7 Years', '8+ Years']) {
     assert.ok(onboardingSource.includes(`<option>${experience}</option>`), `Missing teaching experience ${experience}`);
     for (const country of countries) {
       for (const teachingSubject of subjects) {

@@ -60,10 +60,10 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
   const [errorMessage, setErrorMessage] = useState('');
 
   if (submitted) {
-    return React.createElement('p', { className: 'stripe-loading', role: 'status' }, 'Payment submitted. Waiting for Stripe confirmation…');
+    return React.createElement('p', { className: 'stripe-loading', role: 'status' }, 'Payment Submitted. Waiting For Stripe Confirmation…');
   }
   if (checkoutState.type === 'loading') {
-    return React.createElement('p', { className: 'stripe-loading', role: 'status' }, 'Loading secure payment options…');
+    return React.createElement('p', { className: 'stripe-loading', role: 'status' }, 'Loading Secure Payment Options…');
   }
   if (checkoutState.type === 'error') {
     return React.createElement('p', { className: 'stripe-error', role: 'alert' }, checkoutState.error.message);
@@ -76,7 +76,7 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
     try {
       const result = await checkoutState.checkout.confirm({ returnUrl, redirect: 'if_required' });
       if (result.type === 'error') {
-        const message = result.error.message || 'The payment could not be completed. Check your details and try again.';
+        const message = result.error.message || 'The Payment Could Not Be Completed. Check Your Details And Try Again.';
         setErrorMessage(message);
         onError(message);
         return;
@@ -84,7 +84,7 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
       setSubmitted(true);
       await onComplete();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'The payment could not be completed. Please try again.';
+      const message = error instanceof Error ? error.message : 'The Payment Could Not Be Completed. Please Try Again.';
       setErrorMessage(message);
       onError(message);
     } finally {
@@ -93,12 +93,12 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
   }
 
   const payLabel = method === 'bank'
-    ? 'Pay by Bank Transfer'
-    : method === 'link' ? 'Pay with Stripe' : 'Pay Securely';
+    ? 'Pay By Bank Transfer'
+    : method === 'link' ? 'Pay With Stripe' : 'Pay Securely';
   return React.createElement('form', {
     className: 'stripe-payment-form',
     onSubmit: handleSubmit,
-    'aria-label': 'Secure payment form',
+    'aria-label': 'Secure Payment Form',
   },
   React.createElement(PaymentElement, {
     options: { layout: 'tabs' },
@@ -108,7 +108,7 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
     role: 'alert',
   }, errorMessage) : null,
   React.createElement('button', {
-    className: 'btn green wide pay-secure',
+    className: 'Btn Green Wide Pay-Secure',
     type: 'submit',
     disabled: submitting,
   },
@@ -117,10 +117,10 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
     viewBox: '0 0 24 24',
     focusable: 'false',
   }, React.createElement('path', {
-    d: 'M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm0 5a2 2 0 0 1 2 2v2h1v5H9v-5h1V9a2 2 0 0 1 2-2Zm0 2a1 1 0 0 0-1 1v1h2V10a1 1 0 0 0-1-1Z',
+    d: 'M12 2 4 5V6C0 5 3.4 9 8 11 4.6-2 8-6 8-11V5L-8-3Zm0 5A2 2 0 0 1 2 2V2H1V5H9V-5H1V9A2 2 0 0 1 2-2Zm0 2A1 1 0 0 0-1 1V1H2V10A1 1 0 0 0-1-1Z',
     fill: 'currentColor',
   })),
-  React.createElement('span', null, submitting ? 'Confirming payment…' : payLabel)));
+  React.createElement('span', null, submitting ? 'Confirming Payment…' : payLabel)));
 }
 
 export async function mountStripeCheckout(container, {
@@ -133,10 +133,10 @@ export async function mountStripeCheckout(container, {
 }) {
   const stripe = await getStripe();
   if (!stripe) {
-    throw new Error('Secure card entry is not set up yet. Please try again in a moment or contact support.');
+    throw new Error('Secure Card Entry Is Not Set Up Yet. Please Try Again In A Moment Or Contact Support.');
   }
   if (!container || typeof clientSecret !== 'string' || typeof sessionId !== 'string') {
-    throw new Error('The secure payment form could not be initialized. Please restart checkout.');
+    throw new Error('The Secure Payment Form Could Not Be Initialized. Please Restart Checkout.');
   }
 
   const returnUrl = new URL(window.location.href);
@@ -164,14 +164,14 @@ export async function mountStripeCheckout(container, {
           },
           rules: {
             '.Input': {
-              border: '1px solid #dfe6e2',
+              border: '1px Solid #dfe6e2',
               backgroundColor: '#FFFFFF',
               boxShadow: 'none',
               padding: '13px 14px',
               minHeight: '52px',
             },
             '.Input:focus': {
-              border: '1px solid #0a7c36',
+              border: '1px Solid #0a7c36',
               boxShadow: '0 0 0 3px rgba(10, 124, 54, 0.16)',
             },
             '.Label': {
@@ -180,12 +180,12 @@ export async function mountStripeCheckout(container, {
               color: '#1b4332',
             },
             '.Tab': {
-              border: '1px solid #dfe6e2',
+              border: '1px Solid #dfe6e2',
               backgroundColor: '#FFFFFF',
               boxShadow: 'none',
             },
             '.Tab--selected': {
-              border: '1px solid #0a7c36',
+              border: '1px Solid #0a7c36',
               backgroundColor: '#f3fbf5',
             },
           },

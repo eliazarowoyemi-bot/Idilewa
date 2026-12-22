@@ -11,7 +11,7 @@ const viteSource = await readFile(new URL('../vite.config.js', import.meta.url),
 test('learner portal loads the live workspace module', () => {
   assert.match(portalSource, /src="\.\/src\/learnerWorkspace\.js"/);
   assert.match(portalSource, /Learner Workspace/);
-  assert.match(portalSource, /aria-label="Learner navigation"/);
+  assert.match(portalSource, /aria-label="Learner Navigation"/);
 });
 
 test('learner workspace reads the authenticated child dashboard and never demo data', () => {
@@ -35,7 +35,7 @@ test('live classroom join is gated on the tutor starting the lesson', () => {
 });
 
 test('unsupported learner areas stay switched off instead of showing sample content', () => {
-  assert.match(workspaceSource, /Assessment scores will appear here\./);
+  assert.match(workspaceSource, /Assessment Scores Will Appear Here\./);
   assert.match(workspaceSource, /homework: homeworkPage/);
   assert.match(workspaceSource, /Stage 12 · Complete a lesson/);
   assert.match(workspaceSource, /It stays switched off so nothing here is invented/);

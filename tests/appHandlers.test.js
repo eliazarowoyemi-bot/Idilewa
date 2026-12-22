@@ -40,5 +40,5 @@ test('retired dashboard renderers stay removed from the shell', () => {
   }
   assert.ok(!appSource.includes('withdraw-educator-consent'), 'consent withdrawal should use the live parent action');
   assert.match(appSource, /data-action="parent-withdraw-consent"/);
-  assert.match(appSource, /if \(!requestId \|\| !window\.confirm\('Withdraw this educator/);
+  assert.match(appSource, /if \(!requestId \|\| !window\.confirm\('Withdraw This Educator/);
 });

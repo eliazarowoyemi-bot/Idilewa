@@ -32,7 +32,7 @@ test('Tutor Portal provides independent routes for every supplied interface', ()
 });
 
 test('tutor landing, authentication, and workspace link back to the main Idilewa home', () => {
-  assert.match(appSource, /function renderTutorHomeLink\(\)[\s\S]*?href="\/\?visit=home" aria-label="Go to Idilewa home"/);
+  assert.match(appSource, /function renderTutorHomeLink\(\)[\s\S]*?href="\/\?visit=home" aria-label="Go To Idilewa Home"/);
   assert.doesNotMatch(appSource, /renderAuthRoutePlaceholder/);
   assert.match(appSource, /tutor-topbar-home[^>]*href="\/\?visit=home"/);
 });
@@ -76,8 +76,8 @@ test('educator signup captures and validates profile details before authenticati
     teachingExperience: '4–7 years',
     qualifications: 'Classroom and community teaching',
   });
-  assert.throws(() => normalizeEducatorProfile({ ...profile, teachingSubject: 'Learner records' }), /teaching subject/);
-  assert.throws(() => normalizeEducatorProfile({ ...profile, qualifications: 'x'.repeat(601) }), /600 characters/);
+  assert.throws(() => normalizeEducatorProfile({ ...profile, teachingSubject: 'Learner records' }), /Teaching Subject/);
+  assert.throws(() => normalizeEducatorProfile({ ...profile, qualifications: 'x'.repeat(601) }), /600 Characters/);
   assert.match(authDialogSource, /name="firstName"/);
   assert.match(authDialogSource, /name="lastName"/);
   assert.match(authDialogSource, /name="timeZone"/);
@@ -85,7 +85,7 @@ test('educator signup captures and validates profile details before authenticati
 });
 
 test('legacy tutor application and dashboard navigation enter real educator auth routes', () => {
-  assert.match(tutorNavigationSource, /createPortalLink\('tutor-signup', 'Become a Tutor'\)/);
+  assert.match(tutorNavigationSource, /createPortalLink\('tutor-signup', 'Become A Tutor'\)/);
   assert.doesNotMatch(tutorNavigationSource, /invitation code/);
   assert.match(tutorNavigationSource, /createPortalLink\('tutor-dashboard', 'Tutor Dashboard'\)/);
   assert.match(tutorNavigationSource, /link\.href = `\.\/educator-portal\.html#\/\$\{route\}`/);
@@ -97,9 +97,9 @@ test('legacy tutor application and dashboard navigation enter real educator auth
 test('learner connections use guardian approval and educator-only dashboard data', () => {
   assert.match(appSource, /submitEducatorConnectionRequest\(childEmail\)/);
   assert.match(appSource, /getRoleDashboard\('\/api\/dashboard\/educator'\)/);
-  assert.match(workspaceSource, /A parent or guardian must approve this connection before any learner details are shared/);
+  assert.match(workspaceSource, /A Parent Or Guardian Must Approve This Connection Before Any Learner Details Are Shared/);
   assert.match(workspaceSource, /request\.status === 'approved'/);
-  assert.match(workspaceSource, /Tutor messaging is not enabled yet/);
+  assert.match(workspaceSource, /Tutor Messaging Is Not Enabled Yet/);
 });
 
 test('Tutor Portal has responsive layouts and functional availability and preference controls', () => {
@@ -136,7 +136,7 @@ test('tutor workspace books live Zoom lessons with details and duration', () => 
   for (const field of ['topic', 'date', 'time', 'duration', 'details']) {
     assert.match(workspaceSource, new RegExp(`name="${field}"`));
   }
-  assert.match(workspaceSource, /What will you teach\?/);
+  assert.match(workspaceSource, /What Will You Teach\?/);
   assert.match(workspaceSource, /durationMinutes/);
   assert.match(workspaceSource, /start_url/);
   assert.match(workspaceSource, /join_url/);

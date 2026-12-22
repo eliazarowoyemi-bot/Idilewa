@@ -1,7 +1,7 @@
 export const SESSION_EXPIRED_CODE = 'idilewa-session-expired';
 
 export function createSessionExpiredError(cause) {
-  const error = new Error('Your session ended. Sign in again to continue.', { cause });
+  const error = new Error('Your Session Ended. Sign In Again To Continue.', { cause });
   error.code = SESSION_EXPIRED_CODE;
   return error;
 }

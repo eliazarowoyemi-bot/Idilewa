@@ -18,17 +18,17 @@ import {
 } from './v5Assets.js';
 
 const GAME_META = [
-  { id: 'first', title: 'First Programme', emoji: '💻', accent: 'a', xp: '+20 XP', tips: ['Edit the message inside the input box.', 'Press Run code to see your programme output immediately.', 'Try greeting a friend in Yorùbá, Igbo, Hausa, or Kiswahili.', 'Open Game Words anytime to check coding vocabulary.'] },
-  { id: 'orbit', title: 'Orbit Breaker', emoji: '🪐', accent: 'b', xp: '+30 XP', tips: ['Drag or move your pointer to steer the paddle.', 'Keep the glowing ball bouncing to clear every brick.', 'Pick Easy, Medium, Hard, or Expert before starting.', 'Listen for bounce cues and earn bonus arena points.'] },
-  { id: 'seek', title: 'Hide & Seek', emoji: '🕵🏾', accent: 'd', xp: '+30 XP', tips: ['Move quietly between hiding spots to stay unseen.', 'Find all keys before the seeker catches you.', 'Watch patrol paths and time your dash carefully.', 'Higher difficulties speed up the seeker!'] },
-  { id: 'fruit', title: 'Fruit Maths', emoji: '🍎', accent: 'c', xp: '+25 XP', tips: ['Count the colourful fruit shown on screen.', 'Select the matching answer before the timer runs out.', 'Switch languages to practise numbers in two languages.', 'Fast streaks build bonus points!'] },
-  { id: 'science', title: 'Science Lab', emoji: '🧪', accent: 'b', xp: '+25 XP', tips: ['Read each everyday experiment scenario carefully.', 'Predict what will happen before tapping your answer.', 'Review the science explanation after each round.', 'Reminder: these are safe virtual lab simulations.'] },
-  { id: 'chefs', title: 'Little Chefs', emoji: '👩🏾‍🍳', accent: 'c', xp: '+25 XP', tips: ['Memorise the recipe ingredients and order.', 'Tap each cooking step in the right sequence.', 'Watch out for timer pressure on Hard & Expert levels.', 'Reminder: virtual kitchen only — never use a real stove alone.'] },
-  { id: 'adventure', title: 'Super Adventure', emoji: '🌟', accent: 'a', xp: '+35 XP', tips: ['Run, jump, and dodge obstacles across each stage.', 'Collect shining stars for higher scores.', 'Use keyboard arrows or on-screen touch controls.', 'Check Game Words to learn action verbs!'] },
-  { id: 'mouse', title: 'Cat & Mouse Mischief', emoji: '🐭', accent: 'd', xp: '+30 XP', tips: ['Gather snacks quickly while dodging the cat.', 'Answer bilingual language prompts to escape tricky spots.', 'Plan corners carefully on higher difficulties.', 'Complete rounds to boost your Code Playground streak.'] },
-  { id: 'pet', title: 'Little Pet Guardian', emoji: '🐶', accent: 'a', xp: '+25 XP', tips: ['Watch your pet’s comfort and protection meters.', 'Act quickly when reminders or hazards appear.', 'Learn care words in English and your chosen language.', 'Keep your guardian streak alive!'] },
-  { id: 'zombie', title: 'Zombies Are Coming!', emoji: '🧟', accent: 'b', xp: '+35 XP', tips: ['Jump and dodge incoming waves cleanly.', 'Read and match language words for quick boosts.', 'Stay calm — timing beats frantic tapping.', 'Higher difficulty raises wave speed and XP!'] },
-  { id: 'temple', title: 'Temple Escape Run', emoji: '🏛️', accent: 'c', xp: '+40 XP', tips: ['Jump over low barriers and slide under tall gates.', 'Collect temple treasures to maximise your run.', 'Watch ahead for rapid lane switches on Expert mode.', 'Challenge your best survival timer!'] },
+  { id: 'first', title: 'First Programme', emoji: '💻', accent: 'a', xp: '+20 XP', tips: ['Edit The Message Inside The Input Box.', 'Press Run Code To See Your Programme Output Immediately.', 'Try Greeting A Friend In Yorùbá, Igbo, Hausa, Or Kiswahili.', 'Open Game Words Anytime To Check Coding Vocabulary.'] },
+  { id: 'orbit', title: 'Orbit Breaker', emoji: '🪐', accent: 'b', xp: '+30 XP', tips: ['Drag Or Move Your Pointer To Steer The Paddle.', 'Keep The Glowing Ball Bouncing To Clear Every Brick.', 'Pick Easy, Medium, Hard, Or Expert Before Starting.', 'Listen For Bounce Cues And Earn Bonus Arena Points.'] },
+  { id: 'seek', title: 'Hide & Seek', emoji: '🕵🏾', accent: 'd', xp: '+30 XP', tips: ['Move Quietly Between Hiding Spots To Stay Unseen.', 'Find All Keys Before The Seeker Catches You.', 'Watch Patrol Paths And Time Your Dash Carefully.', 'Higher Difficulties Speed Up The Seeker!'] },
+  { id: 'fruit', title: 'Fruit Maths', emoji: '🍎', accent: 'c', xp: '+25 XP', tips: ['Count The Colourful Fruit Shown On Screen.', 'Select The Matching Answer Before The Timer Runs Out.', 'Switch Languages To Practise Numbers In Two Languages.', 'Fast Streaks Build Bonus Points!'] },
+  { id: 'science', title: 'Science Lab', emoji: '🧪', accent: 'b', xp: '+25 XP', tips: ['Read Each Everyday Experiment Scenario Carefully.', 'Predict What Will Happen Before Tapping Your Answer.', 'Review The Science Explanation After Each Round.', 'Reminder: These Are Safe Virtual Lab Simulations.'] },
+  { id: 'chefs', title: 'Little Chefs', emoji: '👩🏾‍🍳', accent: 'c', xp: '+25 XP', tips: ['Memorise The Recipe Ingredients And Order.', 'Tap Each Cooking Step In The Right Sequence.', 'Watch Out For Timer Pressure On Hard & Expert Levels.', 'Reminder: Virtual Kitchen Only — Never Use A Real Stove Alone.'] },
+  { id: 'adventure', title: 'Super Adventure', emoji: '🌟', accent: 'a', xp: '+35 XP', tips: ['Run, Jump, And Dodge Obstacles Across Each Stage.', 'Collect Shining Stars For Higher Scores.', 'Use Keyboard Arrows Or On-Screen Touch Controls.', 'Check Game Words To Learn Action Verbs!'] },
+  { id: 'mouse', title: 'Cat & Mouse Mischief', emoji: '🐭', accent: 'd', xp: '+30 XP', tips: ['Gather Snacks Quickly While Dodging The Cat.', 'Answer Bilingual Language Prompts To Escape Tricky Spots.', 'Plan Corners Carefully On Higher Difficulties.', 'Complete Rounds To Boost Your Code Playground Streak.'] },
+  { id: 'pet', title: 'Little Pet Guardian', emoji: '🐶', accent: 'a', xp: '+25 XP', tips: ['Watch Your Pet’s Comfort And Protection Meters.', 'Act Quickly When Reminders Or Hazards Appear.', 'Learn Care Words In English And Your Chosen Language.', 'Keep Your Guardian Streak Alive!'] },
+  { id: 'zombie', title: 'Zombies Are Coming!', emoji: '🧟', accent: 'b', xp: '+35 XP', tips: ['Jump And Dodge Incoming Waves Cleanly.', 'Read And Match Language Words For Quick Boosts.', 'Stay Calm — Timing Beats Frantic Tapping.', 'Higher Difficulty Raises Wave Speed And XP!'] },
+  { id: 'temple', title: 'Temple Escape Run', emoji: '🏛️', accent: 'c', xp: '+40 XP', tips: ['Jump Over Low Barriers And Slide Under Tall Gates.', 'Collect Temple Treasures To Maximise Your Run.', 'Watch Ahead For Rapid Lane Switches On Expert Mode.', 'Challenge Your Best Survival Timer!'] },
 ];
 
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard', 'Expert'];
@@ -50,7 +50,7 @@ const GAME_WORDS = {
     ['Friend', 'Ọ̀rẹ́'],
   ],
   'Igbo': [
-    ['Play', 'Gwuo egwu'],
+    ['Play', 'Gwuo Egwu'],
     ['Run', 'Gbaa ọsọ'],
     ['Apple', 'Apụl'],
     ['Code', 'Koodu'],
@@ -66,10 +66,10 @@ const GAME_WORDS = {
     ['Play', 'Wasa'],
     ['Run', 'Gudu'],
     ['Apple', 'Tuffa'],
-    ['Code', 'Lambar kwamfuta'],
+    ['Code', 'Lambar Kwamfuta'],
     ['Change', 'Canza'],
     ['Message', 'Saƙo'],
-    ['Win', 'Ci nasara'],
+    ['Win', 'Ci Nasara'],
     ['Star', 'Tauraro'],
     ['Jump', 'Tsalle'],
     ['Water', 'Ruwa'],
@@ -93,103 +93,103 @@ const GAME_WORDS = {
 const HERITAGE_DECK = {
   'Yorùbá': {
     label: 'Yorùbá Etiquette & Wisdom',
-    title: 'The Elder in the Market',
+    title: 'The Elder In The Market',
     lines: [
       {
         native: 'Àgbà kì í wà lọ́jà,',
-        literal: 'An elder does not stay in the market,',
-        idiomatic: 'Experienced people remain present and observant in community life.',
+        literal: 'An Elder Does Not Stay In The Market,',
+        idiomatic: 'Experienced People Remain Present And Observant In Community Life.',
       },
       {
         native: 'kí orí ọmọ tuntun wọ́.',
-        literal: 'while a newborn child’s head bends awkwardly.',
-        idiomatic: 'So they gently step in to support and guide younger learners.',
+        literal: 'While A Newborn Child’s Head Bends Awkwardly.',
+        idiomatic: 'So They Gently Step In To Support And Guide Younger Learners.',
       },
       {
         native: 'Ìbọ̀wọ̀ àti ìtọ́jú jẹ́ àpẹẹrẹ ọmọlúàbí.',
-        literal: 'Respect and care are examples of good character.',
-        idiomatic: 'Thoughtful conduct and helping others define true character.',
+        literal: 'Respect And Care Are Examples Of Good Character.',
+        idiomatic: 'Thoughtful Conduct And Helping Others Define True Character.',
       },
     ],
-    question: 'What does this saying encourage?',
-    options: ['Ignoring newcomers', 'Community care & guidance', 'Walking alone'],
+    question: 'What Does This Saying Encourage?',
+    options: ['Ignoring Newcomers', 'Community Care & Guidance', 'Walking Alone'],
     answerIndex: 1,
-    note: 'Usage and wording vary by family and region across Yorùbá communities.',
+    note: 'Usage And Wording Vary By Family And Region Across Yorùbá Communities.',
   },
   'Igbo': {
     label: 'Igbo Togetherness Wisdom',
-    title: 'Strength of the Gathering',
+    title: 'Strength Of The Gathering',
     lines: [
       {
         native: 'Gịdịgịdị bụ ùgwù eze.',
-        literal: 'A crowd gathered together is the dignity of a leader.',
-        idiomatic: 'True strength and respect grow from unity and community support.',
+        literal: 'A Crowd Gathered Together Is The Dignity Of A Leader.',
+        idiomatic: 'True Strength And Respect Grow From Unity And Community Support.',
       },
       {
         native: 'Igwe bụ ike.',
-        literal: 'A multitude is strength.',
-        idiomatic: 'Working together turns hard challenges into shared success.',
+        literal: 'A Multitude Is Strength.',
+        idiomatic: 'Working Together Turns Hard Challenges Into Shared Success.',
       },
       {
         native: 'Onye nwe mmadụ ka onye nwe ego.',
-        literal: 'One who has people surpasses one who has money.',
-        idiomatic: 'Kind relationships and community matter more than wealth alone.',
+        literal: 'One Who Has People Surpasses One Who Has Money.',
+        idiomatic: 'Kind Relationships And Community Matter More Than Wealth Alone.',
       },
     ],
-    question: 'What gives strength according to this saying?',
-    options: ['Unity & support', 'Staying silent', 'Working alone'],
+    question: 'What Gives Strength According To This Saying?',
+    options: ['Unity & Support', 'Staying Silent', 'Working Alone'],
     answerIndex: 0,
-    note: 'Confirm local pronunciation and proverb usage with a fluent Igbo speaker.',
+    note: 'Confirm Local Pronunciation And Proverb Usage With A Fluent Igbo Speaker.',
   },
   'Hausa': {
     label: 'Hausa Patience Wisdom',
-    title: 'Medicine of the World',
+    title: 'Medicine Of The World',
     lines: [
       {
         native: 'Haƙuri maganin duniya.',
-        literal: 'Patience is the medicine of the world.',
-        idiomatic: 'Calm patience helps solve hard problems and keeps harmony.',
+        literal: 'Patience Is The Medicine Of The World.',
+        idiomatic: 'Calm Patience Helps Solve Hard Problems And Keeps Harmony.',
       },
       {
-        native: 'Sannu sannu ba ta hana zuwa.',
-        literal: 'Slowly, slowly does not stop arrival.',
-        idiomatic: 'Steady small steps each day always bring you to your goal.',
+        native: 'Sannu Sannu Ba Ta Hana Zuwa.',
+        literal: 'Slowly, Slowly Does Not Stop Arrival.',
+        idiomatic: 'Steady Small Steps Each Day Always Bring You To Your Goal.',
       },
       {
-        native: 'Hankali ke gani, ba ido kawai ba.',
-        literal: 'Wisdom sees, not only the eyes.',
-        idiomatic: 'Thoughtful listening helps us understand deeper meaning.',
+        native: 'Hankali Ke Gani, Ba Ido Kawai Ba.',
+        literal: 'Wisdom Sees, Not Only The Eyes.',
+        idiomatic: 'Thoughtful Listening Helps Us Understand Deeper Meaning.',
       },
     ],
-    question: 'What is praised in this expression?',
-    options: ['Hurrying past others', 'Calm patience', 'Arguing loudly'],
+    question: 'What Is Praised In This Expression?',
+    options: ['Hurrying Past Others', 'Calm Patience', 'Arguing Loudly'],
     answerIndex: 1,
-    note: 'Widely known Hausa expressions taught across everyday conversation.',
+    note: 'Widely Known Hausa Expressions Taught Across Everyday Conversation.',
   },
   'Swahili': {
     label: 'Kiswahili Unity Wisdom',
     title: 'One Purpose Together',
     lines: [
       {
-        native: 'Umoja ni nguvu,',
-        literal: 'Unity is strength,',
-        idiomatic: 'When people work together with one purpose, they achieve far more.',
+        native: 'Umoja Ni Nguvu,',
+        literal: 'Unity Is Strength,',
+        idiomatic: 'When People Work Together With One Purpose, They Achieve Far More.',
       },
       {
-        native: 'utengano ni udhaifu.',
-        literal: 'division is weakness.',
-        idiomatic: 'Standing apart makes small problems feel much harder.',
+        native: 'Utengano Ni Udhaifu.',
+        literal: 'Division Is Weakness.',
+        idiomatic: 'Standing Apart Makes Small Problems Feel Much Harder.',
       },
       {
-        native: 'Haraka haraka haina baraka.',
-        literal: 'Hurry, hurry has no blessing.',
-        idiomatic: 'Careful, patient practice beats rushing through a lesson.',
+        native: 'Haraka Haraka Haina Baraka.',
+        literal: 'Hurry, Hurry Has No Blessing.',
+        idiomatic: 'Careful, Patient Practice Beats Rushing Through A Lesson.',
       },
     ],
-    question: 'What does “Umoja ni nguvu” teach?',
-    options: ['Working together brings strength', 'Speed beats care', 'Keep ideas secret'],
+    question: 'What Does “Umoja Ni Nguvu” Teach?',
+    options: ['Working Together Brings Strength', 'Speed Beats Care', 'Keep Ideas Secret'],
     answerIndex: 0,
-    note: 'Kiswahili stress typically falls on the second-to-last syllable.',
+    note: 'Kiswahili Stress Typically Falls On The Second-To-Last Syllable.',
   },
 };
 
@@ -198,9 +198,9 @@ const TUTOR_PROFILES = {
     lang: 'Yorùbá',
     greeting: 'Ẹ káàbọ̀! What Yorùbá greeting, tone, or phrase shall we practise today?',
     samplePrompts: [
-      { label: 'Morning greeting', reply: 'Try “Ẹ káàárọ̀” (eh KAH-ah-roh) for a respectful good morning!' },
-      { label: 'Tone tip', reply: 'Yorùbá marks high (á), mid (a), and low (à) tones — they change meaning.' },
-      { label: 'Family words', reply: 'Start with “ìyá” (mother), “bàbá” (father), and “ẹ̀gbọ́n” (older sibling).' },
+      { label: 'Morning Greeting', reply: 'Try “Ẹ káàárọ̀” (eh KAH-ah-roh) for a respectful good morning!' },
+      { label: 'Tone Tip', reply: 'Yorùbá marks high (á), mid (a), and low (à) tones — they change meaning.' },
+      { label: 'Family Words', reply: 'Start with “ìyá” (mother), “bàbá” (father), and “ẹ̀gbọ́n” (older sibling).' },
     ],
     artIndex: 0,
   },
@@ -208,29 +208,29 @@ const TUTOR_PROFILES = {
     lang: 'Igbo',
     greeting: 'Nnọọ! Ready to practise natural Igbo greetings and everyday conversation?',
     samplePrompts: [
-      { label: 'Warm welcome', reply: '“Nnọọ” means welcome! You can also ask “Kedu?” (How are you?).' },
-      { label: 'Vowel harmony', reply: 'Igbo dots beneath ọ, ị, ụ help separate vowel groups smoothly.' },
-      { label: 'Count to 3', reply: 'Let’s count: otù (1), àbụọ (2), àtọ (3). Well done!' },
+      { label: 'Warm Welcome', reply: '“Nnọọ” means welcome! You can also ask “Kedu?” (How are you?).' },
+      { label: 'Vowel Harmony', reply: 'Igbo dots beneath ọ, ị, ụ help separate vowel groups smoothly.' },
+      { label: 'Count To 3', reply: 'Let’s count: otù (1), àbụọ (2), àtọ (3). Well done!' },
     ],
     artIndex: 1,
   },
   'Sani': {
     lang: 'Hausa',
-    greeting: 'Sannu! Let’s build beginner Hausa phrases step by step.',
+    greeting: 'Sannu! Let’s Build Beginner Hausa Phrases Step By Step.',
     samplePrompts: [
-      { label: 'Basic greeting', reply: 'Say “Sannu” (hello) or “Ina kwana?” (good morning, lit. how did you sleep?).' },
-      { label: 'Polite thanks', reply: '“Na gode” means thank you — reply “Yauwa” or “Ba komai” (you’re welcome).' },
-      { label: 'Daily goal', reply: 'Short 5-minute listening sessions build confident Hausa rhythm!' },
+      { label: 'Basic Greeting', reply: 'Say “Sannu” (hello) or “Ina kwana?” (good morning, lit. how did you sleep?).' },
+      { label: 'Polite Thanks', reply: '“Na gode” means thank you — reply “Yauwa” or “Ba komai” (you’re welcome).' },
+      { label: 'Daily Goal', reply: 'Short 5-Minute Listening Sessions Build Confident Hausa Rhythm!' },
     ],
     artIndex: 2,
   },
   'Asha': {
     lang: 'Kiswahili',
-    greeting: 'Karibu! Let’s practise friendly everyday Kiswahili together.',
+    greeting: 'Karibu! Let’s Practise Friendly Everyday Kiswahili Together.',
     samplePrompts: [
-      { label: 'Friendly hello', reply: 'Try “Habari?” (How are you?) and reply “Nzuri sana!” (Very good!).' },
-      { label: 'Stress tip', reply: 'In Kiswahili, place gentle stress on the second-to-last syllable: ka-RI-bu.' },
-      { label: 'Essential words', reply: 'Remember “Asante” (thank you), “Tafadhali” (please), and “Rafiki” (friend).' },
+      { label: 'Friendly Hello', reply: 'Try “Habari?” (How are you?) and reply “Nzuri sana!” (Very good!).' },
+      { label: 'Stress Tip', reply: 'In Kiswahili, Place Gentle Stress On The Second-To-Last Syllable: Ka-RI-Bu.' },
+      { label: 'Essential Words', reply: 'Remember “Asante” (thank you), “Tafadhali” (please), and “Rafiki” (friend).' },
     ],
     artIndex: 3,
   },
@@ -358,7 +358,7 @@ export function initPhase3Experience(ctx = {}) {
   }
 
   function enhanceQuestCards() {
-    const cards = [...document.querySelectorAll('#codeLab .game-directory-card')];
+    const cards = [...document.querySelectorAll('#codeLab .Game-Directory-Card')];
     if (!cards.length) return;
     const savedDiffs = readDifficultyMap();
     const savedStars = readStarsMap();
@@ -484,7 +484,7 @@ export function initPhase3Experience(ctx = {}) {
   howSheet.id = 'p3HowToSheet';
   howSheet.setAttribute('role', 'dialog');
   howSheet.setAttribute('aria-modal', 'true');
-  howSheet.setAttribute('aria-label', 'How to play');
+  howSheet.setAttribute('aria-label', 'How To Play');
   document.body.append(howSheet);
 
   const vocabDrawer = document.createElement('aside');
@@ -492,14 +492,14 @@ export function initPhase3Experience(ctx = {}) {
   vocabDrawer.id = 'p3VocabDrawer';
   vocabDrawer.setAttribute('role', 'dialog');
   vocabDrawer.setAttribute('aria-modal', 'true');
-  vocabDrawer.setAttribute('aria-label', 'Game words vocabulary drawer');
+  vocabDrawer.setAttribute('aria-label', 'Game Words Vocabulary Drawer');
   document.body.append(vocabDrawer);
 
   const arenaDock = document.createElement('div');
   arenaDock.className = 'p3-arena-dock';
   arenaDock.id = 'p3ArenaDock';
   arenaDock.innerHTML = `
-    <button type="button" class="p3-arena-tool-btn" data-p3-open-sheet="how">📖 How to play</button>
+    <button type="button" class="p3-arena-tool-btn" data-p3-open-sheet="how">📖 How To Play</button>
     <button type="button" class="p3-arena-tool-btn" data-p3-open-sheet="vocab">🌍 Game Words</button>`;
   document.body.append(arenaDock);
 
@@ -516,7 +516,7 @@ export function initPhase3Experience(ctx = {}) {
         <span class="p3-arena-stat p3-arena-stat--streak" aria-label="Streak">🔥 <span id="p3ArenaStreak">1</span></span>
       </div>
       <div class="p3-arena-tools">
-        <button type="button" class="p3-arena-tool-btn" data-p3-open-sheet="how">📖 How to play</button>
+        <button type="button" class="p3-arena-tool-btn" data-p3-open-sheet="how">📖 How To Play</button>
         <button type="button" class="p3-arena-tool-btn" data-p3-open-sheet="vocab">🌍 Game Words</button>
       </div>`;
     const navBar = byId('game-nav-bar');
@@ -537,7 +537,7 @@ export function initPhase3Experience(ctx = {}) {
       <div class="p3-sheet-grabber" aria-hidden="true"></div>
       <div class="p3-sheet-head">
         <h3>${activeGameMeta.emoji} ${escapeHtml(activeGameMeta.title)} · ${escapeHtml(diff)}</h3>
-        <button type="button" class="p2-close-btn" data-p3-close-sheet aria-label="Close instructions">×</button>
+        <button type="button" class="p2-close-btn" data-p3-close-sheet aria-label="Close Instructions">×</button>
       </div>
       <ol class="p3-sheet-list">
         ${activeGameMeta.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}
@@ -552,9 +552,9 @@ export function initPhase3Experience(ctx = {}) {
     vocabDrawer.innerHTML = `
       <div class="p3-sheet-head">
         <h3>🌍 Game Words · ${escapeHtml(labelLang)}</h3>
-        <button type="button" class="p2-close-btn" data-p3-close-sheet aria-label="Close vocabulary drawer">×</button>
+        <button type="button" class="p2-close-btn" data-p3-close-sheet aria-label="Close Vocabulary Drawer">×</button>
       </div>
-      <div class="p3-diff-pills" role="group" aria-label="Vocabulary language">
+      <div class="p3-diff-pills" role="group" aria-label="Vocabulary Language">
         ${['Yorùbá', 'Igbo', 'Hausa', 'Swahili'].map((l) => (
           `<button type="button" class="p3-diff-pill${l === selectedLang ? ' is-active' : ''}" data-p3-vocab-lang="${l}">${l === 'Swahili' ? 'Kiswahili' : l}</button>`
         )).join('')}
@@ -639,7 +639,7 @@ export function initPhase3Experience(ctx = {}) {
   }
 
   function enhanceTutorChat() {
-    const panel = document.querySelector('#aiChat .labPanel');
+    const panel = document.querySelector('#aiChat .Labpanel');
     if (panel && !byId('p3TutorBanner')) {
       const banner = document.createElement('div');
       banner.id = 'p3TutorBanner';
@@ -648,7 +648,7 @@ export function initPhase3Experience(ctx = {}) {
         ${createAnimatedMascotMarkup({ src: V5_ASSETS.conversation.sm, state: 'idle', size: 'md', layout: 'stack', label: 'Ìjìròrò Offline Tutor' })}
         <div class="p3-tutor-banner__copy">
           <h2 class="p3-tutor-banner__title">Ìjìròrò Offline Tutor</h2>
-          <p class="p3-tutor-banner__sub">Tap any topic chip below for instant vowels, consonants, tones, proverbs, or code reasoning.</p>
+          <p class="p3-tutor-banner__sub">Tap Any Topic Chip Below For Instant Vowels, Consonants, Tones, Proverbs, Or Code Reasoning.</p>
         </div>`;
       panel.prepend(banner);
     }
@@ -699,7 +699,7 @@ export function initPhase3Experience(ctx = {}) {
       const display = heritageLang === 'Swahili' ? 'Kiswahili' : heritageLang;
       const fullText = card.lines.map((l) => l.native).join(' ');
       shell.innerHTML = `
-        <div class="p3-diff-pills" role="group" aria-label="Story language">
+        <div class="p3-diff-pills" role="group" aria-label="Story Language">
           ${Object.keys(HERITAGE_DECK).map((l) => (
             `<button type="button" class="p3-diff-pill${l === heritageLang ? ' is-active' : ''}" data-p3-story-lang="${l}">${l === 'Swahili' ? 'Kiswahili' : l}</button>`
           )).join('')}
@@ -712,7 +712,7 @@ export function initPhase3Experience(ctx = {}) {
             <span class="p3-story-kicker">${escapeHtml(display)} · ${escapeHtml(card.title)}</span>
             <button type="button" class="p2-audio-chip" data-p3-story-speak="${escapeHtml(fullText)}">🔊 Listen all</button>
           </div>
-          <p class="p3-record-status">Tap any sentence below to toggle between its word-for-word literal meaning and idiomatic takeaway.</p>
+          <p class="p3-record-status">Tap Any Sentence Below To Toggle Between Its Word-For-Word Literal Meaning And Idiomatic Takeaway.</p>
           <div class="p3-story-sentences">
             ${card.lines.map((line, i) => `
               <div class="p3-sentence-card" data-p3-line="${i}">
@@ -735,7 +735,7 @@ export function initPhase3Experience(ctx = {}) {
           </div>
           <p class="p3-record-status">${escapeHtml(card.note)}</p>
           <div class="p3-heritage-quiz">
-            <strong>Comprehension check: ${escapeHtml(card.question)}</strong>
+            <strong>Comprehension Check: ${escapeHtml(card.question)}</strong>
             <div class="p3-heritage-choices">
               ${card.options.map((opt, idx) => (
                 `<button type="button" class="p3-heritage-choice" data-p3-story-ans="${idx}">${escapeHtml(opt)}</button>`
@@ -775,7 +775,7 @@ export function initPhase3Experience(ctx = {}) {
         if (body && line) {
           body.textContent = revealed
             ? (kind === 'literal' ? line.literal : line.idiomatic)
-            : (kind === 'literal' ? 'Tap to reveal word-for-word' : 'Tap to reveal cultural meaning');
+            : (kind === 'literal' ? 'Tap To Reveal Word-For-Word' : 'Tap To Reveal Cultural Meaning');
         }
         return;
       }
@@ -796,9 +796,9 @@ export function initPhase3Experience(ctx = {}) {
               heritageAwarded.add(heritageLang);
               addBonusXp(5);
             }
-            fb.textContent = first ? '✓ Correct! +5 XP — great cultural insight.' : '✓ Correct! Well remembered.';
+            fb.textContent = first ? '✓ Correct! +5 XP — great cultural insight.' : '✓ Correct! Well Remembered.';
           } else {
-            fb.textContent = 'Not quite — tap any Idiomatic Meaning tile above for a clue.';
+            fb.textContent = 'Not Quite — Tap Any Idiomatic Meaning Tile Above For A Clue.';
           }
         }
       }
@@ -812,7 +812,7 @@ export function initPhase3Experience(ctx = {}) {
   /* ------------------------------------------------------------------ */
 
   function enhanceLearnerCarousel() {
-    const win = document.querySelector('#testimonials .testWindow');
+    const win = document.querySelector('#testimonials .Testwindow');
     if (!win || win.dataset.p3Swipe === 'ready') return;
     win.dataset.p3Swipe = 'ready';
 
@@ -893,7 +893,7 @@ export function initPhase3Experience(ctx = {}) {
   /* ------------------------------------------------------------------ */
 
   function upgradeLegacyPortraits() {
-    document.querySelectorAll('#tutors .tutorCard img').forEach((img, index) => {
+    document.querySelectorAll('#tutors .Tutorcard Img').forEach((img, index) => {
       const art = V5_TUTORS[index % V5_TUTORS.length];
       if (!art) return;
       img.src = art.sm;
@@ -903,7 +903,7 @@ export function initPhase3Experience(ctx = {}) {
       img.decoding = 'async';
     });
 
-    document.querySelectorAll('#testimonials .testSlide img').forEach((img, index) => {
+    document.querySelectorAll('#testimonials .Testslide Img').forEach((img, index) => {
       const art = V5_LEARNER_STORIES[index % V5_LEARNER_STORIES.length];
       if (!art) return;
       img.src = art.sm;
@@ -919,7 +919,7 @@ export function initPhase3Experience(ctx = {}) {
       ai: V5_ASSETS.conversation,
       heritage: V5_ASSETS.heritage,
     };
-    document.querySelectorAll('#home .featureTile').forEach((tile) => {
+    document.querySelectorAll('#home .Featuretile').forEach((tile) => {
       const key = Object.keys(homeFeatureMap).find((k) => tile.classList.contains(k));
       const img = tile.querySelector('img');
       if (!key || !img) return;
@@ -955,12 +955,12 @@ export function initPhase3Experience(ctx = {}) {
     const starterBar = document.createElement('div');
     starterBar.className = 'p3-tutor-starters';
     starterBar.setAttribute('role', 'group');
-    starterBar.setAttribute('aria-label', 'Preview conversation starters');
+    starterBar.setAttribute('aria-label', 'Preview Conversation Starters');
     form.before(starterBar);
 
     const portrait = document.createElement('img');
     portrait.className = 'p3-tutor-modal-avatar';
-    portrait.alt = 'Selected tutor portrait';
+    portrait.alt = 'Selected Tutor Portrait';
     dialogTop.prepend(portrait);
 
     const listenBtn = document.createElement('button');
@@ -1002,7 +1002,7 @@ export function initPhase3Experience(ctx = {}) {
       const item = profile.samplePrompts[Number(btn.getAttribute('data-p3-tutor-prompt'))];
       if (!item) return;
       const mine = document.createElement('div');
-      mine.className = 'tutorBubble mine';
+      mine.className = 'Tutorbubble Mine';
       mine.textContent = item.label;
       log.append(mine);
       appendTutorReply(item.reply);
@@ -1010,7 +1010,7 @@ export function initPhase3Experience(ctx = {}) {
 
     form.addEventListener('submit', () => {
       window.setTimeout(() => {
-        appendTutorReply(`Preview reply from ${activeTutorName}: Great question! Try one of the starter chips above or practise this inside the Language Academy.`);
+        appendTutorReply(`Preview reply from ${activeTutorName}: Great Question! Try One Of The Starter Chips Above Or Practise This Inside The Language Academy.`);
       }, 220);
     });
 

@@ -38,12 +38,12 @@ const stripeCheckoutPlaceholder = document.getElementById('stripeCheckoutPlaceho
 
 const PAYMENT_METHODS = {
   card: { title: 'Card Details' },
-  link: { title: 'Stripe to Stripe' },
+  link: { title: 'Stripe To Stripe' },
   bank: { title: 'Bank Transfer' },
   other: { title: 'Other Payment Methods' },
 };
-const GUEST_MESSAGE = 'Sign in to your parent account, or create one, to pay.';
-const BANK_CURRENCY_MESSAGE = 'Bank transfer works with USD payments only. Change the currency to USD, or pick Card or Stripe.';
+const GUEST_MESSAGE = 'Sign In To Your Parent Account, Or Create One, To Pay.';
+const BANK_CURRENCY_MESSAGE = 'Bank Transfer Works With USD Payments Only. Change The Currency To USD, Or Pick Card Or Stripe.';
 
 let quote;
 let paymentMethod = 'card';
@@ -82,14 +82,14 @@ function showPreparationError(error) {
   checkoutError.hidden = false;
   checkoutErrorMessage.textContent = error instanceof Error
     ? error.message
-    : 'Checkout could not be prepared. Check your connection and try again.';
+    : 'Checkout Could Not Be Prepared. Check Your Connection And Try Again.';
 }
 
 async function readJson(response) {
   if (!response.headers.get('content-type')?.includes('application/json')) {
     throw new Error(response.ok
-      ? 'The secure checkout service returned an unexpected response.'
-      : 'Secure checkout could not be reached. Please try again.');
+      ? 'The Secure Checkout Service Returned An Unexpected Response.'
+      : 'Secure Checkout Could Not Be Reached. Please Try Again.');
   }
   try {
     return await response.json();
@@ -108,7 +108,7 @@ async function loadQuote() {
     cache: 'no-store',
   });
   const result = await readJson(response);
-  if (!response.ok) throw new Error(result?.error || 'The selected plan could not be confirmed.');
+  if (!response.ok) throw new Error(result?.error || 'The Selected Plan Could Not Be Confirmed.');
   if (result?.planId !== plan || result?.billingPeriod !== billingPeriod
     || !Number.isSafeInteger(result?.amountMinorUnits) || result.amountMinorUnits <= 0
     || !getCurrency(result.currency)
@@ -132,7 +132,7 @@ async function loadQuote() {
   document.getElementById('billingText').textContent = billingPeriod === 'yearly' ? '/ year' : '/ month';
   const profileLabel = result.profileLimitLabel || (result.profileLimit === null ? 'Unlimited' : String(result.profileLimit));
   document.getElementById('profiles').textContent = profileLabel === 'Unlimited'
-    ? 'Unlimited child profiles'
+    ? 'Unlimited Child Profiles'
     : `Up to ${profileLabel} child profiles`;
   document.getElementById('summaryPrice').textContent = price;
   document.getElementById('total').textContent = price;
@@ -141,7 +141,7 @@ async function loadQuote() {
     chargeNote.hidden = result.chargeCurrency === result.currency;
     chargeNote.textContent = result.chargeCurrency === result.currency
       ? ''
-      : `Stripe charges your card in ${result.chargeCurrency}: ${chargedAmount}. Naira payments are converted at checkout.`;
+      : `Stripe charges your card in ${result.chargeCurrency}: ${chargedAmount}. Naira Payments Are Converted At Checkout.`;
   }
 }
 
@@ -219,7 +219,7 @@ async function refreshQuote() {
     planSelect.value = previousPlan;
     billingSelect.value = previousBillingPeriod;
     if (currencySelect) currencySelect.value = previousCurrency;
-    showStatus(error instanceof Error ? error.message : 'The selected price could not be refreshed.', 'error');
+    showStatus(error instanceof Error ? error.message : 'The Selected Price Could Not Be Refreshed.', 'error');
   } finally {
     planSelect.disabled = checkoutComplete;
     billingSelect.disabled = checkoutComplete;
@@ -249,7 +249,7 @@ function selectPaymentMethod(method) {
 }
 
 async function verifyReturn(sessionId) {
-  showStatus('Verifying your payment with Stripe…');
+  showStatus('Verifying Your Payment With Stripe…');
   const token = await getSessionAccessToken();
   const response = await fetch('/api/payments/verify', {
     method: 'POST',
@@ -262,7 +262,7 @@ async function verifyReturn(sessionId) {
     cache: 'no-store',
   });
   const result = await readJson(response);
-  if (!response.ok) throw new Error(result?.error || 'Stripe could not verify this payment.');
+  if (!response.ok) throw new Error(result?.error || 'Stripe Could Not Verify This Payment.');
   if (result.status === 'paid') {
     checkoutComplete = true;
     stripeCheckout.hidden = true;
@@ -271,9 +271,9 @@ async function verifyReturn(sessionId) {
     if (currencySelect) currencySelect.disabled = true;
     const message = result.zoomSessionConfirmed
       ? result.receiptSent
-        ? 'Payment and session confirmed. Check your inbox for the Zoom details.'
-        : 'Payment and session confirmed, but the email could not be delivered. Please contact support.'
-      : 'Payment confirmed. Your subscription is active.';
+        ? 'Payment And Session Confirmed. Check Your Inbox For The Zoom Details.'
+        : 'Payment And Session Confirmed, But The Email Could Not Be Delivered. Please Contact Support.'
+      : 'Payment Confirmed. Your Subscription Is Active.';
     showStatus(message);
     const link = document.createElement('a');
     link.href = '/parents.html#/parent-dashboard';
@@ -283,7 +283,7 @@ async function verifyReturn(sessionId) {
     return 'paid';
   }
 
-  showStatus('Stripe is still processing your payment. Your subscription activates only after Stripe confirms payment.', '', 'verify');
+  showStatus('Stripe Is Still Processing Your Payment. Your Subscription Activates Only After Stripe Confirms Payment.', '', 'verify');
   return 'pending';
 }
 
@@ -300,7 +300,7 @@ async function startCheckout() {
 
   submitting = true;
   applyPaymentMethod();
-  setCardNotice('Preparing secure payment form…');
+  setCardNotice('Preparing Secure Payment Form…');
   showStatus('');
   try {
     const token = await getSessionAccessToken();
@@ -320,7 +320,7 @@ async function startCheckout() {
       cache: 'no-store',
     });
     const result = await readJson(response);
-    if (!response.ok) throw new Error(result?.error || 'Secure checkout could not be started.');
+    if (!response.ok) throw new Error(result?.error || 'Secure Checkout Could Not Be Started.');
     if (typeof result.clientSecret !== 'string' || typeof result.sessionId !== 'string') {
       throw new Error('The Secure Payment Form Could Not Be Prepared. Please Try Again.');
     }
@@ -344,7 +344,7 @@ async function startCheckout() {
     stripeMounted = true;
   } catch (error) {
     checkoutCreated = false;
-    const message = error instanceof Error ? error.message : 'Secure checkout could not be started. Please try again.';
+    const message = error instanceof Error ? error.message : 'Secure Checkout Could Not Be Started. Please Try Again.';
     setCardNotice(message);
     showStatus(message, 'error');
   } finally {
@@ -362,7 +362,7 @@ async function initialize() {
   checkoutContent.hidden = true;
   paymentMethodPanel.hidden = true;
   stripeCheckout.hidden = false;
-  setCardNotice('Preparing secure payment…');
+  setCardNotice('Preparing Secure Payment…');
   verifyPaymentButton.hidden = true;
   parentAuthLinks.hidden = true;
   showStatus('');
@@ -393,7 +393,7 @@ async function initialize() {
 
     if (checkoutState === 'success' && sessionId) {
       if (!isParent) {
-        setCardNotice('Sign in to your parent account to confirm this payment.');
+        setCardNotice('Sign In To Your Parent Account To Confirm This Payment.');
         parentAuthLinks.hidden = false;
         applyPaymentMethod();
         return;
@@ -412,7 +412,7 @@ async function initialize() {
     }
 
     if (checkoutState === 'cancelled') {
-      showStatus('Payment was cancelled. No subscription was activated.');
+      showStatus('Payment Was Cancelled. No Subscription Was Activated.');
     }
     applyPaymentMethod();
     const notice = currentMethodNotice();
@@ -440,7 +440,7 @@ verifyPaymentButton.addEventListener('click', async () => {
   try {
     await verifyReturn(paymentSessionId);
   } catch (error) {
-    showStatus(error instanceof Error ? error.message : 'Payment status could not be checked. Try again.', 'error', 'verify');
+    showStatus(error instanceof Error ? error.message : 'Payment Status Could Not Be Checked. Try Again.', 'error', 'verify');
   } finally {
     verifyPaymentButton.disabled = false;
     verifyPaymentButton.textContent = 'Check Payment Status';

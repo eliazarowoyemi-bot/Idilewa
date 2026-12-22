@@ -49,7 +49,7 @@ test('device speech reports playback errors instead of pretending audio played',
   try {
     await assert.rejects(
       speakWithDeviceVoice('Ẹ káàárọ̀', 'yo'),
-      /Device speech could not play this phrase \(voice-unavailable\)/,
+      /Device Speech Could Not Play This Phrase \(voice-unavailable\)/,
     );
   } finally {
     if (previousWindow === undefined) delete globalThis.window;

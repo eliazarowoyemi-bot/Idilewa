@@ -15,7 +15,7 @@ import { synthesizePlotweaverSpeech, transcribeWithPlotweaver } from './plotweav
  */
 export async function synthesizeSpeech({ text, language = 'en', voiceId, signal } = {}) {
   const phrase = String(text ?? '').trim();
-  if (!phrase) throw new Error('Add a phrase before playing audio.');
+  if (!phrase) throw new Error('Add A Phrase Before Playing Audio.');
   return synthesizePlotweaverSpeech({ text: phrase, language, voiceId, signal });
 }
 
@@ -23,7 +23,7 @@ export async function synthesizeSpeech({ text, language = 'en', voiceId, signal 
  * Transcribe a recorded Blob. Resolves to `{ text }`, the shape callers expect.
  */
 export async function transcribeSpeech(audio, language = 'en') {
-  if (!audio || !audio.size) throw new Error('Record a phrase before asking for a transcription.');
+  if (!audio || !audio.size) throw new Error('Record A Phrase Before Asking For A Transcription.');
   return transcribeWithPlotweaver(audio, language);
 }
 
@@ -36,7 +36,7 @@ export async function translateWithService({
   text, sourceLanguage = 'en', targetLanguage = 'yo', signal,
 } = {}) {
   const phrase = String(text ?? '').trim();
-  if (!phrase) throw new Error('Add text to translate.');
+  if (!phrase) throw new Error('Add Text To Translate.');
 
   const response = await fetch('/api/translate', {
     method: 'POST',
@@ -50,7 +50,7 @@ export async function translateWithService({
   try {
     result = await response.json();
   } catch {
-    throw new Error('The translation service returned an invalid response. Try again.');
+    throw new Error('The Translation Service Returned An Invalid Response. Try Again.');
   }
 
   if (!response.ok) {
@@ -58,14 +58,14 @@ export async function translateWithService({
       reportCreditExhaustion(result);
     }
     const error = new Error(
-      typeof result?.error === 'string' ? result.error : 'The translation service could not translate that text.',
+      typeof result?.error === 'string' ? result.error : 'The Translation Service Could Not Translate That Text.',
     );
     error.status = response.status;
     throw error;
   }
 
   const translated = typeof result?.translated === 'string' ? result.translated.trim() : '';
-  if (!translated) throw new Error('The translation service returned no text.');
+  if (!translated) throw new Error('The Translation Service Returned No Text.');
 
   return {
     translated_text: translated,

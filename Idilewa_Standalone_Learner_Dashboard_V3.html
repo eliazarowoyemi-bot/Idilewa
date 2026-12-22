@@ -19,64 +19,64 @@ dialog{border:1px solid var(--line);border-radius:20px;width:min(460px,calc(100%
 </style>  <link rel="stylesheet" href="./src/ui-polish.css" /><link rel="stylesheet" href="./src/brand.css" />
 <link rel="stylesheet" href="./src/ui-motion.css" /><link rel="stylesheet" href="./src/dashboardSkin.css" /></head><body>
 <header class="top"><div class="brand">◉ Ìdíléwa<small>Live Tutorship · Learner Workspace</small></div><div class="identity"><div class="avatar" id="headAvatar">T</div><div><b id="headName"></b><br><small id="headType"></small></div></div><div class="header-actions"><button type="button" class="menu-toggle" id="menuToggle" aria-controls="side" aria-expanded="false" data-action="toggleMenu">☰ Menu</button><button type="button" id="switchProfile" data-action="openProfiles" aria-haspopup="dialog">⇄ Switch Learner Profile</button></div></header>
-<div class="shell"><aside class="side" id="side" aria-label="Learner navigation"></aside><main class="main" id="main"></main></div><div id="toast" class="hidden" role="status"></div>
-<dialog id="profileDialog" aria-labelledby="profileDialogTitle"><div class="row"><h2 id="profileDialogTitle">Switch Learner Profile</h2><button type="button" data-action="closeProfiles" aria-label="Close profile switcher">Close</button></div><p class="muted">Choose A Profile Available To This Simulated Guardian And Adult Account.</p><div id="profileOptions" class="profile-list"></div></dialog>
+<div class="shell"><aside class="side" id="side" aria-label="Learner Navigation"></aside><main class="main" id="main"></main></div><div id="toast" class="hidden" role="status"></div>
+<dialog id="profileDialog" aria-labelledby="profileDialogTitle"><div class="row"><h2 id="profileDialogTitle">Switch Learner Profile</h2><button type="button" data-action="closeProfiles" aria-label="Close Profile Switcher">Close</button></div><p class="muted">Choose A Profile Available To This Simulated Guardian And Adult Account.</p><div id="profileOptions" class="profile-list"></div></dialog>
 <script>
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sections=[['Overview','⌂'],['Connection Requests','◎'],['My Learners','♧'],['Messages','✉'],['Lesson Calendar','▦'],['Live Classroom','◉'],['Lesson Planner','▤'],['Assessments','▥'],['Homework','✎'],['Earnings','£'],['Profile & Availability','⚙'],['Notifications','♢']];
-const learnerPhrases=['Your profile aligns with my learning objectives.','I am happy to book a lesson.','I want to book a class or lessons.','Are you available for a lesson this week?','I would like to schedule an introductory lesson.','I want to improve my speaking confidence.','I would like help with pronunciation.','I would like to improve my reading and writing.','Can you teach at my current learning level?','I would like lessons aligned with my learning plan.','I would like to arrange weekly lessons.','Can we arrange a 60-minute lesson?','I would like to request a different lesson time.','Please share practice activities after our lesson.','Do you have weekend availability?','I would like to revise our previous lesson.','I would like to improve my listening skills.','Thank you for the lesson and feedback.'];
-const tutorPhrases=[['Availability','I am available for your requested lesson.'],['Offer a date','I will be available on {date} at {time} ({zone}).'],['Alternative time','I can offer {date} at {time} ({zone}) instead.'],['Confirm lesson','I am happy to confirm this lesson.'],['Introductory lesson','I can offer an introductory lesson.'],['Learning objective','I can support your learning objective.'],['Weekly lessons','I can arrange a regular weekly lesson.'],['Preparation','I will prepare suitable learning materials.'],['Reschedule','I would like to request a different lesson time.'],['Unavailable','I am unavailable at your requested time. Please select another slot.'],['Weekend','I have weekend availability. Please choose a suitable slot.'],['Materials','I will share suitable practice materials after the lesson.'],['Learning level','I can teach at your current learning level.'],['Schedule','Please choose an available time in the lesson calendar.'],['Feedback','I will provide a progress summary after the lesson.'],['Pronunciation','We can focus on pronunciation and listening.'],['Reading','We can include reading and writing practice.'],['Duration','I can offer a 30-minute introductory lesson.'],['Guardian','I look forward to welcoming your child to the lesson.'],['Thank you','Thank you for your message. I look forward to teaching you.']];
+const learnerPhrases=['Your Profile Aligns With My Learning Objectives.','I Am Happy To Book A Lesson.','I Want To Book A Class Or Lessons.','Are You Available For A Lesson This Week?','I Would Like To Schedule An Introductory Lesson.','I Want To Improve My Speaking Confidence.','I Would Like Help With Pronunciation.','I Would Like To Improve My Reading And Writing.','Can You Teach At My Current Learning Level?','I Would Like Lessons Aligned With My Learning Plan.','I Would Like To Arrange Weekly Lessons.','Can We Arrange A 60-Minute Lesson?','I Would Like To Request A Different Lesson Time.','Please Share Practice Activities After Our Lesson.','Do You Have Weekend Availability?','I Would Like To Revise Our Previous Lesson.','I Would Like To Improve My Listening Skills.','Thank You For The Lesson And Feedback.'];
+const tutorPhrases=[['Availability','I Am Available For Your Requested Lesson.'],['Offer A Date','I will be available on {date} at {time} ({zone}).'],['Alternative Time','I can offer {date} at {time} ({zone}) instead.'],['Confirm Lesson','I Am Happy To Confirm This Lesson.'],['Introductory Lesson','I Can Offer An Introductory Lesson.'],['Learning Objective','I Can Support Your Learning Objective.'],['Weekly Lessons','I Can Arrange A Regular Weekly Lesson.'],['Preparation','I Will Prepare Suitable Learning Materials.'],['Reschedule','I Would Like To Request A Different Lesson Time.'],['Unavailable','I Am Unavailable At Your Requested Time. Please Select Another Slot.'],['Weekend','I Have Weekend Availability. Please Choose A Suitable Slot.'],['Materials','I Will Share Suitable Practice Materials After The Lesson.'],['Learning Level','I Can Teach At Your Current Learning Level.'],['Schedule','Please Choose An Available Time In The Lesson Calendar.'],['Feedback','I Will Provide A Progress Summary After The Lesson.'],['Pronunciation','We Can Focus On Pronunciation And Listening.'],['Reading','We Can Include Reading And Writing Practice.'],['Duration','I Can Offer A 30-Minute Introductory Lesson.'],['Guardian','I Look Forward To Welcoming Your Child To The Lesson.'],['Thank You','Thank You For Your Message. I Look Forward To Teaching You.']];
 function dateOffset(n){let d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 
 const guardianPhrases=[
-'Your teaching experience aligns with my child’s learning objectives.',
-'My child’s learning objectives align with your teaching experience.',
-'I would like to book a lesson for my child.',
-'I am happy to proceed with a lesson for my child.',
-'Could you confirm your availability for my child?',
-'I would like to arrange weekly lessons for my child.',
-'I have approved this tutor connection for my child.',
-'I would appreciate a progress update after the next lesson.',
-'Could we arrange an introductory lesson for my child?',
-'I would like my child to practise pronunciation.',
-'Could you offer an alternative time for my child?',
-'Please share suitable homework for my child.'
+'Your Teaching Experience Aligns With My Child’s Learning Objectives.',
+'My Child’s Learning Objectives Align With Your Teaching Experience.',
+'I Would Like To Book A Lesson For My Child.',
+'I Am Happy To Proceed With A Lesson For My Child.',
+'Could You Confirm Your Availability For My Child?',
+'I Would Like To Arrange Weekly Lessons For My Child.',
+'I Have Approved This Tutor Connection For My Child.',
+'I Would Appreciate A Progress Update After The Next Lesson.',
+'Could We Arrange An Introductory Lesson For My Child?',
+'I Would Like My Child To Practise Pronunciation.',
+'Could You Offer An Alternative Time For My Child?',
+'Please Share Suitable Homework For My Child.'
 ];
 const guardianGroupPhrases=[
-'My children’s learning objectives align with your teaching experience.',
-'I would like to arrange separate lessons for my children.',
-'My children would benefit from your experience in this subject.',
-'Could you suggest suitable lesson times for each child?',
-'I have approved the tutor connections for my selected children.'
+'My Children’s Learning Objectives Align With Your Teaching Experience.',
+'I Would Like To Arrange Separate Lessons For My Children.',
+'My Children Would Benefit From Your Experience In This Subject.',
+'Could You Suggest Suitable Lesson Times For Each Child?',
+'I Have Approved The Tutor Connections For My Selected Children.'
 ];
 const adultPhrases=[
-'Your teaching experience aligns with my learning objectives.',
-'I am happy to proceed with booking a lesson.',
-'I would like to schedule regular lessons.',
-'Could you confirm your availability for my preferred date?',
-'I would like an introductory lesson.',
-'I want to improve my pronunciation.',
-'I would like to practise everyday conversations.',
-'Could you offer an alternative lesson time?',
-'I would like to improve my reading and writing.',
-'Can we arrange a 60-minute lesson?',
-'I would appreciate feedback on my progress.',
-'Please share practice activities after our lesson.'
+'Your Teaching Experience Aligns With My Learning Objectives.',
+'I Am Happy To Proceed With Booking A Lesson.',
+'I Would Like To Schedule Regular Lessons.',
+'Could You Confirm Your Availability For My Preferred Date?',
+'I Would Like An Introductory Lesson.',
+'I Want To Improve My Pronunciation.',
+'I Would Like To Practise Everyday Conversations.',
+'Could You Offer An Alternative Lesson Time?',
+'I Would Like To Improve My Reading And Writing.',
+'Can We Arrange A 60-Minute Lesson?',
+'I Would Appreciate Feedback On My Progress.',
+'Please Share Practice Activities After Our Lesson.'
 ];
 const contextReplies=[
-['Guardian · Learning fit','Thank you for sharing your child’s learning objectives. I would be happy to support their progress.'],
-['Guardian · Booking','I would be happy to arrange a lesson for your child. Please choose a suitable available time.'],
-['Guardian · Multiple children','I can prepare an individual learning plan for each child.'],
-['Guardian · Weekly lessons','I can offer a recurring weekly lesson for your child, subject to availability.'],
-['Guardian · Progress','I will share a progress summary and recommended next steps after the lesson.'],
-['Adult · Learning fit','Thank you for sharing your learning objectives. I would be happy to support your progress.']
+['Guardian · Learning Fit','Thank You For Sharing Your Child’s Learning Objectives. I Would Be Happy To Support Their Progress.'],
+['Guardian · Booking','I Would Be Happy To Arrange A Lesson For Your Child. Please Choose A Suitable Available Time.'],
+['Guardian · Multiple Children','I Can Prepare An Individual Learning Plan For Each Child.'],
+['Guardian · Weekly Lessons','I Can Offer A Recurring Weekly Lesson For Your Child, Subject To Availability.'],
+['Guardian · Progress','I Will Share A Progress Summary And Recommended Next Steps After The Lesson.'],
+['Adult · Learning Fit','Thank You For Sharing Your Learning Objectives. I Would Be Happy To Support Your Progress.']
 ];
 function sampleHistory(){
-let topics=['Greetings and introductions','Family vocabulary','Everyday objects','Listening practice','Reading short passages','Pronunciation and tones','Conversation practice','Vocabulary review','Listening comprehension','Sentence building','Speaking practice','Progress assessment'];
-return {tunde:topics.map((topic,i)=>({date:dateOffset(-((12-i)*3)),topic,score:[42,48,51,56,60,63,65,68,70,72,75,78][i],homework:i<9?'Completed':'Not completed',attendance:'Attended'})).concat([{date:dateOffset(-40),topic:'Introductory appointment',score:null,homework:'Not assigned',attendance:'Missed'}]),
-ade:topics.slice(0,5).map((topic,i)=>({date:dateOffset(-(5-i)*4),topic,score:45+i*5,homework:i<4?'Completed':'Not completed',attendance:'Attended'})),
+let topics=['Greetings And Introductions','Family Vocabulary','Everyday Objects','Listening Practice','Reading Short Passages','Pronunciation And Tones','Conversation Practice','Vocabulary Review','Listening Comprehension','Sentence Building','Speaking Practice','Progress Assessment'];
+return {tunde:topics.map((topic,i)=>({date:dateOffset(-((12-i)*3)),topic,score:[42,48,51,56,60,63,65,68,70,72,75,78][i],homework:i<9?'Completed':'Not Completed',attendance:'Attended'})).concat([{date:dateOffset(-40),topic:'Introductory Appointment',score:null,homework:'Not Assigned',attendance:'Missed'}]),
+ade:topics.slice(0,5).map((topic,i)=>({date:dateOffset(-(5-i)*4),topic,score:45+i*5,homework:i<4?'Completed':'Not Completed',attendance:'Attended'})),
 amina:topics.slice(0,8).map((topic,i)=>({date:dateOffset(-(8-i)*3),topic,score:54+i*4,homework:'Completed',attendance:'Attended'}))};
 }
 
@@ -87,13 +87,13 @@ function seed(){return {reportVersion:3,history:sampleHistory(),learners:[
 {id:'chika',name:'Chika',type:'Child',subject:'Yorùbá',level:'Elementary',guardian:true,status:'Pending',progress:0},
 {id:'zain',name:'Zain',type:'Adult',subject:'Yorùbá',level:'Beginner',guardian:false,status:'Pending',progress:0}],
 messages:{tunde:[{by:'Guardian',text:guardianPhrases[0]}],ade:[{by:'Guardian',text:guardianPhrases[1]}],amina:[{by:'Learner',text:learnerPhrases[10]}],chika:[{by:'Guardian',text:guardianPhrases[3]}],zain:[{by:'Learner',text:learnerPhrases[3]}]},
-bookings:[{id:'b1',learner:'tunde',date:dateOffset(1),time:'17:00',zone:'Europe/London',duration:60,price:15,goal:'Conversation',status:'Confirmed',invite:'Not sent'},{id:'b2',learner:'amina',date:dateOffset(2),time:'15:00',zone:'Europe/London',duration:45,price:12,goal:'Pronunciation',status:'Confirmed',invite:'Not sent'}],
-plans:[],events:['Demo tutor workspace opened'],profile:{subjects:'Yorùbá, Igbo, Hausa',rate:15,zone:'Europe/London',hours:'Monday–Saturday, 09:00–19:00'},slots:[]}}
+bookings:[{id:'b1',learner:'tunde',date:dateOffset(1),time:'17:00',zone:'Europe/London',duration:60,price:15,goal:'Conversation',status:'Confirmed',invite:'Not Sent'},{id:'b2',learner:'amina',date:dateOffset(2),time:'15:00',zone:'Europe/London',duration:45,price:12,goal:'Pronunciation',status:'Confirmed',invite:'Not Sent'}],
+plans:[],events:['Demo Tutor Workspace Opened'],profile:{subjects:'Yorùbá, Igbo, Hausa',rate:15,zone:'Europe/London',hours:'Monday–Saturday, 09:00–19:00'},slots:[]}}
 
 // Shared local demonstration contract with the linked tutor workspace.
 // Serve both HTML files from the same origin. Production requires authenticated APIs.
 const STORE='idilewa_tutor_v3';
-const tutorProfile={id:'adeola',name:'Tutor Adéọlá',subjects:['Yorùbá','Igbo','Hausa'],levels:['Beginner','Elementary','Intermediate'],rate:15,zone:'Europe/London',experience:'5+ years',rating:'4.9',bio:'Language tutor specialising in conversation, pronunciation, reading and cultural learning.'};
+const tutorProfile={id:'adeola',name:'Tutor Adéọlá',subjects:['Yorùbá','Igbo','Hausa'],levels:['Beginner','Elementary','Intermediate'],rate:15,zone:'Europe/London',experience:'5+ years',rating:'4.9',bio:'Language Tutor Specialising In Conversation, Pronunciation, Reading And Cultural Learning.'};
 function load(){try{return JSON.parse(localStorage.getItem(STORE)||'null')||seed()}catch{return seed()}}
 let state=load();
 function ensureProfiles(){
@@ -118,7 +118,7 @@ function canSwitch(id){return demoAccess.includes(id)&&personExists(id)}
 let onboardingStep=1, draft={type:null,name:'',ageGroup:'',subject:'Yorùbá',level:'Beginner',goal:'',zone:'Europe/London',preferred:'Flexible',adultDeclared:false},correction=false;
 function learnerConfig(p=me()){
 let child=p?.type==='Child';
-return {type:child?'Child':'Adult',guardianApprovalRequired:child,guardianManagedMessaging:child,independentBooking:!child,independentPayments:!child,ageAppropriateLearning:child,heading:child?'Young Learner':'Adult Learner',messageLabel:child?'Guardian-managed messages':'Direct tutor messages'};
+return {type:child?'Child':'Adult',guardianApprovalRequired:child,guardianManagedMessaging:child,independentBooking:!child,independentPayments:!child,ageAppropriateLearning:child,heading:child?'Young Learner':'Adult Learner',messageLabel:child?'Guardian-Managed Messages':'Direct Tutor Messages'};
 }
 function rememberProfile(id){try{localStorage.setItem('idilewa_learner_v2_profile',id)}catch{}}
 function selectProfile(id){if(!canSwitch(id))return;activeId=id;rememberProfile(id);correction=false;go('Overview')}
@@ -129,10 +129,10 @@ const isChild=()=>learnerConfig().guardianApprovalRequired;
 const myBookings=()=>state.bookings.filter(b=>b.learner===activeId);
 const myPlans=()=>state.plans.filter(p=>p.learner===activeId);
 const connected=()=>me()?.status==='Approved';
-const pendingConnection=()=>['Awaiting guardian','Pending'].includes(me()?.status);
+const pendingConnection=()=>['Awaiting Guardian','Pending'].includes(me()?.status);
 const escName=()=>esc(me()?.name||'Learner');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
-function persist(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch{toast('Browser storage is unavailable. Use the same local web server for both files.')}}
+function persist(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch{toast('Browser Storage Is Unavailable. Use The Same Local Web Server For Both Files.')}}
 function log(t){state.events.unshift(t);persist()}
 function toast(t){$('toast').textContent=t;$('toast').classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.add('hidden'),2800)}
 function btn(t,a,id='',cl=''){return '<button type="button" class="'+cl+'" data-action="'+a+'" data-id="'+esc(id)+'">'+esc(t)+'</button>'}
@@ -143,94 +143,94 @@ function actions(s){return '<div class="actions">'+s+'</div>'}
 function empty(t){return '<p class="empty">'+esc(t)+'</p>'}
 function bar(n){n=Math.max(0,Math.min(100,Number(n)||0));return '<div class="bar" role="progressbar" aria-valuenow="'+n+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+n+'%"></span></div>'}
 function go(p){closeMenu();page=p;expanded=null;session=null;if(p!=='Booking')rescheduleId=null;render();window.scrollTo(0,0)}
-const nav=['Overview','My Profile','Find a Tutor','My Tutors','Connection Requests','Messages','My Lessons','Live Classroom','Learning Progress','Homework','Assessments','Notifications'];
+const nav=['Overview','My Profile','Find A Tutor','My Tutors','Connection Requests','Messages','My Lessons','Live Classroom','Learning Progress','Homework','Assessments','Notifications'];
 function metrics(){let h=state.history[activeId]||[],att=h.filter(x=>x.attendance==='Attended').length,done=myBookings().filter(x=>x.status==='Completed'&&!x.historyRecorded).length;return {h,att:att+done,attendance:h.length?Math.round(att/h.length*100):0}}
 function tile(k,n,t){return '<button class="tile" data-action="expand" data-id="'+k+'" aria-expanded="'+(expanded===k)+'" aria-controls="detailPanel"><strong>'+esc(n)+'</strong><small>'+esc(t)+'</small></button>'}
 function closeMenu(){document.body.classList.remove('menu-open');let b=$('menuToggle');if(b)b.setAttribute('aria-expanded','false')}
 function toggleMenu(){let open=document.body.classList.toggle('menu-open');$('menuToggle').setAttribute('aria-expanded',String(open))}
 function showProfiles(){
-$('profileOptions').innerHTML=demoAccess.filter(personExists).map(id=>{let p=person(id);return '<button type="button" class="profile-option" data-action="switchProfile" data-id="'+esc(id)+'" aria-current="'+(id===activeId&&page!=='Onboarding')+'"><span class="avatar">'+esc(p.name.slice(0,2).toUpperCase())+'</span><span><b>'+esc(p.name)+'</b><br><small>'+esc(p.type)+' learner</small></span>'+(id===activeId&&page!=='Onboarding'?pill('Current'):pill(p.type))+'</button>'}).join('');
+$('profileOptions').innerHTML=demoAccess.filter(personExists).map(id=>{let p=person(id);return '<button type="button" class="profile-option" data-action="switchProfile" data-id="'+esc(id)+'" aria-current="'+(id===activeId&&page!=='Onboarding')+'"><span class="avatar">'+esc(p.name.slice(0,2).toUpperCase())+'</span><span><b>'+esc(p.name)+'</b><br><small>'+esc(p.type)+' Learner</small></span>'+(id===activeId&&page!=='Onboarding'?pill('Current'):pill(p.type))+'</button>'}).join('');
 let d=$('profileDialog');if(!d.open)d.showModal();
 }
-function invitationBookings(){if(!connected())return [];return myBookings().filter(b=>['Confirmed','In progress'].includes(b.status)&&(b.invite==='Approved'||(isChild()&&b.invite==='Awaiting guardian')))}
+function invitationBookings(){if(!connected())return [];return myBookings().filter(b=>['Confirmed','In Progress'].includes(b.status)&&(b.invite==='Approved'||(isChild()&&b.invite==='Awaiting Guardian')))}
 function entryWindow(b){if(b.demoTime)return true;try{let parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:b.zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));let now=Date.parse(parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+'Z'),start=Date.parse(b.date+'T'+b.time+'Z');return now>=start-300000&&now<start+Number(b.duration)*60000}catch{return false}}
-function mayJoin(b){return !!b&&b.learner===activeId&&connected()&&b.status==='In progress'&&b.invite==='Approved'&&entryWindow(b)}
+function mayJoin(b){return !!b&&b.learner===activeId&&connected()&&b.status==='In Progress'&&b.invite==='Approved'&&entryWindow(b)}
 function invitationCard(b){
-let waiting=isChild()&&b.invite==='Awaiting guardian',approved=b.invite==='Approved';
-let status=waiting?'Awaiting guardian approval':approved?(b.status==='In progress'?'Classroom live':'Invitation received'):'Pending';
-return '<article class="invite-card">'+pill(status)+'<h3>'+esc(b.goal||'Live lesson')+'</h3><p><b>'+esc(tutorProfile.name)+'</b></p><p>'+esc(b.date+' · '+b.time+' · '+b.zone)+'</p><small>'+esc(b.duration+' minutes')+'</small>'+
-(waiting?'<p class="mode-note">Your guardian must approve before classroom access is available.</p>':!mayJoin(b)?'<p class="mode-note">'+(b.status==='In progress'?'The authorised entry window is closed.':'Join when the tutor starts the lesson during the entry window.')+'</p>':'')+
-actions((mayJoin(b)?btn('Join Live Classroom','join',b.id,'primary'):'')+btn('View lesson','viewLesson',b.id)+(approved&&b.status==='Confirmed'?btn('Request reschedule','reschedule',b.id):''))+'</article>';
+let waiting=isChild()&&b.invite==='Awaiting Guardian',approved=b.invite==='Approved';
+let status=waiting?'Awaiting Guardian Approval':approved?(b.status==='In Progress'?'Classroom Live':'Invitation Received'):'Pending';
+return '<article class="invite-card">'+pill(status)+'<h3>'+esc(b.goal||'Live Lesson')+'</h3><p><b>'+esc(tutorProfile.name)+'</b></p><p>'+esc(b.date+' · '+b.time+' · '+b.zone)+'</p><small>'+esc(b.duration+' minutes')+'</small>'+
+(waiting?'<p class="mode-note">Your Guardian Must Approve Before Classroom Access Is Available.</p>':!mayJoin(b)?'<p class="mode-note">'+(b.status==='In Progress'?'The Authorised Entry Window Is Closed.':'Join When The Tutor Starts The Lesson During The Entry Window.')+'</p>':'')+
+actions((mayJoin(b)?btn('Join Live Classroom','join',b.id,'primary'):'')+btn('View Lesson','viewLesson',b.id)+(approved&&b.status==='Confirmed'?btn('Request Reschedule','reschedule',b.id):''))+'</article>';
 }
 function invitations(){
-let list=invitationBookings();return '<section class="invite-section" aria-label="Live classroom invitations" aria-live="polite"><h2>Live Classroom Invitations</h2><p class="muted">Your tutor’s invitations appear here as soon as they are released.</p>'+
-(list.length?'<div class="invite-grid">'+list.map(invitationCard).join('')+'</div>':'<div class="invite-empty">No classroom invitations yet. Confirm a lesson and wait for your tutor to send an invitation.</div>')+'</section>';
+let list=invitationBookings();return '<section class="invite-section" aria-label="Live Classroom Invitations" aria-live="polite"><h2>Live Classroom Invitations</h2><p class="muted">Your Tutor’s Invitations Appear Here As Soon As They Are Released.</p>'+
+(list.length?'<div class="invite-grid">'+list.map(invitationCard).join('')+'</div>':'<div class="invite-empty">No Classroom Invitations Yet. Confirm A Lesson And Wait For Your Tutor To Send An Invitation.</div>')+'</section>';
 }
 let viewedLesson=null;
-function lessonDetail(){let b=relevantBooking(viewedLesson);return b?hero('Lesson details',tutorProfile.name)+bookingCard(b):empty('Lesson unavailable.')}
-function overview(){let b=myBookings(),up=b.filter(x=>['Confirmed','In progress'].includes(x.status)),m=metrics();
-let details=expanded==='tutor'?tutorCard():expanded==='lessons'?up.map(bookingCard).join('')||empty('No confirmed lessons.'):expanded==='progress'?progressReport():expanded==='homework'?homework(): '';
-let cfg=learnerConfig();return hero('Welcome, '+(me()?.name||'Learner'),cfg.guardianApprovalRequired?'Your learning adventures, practice and lessons with guardian support.':'Your personal learning, tutor connections and professional development.')+
-invitations()+card(cfg.heading+' profile','<p>'+esc(me().subject+' · '+me().level)+'</p><small>'+esc(me().goal||'Build confidence through regular practice')+'</small>'+actions(btn('View profile','nav','My Profile')))+
-'<div class="summary">'+tile('tutor',connected()?1:0,'Approved tutors')+tile('lessons',up.length,'Upcoming lessons')+tile('progress',me()?.progress||0,'% pathway progress')+tile('homework',homeworkItems().length,'Homework activities')+'</div>'+
+function lessonDetail(){let b=relevantBooking(viewedLesson);return b?hero('Lesson Details',tutorProfile.name)+bookingCard(b):empty('Lesson Unavailable.')}
+function overview(){let b=myBookings(),up=b.filter(x=>['Confirmed','In Progress'].includes(x.status)),m=metrics();
+let details=expanded==='tutor'?tutorCard():expanded==='lessons'?up.map(bookingCard).join('')||empty('No Confirmed Lessons.'):expanded==='progress'?progressReport():expanded==='homework'?homework(): '';
+let cfg=learnerConfig();return hero('Welcome, '+(me()?.name||'Learner'),cfg.guardianApprovalRequired?'Your Learning Adventures, Practice And Lessons With Guardian Support.':'Your Personal Learning, Tutor Connections And Professional Development.')+
+invitations()+card(cfg.heading+' profile','<p>'+esc(me().subject+' · '+me().level)+'</p><small>'+esc(me().goal||'Build Confidence Through Regular Practice')+'</small>'+actions(btn('View Profile','nav','My Profile')))+
+'<div class="summary">'+tile('tutor',connected()?1:0,'Approved Tutors')+tile('lessons',up.length,'Upcoming Lessons')+tile('progress',me()?.progress||0,'% Pathway Progress')+tile('homework',homeworkItems().length,'Homework Activities')+'</div>'+
 '<section id="detailPanel" '+(expanded?'':'hidden')+'>'+details+'</section>'+
-card('Next lesson',up.length?bookingCard(up.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]):empty('No confirmed lessons yet.'))+
-card('Learning actions',actions(btn('Find a tutor','nav','Find a Tutor','primary')+btn('View progress','nav','Learning Progress')))}
-function tutorCard(){return card(tutorProfile.name,'<div class="person"><div class="avatar">TA</div><div>'+pill('Approved tutor')+'<br><small>'+esc(tutorProfile.subjects.join(' · '))+'</small></div></div><p>'+esc(tutorProfile.bio)+'</p><small>★ '+tutorProfile.rating+' · '+tutorProfile.experience+' · From £'+esc(state.profile?.rate||15)+'/hour</small>'+
-actions(btn('View profile','profile')+(connected()?btn('Message','nav','Messages')+btn('Book lesson','book','','primary'):btn(pendingConnection()?'View request':'Request connection','request','','primary'))))}
+card('Next Lesson',up.length?bookingCard(up.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]):empty('No Confirmed Lessons Yet.'))+
+card('Learning Actions',actions(btn('Find A Tutor','nav','Find A Tutor','primary')+btn('View Progress','nav','Learning Progress')))}
+function tutorCard(){return card(tutorProfile.name,'<div class="person"><div class="avatar">TA</div><div>'+pill('Approved Tutor')+'<br><small>'+esc(tutorProfile.subjects.join(' · '))+'</small></div></div><p>'+esc(tutorProfile.bio)+'</p><small>★ '+tutorProfile.rating+' · '+tutorProfile.experience+' · From £'+esc(state.profile?.rate||15)+'/Hour</small>'+
+actions(btn('View Profile','profile')+(connected()?btn('Message','nav','Messages')+btn('Book Lesson','book','','primary'):btn(pendingConnection()?'View Request':'Request Connection','request','','primary'))))}
 function directory(){let match=tutorProfile.subjects.includes(me().subject);
-return hero('Find a Tutor','Explore tutors who teach your selected subject.')+
-card('Search tutors','<p class="muted">Your learning subject · '+esc(me().subject)+'</p><label class="field">Subject<select id="subjectFilter"><option>All</option>'+tutorProfile.subjects.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></label><label class="field">Search<input id="search" placeholder="Search name or subject"></label>')+
-'<div id="results">'+(match?tutorCard():empty('No sample tutor is available for this learning subject.'))+'</div>'}
-function profile(){return hero(tutorProfile.name,'Verified sample tutor profile')+
-card('Teaching profile','<div class="person"><div class="avatar">TA</div><div>'+pill('Approved tutor')+'<br><small>★ '+tutorProfile.rating+' · '+tutorProfile.experience+'</small></div></div><p>'+esc(tutorProfile.bio)+'</p><p><b>Subjects</b> · '+esc(tutorProfile.subjects.join(', '))+'</p><p><b>Levels</b> · '+esc(tutorProfile.levels.join(', '))+'</p><p><b>Rate</b> · £'+esc(state.profile?.rate||15)+' per hour</p><p><b>Availability</b> · '+esc(state.profile?.hours||'See tutor calendar')+'</p>'+
-actions(connected()?btn('Book lesson','book','','primary')+btn('Message','nav','Messages'):btn('Request connection','request','','primary')))}
-function requests(){let p=me();return hero('Connection Requests','Track your connection with the tutor.')+
-(p.status==='None'?card('No requests',empty('Find a tutor to get started.')+actions(btn('Find a tutor','nav','Find a Tutor','primary'))):
+return hero('Find A Tutor','Explore Tutors Who Teach Your Selected Subject.')+
+card('Search Tutors','<p class="muted">Your Learning Subject · '+esc(me().subject)+'</p><label class="field">Subject<select id="subjectFilter"><option>All</option>'+tutorProfile.subjects.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></label><label class="field">Search<input id="search" placeholder="Search name or subject"></label>')+
+'<div id="results">'+(match?tutorCard():empty('No Sample Tutor Is Available For This Learning Subject.'))+'</div>'}
+function profile(){return hero(tutorProfile.name,'Verified Sample Tutor Profile')+
+card('Teaching Profile','<div class="person"><div class="avatar">TA</div><div>'+pill('Approved Tutor')+'<br><small>★ '+tutorProfile.rating+' · '+tutorProfile.experience+'</small></div></div><p>'+esc(tutorProfile.bio)+'</p><p><b>Subjects</b> · '+esc(tutorProfile.subjects.join(', '))+'</p><p><b>Levels</b> · '+esc(tutorProfile.levels.join(', '))+'</p><p><b>Rate</b> · £'+esc(state.profile?.rate||15)+' Per Hour</p><p><b>Availability</b> · '+esc(state.profile?.hours||'See Tutor Calendar')+'</p>'+
+actions(connected()?btn('Book Lesson','book','','primary')+btn('Message','nav','Messages'):btn('Request Connection','request','','primary')))}
+function requests(){let p=me();return hero('Connection Requests','Track Your Connection With The Tutor.')+
+(p.status==='None'?card('No Requests',empty('Find A Tutor To Get Started.')+actions(btn('Find A Tutor','nav','Find A Tutor','primary'))):
 card(tutorProfile.name,pill(p.status)+'<p>'+esc(p.subject+' · '+p.level)+'</p>'+
-(p.type==='Child'?'<p class="notice">'+(p.status==='Awaiting guardian'?'Waiting for guardian approval.':p.guardianDecision==='Approved'||p.status==='Approved'||p.status==='Pending'?'Guardian approval recorded in the demo.':'Guardian approval required.')+'</p>':'')+
-actions(connected()?btn('Open messages','nav','Messages','primary'):btn('View tutor','profile'))))}
-function myTutors(){return hero('My Tutors','Your approved teaching connections.')+(connected()?tutorCard():empty('No approved tutors yet.')+actions(btn('Find a tutor','nav','Find a Tutor','primary')))}
-function messagePage(){if(!connected())return hero('Messages','Messages are available after connection approval.')+empty('Your tutor connection is not yet approved.');
+(p.type==='Child'?'<p class="notice">'+(p.status==='Awaiting Guardian'?'Waiting For Guardian Approval.':p.guardianDecision==='Approved'||p.status==='Approved'||p.status==='Pending'?'Guardian Approval Recorded In The Demo.':'Guardian Approval Required.')+'</p>':'')+
+actions(connected()?btn('Open Messages','nav','Messages','primary'):btn('View Tutor','profile'))))}
+function myTutors(){return hero('My Tutors','Your Approved Teaching Connections.')+(connected()?tutorCard():empty('No Approved Tutors Yet.')+actions(btn('Find A Tutor','nav','Find A Tutor','primary')))}
+function messagePage(){if(!connected())return hero('Messages','Messages Are Available After Connection Approval.')+empty('Your Tutor Connection Is Not Yet Approved.');
 let phrases=isChild()?guardianPhrases:adultPhrases;
-return hero('Messages','Discuss learning goals and lessons with your tutor.')+
+return hero('Messages','Discuss Learning Goals And Lessons With Your Tutor.')+
 card(tutorProfile.name,'<p class="notice">'+esc(learnerConfig().messageLabel)+'</p>'+
 '<div class="thread" aria-live="polite">'+(state.messages[activeId]||[]).map(m=>'<div class="bubble '+(m.by==='Tutor'?'':'mine')+'"><small>'+esc(m.by)+'</small><br>'+esc(m.text)+'</div>').join('')+'</div>'+
-'<h3>Suggested messages</h3><div class="templates">'+phrases.map((t,i)=>btn(t,'message',i)).join('')+'</div>'+
-actions(btn('Book lesson','book','','primary')))}
-function bookingForm(){let old=relevantBooking(rescheduleId);return hero(old?'Reschedule Lesson':'Book a Lesson','Propose a lesson with '+tutorProfile.name+'.')+
-card('Lesson details','<form id="bookForm"><label class="field">Date<input name="date" type="date" min="'+dateOffset(0)+'" value="'+esc(old?.date||dateOffset(1))+'" required></label><label class="field">Time<input name="time" type="time" value="'+esc(old?.time||'17:00')+'" required></label><label class="field">Time zone<select name="zone">'+['Europe/London','Africa/Lagos','Africa/Nairobi','America/New_York','UTC'].map(z=>'<option '+(old?.zone===z?'selected':'')+'>'+z+'</option>').join('')+'</select></label><label class="field">Duration<select name="duration">'+[30,45,60].map(n=>'<option '+(Number(old?.duration||60)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label class="field">Learning objective<input name="goal" value="'+esc(old?.goal||'Conversation')+'" required maxlength="80"></label><p class="muted">Estimated price is based on the tutor’s hourly rate. No payment is collected in this demo.</p><button class="primary">Send proposal</button></form>')}
-function bookingCard(b){return card(b.goal||'Lesson',pill(b.status)+'<p>'+esc(b.date+' · '+b.time+' · '+b.zone)+'<br>'+esc(b.duration+' min · £'+Number(b.price).toFixed(2))+'</p><small>Classroom invitation</small> '+pill(b.invite||'Not sent')+
-actions((b.status==='Awaiting learner'&&!isChild()?btn('Accept lesson','acceptBooking',b.id,'primary'):'')+
-(b.status==='Awaiting guardian'&&isChild()?btn('Simulate guardian approval','guardianBooking',b.id):'')+
-(b.invite==='Awaiting guardian'&&isChild()&&b.status==='Confirmed'?pill('Guardian approval required'):'')+
+'<h3>Suggested Messages</h3><div class="templates">'+phrases.map((t,i)=>btn(t,'message',i)).join('')+'</div>'+
+actions(btn('Book Lesson','book','','primary')))}
+function bookingForm(){let old=relevantBooking(rescheduleId);return hero(old?'Reschedule Lesson':'Book A Lesson','Propose a lesson with '+tutorProfile.name+'.')+
+card('Lesson Details','<form id="bookForm"><label class="field">Date<input name="date" type="date" min="'+dateOffset(0)+'" value="'+esc(old?.date||dateOffset(1))+'" required></label><label class="field">Time<input name="time" type="time" value="'+esc(old?.time||'17:00')+'" required></label><label class="field">Time Zone<select name="zone">'+['Europe/London','Africa/Lagos','Africa/Nairobi','America/New_York','UTC'].map(z=>'<option '+(old?.zone===z?'selected':'')+'>'+z+'</option>').join('')+'</select></label><label class="field">Duration<select name="duration">'+[30,45,60].map(n=>'<option '+(Number(old?.duration||60)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label class="field">Learning objective<input name="goal" value="'+esc(old?.goal||'Conversation')+'" required maxlength="80"></label><p class="muted">Estimated Price Is Based On The Tutor’s Hourly Rate. No Payment Is Collected In This Demo.</p><button class="primary">Send Proposal</button></form>')}
+function bookingCard(b){return card(b.goal||'Lesson',pill(b.status)+'<p>'+esc(b.date+' · '+b.time+' · '+b.zone)+'<br>'+esc(b.duration+' min · £'+Number(b.price).toFixed(2))+'</p><small>Classroom Invitation</small> '+pill(b.invite||'Not Sent')+
+actions((b.status==='Awaiting Learner'&&!isChild()?btn('Accept Lesson','acceptBooking',b.id,'primary'):'')+
+(b.status==='Awaiting Guardian'&&isChild()?btn('Simulate Guardian Approval','guardianBooking',b.id):'')+
+(b.invite==='Awaiting Guardian'&&isChild()&&b.status==='Confirmed'?pill('Guardian Approval Required'):'')+
 (mayJoin(b)?btn('Join Live Classroom','join',b.id,'primary'):'')+
 (b.status==='Confirmed'?btn('Reschedule','reschedule',b.id):'')+
-(!['Completed','Cancelled'].includes(b.status)?btn('Cancel request','cancel',b.id):'')))}
-function lessons(){return hero('My Lessons','Review proposals, appointments and classroom invitations.')+
-actions(connected()?btn('Book lesson','book','','primary'):'')+'<br>'+
-(myBookings().slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).map(bookingCard).join('')||empty('No lessons yet.'))}
+(!['Completed','Cancelled'].includes(b.status)?btn('Cancel Request','cancel',b.id):'')))}
+function lessons(){return hero('My Lessons','Review Proposals, Appointments And Classroom Invitations.')+
+actions(connected()?btn('Book Lesson','book','','primary'):'')+'<br>'+
+(myBookings().slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).map(bookingCard).join('')||empty('No Lessons Yet.'))}
 function classroom(){let b=myBookings().find(x=>x.id===session);if(mayJoin(b))return hero('Ìdíléwa Live Classroom','Simulated lesson · '+b.goal)+
-'<div class="grid"><div class="video"><div><div class="avatar" style="margin:auto">TA</div><b>'+tutorProfile.name+'</b><br><small>Tutor preview</small></div></div><div class="video"><div><div class="avatar" style="margin:auto">'+esc(me().name.slice(0,2))+'</div><b>'+escName()+'</b><br><small>Learner preview</small></div></div></div>'+
-card('Classroom controls','<p class="muted">Video, microphone and recording are simulated.</p>'+actions(btn('Toggle microphone','mic')+btn('Toggle camera','cam')+btn('Leave classroom','nav','My Lessons'))+'<p id="deviceStatus" class="notice">Microphone off · Camera off</p>');
-return hero('Live Classroom','Review invitations and join when your tutor starts the authorised session.')+invitations()}
+'<div class="grid"><div class="video"><div><div class="avatar" style="margin:auto">TA</div><b>'+tutorProfile.name+'</b><br><small>Tutor Preview</small></div></div><div class="video"><div><div class="avatar" style="margin:auto">'+esc(me().name.slice(0,2))+'</div><b>'+escName()+'</b><br><small>Learner Preview</small></div></div></div>'+
+card('Classroom Controls','<p class="muted">Video, Microphone And Recording Are Simulated.</p>'+actions(btn('Toggle Microphone','mic')+btn('Toggle Camera','cam')+btn('Leave Classroom','nav','My Lessons'))+'<p id="deviceStatus" class="notice">Microphone Off · Camera Off</p>');
+return hero('Live Classroom','Review Invitations And Join When Your Tutor Starts The Authorised Session.')+invitations()}
 function progressReport(){let m=metrics(),p=me(),scores=(m.h||[]).filter(h=>typeof h.score==='number').sort((a,b)=>a.date.localeCompare(b.date)),latest=scores.at(-1)?.score;
 let skills=['Vocabulary','Pronunciation','Listening','Reading','Conversation'],values=[80,70,75,65,60],adj=activeId==='tunde'?0:activeId==='ade'?-12:-5;
 return hero(p.name+' · Learning Progress',p.subject+' · '+p.level)+
-card('Pathway progress','<p>'+esc(p.progress)+'% complete</p>'+bar(p.progress))+
-'<div class="grid">'+[[m.att,'Lessons completed'],[m.h.length?m.attendance+'%':'—','Attendance'],[latest===undefined?'—':latest+'%','Latest assessment']].map(([n,t])=>'<div class="card metric"><strong>'+esc(n)+'</strong><small>'+esc(t)+'</small></div>').join('')+'</div>'+
-card('Skill development',m.h.length?'<div class="skill-grid">'+skills.map((s,i)=>'<div class="skill"><b>'+s+'</b>'+bar(values[i]+adj)+'<small>Sample score · '+(values[i]+adj)+'%</small></div>').join('')+'</div>':empty('No skill scores yet.'))+
-card('Tutor feedback',m.h.length?'<p>'+esc(p.name+' is developing confidence with '+p.subject+' vocabulary and listening. Continue practising pronunciation and short conversations.')+'</p>':empty('Feedback will appear after lessons.'))+
-card('Lesson history',m.h.length?m.h.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(h=>'<div class="row"><div><b>'+esc(h.topic)+'</b><br><small>'+esc(h.date+' · Homework: '+h.homework)+'</small></div>'+pill(h.attendance)+(h.score==null?'':' · '+esc(h.score)+'%')+'</div>').join(''):empty('No completed lessons yet.'))+
-card('Tutor assessments',myPlans().filter(x=>x.type==='Assessment').map(x=>'<div class="row"><b>'+esc(x.topic)+'</b><span>'+esc(x.score)+'%</span><p>'+esc(x.note)+'</p></div>').join('')||empty('No additional assessments.'))}
-function homeworkItems(){let assigned=myPlans().filter(x=>x.type==='Homework').map((x,i)=>({...x,id:x.id||'plan-'+i}));if((state.history[activeId]||[]).length)assigned.unshift({id:'sample-'+activeId,topic:'Vocabulary practice',note:'Write five sentences using words from your latest lesson.'});return assigned}
-function homework(){return hero('Homework','Review assignments and submit your practice.')+
-(homeworkItems().map(x=>{let sub=state.learnerSubmissions.find(s=>s.learner===activeId&&s.assignment===x.id);return card(x.topic,'<p>'+esc(x.note)+'</p>'+(sub?pill('Submitted')+'<p>'+esc(sub.text)+'</p>'+(sub.feedback?'<div class="notice"><b>Tutor feedback</b><p>'+esc(sub.feedback)+'</p></div>':''):'<form class="homeForm" data-id="'+esc(x.id)+'"><label class="field">Your answer<textarea name="answer" required maxlength="2000" rows="3"></textarea></label><button class="primary">Submit homework</button></form>'))}).join('')||empty('No homework assigned yet.'))}
-function assessments(){return hero('Assessments','Review your assessment results and tutor feedback.')+
+card('Pathway Progress','<p>'+esc(p.progress)+'% Complete</p>'+bar(p.progress))+
+'<div class="grid">'+[[m.att,'Lessons Completed'],[m.h.length?m.attendance+'%':'—','Attendance'],[latest===undefined?'—':latest+'%','Latest Assessment']].map(([n,t])=>'<div class="card metric"><strong>'+esc(n)+'</strong><small>'+esc(t)+'</small></div>').join('')+'</div>'+
+card('Skill Development',m.h.length?'<div class="skill-grid">'+skills.map((s,i)=>'<div class="skill"><b>'+s+'</b>'+bar(values[i]+adj)+'<small>Sample Score · '+(values[i]+adj)+'%</small></div>').join('')+'</div>':empty('No Skill Scores Yet.'))+
+card('Tutor Feedback',m.h.length?'<p>'+esc(p.name+' is developing confidence with '+p.subject+' vocabulary and listening. Continue practising pronunciation and short conversations.')+'</p>':empty('Feedback Will Appear After Lessons.'))+
+card('Lesson History',m.h.length?m.h.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(h=>'<div class="row"><div><b>'+esc(h.topic)+'</b><br><small>'+esc(h.date+' · Homework: '+h.homework)+'</small></div>'+pill(h.attendance)+(h.score==null?'':' · '+esc(h.score)+'%')+'</div>').join(''):empty('No Completed Lessons Yet.'))+
+card('Tutor Assessments',myPlans().filter(x=>x.type==='Assessment').map(x=>'<div class="row"><b>'+esc(x.topic)+'</b><span>'+esc(x.score)+'%</span><p>'+esc(x.note)+'</p></div>').join('')||empty('No Additional Assessments.'))}
+function homeworkItems(){let assigned=myPlans().filter(x=>x.type==='Homework').map((x,i)=>({...x,id:x.id||'plan-'+i}));if((state.history[activeId]||[]).length)assigned.unshift({id:'sample-'+activeId,topic:'Vocabulary Practice',note:'Write Five Sentences Using Words From Your Latest Lesson.'});return assigned}
+function homework(){return hero('Homework','Review Assignments And Submit Your Practice.')+
+(homeworkItems().map(x=>{let sub=state.learnerSubmissions.find(s=>s.learner===activeId&&s.assignment===x.id);return card(x.topic,'<p>'+esc(x.note)+'</p>'+(sub?pill('Submitted')+'<p>'+esc(sub.text)+'</p>'+(sub.feedback?'<div class="notice"><b>Tutor Feedback</b><p>'+esc(sub.feedback)+'</p></div>':''):'<form class="homeForm" data-id="'+esc(x.id)+'"><label class="field">Your Answer<textarea name="answer" required maxlength="2000" rows="3"></textarea></label><button class="primary">Submit Homework</button></form>'))}).join('')||empty('No Homework Assigned Yet.'))}
+function assessments(){return hero('Assessments','Review Your Assessment Results And Tutor Feedback.')+
 (myPlans().filter(x=>x.type==='Assessment').map(x=>card(x.topic,pill(x.score+'%')+'<p>'+esc(x.note)+'</p>')).join('')||'')+
-card('Previous results',(state.history[activeId]||[]).filter(h=>h.score!=null).slice().reverse().map(h=>'<div class="row"><span>'+esc(h.topic+' · '+h.date)+'</span>'+pill(h.score+'%')+'</div>').join('')||empty('No results yet.'))}
-function notifications(){let items=[];if(pendingConnection())items.push(['Connection · '+me().status,'Connection Requests']);myBookings().filter(b=>b.status.startsWith('Awaiting')||b.invite==='Awaiting guardian').forEach(b=>items.push([b.goal+' · '+(b.invite==='Awaiting guardian'?'Awaiting guardian approval':b.status),'My Lessons']));invitationBookings().filter(b=>b.invite==='Approved').forEach(b=>items.push([b.goal+' · Classroom invitation received','Live Classroom']));if(connected()&&(state.messages[activeId]||[]).some(m=>m.by==='Tutor'))items.push(['Tutor message available','Messages']);
-return hero('Notifications','Connection, lesson and learning updates.')+card('Updates',items.map(([t,p])=>'<div class="row"><span>'+esc(t)+'</span>'+btn('Review','nav',p)+'</div>').join('')||empty('No pending updates.'))}
+card('Previous Results',(state.history[activeId]||[]).filter(h=>h.score!=null).slice().reverse().map(h=>'<div class="row"><span>'+esc(h.topic+' · '+h.date)+'</span>'+pill(h.score+'%')+'</div>').join('')||empty('No Results Yet.'))}
+function notifications(){let items=[];if(pendingConnection())items.push(['Connection · '+me().status,'Connection Requests']);myBookings().filter(b=>b.status.startsWith('Awaiting')||b.invite==='Awaiting Guardian').forEach(b=>items.push([b.goal+' · '+(b.invite==='Awaiting Guardian'?'Awaiting Guardian Approval':b.status),'My Lessons']));invitationBookings().filter(b=>b.invite==='Approved').forEach(b=>items.push([b.goal+' · Classroom invitation received','Live Classroom']));if(connected()&&(state.messages[activeId]||[]).some(m=>m.by==='Tutor'))items.push(['Tutor Message Available','Messages']);
+return hero('Notifications','Connection, Lesson And Learning Updates.')+card('Updates',items.map(([t,p])=>'<div class="row"><span>'+esc(t)+'</span>'+btn('Review','nav',p)+'</div>').join('')||empty('No Pending Updates.'))}
 
 function art(type){
 let adult=type==='Adult';
@@ -240,42 +240,42 @@ return '<svg viewBox="0 0 120 86" aria-hidden="true" fill="none"><circle cx="60"
 '<circle cx="53" cy="35" r="2" fill="#21392c"/><circle cx="67" cy="35" r="2" fill="#21392c"/><path d="M54 43q6 6 12 0" stroke="#633c27" stroke-width="2" stroke-linecap="round"/>'+
 (adult?'<path d="M39 30h17v10H42Zm25 0h17l-3 10H64Zm-8 3h8" stroke="#244334" stroke-width="2"/>':'<path d="M24 66l25 5 11 10 11-10 25-5v13l-25 5-11-3-11 3-25-5Z" fill="#f2cf68" stroke="#9e7726"/>')+'</svg>';
 }
-function steps(){return '<div class="steps" aria-label="Onboarding progress">'+['Choose learner type','Learning details','Review'].map((t,i)=>'<span class="step '+(onboardingStep===i+1?'current':'')+'">'+(i+1)+' · '+t+'</span>').join('')+'</div>'}
+function steps(){return '<div class="steps" aria-label="Onboarding Progress">'+['Choose Learner Type','Learning Details','Review'].map((t,i)=>'<span class="step '+(onboardingStep===i+1?'current':'')+'">'+(i+1)+' · '+t+'</span>').join('')+'</div>'}
 function choice(type,title,desc,items){
 return '<button type="button" class="choice-card" data-action="chooseType" data-id="'+type+'" aria-pressed="'+(draft.type===type)+'"><span class="choice-art">'+art(type)+'</span><strong>'+title+'</strong><span>'+desc+'</span><ul>'+items.map(t=>'<li>'+t+'</li>').join('')+'</ul></button>'
 }
 function field(label,name,value,opts={}){
-if(opts.options)return '<label class="field">'+esc(label)+'<select name="'+name+'" '+(opts.required?'required':'')+'>'+opts.options.map(o=>'<option value="'+esc(o)+'" '+(o===value?'selected':'')+'>'+esc(o||'Select age group')+'</option>').join('')+'</select></label>';
+if(opts.options)return '<label class="field">'+esc(label)+'<select name="'+name+'" '+(opts.required?'required':'')+'>'+opts.options.map(o=>'<option value="'+esc(o)+'" '+(o===value?'selected':'')+'>'+esc(o||'Select Age Group')+'</option>').join('')+'</select></label>';
 return '<label class="field">'+esc(label)+'<input name="'+name+'" value="'+esc(value)+'" maxlength="'+(opts.max||100)+'" '+(opts.required?'required':'')+' placeholder="'+esc(opts.placeholder||'')+'"></label>'
 }
 function renderOnboarding(){
-closeMenu();document.body.className='';$('headName').textContent='Learner setup';$('headType').textContent='Choose your experience';$('headAvatar').textContent='Ì';
-$('side').innerHTML='<div class="eyebrow">Learner setup</div>'+['Choose type','Learning details','Review'].map((t,i)=>'<button '+(i+1>onboardingStep?'disabled':'')+' data-action="stepBack" data-id="'+(i+1)+'" class="'+(i+1===onboardingStep?'active':'')+'">'+t+'</button>').join('');
+closeMenu();document.body.className='';$('headName').textContent='Learner Setup';$('headType').textContent='Choose Your Experience';$('headAvatar').textContent='Ì';
+$('side').innerHTML='<div class="eyebrow">Learner Setup</div>'+['Choose Type','Learning Details','Review'].map((t,i)=>'<button '+(i+1>onboardingStep?'disabled':'')+' data-action="stepBack" data-id="'+(i+1)+'" class="'+(i+1===onboardingStep?'active':'')+'">'+t+'</button>').join('');
 let content=steps();
 if(onboardingStep===1){
-content+=hero('Choose your learning experience','Select the learner category to personalise your Ìdíléwa workspace.')+
-'<div class="choice-grid">'+choice('Child','Child Learner','For learners under 18.',['Guardian-managed requests and messages','Age-appropriate practice and milestones','Guardian approval for bookings and invitations'])+choice('Adult','Adult Learner','For learners aged 18 and over.',['Independent tutor requests and messaging','Personal and professional learning goals','Independent booking and payment controls'])+'</div>'+
-'<p class="mode-note">A guardian should help set up a child profile. Production access requires appropriate age and guardian verification.</p>'+
+content+=hero('Choose Your Learning Experience','Select The Learner Category To Personalise Your Ìdíléwa Workspace.')+
+'<div class="choice-grid">'+choice('Child','Child Learner','For Learners Under 18.',['Guardian-Managed Requests And Messages','Age-Appropriate Practice And Milestones','Guardian Approval For Bookings And Invitations'])+choice('Adult','Adult Learner','For Learners Aged 18 And Over.',['Independent Tutor Requests And Messaging','Personal And Professional Learning Goals','Independent Booking And Payment Controls'])+'</div>'+
+'<p class="mode-note">A Guardian Should Help Set Up A Child Profile. Production Access Requires Appropriate Age And Guardian Verification.</p>'+
 actions('<button class="primary" data-action="nextStep" '+(!draft.type?'disabled':'')+'>Continue</button>');
 }else if(onboardingStep===2){
-let child=draft.type==='Child';content+=hero('Set up your '+(child?'child':'adult')+' profile','Add learning details to personalise lessons and tutor requests.')+
-card('Learning details','<form id="detailsForm">'+field(child?'Child’s display name':'Display name','name',draft.name,{required:true,placeholder:child?'e.g. Kíki':'e.g. Sola',max:60})+
-(child?field('Age group','ageGroup',draft.ageGroup,{options:['','0–4','5–7','8–10','11–13','14–17'],required:true}):'')+
-field('Subject or language','subject',draft.subject,{options:['Yorùbá','Igbo','Hausa','Kiswahili','Nigerian Pidgin','Mathematics','English','Coding'],required:true})+
-field('Learning level','level',draft.level,{options:child?['Beginner','Elementary','Intermediate']:['Beginner','Elementary','Intermediate','Advanced'],required:true})+
-field(child?'Learning objective':'Personal or professional goal','goal',draft.goal,{required:true,placeholder:child?'e.g. Practise everyday greetings':'e.g. Improve conversation for family visits'})+
-field('Time zone','zone',draft.zone,{options:['Europe/London','Africa/Lagos','Africa/Nairobi','America/New_York','UTC'],required:true})+
-(child?'':field('Preferred lesson time','preferred',draft.preferred,{options:['Flexible','Weekday mornings','Weekday evenings','Weekends']}))+
-(!child?'<label class="checkline"><input type="checkbox" name="adultDeclared" '+(draft.adultDeclared?'checked':'')+' required><span>I confirm the learner is 18 or over.</span></label>':'<p class="notice">Guardian approval will be required when this child requests a tutor or lesson.</p>')+
-actions(btn('Back','stepBack','1')+'<button class="primary">Review profile</button>')+'</form>');
+let child=draft.type==='Child';content+=hero('Set up your '+(child?'child':'adult')+' profile','Add Learning Details To Personalise Lessons And Tutor Requests.')+
+card('Learning Details','<form id="detailsForm">'+field(child?'Child’s Display Name':'Display Name','name',draft.name,{required:true,placeholder:child?'e.g. Kíki':'e.g. Sola',max:60})+
+(child?field('Age Group','ageGroup',draft.ageGroup,{options:['','0–4','5–7','8–10','11–13','14–17'],required:true}):'')+
+field('Subject Or Language','subject',draft.subject,{options:['Yorùbá','Igbo','Hausa','Kiswahili','Nigerian Pidgin','Mathematics','English','Coding'],required:true})+
+field('Learning Level','level',draft.level,{options:child?['Beginner','Elementary','Intermediate']:['Beginner','Elementary','Intermediate','Advanced'],required:true})+
+field(child?'Learning Objective':'Personal Or Professional Goal','goal',draft.goal,{required:true,placeholder:child?'E.G. Practise Everyday Greetings':'E.G. Improve Conversation For Family Visits'})+
+field('Time Zone','zone',draft.zone,{options:['Europe/London','Africa/Lagos','Africa/Nairobi','America/New_York','UTC'],required:true})+
+(child?'':field('Preferred Lesson Time','preferred',draft.preferred,{options:['Flexible','Weekday Mornings','Weekday Evenings','Weekends']}))+
+(!child?'<label class="checkline"><input type="checkbox" name="adultDeclared" '+(draft.adultDeclared?'checked':'')+' required><span>I Confirm The Learner Is 18 Or Over.</span></label>':'<p class="notice">Guardian Approval Will Be Required When This Child Requests A Tutor Or Lesson.</p>')+
+actions(btn('Back','stepBack','1')+'<button class="primary">Review Profile</button>')+'</form>');
 }else{
-let child=draft.type==='Child';content+=hero('Review learner profile','Confirm the details before opening your dashboard.')+
+let child=draft.type==='Child';content+=hero('Review Learner Profile','Confirm The Details Before Opening Your Dashboard.')+
 card(draft.name+' · '+draft.type+' Learner',
-[['Subject',draft.subject],['Level',draft.level],['Learning objective',draft.goal],['Time zone',draft.zone],...(child?[['Age group',draft.ageGroup],['Approvals','Guardian-managed']]:[['Eligibility','18+ declared'],['Preferred time',draft.preferred]])].map(([k,v])=>'<div class="row"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+
-'<p class="notice">'+(child?'Tutor requests will wait for guardian approval.':'Adult controls are enabled in this demo after your declaration.')+'</p>'+
-actions(btn('Edit details','stepBack','2')+btn('Create profile','finishOnboarding','','primary')));
+[['Subject',draft.subject],['Level',draft.level],['Learning Objective',draft.goal],['Time Zone',draft.zone],...(child?[['Age Group',draft.ageGroup],['Approvals','Guardian-managed']]:[['Eligibility','18+ declared'],['Preferred Time',draft.preferred]])].map(([k,v])=>'<div class="row"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+
+'<p class="notice">'+(child?'Tutor Requests Will Wait For Guardian Approval.':'Adult Controls Are Enabled In This Demo After Your Declaration.')+'</p>'+
+actions(btn('Edit Details','stepBack','2')+btn('Create Profile','finishOnboarding','','primary')));
 }
-if(correction)content+='<p class="notice">Category correction creates a separate profile for review. Existing learning records remain on the original profile.</p>';
+if(correction)content+='<p class="notice">Category Correction Creates A Separate Profile For Review. Existing Learning Records Remain On The Original Profile.</p>';
 $('main').innerHTML='<div class="onboard">'+content+'</div>';
 if($('detailsForm'))$('detailsForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);Object.assign(draft,Object.fromEntries(f));draft.adultDeclared=f.get('adultDeclared')==='on';if(!draft.name.trim()||!draft.goal.trim()||(draft.type==='Adult'&&!draft.adultDeclared)||(draft.type==='Child'&&!draft.ageGroup))return;onboardingStep=3;render()};
 }
@@ -288,50 +288,50 @@ if(a==='nextStep'&&draft.type){onboardingStep=2;render();return true}
 if(a==='stepBack'){let n=Number(id);if(n>=1&&n<onboardingStep){if(onboardingStep===2&&$('detailsForm')){let f=new FormData($('detailsForm'));Object.assign(draft,Object.fromEntries(f));draft.adultDeclared=f.get('adultDeclared')==='on'}onboardingStep=n;render()}return true}
 if(a==='finishOnboarding'&&onboardingStep===3&&draft.type&&draft.name.trim()&&draft.goal.trim()&&(draft.type==='Child'?!!draft.ageGroup:draft.adultDeclared)){
 let id=(draft.type==='Child'?'child_':'adult_')+uid();
-let p={id,name:draft.name.trim(),type:draft.type,subject:draft.subject,level:draft.level,goal:draft.goal.trim(),zone:draft.zone,preferred:draft.preferred,ageGroup:draft.type==='Child'?draft.ageGroup:null,adultDeclared:draft.type==='Adult'&&draft.adultDeclared,guardian:draft.type==='Child',guardianDecision:draft.type==='Child'?'Not requested':'Not required',status:'None',progress:0};
-state.learners.push(p);state.messages[id]=[];grantDemoProfile(id);log('Learner profile created · '+p.name);selectProfile(id);toast('Profile created');return true
+let p={id,name:draft.name.trim(),type:draft.type,subject:draft.subject,level:draft.level,goal:draft.goal.trim(),zone:draft.zone,preferred:draft.preferred,ageGroup:draft.type==='Child'?draft.ageGroup:null,adultDeclared:draft.type==='Adult'&&draft.adultDeclared,guardian:draft.type==='Child',guardianDecision:draft.type==='Child'?'Not Requested':'Not Required',status:'None',progress:0};
+state.learners.push(p);state.messages[id]=[];grantDemoProfile(id);log('Learner profile created · '+p.name);selectProfile(id);toast('Profile Created');return true
 }
 if(a==='newProfile'){beginOnboarding(false);return true}
 if(a==='correctCategory'){beginOnboarding(true);return true}
 return false
 }
-function profileDetails(){let p=me(),c=learnerConfig(p);return hero('My Profile','Your learning preferences and account settings.')+
+function profileDetails(){let p=me(),c=learnerConfig(p);return hero('My Profile','Your Learning Preferences And Account Settings.')+
 card(c.heading,'<div class="person"><div class="avatar">'+esc(p.name.slice(0,2).toUpperCase())+'</div><div><b>'+esc(p.name)+'</b><br>'+pill(c.heading)+'</div></div>'+
-[['Subject',p.subject],['Level',p.level],['Objective',p.goal||'Build confidence through practice'],['Time zone',p.zone||'Europe/London'],...(c.guardianApprovalRequired?[['Age group',p.ageGroup||'Sample child profile'],['Guardian control','Required']]:[['Preferred time',p.preferred||'Flexible'],['Eligibility','Adult demo profile']])].map(([k,v])=>'<div class="row"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+
-actions(btn('Correct learner category','correctCategory')+btn('Create another profile','newProfile')))}
-function guardianApprovals(){if(!isChild())return empty('Guardian approval is not required for adult profiles.');
-let p=me(),items=[];if(p.status==='Awaiting guardian')items.push('Tutor connection');myBookings().forEach(b=>{if(b.status==='Awaiting guardian')items.push('Lesson · '+b.goal);if(b.invite==='Awaiting guardian')items.push('Classroom invitation · '+b.goal)});
-return hero('Guardian Approvals','Review the approval status for this child profile.')+
-card('Approval requests',items.map(t=>'<div class="row"><span>'+esc(t)+'</span>'+pill('Awaiting guardian')+'</div>').join('')||empty('No guardian approvals pending.'))+
-card('Guardian-controlled payments',myBookings().filter(b=>['Confirmed','In progress','Completed'].includes(b.status)).map(b=>'<div class="row"><span>'+esc(b.goal)+' · £'+Number(b.price).toFixed(2)+'</span>'+(b.demoPayment?pill('Demo payment recorded'):btn('Simulate guardian payment approval','guardianPay',b.id))+'</div>').join('')||empty('No lesson payments to review.'))+
-'<p class="notice">In production, only the verified guardian can approve. Demo controls can simulate the decision.</p>'}
-function payments(){if(isChild())return empty('Payments are guardian-controlled.');
-return hero('Payments','Manage payment status for your adult lessons.')+card('Payment overview','<p>No real payments are collected in this prototype.</p>'+
-myBookings().filter(b=>['Confirmed','In progress','Completed'].includes(b.status)).map(b=>'<div class="row"><span>'+esc(b.goal)+' · £'+Number(b.price).toFixed(2)+'</span>'+(b.demoPayment?pill('Demo payment recorded'):btn('Simulate payment','pay',b.id,'primary'))+'</div>').join('')+
-'<p class="mode-note">Production checkout requires a secure payment provider.</p>')}
-function practice(){let child=isChild(),young=child&&['0–4','5–7'].includes(me().ageGroup);return hero(child?'Practice Adventures':'Personal Practice',child?'Short activities chosen for your age group.':'Practice activities for your learning goals.')+
-'<div class="grid">'+(young?[['Picture and word play','With your guardian, point to a familiar object and say its name.'],['Listening game','Ask your guardian to say a word, then repeat it together.'],['Greeting time','Practise a friendly greeting with your guardian.']]:child?[['Word explorer','Choose three words from your lesson and say each one aloud.'],['Listening game','Listen to a familiar word and match it to its meaning.'],['Mini conversation','Practise a friendly greeting with your guardian.']]:[['Vocabulary review','Write five sentences using words from your latest lesson.'],['Speaking practice','Record a short conversation for your own review.'],['Goal reflection','Describe how your recent practice supports your learning goal.']]).map(([t,d])=>card(t,'<div class="practice">'+esc(d)+'</div>')).join('')+'</div>'}
+[['Subject',p.subject],['Level',p.level],['Objective',p.goal||'Build Confidence Through Practice'],['Time Zone',p.zone||'Europe/London'],...(c.guardianApprovalRequired?[['Age Group',p.ageGroup||'Sample Child Profile'],['Guardian Control','Required']]:[['Preferred Time',p.preferred||'Flexible'],['Eligibility','Adult Demo Profile']])].map(([k,v])=>'<div class="row"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+
+actions(btn('Correct Learner Category','correctCategory')+btn('Create Another Profile','newProfile')))}
+function guardianApprovals(){if(!isChild())return empty('Guardian Approval Is Not Required For Adult Profiles.');
+let p=me(),items=[];if(p.status==='Awaiting Guardian')items.push('Tutor Connection');myBookings().forEach(b=>{if(b.status==='Awaiting Guardian')items.push('Lesson · '+b.goal);if(b.invite==='Awaiting Guardian')items.push('Classroom invitation · '+b.goal)});
+return hero('Guardian Approvals','Review The Approval Status For This Child Profile.')+
+card('Approval Requests',items.map(t=>'<div class="row"><span>'+esc(t)+'</span>'+pill('Awaiting Guardian')+'</div>').join('')||empty('No Guardian Approvals Pending.'))+
+card('Guardian-Controlled Payments',myBookings().filter(b=>['Confirmed','In Progress','Completed'].includes(b.status)).map(b=>'<div class="row"><span>'+esc(b.goal)+' · £'+Number(b.price).toFixed(2)+'</span>'+(b.demoPayment?pill('Demo Payment Recorded'):btn('Simulate Guardian Payment Approval','guardianPay',b.id))+'</div>').join('')||empty('No Lesson Payments To Review.'))+
+'<p class="notice">In Production, Only The Verified Guardian Can Approve. Demo Controls Can Simulate The Decision.</p>'}
+function payments(){if(isChild())return empty('Payments Are Guardian-Controlled.');
+return hero('Payments','Manage Payment Status For Your Adult Lessons.')+card('Payment Overview','<p>No Real Payments Are Collected In This Prototype.</p>'+
+myBookings().filter(b=>['Confirmed','In Progress','Completed'].includes(b.status)).map(b=>'<div class="row"><span>'+esc(b.goal)+' · £'+Number(b.price).toFixed(2)+'</span>'+(b.demoPayment?pill('Demo Payment Recorded'):btn('Simulate Payment','pay',b.id,'primary'))+'</div>').join('')+
+'<p class="mode-note">Production Checkout Requires A Secure Payment Provider.</p>')}
+function practice(){let child=isChild(),young=child&&['0–4','5–7'].includes(me().ageGroup);return hero(child?'Practice Adventures':'Personal Practice',child?'Short Activities Chosen For Your Age Group.':'Practice Activities For Your Learning Goals.')+
+'<div class="grid">'+(young?[['Picture And Word Play','With Your Guardian, Point To A Familiar Object And Say Its Name.'],['Listening Game','Ask Your Guardian To Say A Word, Then Repeat It Together.'],['Greeting Time','Practise A Friendly Greeting With Your Guardian.']]:child?[['Word Explorer','Choose Three Words From Your Lesson And Say Each One Aloud.'],['Listening Game','Listen To A Familiar Word And Match It To Its Meaning.'],['Mini Conversation','Practise A Friendly Greeting With Your Guardian.']]:[['Vocabulary Review','Write Five Sentences Using Words From Your Latest Lesson.'],['Speaking Practice','Record A Short Conversation For Your Own Review.'],['Goal Reflection','Describe How Your Recent Practice Supports Your Learning Goal.']]).map(([t,d])=>card(t,'<div class="practice">'+esc(d)+'</div>')).join('')+'</div>'}
 function render(){
 if(page==='Onboarding'){renderOnboarding();return}
 let p=me();if(!p)return;let cfg=learnerConfig(p);
 closeMenu();document.body.className=cfg.guardianApprovalRequired?'child-mode':'adult-mode';
 $('headName').textContent=p.name;$('headType').textContent=cfg.heading+' · Demo';$('headAvatar').textContent=p.name.slice(0,2).toUpperCase();
-$('side').innerHTML='<div class="eyebrow">Learner navigation</div>'+[...nav,...(cfg.guardianApprovalRequired?['Guardian Approvals','Practice']:['Payments','Practice'])].map(n=>'<button data-action="nav" data-id="'+esc(n)+'" class="'+(page===n?'active':'')+'">'+esc(n)+'</button>').join('');
-let views={'Overview':overview,'My Profile':profileDetails,'Guardian Approvals':guardianApprovals,'Payments':payments,'Practice':practice,'Find a Tutor':directory,'My Tutors':myTutors,'Connection Requests':requests,'Messages':messagePage,'My Lessons':lessons,'Live Classroom':classroom,'Learning Progress':progressReport,'Homework':homework,'Assessments':assessments,'Notifications':notifications,'Tutor Profile':profile,'Booking':bookingForm,'Lesson Details':lessonDetail};
-$('main').innerHTML='<div class="notice demo">Standalone learner prototype · Sample accounts and simulated services. No real payments or video.</div>'+(views[page]||overview)()+
-'<details class="card"><summary>Prototype controls</summary><p class="muted">Simulate guardian and tutor actions in this demo. Use Switch Learner Profile in the header to change authorised sample profiles.</p>'+
-(isChild()&&myBookings().some(b=>b.invite==='Awaiting guardian'&&b.status==='Confirmed')?'<label class="field">Pending invitation<select id="demoInvitePick">'+myBookings().filter(b=>b.invite==='Awaiting guardian'&&b.status==='Confirmed').map(b=>'<option value="'+esc(b.id)+'">'+esc(b.goal+' · '+b.date)+'</option>').join('')+'</select></label>'+actions(btn('Simulate guardian invitation approval','demoGuardianInvite')):'')+
-actions(btn('Start learner onboarding','newProfile')+btn('Simulate guardian approval','simGuardian')+btn('Simulate tutor acceptance','simTutor')+btn('Simulate tutor reply','simReply')+btn('Simulate tutor invitation','simInvite')+btn('Simulate tutor starting lesson','simStart')+btn('Refresh shared demo','refresh'))+
-'<p class="muted">The linked tutor workspace can send invitations directly. Both files must use the same local web server for automatic updates.</p></details>';
+$('side').innerHTML='<div class="eyebrow">Learner Navigation</div>'+[...nav,...(cfg.guardianApprovalRequired?['Guardian Approvals','Practice']:['Payments','Practice'])].map(n=>'<button data-action="nav" data-id="'+esc(n)+'" class="'+(page===n?'active':'')+'">'+esc(n)+'</button>').join('');
+let views={'Overview':overview,'My Profile':profileDetails,'Guardian Approvals':guardianApprovals,'Payments':payments,'Practice':practice,'Find A Tutor':directory,'My Tutors':myTutors,'Connection Requests':requests,'Messages':messagePage,'My Lessons':lessons,'Live Classroom':classroom,'Learning Progress':progressReport,'Homework':homework,'Assessments':assessments,'Notifications':notifications,'Tutor Profile':profile,'Booking':bookingForm,'Lesson Details':lessonDetail};
+$('main').innerHTML='<div class="notice demo">Standalone Learner Prototype · Sample Accounts And Simulated Services. No Real Payments Or Video.</div>'+(views[page]||overview)()+
+'<details class="card"><summary>Prototype Controls</summary><p class="muted">Simulate Guardian And Tutor Actions In This Demo. Use Switch Learner Profile In The Header To Change Authorised Sample Profiles.</p>'+
+(isChild()&&myBookings().some(b=>b.invite==='Awaiting Guardian'&&b.status==='Confirmed')?'<label class="field">Pending Invitation<select id="demoInvitePick">'+myBookings().filter(b=>b.invite==='Awaiting Guardian'&&b.status==='Confirmed').map(b=>'<option value="'+esc(b.id)+'">'+esc(b.goal+' · '+b.date)+'</option>').join('')+'</select></label>'+actions(btn('Simulate Guardian Invitation Approval','demoGuardianInvite')):'')+
+actions(btn('Start Learner Onboarding','newProfile')+btn('Simulate Guardian Approval','simGuardian')+btn('Simulate Tutor Acceptance','simTutor')+btn('Simulate Tutor Reply','simReply')+btn('Simulate Tutor Invitation','simInvite')+btn('Simulate Tutor Starting Lesson','simStart')+btn('Refresh Shared Demo','refresh'))+
+'<p class="muted">The Linked Tutor Workspace Can Send Invitations Directly. Both Files Must Use The Same Local Web Server For Automatic Updates.</p></details>';
 if($('subjectFilter')){$('subjectFilter').onchange=filterDirectory;$('search').oninput=filterDirectory}
 if($('bookForm'))$('bookForm').onsubmit=submitBooking;
-document.querySelectorAll('.homeForm').forEach(f=>f.onsubmit=e=>{e.preventDefault();let text=new FormData(f).get('answer');if(!text?.trim())return;state.learnerSubmissions.push({learner:activeId,assignment:f.dataset.id,text:text.trim(),date:dateOffset(0)});log('Homework submitted · '+me().name);render();toast('Homework saved in demo')});
+document.querySelectorAll('.homeForm').forEach(f=>f.onsubmit=e=>{e.preventDefault();let text=new FormData(f).get('answer');if(!text?.trim())return;state.learnerSubmissions.push({learner:activeId,assignment:f.dataset.id,text:text.trim(),date:dateOffset(0)});log('Homework submitted · '+me().name);render();toast('Homework Saved In Demo')});
 }
-function filterDirectory(){let q=$('search').value.toLowerCase(),s=$('subjectFilter').value;let match=tutorProfile.subjects.includes(me().subject)&&(s==='All'||s===me().subject)&&[tutorProfile.name,...tutorProfile.subjects].join(' ').toLowerCase().includes(q);$('results').innerHTML=match?tutorCard():empty('No matching tutors.')}
-function submitBooking(e){e.preventDefault();if(!connected())return;let f=Object.fromEntries(new FormData(e.target));if(myBookings().some(b=>b.id!==rescheduleId&&b.date===f.date&&b.time===f.time&&b.zone===f.zone&&!['Cancelled','Completed'].includes(b.status))){toast('You already have a lesson at that time.');return}
-state.bookings.push({...f,id:uid(),learner:activeId,tutorId:tutorProfile.id,price:(Number(state.profile?.rate||15)*Number(f.duration)/60).toFixed(2),status:isChild()?'Awaiting guardian':'Awaiting tutor',proposedBy:'Learner',replaces:rescheduleId||null,invite:'Not sent'});log('Lesson proposed · '+me().name);go('My Lessons')}
-function request(){if(!tutorProfile.subjects.includes(me().subject)){toast('This tutor does not teach your selected subject.');return}if(me().status==='Declined')me().status='None';if(me().status!=='None'){go('Connection Requests');return}
-me().status=isChild()?'Awaiting guardian':'Pending';me().tutorId=tutorProfile.id;me().guardianDecision=isChild()?'Pending':'Not required';
+function filterDirectory(){let q=$('search').value.toLowerCase(),s=$('subjectFilter').value;let match=tutorProfile.subjects.includes(me().subject)&&(s==='All'||s===me().subject)&&[tutorProfile.name,...tutorProfile.subjects].join(' ').toLowerCase().includes(q);$('results').innerHTML=match?tutorCard():empty('No Matching Tutors.')}
+function submitBooking(e){e.preventDefault();if(!connected())return;let f=Object.fromEntries(new FormData(e.target));if(myBookings().some(b=>b.id!==rescheduleId&&b.date===f.date&&b.time===f.time&&b.zone===f.zone&&!['Cancelled','Completed'].includes(b.status))){toast('You Already Have A Lesson At That Time.');return}
+state.bookings.push({...f,id:uid(),learner:activeId,tutorId:tutorProfile.id,price:(Number(state.profile?.rate||15)*Number(f.duration)/60).toFixed(2),status:isChild()?'Awaiting Guardian':'Awaiting Tutor',proposedBy:'Learner',replaces:rescheduleId||null,invite:'Not Sent'});log('Lesson proposed · '+me().name);go('My Lessons')}
+function request(){if(!tutorProfile.subjects.includes(me().subject)){toast('This Tutor Does Not Teach Your Selected Subject.');return}if(me().status==='Declined')me().status='None';if(me().status!=='None'){go('Connection Requests');return}
+me().status=isChild()?'Awaiting Guardian':'Pending';me().tutorId=tutorProfile.id;me().guardianDecision=isChild()?'Pending':'Not Required';
 state.messages[activeId]=[{by:isChild()?'Guardian':'Learner',text:isChild()?guardianPhrases[0]:adultPhrases[0]}];log('Connection requested · '+me().name);go('Connection Requests')}
 function relevantBooking(id){return myBookings().find(b=>b.id===id)}
 let devices={mic:false,cam:false};
@@ -339,7 +339,7 @@ document.addEventListener('click',e=>{let el=e.target.closest('[data-action]');i
 if(a==='toggleMenu'){toggleMenu();return}
 if(a==='openProfiles'){closeMenu();showProfiles();return}
 if(a==='closeProfiles'){$('profileDialog').close();return}
-if(a==='switchProfile'){if(canSwitch(id)){$('profileDialog').close();selectProfile(id);toast('Learner profile switched')}return}
+if(a==='switchProfile'){if(canSwitch(id)){$('profileDialog').close();selectProfile(id);toast('Learner Profile Switched')}return}
 if(a==='viewLesson'&&b){viewedLesson=b.id;go('Lesson Details');return}
 if(handleOnboardingAction(a,id))return;
 if(a==='nav'){go(id);return}
@@ -348,25 +348,25 @@ if(a==='profile'){go('Tutor Profile');return}
 if(a==='request'){request();return}
 if(a==='book'&&connected()){rescheduleId=null;go('Booking');return}
 if(a==='reschedule'&&b&&b.status==='Confirmed'&&connected()){rescheduleId=b.id;go('Booking');return}
-if(a==='message'&&connected()){let phrase=(isChild()?guardianPhrases:adultPhrases)[Number(id)];if(phrase&&confirm('Send this message?\n'+phrase)){state.messages[activeId].push({by:isChild()?'Guardian':'Learner',text:phrase});log('Message sent · '+me().name);render();toast('Message saved in demo')}return}
-if((a==='pay'||a==='guardianPay')&&b&&['Confirmed','In progress','Completed'].includes(b.status)&&((a==='pay'&&!isChild())||(a==='guardianPay'&&isChild()))){b.demoPayment=a==='pay'?'Adult confirmed':'Guardian approved';log('Demo payment status updated · '+me().name);render();toast('Demo payment status recorded');return}
-if(a==='acceptBooking'&&b&&b.status==='Awaiting learner'&&!isChild()){b.status='Confirmed';if(b.replaces){let old=relevantBooking(b.replaces);if(old){old.status='Cancelled';old.invite='Revoked'}}log('Lesson accepted · '+me().name);render();return}
-if(a==='guardianBooking'&&b&&isChild()&&b.status==='Awaiting guardian'){b.status=b.proposedBy==='Learner'?'Awaiting tutor':'Confirmed';log('Demo guardian approved lesson · '+me().name);render();return}
-if(a==='guardianInvite'&&b&&isChild()&&b.status==='Confirmed'&&b.invite==='Awaiting guardian'){b.invite='Approved';log('Demo guardian approved invitation');render();return}
-if(a==='cancel'&&b&&confirm('Cancel this demo lesson?')){b.status='Cancelled';b.invite='Revoked';log('Lesson cancelled · '+me().name);go('My Lessons');return}
+if(a==='message'&&connected()){let phrase=(isChild()?guardianPhrases:adultPhrases)[Number(id)];if(phrase&&confirm('Send this message?\n'+phrase)){state.messages[activeId].push({by:isChild()?'Guardian':'Learner',text:phrase});log('Message sent · '+me().name);render();toast('Message Saved In Demo')}return}
+if((a==='pay'||a==='guardianPay')&&b&&['Confirmed','In Progress','Completed'].includes(b.status)&&((a==='pay'&&!isChild())||(a==='guardianPay'&&isChild()))){b.demoPayment=a==='pay'?'Adult Confirmed':'Guardian Approved';log('Demo payment status updated · '+me().name);render();toast('Demo Payment Status Recorded');return}
+if(a==='acceptBooking'&&b&&b.status==='Awaiting Learner'&&!isChild()){b.status='Confirmed';if(b.replaces){let old=relevantBooking(b.replaces);if(old){old.status='Cancelled';old.invite='Revoked'}}log('Lesson accepted · '+me().name);render();return}
+if(a==='guardianBooking'&&b&&isChild()&&b.status==='Awaiting Guardian'){b.status=b.proposedBy==='Learner'?'Awaiting Tutor':'Confirmed';log('Demo guardian approved lesson · '+me().name);render();return}
+if(a==='guardianInvite'&&b&&isChild()&&b.status==='Confirmed'&&b.invite==='Awaiting Guardian'){b.invite='Approved';log('Demo Guardian Approved Invitation');render();return}
+if(a==='cancel'&&b&&confirm('Cancel This Demo Lesson?')){b.status='Cancelled';b.invite='Revoked';log('Lesson cancelled · '+me().name);go('My Lessons');return}
 if(a==='join'&&mayJoin(b)){session=b.id;page='Live Classroom';devices={mic:false,cam:false};render();return}
 if(a==='mic'||a==='cam'){devices[a]=!devices[a];if($('deviceStatus'))$('deviceStatus').textContent='Microphone '+(devices.mic?'on':'off')+' · Camera '+(devices.cam?'on':'off');return}
-if(a==='simGuardian'&&isChild()&&me().status==='Awaiting guardian'){me().guardianDecision='Approved';me().status='Pending';log('Demo guardian approved connection · '+me().name);go('Connection Requests');return}
+if(a==='simGuardian'&&isChild()&&me().status==='Awaiting Guardian'){me().guardianDecision='Approved';me().status='Pending';log('Demo guardian approved connection · '+me().name);go('Connection Requests');return}
 if(a==='simTutor'&&me().status==='Pending'){me().status='Approved';log('Demo tutor accepted · '+me().name);go('My Tutors');return}
-if(a==='simTutor'){let q=myBookings().find(x=>x.status==='Awaiting tutor');if(q){q.status='Confirmed';if(q.replaces){let old=relevantBooking(q.replaces);if(old){old.status='Cancelled';old.invite='Revoked'}}log('Demo tutor accepted lesson');go('My Lessons');return}}
-if(a==='simReply'&&connected()){state.messages[activeId].push({by:'Tutor',text:isChild()?contextReplies[0][1]:contextReplies[5][1]});log('Demo tutor reply received');go('Messages');return}
-if(a==='demoGuardianInvite'){let q=relevantBooking($('demoInvitePick')?.value);if(q&&isChild()&&q.status==='Confirmed'&&q.invite==='Awaiting guardian'){q.invite='Approved';log('Demo guardian approved invitation');go('Overview');toast('Invitation approved in demo');return}}
-if(a==='simInvite'){let q=myBookings().find(x=>x.status==='Confirmed'&&x.invite==='Not sent');if(q){q.invite=isChild()?'Awaiting guardian':'Approved';log('Demo tutor sent invitation');go('Overview');toast('Classroom invitation updated');return}}
-if(a==='simStart'){let q=myBookings().find(x=>x.status==='Confirmed'&&x.invite==='Approved');if(q){q.status='In progress';q.demoTime=true;log('Demo tutor started lesson');go('Overview');toast('Demo lesson is live');return}}
+if(a==='simTutor'){let q=myBookings().find(x=>x.status==='Awaiting Tutor');if(q){q.status='Confirmed';if(q.replaces){let old=relevantBooking(q.replaces);if(old){old.status='Cancelled';old.invite='Revoked'}}log('Demo Tutor Accepted Lesson');go('My Lessons');return}}
+if(a==='simReply'&&connected()){state.messages[activeId].push({by:'Tutor',text:isChild()?contextReplies[0][1]:contextReplies[5][1]});log('Demo Tutor Reply Received');go('Messages');return}
+if(a==='demoGuardianInvite'){let q=relevantBooking($('demoInvitePick')?.value);if(q&&isChild()&&q.status==='Confirmed'&&q.invite==='Awaiting Guardian'){q.invite='Approved';log('Demo Guardian Approved Invitation');go('Overview');toast('Invitation Approved In Demo');return}}
+if(a==='simInvite'){let q=myBookings().find(x=>x.status==='Confirmed'&&x.invite==='Not Sent');if(q){q.invite=isChild()?'Awaiting Guardian':'Approved';log('Demo Tutor Sent Invitation');go('Overview');toast('Classroom Invitation Updated');return}}
+if(a==='simStart'){let q=myBookings().find(x=>x.status==='Confirmed'&&x.invite==='Approved');if(q){q.status='In Progress';q.demoTime=true;log('Demo Tutor Started Lesson');go('Overview');toast('Demo Lesson Is Live');return}}
 if(a==='refresh'){state=load();ensureProfiles();syncTutorProfile();go('Overview');return}
-toast('No eligible pending action to simulate.');
+toast('No Eligible Pending Action To Simulate.');
 });
-window.addEventListener('storage',e=>{if(e.key===STORE&&e.newValue){try{state=JSON.parse(e.newValue);ensureProfiles();syncTutorProfile();if(!me()&&page!=='Onboarding')activeId='tunde';if(session&&!mayJoin(relevantBooking(session)))session=null;render();toast('Shared demo updated')}catch{}}});
+window.addEventListener('storage',e=>{if(e.key===STORE&&e.newValue){try{state=JSON.parse(e.newValue);ensureProfiles();syncTutorProfile();if(!me()&&page!=='Onboarding')activeId='tunde';if(session&&!mayJoin(relevantBooking(session)))session=null;render();toast('Shared Demo Updated')}catch{}}});
 let lastEntrySignature='';
 setInterval(()=>{if(page==='Onboarding')return;let sig=invitationBookings().map(b=>b.id+':'+mayJoin(b)).join('|');if(sig!==lastEntrySignature){let previous=lastEntrySignature;lastEntrySignature=sig;if(previous&&(page==='Overview'||page==='Live Classroom'||page==='My Lessons'||page==='Lesson Details'))render()}},15000);
 persist();render();

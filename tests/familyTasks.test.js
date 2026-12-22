@@ -274,10 +274,10 @@ test('a plan gate is not dressed up as an outage', async () => {
   assert.match(source, /if \(state\.planRequired\) \{/, 'the page needs a plan panel of its own');
 
   const planBranch = source.indexOf('if (state.planRequired) {');
-  const outageBranch = source.indexOf('Family tasks are temporarily unavailable');
+  const outageBranch = source.indexOf('Family Tasks Are Temporarily Unavailable');
   assert.ok(planBranch > 0 && planBranch < outageBranch,
     'the plan branch must run before the retry-able outage panel');
 
-  assert.match(source, /Family tasks come with the Family plan\./, 'the panel says what is missing');
+  assert.match(source, /Come With The Family Plan\./, 'the panel says what is missing');
   assert.match(source, /href="\/pricing"/, 'and where to compare plans');
 });

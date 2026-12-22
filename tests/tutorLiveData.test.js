@@ -142,15 +142,15 @@ test('connection decisions reach the real API', () => {
 
 test('a reply never pretends to be delivered', () => {
   assert.match(bridge, /if \(action === 'reply'\)/);
-  assert.match(bridge, /this message was not sent/);
+  assert.match(bridge, /This Message Was Not Sent/);
   assert.doesNotMatch(bridge, /by: 'Tutor'/);
 });
 
 test('demo wording is replaced once live data is on screen', () => {
   assert.match(bridge, /Proposal sent in demo/);
-  assert.match(bridge, /Saved to this workspace only/);
-  assert.match(bridge, /'Prototype controls'/);
-  assert.match(bridge, /Approved tutor · Live data/);
+  assert.match(bridge, /Saved To This Workspace Only/);
+  assert.match(bridge, /'Prototype Controls'/);
+  assert.match(bridge, /Approved Tutor · Live Data/);
 });
 
 test('the page keeps the V3 layout and loses the prototype notice', () => {
@@ -226,7 +226,7 @@ test('the focus ring on a nav item stays inside it', () => {
 
 test('both tutor workspace headers link the brand back to the homepage', () => {
   for (const source of [page, modulePage]) {
-    assert.match(source, /<a class="brand" href="\/\?visit=home" aria-label="Idilewa home">/);
+    assert.match(source, /<a class="brand" href="\/\?visit=home" aria-label="Idilewa Home">/);
     assert.match(source, /\.brand\{[^}]*text-decoration:none/);
   }
   assert.doesNotMatch(page, /<div class="brand">/);

@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="./src/glassUi.css" /><link rel="stylesheet" href="./src/uiKit.css" /><link rel="stylesheet" href="./src/dashboardSkin.css" /></head>
 <body class="id-page id-page--center">
 <main id="main" class="id-shell">
-  <a class="id-brand" href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
+  <a class="id-brand" href="/" aria-label="Idilewa Home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
 
   <section class="id-card id-card--lg" data-stagger>
     <p class="id-eyebrow">Learner Access</p>
     <h1>Sign In To Your Learning Space</h1>
     <p class="id-lede">Sign In With The Email And Password Your Parent Set Up, Or With The Permanent Family Code We Emailed You.</p>
 
-    <div class="id-signin-tabs" role="tablist" aria-label="Sign-in method">
+    <div class="id-signin-tabs" role="tablist" aria-label="Sign-In Method">
       <button type="button" role="tab" id="tab-code" aria-controls="form" aria-selected="true">Six-Digit Code</button>
       <button type="button" role="tab" id="tab-password" aria-controls="passwordForm" aria-selected="false">Email And Password</button>
     </div>
@@ -130,10 +130,10 @@ async function checkFamilyCode(token, code) {
     });
     const result = await response.json().catch(() => null);
     if (response.status === 429) return { required: true, valid: false, blocked: true };
-    if (!response.ok) throw new Error(result?.error || 'The family code could not be checked.');
+    if (!response.ok) throw new Error(result?.error || 'The Family Code Could Not Be Checked.');
     return result;
   } catch (error) {
-    console.warn('[learner-login] The family code could not be checked.', error?.message || error);
+    console.warn('[Learner-Login] The Family Code Could Not Be Checked.', error?.message || error);
     return null;
   }
 }
@@ -188,12 +188,12 @@ form.addEventListener('submit', async (event) => {
   const code = codeInput.value.trim();
   let valid = true;
   if (!signInName) {
-    setFieldError(nameField, 'Type the sign-in name from your profile card.');
+    setFieldError(nameField, 'Type The Sign-In Name From Your Profile Card.');
     document.getElementById('nameError').hidden = false;
     valid = false;
   }
   if (code.length !== 6) {
-    setFieldError(codeField, 'The code is six digits.');
+    setFieldError(codeField, 'The Code Is Six Digits.');
     document.getElementById('codeError').hidden = false;
     valid = false;
   }
@@ -216,7 +216,7 @@ form.addEventListener('submit', async (event) => {
     clearInterval(meterTimer);
     location.assign(nextTarget());
   } catch (error) {
-    showError('We could not check that code. Try again.');
+    showError('We Could Not Check That Code. Try Again.');
     setBusy(submit, false);
   }
 });
@@ -225,7 +225,7 @@ passwordForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearError();
   if (!emailInput.value || !passwordInput.value) {
-    showError('Enter the email and password your family set up.');
+    showError('Enter The Email And Password Your Family Set Up.');
     return;
   }
   setBusy(passwordSubmit, true);
@@ -241,13 +241,13 @@ passwordForm.addEventListener('submit', async (event) => {
   const codeCheck = await checkFamilyCode(data?.session?.access_token, familyCodeInput.value.trim());
   if (codeCheck?.blocked) {
     await supabase.auth.signOut();
-    showError('Too many code attempts. Wait 15 minutes, then try again with the permanent code from your email.');
+    showError('Too Many Code Attempts. Wait 15 Minutes, Then Try Again With The Permanent Code From Your Email.');
     setBusy(passwordSubmit, false);
     return;
   }
   if (codeCheck?.required && !codeCheck.valid) {
     await supabase.auth.signOut();
-    showError('That family code is not right. Use the permanent code or the one-time code from the Idilewa email sent to you.');
+    showError('That Family Code Is Not Right. Use The Permanent Code Or The One-Time Code From The Idilewa Email Sent To You.');
     setBusy(passwordSubmit, false);
     familyCodeInput.focus();
     return;

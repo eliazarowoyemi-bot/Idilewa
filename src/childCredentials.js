@@ -106,7 +106,7 @@ function writeLock(signInName, lock) {
 export async function verifyChildCode(signInName, code, timestamp = Date.now()) {
   const entry = findCredential(signInName);
   if (!entry) {
-    return { ok: false, reason: 'unknown', message: 'We could not find that sign-in name. Ask your guardian for the one on your profile card.' };
+    return { ok: false, reason: 'unknown', message: 'We Could Not Find That Sign-In Name. Ask Your Guardian For The One On Your Profile Card.' };
   }
   const lock = readLock(entry.signInName);
   if (lock.until > timestamp) {
@@ -115,7 +115,7 @@ export async function verifyChildCode(signInName, code, timestamp = Date.now()) 
   }
   const digits = String(code ?? '').replace(/\D/g, '');
   if (digits.length !== 6) {
-    return { ok: false, reason: 'format', message: 'Enter the six digits your authenticator app is showing.' };
+    return { ok: false, reason: 'format', message: 'Enter The Six Digits Your Authenticator App Is Showing.' };
   }
   const valid = await verifyTotp(entry.secret, digits, { timestamp });
   if (!valid) {
@@ -126,8 +126,8 @@ export async function verifyChildCode(signInName, code, timestamp = Date.now()) 
       ok: false,
       reason: 'mismatch',
       message: until
-        ? 'That code did not match. Wait a minute and try the next code.'
-        : 'That code did not match. Check the app and try the current six digits.',
+        ? 'That Code Did Not Match. Wait A Minute And Try The Next Code.'
+        : 'That Code Did Not Match. Check The App And Try The Current Six Digits.',
     };
   }
   writeLock(entry.signInName, { attempts: 0, until: 0 });

@@ -33,7 +33,7 @@ export async function resolveIntroDestination() {
     }
     return roleDestination(role);
   } catch (error) {
-    console.error('Supabase intro session check failed:', error);
+    console.error('Supabase Intro Session Check Failed:', error);
     return '#/index';
   }
 }
@@ -42,7 +42,7 @@ const GLYPHS = ['{', '}', '<', '>', '/', '\\', '(', ')', '[', ']', ';', ':', '='
 const FINAL_LETTERS = ['I', 'd', 'i', 'l', 'e', 'w', 'a'];
 const CAROUSEL_PHRASES = [
   'OUR LANGUAGE. OUR FUTURE.',
-  'LEARN YORÙBÁ · IGBO · HAUSA',
+  'LEARN Yorùbá · IGBO · HAUSA',
   'CODE · CREATE · CONNECT',
   'HERITAGE · INNOVATION · CHARACTER',
 ];
@@ -54,7 +54,7 @@ export async function mountIdilewaIntroMotion() {
   const overlay = document.createElement('div');
   overlay.dataset.idilewaIntro = 'true';
   overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-label', 'Idilewa brand introduction');
+  overlay.setAttribute('aria-label', 'Idilewa Brand Introduction');
   overlay.innerHTML = `
     <div class="intro-stage">
       <div class="intro-glyph-row" aria-label="Idilewa">
@@ -71,7 +71,7 @@ export async function mountIdilewaIntroMotion() {
     <div class="intro-secondary">
       <div class="intro-tagline">${CAROUSEL_PHRASES[0]}</div>
       <button type="button" class="intro-pill">Start Learning</button>
-      <div class="intro-price">Free to start · No card needed</div>
+      <div class="intro-price">Free To Start · No Card Needed</div>
     </div>
     <button type="button" class="idilewa-intro-skip">Skip →</button>
     <div class="bottom-bar"></div>`;

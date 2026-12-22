@@ -32,8 +32,8 @@ const CURRENCY_STORAGE_KEY = 'idilewa-currency';
 const WIZARD_LANGUAGES = [
   { code: 'yo', appName: 'Yorùbá', label: 'Yorùbá', greeting: 'Ẹ Káàbọ̀!', speechLang: 'yo-NG', note: 'Àṣà, oríkì & òwe' },
   { code: 'ig', appName: 'Igbo', label: 'Igbo', greeting: 'Nnọọ!', speechLang: 'ig-NG', note: 'Asụsụ na omenala' },
-  { code: 'ha', appName: 'Hausa', label: 'Hausa', greeting: 'Barka Da Zuwa!', speechLang: 'ha-NG', note: 'Harshe da al’ada' },
-  { code: 'sw', appName: 'Swahili', label: 'Kiswahili', greeting: 'Karibu!', speechLang: 'sw-KE', note: 'Lugha na utamaduni' },
+  { code: 'ha', appName: 'Hausa', label: 'Hausa', greeting: 'Barka Da Zuwa!', speechLang: 'ha-NG', note: 'Harshe Da Al’ada' },
+  { code: 'sw', appName: 'Swahili', label: 'Kiswahili', greeting: 'Karibu!', speechLang: 'sw-KE', note: 'Lugha Na Utamaduni' },
 ];
 
 const SITE_LANG_COPY = {
@@ -67,8 +67,8 @@ const SITE_LANG_COPY = {
   ha: {
     siteLangLabel: 'Harshen Shafi',
     heroTitle: 'Our Language. Our Future.',
-    heroSubtitle: 'Koyi Yorùbá, Igbo, Hausa, da Kiswahili ta hanyar darussa, labarai, da wasannin lamba.',
-    mascotWelcome: 'Barka da zuwa! Ka shirya farawa?',
+    heroSubtitle: 'Koyi Yorùbá, Igbo, Hausa, Da Kiswahili Ta Hanyar Darussa, Labarai, Da Wasannin Lamba.',
+    mascotWelcome: 'Barka Da Zuwa! Ka Shirya Farawa?',
     getStarted: 'Get Started',
     haveAccount: 'I Already Have An Account',
     familyLink: 'Buɗe asusun iyali ko malami',
@@ -76,18 +76,18 @@ const SITE_LANG_COPY = {
   sw: {
     siteLangLabel: 'Lugha Ya Tovuti',
     heroTitle: 'Our Language. Our Future.',
-    heroSubtitle: 'Jifunze Yorùbá, Igbo, Hausa, na Kiswahili kupitia masomo mafupi, hadithi, na michezo ya kodi.',
-    mascotWelcome: 'Karibu! Uko tayari kuanza?',
+    heroSubtitle: 'Jifunze Yorùbá, Igbo, Hausa, Na Kiswahili Kupitia Masomo Mafupi, Hadithi, Na Michezo Ya Kodi.',
+    mascotWelcome: 'Karibu! Uko Tayari Kuanza?',
     getStarted: 'Get Started',
     haveAccount: 'I Already Have An Account',
-    familyLink: 'Fungua akaunti ya familia au mwalimu',
+    familyLink: 'Fungua Akaunti Ya Familia Au Mwalimu',
   },
 };
 
 const WIZARD_PROFICIENCY = [
-  { id: 'beginner', level: 1, title: "I'm new to the language", detail: 'Start from greetings, sounds, and tone marks' },
-  { id: 'some', level: 2, title: 'I know some common words', detail: 'Build everyday phrases for home and family' },
-  { id: 'conversational', level: 3, title: 'I can have basic conversations', detail: 'Sharpen fluency, proverbs, and storytelling' },
+  { id: 'beginner', level: 1, title: "I'm New To The Language", detail: 'Start From Greetings, Sounds, And Tone Marks' },
+  { id: 'some', level: 2, title: 'I Know Some Common Words', detail: 'Build Everyday Phrases For Home And Family' },
+  { id: 'conversational', level: 3, title: 'I Can Have Basic Conversations', detail: 'Sharpen Fluency, Proverbs, And Storytelling' },
 ];
 
 const WIZARD_AGE_GROUPS = [
@@ -98,9 +98,9 @@ const WIZARD_AGE_GROUPS = [
 ];
 
 const WIZARD_GOALS = [
-  { minutes: 5, label: 'Casual', icon: '🌱', detail: '5m · Warm daily habit' },
-  { minutes: 10, label: 'Regular', icon: '🔥', detail: '10m · Steady progress' },
-  { minutes: 15, label: 'Serious', icon: '⚡', detail: '15m · Fast fluency' },
+  { minutes: 5, label: 'Casual', icon: '🌱', detail: '5M · Warm Daily Habit' },
+  { minutes: 10, label: 'Regular', icon: '🔥', detail: '10M · Steady Progress' },
+  { minutes: 15, label: 'Serious', icon: '⚡', detail: '15M · Fast Fluency' },
 ];
 
 function escapeHtml(value) {
@@ -177,7 +177,7 @@ function readInitialCurrency() {
 function wizardHeaderMarkup(step) {
   const ratio = Math.min(1, Math.max(0.16, step / 3));
   return `<header class="p2-wizard-header">
-    <button type="button" class="p1-wizard__back" data-p2-back aria-label="Go back">
+    <button type="button" class="p1-wizard__back" data-p2-back aria-label="Go Back">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
     <div class="p1-progress-track" role="progressbar" aria-label="Onboarding progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${step}">
@@ -208,7 +208,7 @@ export function initPhase2FunnelAndInfo({
     overlay.hidden = true;
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'Welcome to Ìdíléwa');
+    overlay.setAttribute('aria-label', 'Welcome To Ìdíléwa');
     document.body.append(overlay);
   }
 
@@ -264,8 +264,8 @@ export function initPhase2FunnelAndInfo({
         src: V5_ASSETS.journey.sm,
         label: 'Celebrating your first lesson launch',
       })}
-      <h2>${escapeHtml(chosen.greeting)} You’re all set!</h2>
-      <p>${escapeHtml(chosen.label)} · ${chosenGoalMinutes}m daily goal · Opening Stage 1…</p>
+      <h2>${escapeHtml(chosen.greeting)} You’re All Set!</h2>
+      <p>${escapeHtml(chosen.label)} · ${chosenGoalMinutes}M Daily Goal · Opening Stage 1…</p>
     </div>`;
     document.body.append(toast);
 
@@ -278,15 +278,15 @@ export function initPhase2FunnelAndInfo({
 
   function renderLanding() {
     const copy = SITE_LANG_COPY[prefs.siteLanguage] || SITE_LANG_COPY.en;
-    overlay.innerHTML = `<section class="p1-landing" data-p1-root aria-label="Ìdíléwa welcome">
+    overlay.innerHTML = `<section class="p1-landing" data-p1-root aria-label="Ìdíléwa Welcome">
       <header class="p1-landing__header">
-        <a class="p1-landing__brand" href="/" aria-label="Ìdíléwa home" data-p2-skip-home>
+        <a class="p1-landing__brand" href="/" aria-label="Ìdíléwa Home" data-p2-skip-home>
           <img src="/assets/idilewa-mark.png" alt="" width="34" height="34">
           <strong>Ìdíléwa</strong>
         </a>
         <label class="p1-site-lang" for="p2SiteLanguage">
           <span class="p1-site-lang__label">${escapeHtml(copy.siteLangLabel)}</span>
-          <select id="p2SiteLanguage" class="p1-site-lang__select" aria-label="Site language">
+          <select id="p2SiteLanguage" class="p1-site-lang__select" aria-label="Site Language">
             <option value="en"${prefs.siteLanguage === 'en' ? ' selected' : ''}>English</option>
             <option value="yo"${prefs.siteLanguage === 'yo' ? ' selected' : ''}>Yorùbá</option>
             <option value="ig"${prefs.siteLanguage === 'ig' ? ' selected' : ''}>Igbo</option>
@@ -327,7 +327,7 @@ export function initPhase2FunnelAndInfo({
       </div>
 
       <div class="p1-lang-strip-wrap">
-        <div class="p1-lang-strip" role="list" aria-label="Choose a language to start">
+        <div class="p1-lang-strip" role="list" aria-label="Choose A Language To Start">
           ${WIZARD_LANGUAGES.map((lang) => `
             <button type="button" role="listitem" class="p1-lang-chip" data-p2-strip-lang="${lang.code}" aria-label="Start learning ${escapeHtml(lang.label)}">
               ${createLanguageEmblemSvg(lang.code)}
@@ -384,7 +384,7 @@ export function initPhase2FunnelAndInfo({
   }
 
   function renderStepLanguage() {
-    overlay.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 1: Choose language">
+    overlay.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 1: Choose Language">
       ${wizardHeaderMarkup(1)}
       <div class="p1-wizard__body">
         <div class="p1-wizard__intro">
@@ -396,9 +396,9 @@ export function initPhase2FunnelAndInfo({
             message: 'Which African language would you like to learn first?',
             label: 'Ìdíléwa language guide',
           })}
-          <h1 class="p1-wizard__title">I want to learn…</h1>
+          <h1 class="p1-wizard__title">I Want To Learn…</h1>
         </div>
-        <div class="p1-wizard__grid p1-wizard__grid--langs" role="radiogroup" aria-label="Select language">
+        <div class="p1-wizard__grid p1-wizard__grid--langs" role="radiogroup" aria-label="Select Language">
           ${WIZARD_LANGUAGES.map((lang) => {
             const selected = prefs.language === lang.code;
             return `<div class="p1-tile p1-option${selected ? ' is-selected' : ''}" role="radio" tabindex="0" aria-checked="${selected}" data-p2-lang="${lang.code}">
@@ -416,7 +416,7 @@ export function initPhase2FunnelAndInfo({
       </div>
       <footer class="p1-wizard__footer">
         <div class="p1-wizard__footer-inner">
-          <span class="p1-wizard__hint">Tap the speaker icon to hear each greeting.</span>
+          <span class="p1-wizard__hint">Tap The Speaker Icon To Hear Each Greeting.</span>
           <button type="button" class="p1-btn p1-btn--primary p1-wizard__cta" id="p2LangNext">CONTINUE</button>
         </div>
       </footer>
@@ -476,7 +476,7 @@ export function initPhase2FunnelAndInfo({
 
   function renderStepProficiency() {
     const chosen = WIZARD_LANGUAGES.find((l) => l.code === prefs.language) || WIZARD_LANGUAGES[0];
-    overlay.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 2: Proficiency level">
+    overlay.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 2: Proficiency Level">
       ${wizardHeaderMarkup(2)}
       <div class="p1-wizard__body">
         <div class="p1-wizard__intro">
@@ -490,9 +490,9 @@ export function initPhase2FunnelAndInfo({
               label: 'Ìdíléwa companion asking your starting level',
             })}
           </div>
-          <h1 class="p1-wizard__title">Tell us your starting level</h1>
+          <h1 class="p1-wizard__title">Tell Us Your Starting Level</h1>
         </div>
-        <div class="p1-wizard__grid" role="radiogroup" aria-label="Select proficiency level">
+        <div class="p1-wizard__grid" role="radiogroup" aria-label="Select Proficiency Level">
           ${WIZARD_PROFICIENCY.map((opt) => {
             const selected = prefs.proficiency === opt.id;
             return `<button type="button" class="p1-tile p1-option${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-p2-level="${opt.id}">
@@ -512,7 +512,7 @@ export function initPhase2FunnelAndInfo({
       </div>
       <footer class="p1-wizard__footer">
         <div class="p1-wizard__footer-inner">
-          <span class="p1-wizard__hint">We’ll tailor Stage 1 right to your pace.</span>
+          <span class="p1-wizard__hint">We’ll Tailor Stage 1 Right To Your Pace.</span>
           <button type="button" class="p1-btn p1-btn--primary p1-wizard__cta" id="p2LevelNext"${prefs.proficiency ? '' : ' disabled'}>CONTINUE</button>
         </div>
       </footer>
@@ -539,7 +539,7 @@ export function initPhase2FunnelAndInfo({
           node.setAttribute('aria-checked', String(isSelected));
         });
         if (nextBtn) nextBtn.disabled = false;
-        setAnimatedMascotState(mascot, 'celebrate', 'Awesome! One last quick pick.');
+        setAnimatedMascotState(mascot, 'celebrate', 'Awesome! One Last Quick Pick.');
       });
     });
 
@@ -554,7 +554,7 @@ export function initPhase2FunnelAndInfo({
 
   function renderStepGoal() {
     const chosen = WIZARD_LANGUAGES.find((l) => l.code === prefs.language) || WIZARD_LANGUAGES[0];
-    overlay.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 3: Age group and daily goal">
+    overlay.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 3: Age Group And Daily Goal">
       ${wizardHeaderMarkup(3)}
       <div class="p1-wizard__body">
         <div class="p1-wizard__intro">
@@ -569,8 +569,8 @@ export function initPhase2FunnelAndInfo({
           <h1 class="p1-wizard__title">Age group &amp; daily goal</h1>
         </div>
 
-        <p class="p1-wizard__section-label">Age group</p>
-        <div class="p2-age-grid" role="radiogroup" aria-label="Select age group">
+        <p class="p1-wizard__section-label">Age Group</p>
+        <div class="p2-age-grid" role="radiogroup" aria-label="Select Age Group">
           ${WIZARD_AGE_GROUPS.map((group) => {
             const selected = prefs.ageGroup === group.id;
             return `<button type="button" class="p1-tile p2-age-tile${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-p2-age="${group.id}">
@@ -580,8 +580,8 @@ export function initPhase2FunnelAndInfo({
           }).join('')}
         </div>
 
-        <p class="p1-wizard__section-label">Tap your daily goal to start ${escapeHtml(chosen.label)} Stage 1</p>
-        <div class="p2-goal-grid" role="group" aria-label="Choose daily goal">
+        <p class="p1-wizard__section-label">Tap Your Daily Goal To Start ${escapeHtml(chosen.label)} Stage 1</p>
+        <div class="p2-goal-grid" role="group" aria-label="Choose Daily Goal">
           ${WIZARD_GOALS.map((goal) => {
             const selected = Number(prefs.dailyGoalMinutes) === goal.minutes;
             return `<button type="button" class="p1-tile p2-goal-card${selected ? ' is-selected' : ''}" data-p2-goal="${goal.minutes}">
@@ -616,7 +616,7 @@ export function initPhase2FunnelAndInfo({
           node.classList.toggle('is-selected', isSelected);
           node.setAttribute('aria-checked', String(isSelected));
         });
-        setAnimatedMascotState(mascot, 'encourage', 'Great! Tap Casual, Regular, or Serious to jump straight into Stage 1.');
+        setAnimatedMascotState(mascot, 'encourage', 'Great! Tap Casual, Regular, Or Serious To Jump Straight Into Stage 1.');
       });
     });
 
@@ -647,43 +647,43 @@ export function initPhase2FunnelAndInfo({
     if (!main || document.getElementById('appAboutView')) return;
     const sec = document.createElement('section');
     sec.id = 'appAboutView';
-    sec.className = 'hidden p2-info-view';
+    sec.className = 'Hidden P2-Info-View';
     sec.setAttribute('data-p1-root', '');
     sec.setAttribute('aria-label', 'About Ìdíléwa');
     sec.innerHTML = `
       <div class="p2-info-back-row">
-        <button type="button" class="p2-info-back" data-app-goto="appMoreView">← Back to More</button>
+        <button type="button" class="p2-info-back" data-app-goto="appMoreView">← Back To More</button>
       </div>
       <div class="p2-info-hero">
         <div>
           <p class="p2-info-hero__kicker">About Ìdíléwa</p>
-          <h1 class="p2-info-hero__title">Rooted in heritage. Powered by innovation.</h1>
-          <p class="p2-info-hero__lead">Ìdíléwa brings Yorùbá, Igbo, Hausa, and Kiswahili together with storytelling, live mentorship, and bilingual coding so every learner grows up proud of their voice.</p>
+          <h1 class="p2-info-hero__title">Rooted In Heritage. Powered By Innovation.</h1>
+          <p class="p2-info-hero__lead">Ìdíléwa Brings Yorùbá, Igbo, Hausa, And Kiswahili Together With Storytelling, Live Mentorship, And Bilingual Coding So Every Learner Grows Up Proud Of Their Voice.</p>
         </div>
         <div class="p2-info-hero__art">${v5Img('about', { alt: 'Ìdíléwa heritage and modern learning', sizes: '360px' })}</div>
       </div>
 
-      <h2 class="p2-info-section-title">What makes Ìdíléwa different</h2>
+      <h2 class="p2-info-section-title">What Makes Ìdíléwa Different</h2>
       <div class="p2-pillar-grid">
         <article class="p2-pillar-card">
           <div class="p2-pillar-card__art">${v5Img('coding', { alt: 'Young learner coding in an African language', sizes: '320px' })}</div>
           <div class="p2-pillar-card__body">
             <h3>Tech-Driven</h3>
-            <p>Bilingual coding quests, interactive games, and crisp audio feedback turn daily practice into real computational thinking.</p>
+            <p>Bilingual Coding Quests, Interactive Games, And Crisp Audio Feedback Turn Daily Practice Into Real Computational Thinking.</p>
           </div>
         </article>
         <article class="p2-pillar-card">
           <div class="p2-pillar-card__art">${v5Img('discover', { alt: 'Learners exploring accessible mobile-first lessons', sizes: '320px' })}</div>
           <div class="p2-pillar-card__body">
             <h3>Accessible</h3>
-            <p>Built mobile-first with bite-sized 5-minute stages, offline-ready tools, and welcoming pathways for kids, teens, and adults.</p>
+            <p>Built Mobile-First With Bite-Sized 5-Minute Stages, Offline-Ready Tools, And Welcoming Pathways For Kids, Teens, And Adults.</p>
           </div>
         </article>
         <article class="p2-pillar-card">
           <div class="p2-pillar-card__art">${v5Img('heritage', { alt: 'Families sharing proverbs and heritage stories', sizes: '320px' })}</div>
           <div class="p2-pillar-card__body">
             <h3>Preserve Heritage</h3>
-            <p>Authentic diacritics, tone marks, Oríkì, and proverbs connect learners across generations and the global diaspora.</p>
+            <p>Authentic Diacritics, Tone Marks, Oríkì, And Proverbs Connect Learners Across Generations And The Global Diaspora.</p>
           </div>
         </article>
       </div>
@@ -691,18 +691,18 @@ export function initPhase2FunnelAndInfo({
       <div class="p2-mission-grid">
         <article class="p2-mission-card">
           <h3>Our Mission</h3>
-          <p>To make African languages joyful, practical, and unforgettable through play, storytelling, and modern technology.</p>
+          <p>To Make African Languages Joyful, Practical, And Unforgettable Through Play, Storytelling, And Modern Technology.</p>
         </article>
         <article class="p2-mission-card">
           <h3>Our Vision</h3>
-          <p>A generation that codes, creates, and leads with confidence in both their mother tongue and the global digital world.</p>
+          <p>A Generation That Codes, Creates, And Leads With Confidence In Both Their Mother Tongue And The Global Digital World.</p>
         </article>
       </div>
 
       <div class="p2-info-cta-card">
         <div>
-          <h3>Ready to explore your first stage?</h3>
-          <p>Jump straight into the Language Academy with no signup wall.</p>
+          <h3>Ready To Explore Your First Stage?</h3>
+          <p>Jump Straight Into The Language Academy With No Signup Wall.</p>
         </div>
         <div class="p2-info-cta-actions">
           <button type="button" class="p1-btn p1-btn--primary" data-p2-open-stage1>Start Stage 1</button>
@@ -725,25 +725,25 @@ export function initPhase2FunnelAndInfo({
     if (!main || document.getElementById('appFaqView')) return;
     const sec = document.createElement('section');
     sec.id = 'appFaqView';
-    sec.className = 'hidden p2-info-view';
+    sec.className = 'Hidden P2-Info-View';
     sec.setAttribute('data-p1-root', '');
-    sec.setAttribute('aria-label', 'Frequently asked questions');
+    sec.setAttribute('aria-label', 'Frequently Asked Questions');
     sec.innerHTML = `
       <div class="p2-info-back-row">
-        <button type="button" class="p2-info-back" data-app-goto="appMoreView">← Back to More</button>
+        <button type="button" class="p2-info-back" data-app-goto="appMoreView">← Back To More</button>
       </div>
       <div class="p2-info-hero">
         <div>
           <p class="p2-info-hero__kicker">Help &amp; FAQ</p>
           <h1 class="p2-info-hero__title">Questions learners &amp; families ask</h1>
-          <p class="p2-info-hero__lead">Filter by topic or search for lessons, coding games, heritage stories, tutors, safety, and plans.</p>
+          <p class="p2-info-hero__lead">Filter By Topic Or Search For Lessons, Coding Games, Heritage Stories, Tutors, Safety, And Plans.</p>
         </div>
         <div class="p2-info-hero__art">${v5Img('faq', { alt: 'Ìdíléwa help and FAQ guide', sizes: '360px' })}</div>
       </div>
 
       <div class="p2-faq-controls">
         <input type="search" class="p2-faq-search" id="p2FaqSearch" placeholder="Search questions (e.g. Yorùbá, coding, parents, plans)…" aria-label="Search FAQ">
-        <div class="p2-faq-tabs" role="tablist" aria-label="FAQ categories">
+        <div class="p2-faq-tabs" role="tablist" aria-label="FAQ Categories">
           ${faqCategories.map((cat, index) => `
             <button type="button" role="tab" class="p2-faq-tab${index === 0 ? ' is-active' : ''}" aria-selected="${index === 0}" data-p2-faq-cat="${index}">${escapeHtml(cat)}</button>
           `).join('')}
@@ -754,11 +754,11 @@ export function initPhase2FunnelAndInfo({
 
       <div class="p2-info-cta-card">
         <div>
-          <h3>Still have a question?</h3>
-          <p>Reach out at hello@idilewa.com or support@idilewa.com anytime.</p>
+          <h3>Still Have A Question?</h3>
+          <p>Reach Out At hello@idilewa.com Or support@idilewa.com Anytime.</p>
         </div>
         <div class="p2-info-cta-actions">
-          <a class="p1-btn p1-btn--secondary" href="/faq.html">Full FAQ page</a>
+          <a class="p1-btn p1-btn--secondary" href="/faq.html">Full FAQ Page</a>
           <button type="button" class="p1-btn p1-btn--primary" data-app-goto="appPricingView">View Pricing</button>
         </div>
       </div>
@@ -779,7 +779,7 @@ export function initPhase2FunnelAndInfo({
       });
 
       if (!matches.length) {
-        listEl.innerHTML = `<div class="p2-faq-empty">No answers matched “${escapeHtml(query)}”. Try another word or switch back to All.</div>`;
+        listEl.innerHTML = `<div class="p2-faq-empty">No Answers Matched “${escapeHtml(query)}”. Try Another Word Or Switch Back To All.</div>`;
         return;
       }
 
@@ -841,34 +841,34 @@ export function initPhase2FunnelAndInfo({
     if (!main || document.getElementById('appPricingView')) return;
     const sec = document.createElement('section');
     sec.id = 'appPricingView';
-    sec.className = 'hidden p2-info-view';
+    sec.className = 'Hidden P2-Info-View';
     sec.setAttribute('data-p1-root', '');
-    sec.setAttribute('aria-label', 'Ìdíléwa plans and pricing');
+    sec.setAttribute('aria-label', 'Ìdíléwa Plans And Pricing');
 
     let period = 'monthly';
     let currency = readInitialCurrency();
 
     sec.innerHTML = `
       <div class="p2-info-back-row">
-        <button type="button" class="p2-info-back" data-app-goto="appMoreView">← Back to More</button>
+        <button type="button" class="p2-info-back" data-app-goto="appMoreView">← Back To More</button>
       </div>
       <div class="p2-info-hero">
         <div>
           <p class="p2-info-hero__kicker">Plans &amp; Pricing</p>
-          <h1 class="p2-info-hero__title">Start free. Grow with your family.</h1>
-          <p class="p2-info-hero__lead">Begin with the full daily Learning Path for free, or choose Family or Premium options in your preferred currency.</p>
+          <h1 class="p2-info-hero__title">Start Free. Grow With Your Family.</h1>
+          <p class="p2-info-hero__lead">Begin With The Full Daily Learning Path For Free, Or Choose Family Or Premium Options In Your Preferred Currency.</p>
         </div>
         <div class="p2-info-hero__art">${v5Img('pricing', { alt: 'Ìdíléwa learning plans for individuals and families', sizes: '360px' })}</div>
       </div>
 
       <div class="p2-pricing-bar">
-        <div class="p2-billing-toggle" role="group" aria-label="Billing cycle">
+        <div class="p2-billing-toggle" role="group" aria-label="Billing Cycle">
           <button type="button" class="p2-billing-btn is-active" data-p2-period="monthly" aria-pressed="true">Monthly</button>
           <button type="button" class="p2-billing-btn" data-p2-period="yearly" aria-pressed="false">Yearly</button>
         </div>
         <label class="p2-currency-wrap" for="p2CurrencySelect">
           <span>Currency</span>
-          <select id="p2CurrencySelect" class="p2-currency-select" aria-label="Select currency">
+          <select id="p2CurrencySelect" class="p2-currency-select" aria-label="Select Currency">
             ${CURRENCIES.map((item) => `<option value="${item.code}"${item.code === currency ? ' selected' : ''}>${item.code} · ${escapeHtml(item.name)}</option>`).join('')}
           </select>
         </label>
@@ -879,12 +879,12 @@ export function initPhase2FunnelAndInfo({
 
       <div class="p2-info-cta-card">
         <div>
-          <h3>Try Stage 1 before creating a plan</h3>
-          <p>Every visitor can jump straight into Yorùbá, Igbo, Hausa, or Kiswahili lessons right now.</p>
+          <h3>Try Stage 1 Before Creating A Plan</h3>
+          <p>Every Visitor Can Jump Straight Into Yorùbá, Igbo, Hausa, Or Kiswahili Lessons Right Now.</p>
         </div>
         <div class="p2-info-cta-actions">
           <button type="button" class="p1-btn p1-btn--primary" data-p2-pricing-start>Start Learning Free</button>
-          <a class="p1-btn p1-btn--secondary" href="/pricing.html">Full Pricing page</a>
+          <a class="p1-btn p1-btn--secondary" href="/pricing.html">Full Pricing Page</a>
         </div>
       </div>
     `;
@@ -900,22 +900,22 @@ export function initPhase2FunnelAndInfo({
         featured: false,
         ctaLabel: 'Start Free',
         features: [
-          '20-stage Language Academy path',
+          '20-Stage Language Academy Path',
           'Yorùbá, Igbo, Hausa & Kiswahili',
-          'All 11 Code Playground quests',
-          'Heritage Stories & offline tutor',
+          'All 11 Code Playground Quests',
+          'Heritage Stories & Offline Tutor',
         ],
       },
       {
         id: 'family',
-        eyebrow: 'Best for Families',
+        eyebrow: 'Best For Families',
         featured: true,
         ctaLabel: 'Choose Family',
         features: [
-          'Unlimited learner profiles',
-          'Family Tasks & parent approval',
-          'Live Zoom language lessons',
-          'Shared heritage progress tracking',
+          'Unlimited Learner Profiles',
+          'Family Tasks & Parent Approval',
+          'Live Zoom Language Lessons',
+          'Shared Heritage Progress Tracking',
         ],
       },
       {
@@ -924,10 +924,10 @@ export function initPhase2FunnelAndInfo({
         featured: false,
         ctaLabel: 'Choose Premium',
         features: [
-          'Unlimited learner profiles',
-          'Full audio & pronunciation drills',
-          'Priority access to new labs',
-          'Cross-device progress sync',
+          'Unlimited Learner Profiles',
+          'Full Audio & Pronunciation Drills',
+          'Priority Access To New Labs',
+          'Cross-Device Progress Sync',
         ],
       },
     ];
@@ -971,7 +971,7 @@ export function initPhase2FunnelAndInfo({
         const needsUsdCharge = meta.chargeCurrency !== meta.code;
         noteEl.hidden = !needsUsdCharge;
         noteEl.textContent = needsUsdCharge
-          ? 'Card payments in Nigerian naira are charged in US dollars at the current plan price.'
+          ? 'Card Payments In Nigerian Naira Are Charged In US Dollars At The Current Plan Price.'
           : '';
       }
     }
@@ -1019,7 +1019,7 @@ export function initPhase2FunnelAndInfo({
   overlay.addEventListener('pointerdown', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const control = target.closest('.p1-btn, .p1-tile, .p1-lang-chip, .p1-wizard__back');
+    const control = target.closest('.P1-Btn, .P1-Tile, .P1-Lang-Chip, .P1-Wizard__Back');
     if (!control) return;
     control.classList.add('is-pressed');
     const clear = () => {

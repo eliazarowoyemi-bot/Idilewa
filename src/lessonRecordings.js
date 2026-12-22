@@ -81,10 +81,10 @@ function recordingCard(recording) {
       <button type="button" class="part ${position === activeIndex ? 'is-on' : ''}" data-part="${position}" data-for="${escapeHtml(recording.recordingId)}">Part ${part.index}</button>`).join('')}
     </div>` : ''}
     <div class="meta">
-      <span><b>${escapeHtml(bytesLabel(recording.totalBytes))}</b> stored</span>
-      <span>Kept until <b>${escapeHtml(recording.retentionUntil || '')}</b></span>
+      <span><b>${escapeHtml(bytesLabel(recording.totalBytes))}</b> Stored</span>
+      <span>Kept Until <b>${escapeHtml(recording.retentionUntil || '')}</b></span>
     </div>
-    <p class="note">${escapeHtml(consentLine)} Only the tutor, the learner and their guardian can watch this.</p>
+    <p class="note">${escapeHtml(consentLine)} Only The Tutor, The Learner And Their Guardian Can Watch This.</p>
   </section>`;
 }
 
@@ -105,7 +105,7 @@ function renderNotice({ title, message, actions = '' }) {
 function topBar() {
   return `<div class="rec-top">
     <div class="rec-mark" aria-hidden="true">Ì</div>
-    <div><strong>Lesson recordings</strong><small>Private to this lesson</small></div>
+    <div><strong>Lesson Recordings</strong><small>Private To This Lesson</small></div>
   </div>`;
 }
 
@@ -113,7 +113,7 @@ function render() {
   const node = document.getElementById(ROOT_ID);
   if (!node) return;
   if (state.loading) {
-    node.innerHTML = `<div class="rec-root">${topBar()}<div class="card"><p class="hint">Opening the lesson recordings…</p></div></div>`;
+    node.innerHTML = `<div class="rec-root">${topBar()}<div class="card"><p class="hint">Opening The Lesson Recordings…</p></div></div>`;
     return;
   }
   const recordings = state.data?.recordings || [];
@@ -187,9 +187,9 @@ async function boot() {
   if (!state.meetingId) {
     state.loading = false;
     renderNotice({
-      title: 'Open this page from a lesson',
-      message: 'This page shows the recordings of one lesson. Open it from your lesson room or the link your tutor shared.',
-      actions: '<a class="btn primary" href="/">Back to Idilewa</a>',
+      title: 'Open This Page From A Lesson',
+      message: 'This Page Shows The Recordings Of One Lesson. Open It From Your Lesson Room Or The Link Your Tutor Shared.',
+      actions: '<a class="btn primary" href="/">Back To Idilewa</a>',
     });
     return;
   }
@@ -198,8 +198,8 @@ async function boot() {
   if (!token) {
     state.loading = false;
     renderNotice({
-      title: 'Sign in to watch this lesson',
-      message: 'Recordings are private to the tutor, the learner and their guardian. Sign in with the account that took part in the lesson.',
+      title: 'Sign In To Watch This Lesson',
+      message: 'Recordings Are Private To The Tutor, The Learner And Their Guardian. Sign In With The Account That Took Part In The Lesson.',
       actions: '<a class="btn primary" href="/tutor-login">Tutor Sign In</a> <a class="btn" href="/learner-login">Learner Sign In</a>',
     });
     return;
@@ -212,7 +212,7 @@ async function boot() {
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok || !payload) {
-      throw new Error(payload?.error || 'The recordings for this lesson could not be opened.');
+      throw new Error(payload?.error || 'The Recordings For This Lesson Could Not Be Opened.');
     }
     state.data = payload;
     state.loading = false;
@@ -220,9 +220,9 @@ async function boot() {
   } catch (error) {
     state.loading = false;
     renderNotice({
-      title: 'These recordings could not be opened',
-      message: error instanceof Error ? error.message : 'Please try again in a moment.',
-      actions: '<button type="button" class="btn primary" onclick="window.location.reload()">Try again</button>',
+      title: 'These Recordings Could Not Be Opened',
+      message: error instanceof Error ? error.message : 'Please Try Again In A Moment.',
+      actions: '<button type="button" class="btn primary" onclick="window.location.reload()">Try Again</button>',
     });
   }
 }

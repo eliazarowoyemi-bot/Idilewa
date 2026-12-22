@@ -8,13 +8,13 @@ export const BILLING_PERIODS = Object.freeze(['monthly', 'yearly']);
  * catalogue USD price. `chargeCurrency` on a quote says which currency Stripe uses.
  */
 export const CURRENCIES = Object.freeze([
-  Object.freeze({ code: 'USD', name: 'US dollar', symbol: '$', zeroDecimal: false, chargeCurrency: 'USD' }),
-  Object.freeze({ code: 'GBP', name: 'British pound', symbol: '£', zeroDecimal: false, chargeCurrency: 'GBP' }),
+  Object.freeze({ code: 'USD', name: 'US Dollar', symbol: '$', zeroDecimal: false, chargeCurrency: 'USD' }),
+  Object.freeze({ code: 'GBP', name: 'British Pound', symbol: '£', zeroDecimal: false, chargeCurrency: 'GBP' }),
   Object.freeze({ code: 'EUR', name: 'Euro', symbol: '€', zeroDecimal: false, chargeCurrency: 'EUR' }),
-  Object.freeze({ code: 'JPY', name: 'Japanese yen', symbol: '¥', zeroDecimal: true, chargeCurrency: 'JPY' }),
-  Object.freeze({ code: 'CAD', name: 'Canadian dollar', symbol: 'CA$', zeroDecimal: false, chargeCurrency: 'CAD' }),
-  Object.freeze({ code: 'AUD', name: 'Australian dollar', symbol: 'A$', zeroDecimal: false, chargeCurrency: 'AUD' }),
-  Object.freeze({ code: 'NGN', name: 'Nigerian naira', symbol: '₦', zeroDecimal: false, chargeCurrency: 'USD' }),
+  Object.freeze({ code: 'JPY', name: 'Japanese Yen', symbol: '¥', zeroDecimal: true, chargeCurrency: 'JPY' }),
+  Object.freeze({ code: 'CAD', name: 'Canadian Dollar', symbol: 'CA$', zeroDecimal: false, chargeCurrency: 'CAD' }),
+  Object.freeze({ code: 'AUD', name: 'Australian Dollar', symbol: 'A$', zeroDecimal: false, chargeCurrency: 'AUD' }),
+  Object.freeze({ code: 'NGN', name: 'Nigerian Naira', symbol: '₦', zeroDecimal: false, chargeCurrency: 'USD' }),
 ]);
 
 const PRICES = Object.freeze({
@@ -143,5 +143,5 @@ export function formatUsd(amountMinorUnits) {
 
 export function currencyLabel(currency = 'USD') {
   const meta = getCurrency(currency);
-  return meta ? `${meta.code} · ${meta.name}` : 'USD · US dollar';
+  return meta ? `${meta.code} · ${meta.name}` : 'USD · US Dollar';
 }

@@ -63,7 +63,7 @@ export function createHomepageProgressSync({
     } catch (error) {
       const message = error instanceof Error
         ? error.message
-        : 'Account progress could not be loaded.';
+        : 'Account Progress Could Not Be Loaded.';
       setStatus(`Your device-saved progress is unchanged, but account progress could not be loaded: ${message}`);
     }
   }
@@ -76,7 +76,7 @@ export function createHomepageProgressSync({
       || !Number.isInteger(stage)
       || stage < 0
       || stage >= TOTAL_STAGES) {
-      setStatus('This stage could not be synced. Your device-saved progress is unchanged.');
+      setStatus('This Stage Could Not Be Synced. Your Device-Saved Progress Is Unchanged.');
       return;
     }
 
@@ -86,13 +86,13 @@ export function createHomepageProgressSync({
     } catch (error) {
       const message = error instanceof Error
         ? error.message
-        : 'The account service could not be reached.';
+        : 'The Account Service Could Not Be Reached.';
       setStatus(`Your lesson remains saved on this device, but account sync failed: ${message}`);
       return;
     }
 
     if (!user?.id) {
-      setStatus('Lesson progress is saved on this device. Sign in to sync it across devices.');
+      setStatus('Lesson Progress Is Saved On This Device. Sign In To Sync It Across Devices.');
       return;
     }
 
@@ -114,7 +114,7 @@ export function createHomepageProgressSync({
     } catch (error) {
       const message = error instanceof Error
         ? error.message
-        : 'The account service could not save this stage.';
+        : 'The Account Service Could Not Save This Stage.';
       setStatus(`Your lesson remains saved on this device, but account sync failed: ${message}`);
       return;
     }
@@ -125,11 +125,11 @@ export function createHomepageProgressSync({
     ];
     try {
       applyProgress(accountRecords);
-      setStatus('Stage progress synced to your account.');
+      setStatus('Stage Progress Synced To Your Account.');
     } catch (error) {
       const message = error instanceof Error
         ? error.message
-        : 'The account progress summary could not be refreshed.';
+        : 'The Account Progress Summary Could Not Be Refreshed.';
       setStatus(`Stage saved to your account, but the progress summary could not be refreshed: ${message}`);
     }
   }
@@ -149,7 +149,7 @@ export function installHomepageProgressSync({
   if (!feedback || !progressSummary
     || typeof originalAnswer !== 'function'
     || typeof originalRenderProgress !== 'function') {
-    throw new Error('Homepage lesson progress controls could not be initialized.');
+    throw new Error('Homepage Lesson Progress Controls Could Not Be Initialized.');
   }
 
   const status = documentObject.createElement('p');
@@ -171,7 +171,7 @@ export function installHomepageProgressSync({
     accountSummary.hidden = false;
 
     const heading = documentObject.createElement('h3');
-    heading.textContent = 'Progress saved to your account';
+    heading.textContent = 'Progress Saved To Your Account';
     accountSummary.append(heading);
 
     const groups = new Map();
@@ -184,7 +184,7 @@ export function installHomepageProgressSync({
 
     if (!groups.size) {
       const empty = documentObject.createElement('p');
-      empty.textContent = 'No stages have been synced to your account yet.';
+      empty.textContent = 'No Stages Have Been Synced To Your Account Yet.';
       accountSummary.append(empty);
       return;
     }
@@ -230,7 +230,7 @@ export function installHomepageProgressSync({
         .match(/\bStage\s+(\d+)\s+of\s+20\b/);
 
       if (!stageMatch) {
-        status.textContent = 'Your lesson remains saved on this device, but its stage could not be synced.';
+        status.textContent = 'Your Lesson Remains Saved On This Device, But Its Stage Could Not Be Synced.';
         status.hidden = false;
       } else {
         void sync.handleCompletion({

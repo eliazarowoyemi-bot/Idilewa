@@ -13,20 +13,20 @@ const COUNTRIES = [
   'United States', 'Canada', 'France', 'Germany', 'Netherlands', 'Belgium',
   'Spain', 'Portugal', 'Italy', 'Sweden', 'Norway', 'Denmark', 'Finland',
   'United Arab Emirates', 'Saudi Arabia', 'Qatar', 'India', 'Pakistan',
-  'Jamaica', 'Trinidad and Tobago', 'Barbados', 'Brazil', 'Australia', 'New Zealand',
-  'Other country',
+  'Jamaica', 'Trinidad And Tobago', 'Barbados', 'Brazil', 'Australia', 'New Zealand',
+  'Other Country',
 ];
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const ACCEPTED = '.pdf,.jpg,.jpeg,.png,.webp';
 
 const STATUS_COPY = {
-  draft: { label: 'Not submitted yet', tone: 'is-waiting' },
-  submitted: { label: 'Waiting for review', tone: 'is-waiting' },
-  in_review: { label: 'Review in progress', tone: 'is-waiting' },
-  changes_requested: { label: 'Changes requested', tone: 'is-closed' },
+  draft: { label: 'Not Submitted Yet', tone: 'is-waiting' },
+  submitted: { label: 'Waiting For Review', tone: 'is-waiting' },
+  in_review: { label: 'Review In Progress', tone: 'is-waiting' },
+  changes_requested: { label: 'Changes Requested', tone: 'is-closed' },
   approved: { label: 'Approved', tone: '' },
-  rejected: { label: 'Not approved', tone: 'is-closed' },
+  rejected: { label: 'Not Approved', tone: 'is-closed' },
   suspended: { label: 'Suspended', tone: 'is-closed' },
 };
 
@@ -72,7 +72,7 @@ async function api(path, { method = 'GET', body = null, headers = {} } = {}) {
   });
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = new Error(payload?.error || 'The request could not be completed.');
+    const error = new Error(payload?.error || 'The Request Could Not Be Completed.');
     error.status = response.status;
     error.payload = payload;
     throw error;
@@ -95,7 +95,7 @@ function statusPill() {
   const verification = state.verification;
   if (!verification) return '';
   const copy = STATUS_COPY[verification.status] || STATUS_COPY.draft;
-  if (verification.verified) return '<span class="status-pill">Verified tutor · badge live</span>';
+  if (verification.verified) return '<span class="status-pill">Verified Tutor · Badge Live</span>';
   return `<span class="status-pill ${copy.tone}">${esc(copy.label)}</span>`;
 }
 
@@ -103,14 +103,14 @@ function renderStatus() {
   const row = el('status-row');
   if (!row) return;
   if (!state.verification) {
-    row.innerHTML = '<span class="status-pill is-waiting">Sign in to see your status</span>';
+    row.innerHTML = '<span class="status-pill is-waiting">Sign In To See Your Status</span>';
     return;
   }
   const parts = [statusPill()];
-  if (state.verification.fee?.paid) parts.push('<span class="status-pill">£5 fee paid</span>');
-  else parts.push('<span class="status-pill is-waiting">£5 fee due</span>');
+  if (state.verification.fee?.paid) parts.push('<span class="status-pill">£5 Fee Paid</span>');
+  else parts.push('<span class="status-pill is-waiting">£5 Fee Due</span>');
   const onFile = (state.verification.documents || []).filter((document) => document.uploaded).length;
-  parts.push(`<span class="status-pill ${onFile === state.requirements.length ? '' : 'is-waiting'}">${onFile}/${state.requirements.length} documents on file</span>`);
+  parts.push(`<span class="status-pill ${onFile === state.requirements.length ? '' : 'is-waiting'}">${onFile}/${state.requirements.length} Documents On File</span>`);
   row.innerHTML = parts.join('');
 }
 
@@ -121,14 +121,14 @@ function pipelineSteps(verification) {
   const reviewed = ['approved', 'rejected', 'suspended'].includes(status) && checksDone;
   const permission = Boolean(verification?.permission?.child || verification?.permission?.adult);
   return [
-    { label: 'Register', detail: 'Your tutor account is active.', done: true },
-    { label: 'Verify application', detail: 'Country, permission and documents sent.', done: status !== 'draft' },
-    { label: 'Admin review', detail: 'A reviewer checks every document.', done: reviewed },
-    { label: 'Teaching permission', detail: 'Child or adult teaching approved.', done: permission },
-    { label: 'Badge displayed', detail: 'The blue tick shows on your marketplace profile once the £5 fee is paid.', done: Boolean(verification?.badged) },
-    { label: 'Parent approval', detail: 'A family approves the connection first.', after: true },
-    { label: 'Lesson booking', detail: 'Bookings open after that approval.', after: true },
-    { label: 'Classroom access', detail: 'The live classroom opens for confirmed lessons.', after: true },
+    { label: 'Register', detail: 'Your Tutor Account Is Active.', done: true },
+    { label: 'Verify Application', detail: 'Country, Permission And Documents Sent.', done: status !== 'draft' },
+    { label: 'Admin Review', detail: 'A Reviewer Checks Every Document.', done: reviewed },
+    { label: 'Teaching Permission', detail: 'Child Or Adult Teaching Approved.', done: permission },
+    { label: 'Badge Displayed', detail: 'The Blue Tick Shows On Your Marketplace Profile Once The £5 Fee Is Paid.', done: Boolean(verification?.badged) },
+    { label: 'Parent Approval', detail: 'A Family Approves The Connection First.', after: true },
+    { label: 'Lesson Booking', detail: 'Bookings Open After That Approval.', after: true },
+    { label: 'Classroom Access', detail: 'The Live Classroom Opens For Confirmed Lessons.', after: true },
   ];
 }
 
@@ -170,8 +170,8 @@ function renderRequirements() {
   host.innerHTML = items + `<div class="requirement">
       <span class="tick" aria-hidden="true">£</span>
       <div>
-        <strong>£5 verification fee</strong>
-        <small>One payment covers the review. Stripe handles the card details.</small>
+        <strong>£5 Verification Fee</strong>
+        <small>One Payment Covers The Review. Stripe Handles The Card Details.</small>
       </div>
     </div>`;
 }
@@ -188,7 +188,7 @@ function renderDocumentSlots() {
       ? `Ready to send · ${esc(fileName)}`
       : saved?.uploaded
         ? `On file · ${esc(fileName || 'uploaded')}`
-        : 'Not uploaded yet';
+        : 'Not Uploaded Yet';
     const busy = state.uploading === document.id;
     return `<div class="requirement ${saved?.uploaded || pending ? 'is-done' : ''}">
       <span class="tick" aria-hidden="true">${saved?.uploaded || pending ? '✓' : ''}</span>
@@ -212,13 +212,13 @@ function renderFee() {
   el('fee-amount').textContent = `${currency === 'GBP' ? '£' : `${currency} `}${(amount / 100).toFixed(2)}`;
   el('fee-status').textContent = paid
     ? `Paid on ${new Date(verification.fee.paidAt).toLocaleDateString()}`
-    : 'Not paid yet';
+    : 'Not Paid Yet';
   const button = el('pay-fee');
   button.disabled = paid || !state.token || state.config?.stripeConfigured === false;
-  button.textContent = paid ? 'Fee paid' : 'Pay £5 securely';
+  button.textContent = paid ? 'Fee Paid' : 'Pay £5 Securely';
   const note = el('fee-note');
   if (state.config && state.config.stripeConfigured === false) {
-    showNote(note, 'Card payment is not configured on this deployment yet. Contact the Ìdíléwa team.', 'warn');
+    showNote(note, 'Card Payment Is Not Configured On This Deployment Yet. Contact The Ìdíléwa Team.', 'warn');
   } else if (paid) {
     hideNote(note);
   }
@@ -235,28 +235,28 @@ function render() {
   const intro = el('application-intro');
   if (intro && state.verification) {
     intro.textContent = state.verification.verified
-      ? 'Your badge is live. Add a new document only when something changes, such as a renewal.'
-      : 'Choose the country you teach from, the learners you want to teach, then attach each document. You can add documents in more than one visit.';
+      ? 'Your Badge Is Live. Add A New Document Only When Something Changes, Such As A Renewal.'
+      : 'Choose The Country You Teach From, The Learners You Want To Teach, Then Attach Each Document. You Can Add Documents In More Than One Visit.';
   }
 }
 
 function renderSignedOut() {
-  el('application-card').innerHTML = `<h2>Sign in as a tutor</h2>
-    <p>This page is for tutors. Sign in to start or track your verification.</p>
+  el('application-card').innerHTML = `<h2>Sign In As A Tutor</h2>
+    <p>This Page Is For Tutors. Sign In To Start Or Track Your Verification.</p>
     <div class="actions">
       <a class="tv-btn tv-primary" href="/tutor-login">Tutor Sign In</a>
-      <a class="tv-btn tv-ghost" href="/tutor-signup">Create a tutor account</a>
-      <a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a>
+      <a class="tv-btn tv-ghost" href="/tutor-signup">Create A Tutor Account</a>
+      <a class="tv-btn tv-ghost" href="/tutors">Browse Tutors</a>
     </div>`;
-  el('status-row').innerHTML = '<span class="status-pill is-waiting">Sign in to see your status</span>';
+  el('status-row').innerHTML = '<span class="status-pill is-waiting">Sign In To See Your Status</span>';
   el('pay-fee').disabled = true;
   el('submit-application').disabled = true;
 }
 
 function renderNotTutor() {
-  el('application-card').innerHTML = `<h2>This page is for tutors</h2>
-    <p>The account you are signed in with is not a tutor account. If you teach on Ìdíléwa, sign in with your tutor account.</p>
-    <div class="actions"><a class="tv-btn tv-primary" href="/tutor-login">Switch account</a><a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a></div>`;
+  el('application-card').innerHTML = `<h2>This Page Is For Tutors</h2>
+    <p>The Account You Are Signed In With Is Not A Tutor Account. If You Teach On Ìdíléwa, Sign In With Your Tutor Account.</p>
+    <div class="actions"><a class="tv-btn tv-primary" href="/tutor-login">Switch Account</a><a class="tv-btn tv-ghost" href="/tutors">Browse Tutors</a></div>`;
 }
 
 async function loadStatus() {
@@ -280,7 +280,7 @@ async function loadConfig() {
 async function uploadDocument(documentId, file) {
   if (!file) return;
   if (file.size > MAX_UPLOAD_BYTES) {
-    showNote(el('application-error'), 'That file is larger than 4 MB. Compress it or upload a smaller scan.');
+    showNote(el('application-error'), 'That File Is Larger Than 4 MB. Compress It Or Upload A Smaller Scan.');
     return;
   }
   state.uploading = documentId;
@@ -296,7 +296,7 @@ async function uploadDocument(documentId, file) {
       .uploadToSignedUrl(signed.path, signed.token, file, {
         contentType: file.type || 'application/octet-stream',
       });
-    if (error) throw new Error('The file could not be uploaded. Try again.');
+    if (error) throw new Error('The File Could Not Be Uploaded. Try Again.');
     state.pending.set(documentId, { id: documentId, path: signed.path, fileName: file.name });
     showNote(el('application-error'), `${file.name} is ready. Send the application to attach it.`, 'ok');
   } catch (error) {
@@ -313,13 +313,13 @@ async function submitApplication(event) {
   hideNote(el('application-success'));
   const country = el('country').value;
   const scope = document.querySelector('input[name="scope"]:checked')?.value || '';
-  if (!country) return showNote(el('application-error'), 'Choose the country you teach from.');
-  if (!scope) return showNote(el('application-error'), 'Choose children, adults or both.');
+  if (!country) return showNote(el('application-error'), 'Choose The Country You Teach From.');
+  if (!scope) return showNote(el('application-error'), 'Choose Children, Adults Or Both.');
 
   const documents = [...state.pending.values()];
   const alreadyOnFile = (state.verification?.documents || []).some((document) => document.uploaded);
   if (!documents.length && !alreadyOnFile) {
-    return showNote(el('application-error'), 'Attach at least one document before sending the application.');
+    return showNote(el('application-error'), 'Attach At Least One Document Before Sending The Application.');
   }
 
   state.submitting = true;
@@ -332,7 +332,7 @@ async function submitApplication(event) {
     state.verification = payload.verification;
     state.requirements = payload.requirements || state.requirements;
     state.pending.clear();
-    showNote(el('application-success'), 'Application sent. A reviewer will check your documents and update the status here.', 'ok');
+    showNote(el('application-success'), 'Application Sent. A Reviewer Will Check Your Documents And Update The Status Here.', 'ok');
   } catch (error) {
     showNote(el('application-error'), error.message);
   } finally {
@@ -346,10 +346,10 @@ async function payFee() {
   const button = el('pay-fee');
   button.disabled = true;
   const original = button.textContent;
-  button.textContent = 'Opening checkout…';
+  button.textContent = 'Opening Checkout…';
   try {
     const payload = await api('/api/verification/fee', { method: 'POST', body: {} });
-    if (!payload?.url) throw new Error('Stripe did not return a checkout page.');
+    if (!payload?.url) throw new Error('Stripe Did Not Return A Checkout Page.');
     window.location.href = payload.url;
   } catch (error) {
     showNote(el('fee-note'), error.message, 'error');
@@ -366,7 +366,7 @@ async function confirmFeeIfReturning() {
   try {
     const payload = await api('/api/verification/fee-confirm', { method: 'POST', body: { sessionId } });
     state.verification = payload.verification;
-    showNote(el('fee-note'), 'Payment confirmed. Your £5 verification fee is recorded.', 'ok');
+    showNote(el('fee-note'), 'Payment Confirmed. Your £5 Verification Fee Is Recorded.', 'ok');
     window.history.replaceState({}, '', '/tutor-verification');
   } catch (error) {
     showNote(el('fee-note'), error.message, 'error');
@@ -403,14 +403,14 @@ async function start() {
   try {
     await loadStatus();
     await confirmFeeIfReturning();
-    el('signin-link').textContent = 'Signed in';
+    el('signin-link').textContent = 'Signed In';
     el('signin-link').href = '/educator-portal';
   } catch (error) {
     if (error.status === 403) {
       renderNotTutor();
       return;
     }
-    showNote(el('application-error'), error.message || 'Your verification status could not be loaded.');
+    showNote(el('application-error'), error.message || 'Your Verification Status Could Not Be Loaded.');
   }
 }
 

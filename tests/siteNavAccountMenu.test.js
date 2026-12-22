@@ -7,10 +7,10 @@ const navigationStyles = await readFile(new URL('../design-system.css', import.m
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 
 test('account navigation exposes role-specific destinations and local sign-out', () => {
-  assert.match(navigationSource, /href: '\/parents\.html#\/parent-dashboard', label: 'Parent dashboard'/);
-  assert.match(navigationSource, /href: '\/educator-portal\.html#\/tutor-profile', label: 'My tutor profile'/);
-  assert.match(navigationSource, /href: '\/profile\.html', label: 'Child profile'/);
-  assert.match(navigationSource, /href: '\/kids\.html', label: 'Start learning'/);
+  assert.match(navigationSource, /href: '\/parents\.html#\/parent-dashboard', label: 'Parent Dashboard'/);
+  assert.match(navigationSource, /href: '\/educator-portal\.html#\/tutor-profile', label: 'My Tutor Profile'/);
+  assert.match(navigationSource, /href: '\/profile\.html', label: 'Child Profile'/);
+  assert.match(navigationSource, /href: '\/kids\.html', label: 'Start Learning'/);
   assert.match(navigationSource, /data-id-account-sign-out/);
   assert.match(navigationSource, /signOutAccount\(\)/);
   assert.match(navigationSource, /id-account__mobile-sign-out/);
@@ -32,5 +32,5 @@ test('Voice Lessons landing header omits the menu button and drawer', () => {
   assert.match(headerSource, /const navigationControls = page === 'voice_lessons'\s*\? ''\s*:/);
   assert.match(headerSource, /const mobileMenuMarkup = page === 'voice_lessons'\s*\? ''\s*:\s*`<dialog id="mobile-menu"/);
   assert.match(headerSource, /\$\{mobileMenuMarkup\}/);
-  assert.match(headerSource, /data-action="toggle-menu" aria-label="Open navigation"/);
+  assert.match(headerSource, /data-action="toggle-menu" aria-label="Open Navigation"/);
 });

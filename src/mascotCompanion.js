@@ -28,7 +28,7 @@ export function normalizeMascotState(state) {
   return VALID_STATES.has(state) ? state : 'idle';
 }
 
-export function createMascotSvg(label = 'Ìdíléwa companion mascot') {
+export function createMascotSvg(label = 'Ìdíléwa Companion Mascot') {
   return `<svg class="p1-mascot__svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="${escapeAttr(label)}">
     <ellipse cx="60" cy="108" rx="30" ry="6" fill="var(--p1-scrim)" />
     <g class="p1-mascot__sprout">
@@ -100,7 +100,7 @@ export function createMascotMarkup({
   size = 'md',
   layout = 'row',
   id = '',
-  label = 'Ìdíléwa companion mascot',
+  label = 'Ìdíléwa Companion Mascot',
 } = {}) {
   const safeState = normalizeMascotState(state);
   const sizeClass = size === 'sm' ? 'p1-mascot--sm' : size === 'lg' ? 'p1-mascot--lg' : 'p1-mascot--md';
@@ -153,7 +153,7 @@ export function defineMascotElement() {
         message: this.getAttribute('message') || '',
         size: this.getAttribute('size') || 'md',
         layout: this.getAttribute('layout') || 'row',
-        label: this.getAttribute('label') || 'Ìdíléwa companion mascot',
+        label: this.getAttribute('label') || 'Ìdíléwa Companion Mascot',
       });
     }
   }
@@ -177,7 +177,7 @@ export function createAnimatedMascotMarkup({
   message = '',
   src = DEFAULT_MASCOT_SRC,
   id = '',
-  label = 'Ìdíléwa animated companion',
+  label = 'Ìdíléwa Animated Companion',
   variant = 'portrait',
 } = {}) {
   const safeState = normalizeAnimatedMascotState(state);
@@ -236,7 +236,7 @@ export function defineAnimatedMascotElement() {
         size: this.getAttribute('size') || 'md',
         layout: this.getAttribute('layout') || 'row',
         src: this.getAttribute('src') || DEFAULT_MASCOT_SRC,
-        label: this.getAttribute('label') || 'Ìdíléwa animated companion',
+        label: this.getAttribute('label') || 'Ìdíléwa Animated Companion',
       });
     }
   }

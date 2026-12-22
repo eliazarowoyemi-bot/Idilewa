@@ -101,7 +101,7 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
       // read as "this lesson was free".
       price: Number.isFinite(price) && price > 0 ? price : null,
       goal: meeting.topic || 'Lesson',
-      status: meeting.endedAt ? 'Completed' : meeting.startedAt ? 'In progress' : 'Confirmed',
+      status: meeting.endedAt ? 'Completed' : meeting.startedAt ? 'In Progress' : 'Confirmed',
       invite: 'Approved',
     });
   }
@@ -118,7 +118,7 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
       date: date || String(entry.createdAt || '').slice(0, 10),
       topic: meeting?.topic || 'Lesson',
       score: null,
-      homework: entry.hasHomework ? 'Assigned' : 'Not assigned',
+      homework: entry.hasHomework ? 'Assigned' : 'Not Assigned',
       attendance: entry.attendance === 'missed' ? 'Missed' : 'Attended',
     });
   }
@@ -141,7 +141,7 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
     messages,
     bookings,
     plans: Array.isArray(notes.plans) ? notes.plans : [],
-    events: ['Tutor workspace opened'],
+    events: ['Tutor Workspace Opened'],
     profile: notes.profile && typeof notes.profile === 'object' ? { ...DEFAULT_PROFILE, ...notes.profile } : { ...DEFAULT_PROFILE },
     slots: Array.isArray(notes.slots) ? notes.slots : [],
   };

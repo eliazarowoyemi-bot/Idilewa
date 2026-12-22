@@ -443,7 +443,7 @@ function readLessonInfo() {
     // Legacy lesson scope was not available. Fall back to the page text below.
   }
   if (!info.word) {
-    const title = document.querySelector('#learning #word, #learning .lessonWord, #learning .wordCard strong');
+    const title = document.querySelector('#learning #word, #learning .Lessonword, #learning .Wordcard Strong');
     if (title) info.word = (title.textContent || '').trim();
   }
   return info;
@@ -504,9 +504,9 @@ function buildOverlay() {
         <div class="id-recap__mascot">${mascotSvg()}</div>
       </div>
       <div class="id-recap__body">
-        <h2 class="id-recap__title" id="idRecapTitle">Our vocabulary is 1 word stronger now</h2>
+        <h2 class="id-recap__title" id="idRecapTitle">Our Vocabulary Is 1 Word Stronger Now</h2>
         <div class="id-recap__words">
-          <span class="id-recap__words-label">${iconBook()} Words learned</span>
+          <span class="id-recap__words-label">${iconBook()} Words Learned</span>
           <div class="id-recap__chips" id="idRecapChips"></div>
         </div>
         <div class="id-recap__stats">
@@ -525,14 +525,14 @@ function buildOverlay() {
         </div>
         <div class="id-recap__banner">
           ${iconSpark()}
-          <span id="idRecapBanner">Keep going! <strong>4 stages</strong> till reward!</span>
+          <span id="idRecapBanner">Keep Going! <strong>4 Stages</strong> Till Reward!</span>
           <span class="id-recap__dots" id="idRecapDots" aria-hidden="true"></span>
         </div>
         <div class="id-recap__actions">
-          <button class="id-recap__close" type="button" aria-label="Close recap" data-recap-close>
+          <button class="id-recap__close" type="button" aria-label="Close Recap" data-recap-close>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
           </button>
-          <button class="id-recap__next" type="button" data-recap-next>Next stage</button>
+          <button class="id-recap__next" type="button" data-recap-next>Next Stage</button>
         </div>
       </div>
     </section>
@@ -604,7 +604,7 @@ function openRecap(trigger, info) {
   const chips = layer.querySelector('#idRecapChips');
   const chipItems = [];
   if (info.word) chipItems.push({ label: info.word, meaning: info.meaning });
-  else chipItems.push({ label: 'New word', meaning: info.langName });
+  else chipItems.push({ label: 'New Word', meaning: info.langName });
   chips.innerHTML = chipItems
     .map((chip, i) => `<span class="id-recap__chip" style="--i:${i}">${chip.label}${chip.meaning ? `<small>${chip.meaning}</small>` : ''}</span>`)
     .join('');
@@ -621,13 +621,13 @@ function openRecap(trigger, info) {
   const banner = layer.querySelector('#idRecapBanner');
   const nextBtn = layer.querySelector('[data-recap-next]');
   if (isFinal) {
-    banner.innerHTML = 'Pathway complete! <strong>20 stages</strong> of ' + info.langName + ' done!';
-    nextBtn.textContent = 'See my progress';
+    banner.innerHTML = 'Pathway Complete! <strong>20 Stages</strong> Of ' + info.langName + ' done!';
+    nextBtn.textContent = 'See My Progress';
   } else {
     const catchUp = ((Math.floor((completedStages - 1) / 5) + 1) * 5) - completedStages;
     const till = Math.max(1, catchUp === 0 ? 5 : catchUp);
-    banner.innerHTML = `Keep going! <strong>${till} ${till === 1 ? 'stage' : 'stages'}</strong> till reward!`;
-    nextBtn.textContent = 'Next stage';
+    banner.innerHTML = `Keep Going! <strong>${till} ${till === 1 ? 'stage' : 'stages'}</strong> Till Reward!`;
+    nextBtn.textContent = 'Next Stage';
   }
   const dots = layer.querySelector('#idRecapDots');
   dots.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < (completedStages % 5 === 0 ? 5 : completedStages % 5) ? 'is-done' : ''}"></i>`).join('');
@@ -699,7 +699,7 @@ function boot() {
     if (legacyBtn) {
       if (!legacyBtn.offsetParent) return;
       // Only celebrate a correct answer. Other clicks fall through to the lesson logic.
-      if (!document.querySelector('#quiz .quizChoice.good')) return;
+      if (!document.querySelector('#quiz .Quizchoice.Good')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       openRecap(legacyBtn, readLessonInfo());

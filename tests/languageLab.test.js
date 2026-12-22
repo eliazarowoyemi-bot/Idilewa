@@ -90,13 +90,13 @@ test('translation is curated, composed or honestly glossed — never invented', 
   assert.equal(curated.output, 'Ụtụtụ ọma');
 
   const reverse = translatePhrase('Asante', { language: 'Kiswahili' });
-  assert.equal(reverse.output, 'Thank you');
+  assert.equal(reverse.output, 'Thank You');
   assert.equal(reverse.direction, 'native-en');
 
-  assert.equal(translatePhrase('e kaaro', { language: 'Yorùbá', direction: 'native-en' }).output, 'Good morning');
+  assert.equal(translatePhrase('e kaaro', { language: 'Yorùbá', direction: 'native-en' }).output, 'Good Morning');
   const spellingHelp = buildTutorReply('oruko mi ni ade', { language: 'Yorùbá' });
   assert.match(spellingHelp.text, /Target: Orúkọ mi ni Adé/);
-  assert.match(spellingHelp.text, /Meaning: English: My name is Ade/);
+  assert.match(spellingHelp.text, /Meaning: English: My Name Is Ade/);
   assert.equal(spellingHelp.speech.text, 'Orúkọ mi ni Adé');
 
   const composed = translatePhrase('my name is Tobi', { language: 'Yorùbá' });
@@ -105,7 +105,7 @@ test('translation is curated, composed or honestly glossed — never invented', 
 
   const composedSwahili = translatePhrase('where is water', { language: 'Kiswahili' });
   assert.equal(composedSwahili.status, 'composed');
-  assert.equal(composedSwahili.output, 'Maji yako wapi?');
+  assert.equal(composedSwahili.output, 'Maji Yako Wapi?');
   assert.equal(translatePhrase('where is mother', { language: 'Kiswahili' }).status, 'missing');
 
   const gloss = translatePhrase('water house', { language: 'Hausa' });
@@ -210,8 +210,8 @@ test('voice-mirror feedback names the syllable to fix and stays honest', () => {
   assert.match(feedback, /not a pronunciation certificate/);
 
   const short = contourFeedback(target, [200], 'Yorùbá');
-  assert.match(short, /Not enough voiced pitch/);
-  assert.match(contourFeedback([], [200, 210, 220, 230]), /Choose a stage phrase first/);
+  assert.match(short, /Not Enough Voiced Pitch/);
+  assert.match(contourFeedback([], [200, 210, 220, 230]), /Choose A Stage Phrase First/);
   assert.match(contourFeedback(toneContour('asante', 'Kiswahili'), flat, 'Kiswahili'), /cannot assess stress/i);
   assert.match(contourFeedback(toneContour('Aka', 'Igbo'), flat, 'Igbo'), /does not mark enough tone/i);
 });
