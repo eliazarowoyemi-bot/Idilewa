@@ -307,15 +307,15 @@ function initContinueWidget() {
   const card = document.createElement('div');
   card.className = 'id-continue';
   card.setAttribute('role', 'region');
-  card.setAttribute('aria-label', 'Continue your adventure');
+  card.setAttribute('aria-label', 'Continue Your Adventure');
   card.innerHTML = `
     <div class="id-continue__copy">
-      <small>Continue your adventure</small>
+      <small>Continue Your Adventure</small>
       <strong></strong>
       <div class="id-continue__stats">
-        <span class="id-continue__stat"><i aria-hidden="true">🔥</i><b data-stat="streak">0</b><em>streak</em></span>
-        <span class="id-continue__stat"><i aria-hidden="true">⭐</i><b data-stat="points">0</b><em>points</em></span>
-        <span class="id-continue__stat"><i aria-hidden="true">📖</i><b data-stat="stage">0</b><em>/ 20 stage</em></span>
+        <span class="id-continue__stat"><i aria-hidden="true">🔥</i><b data-stat="streak">0</b><em>Streak</em></span>
+        <span class="id-continue__stat"><i aria-hidden="true">⭐</i><b data-stat="points">0</b><em>Points</em></span>
+        <span class="id-continue__stat"><i aria-hidden="true">📖</i><b data-stat="stage">0</b><em>/ 20 Stage</em></span>
       </div>
     </div>
     <button type="button" class="id-continue__cta">Resume Stage →</button>`;
