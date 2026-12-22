@@ -896,27 +896,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ${renderAcademyLanguageChoices()}
       </section>
       <nav class="academy-home-feature-grid" aria-label="Explore Idilewa learning experiences">${experienceCards}</nav>
-      <section class="playstore-listing" aria-labelledby="playstore-listing-title">
-        <div class="container">
-          <div class="playstore-listing-card">
-            <div class="playstore-listing-head">
-              <img class="playstore-app-icon" src="/assets/aistudio/v5-m-journey-800_994f92af.webp" alt="Idilewa mobile app preview" loading="lazy" />
-              <div class="playstore-app-meta">
-                <h2 id="playstore-listing-title">Idilewa</h2>
-                <p class="playstore-developer">Idilewa Learning</p>
-                <p class="playstore-rating">${icon('star', 14)} 4.8 · Education · In-app purchases</p>
-              </div>
-              <a class="playstore-install-button" href="#" aria-label="Install Idilewa">${icon('download', 16)} Install</a>
-            </div>
-            <p class="playstore-about">Learn African languages, hear living heritage and practise speaking with a warm, family-first mobile app experience.</p>
-            <div class="playstore-bottom-nav" aria-label="App navigation">
-              <span>${icon('home', 14)} Home</span>
-              <span>${icon('book', 14)} Learn</span>
-              <span>${icon('user', 14)} Profile</span>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>`;
   }
 
