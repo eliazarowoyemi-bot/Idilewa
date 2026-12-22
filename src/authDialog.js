@@ -737,6 +737,8 @@ function handleDocumentClick(event) {
   if (!(event.target instanceof Element)) return;
   const trigger = event.target.closest('a, button');
   if (!trigger || dialog?.contains(trigger)) return;
+  // The homepage funnel owns its controls: GET STARTED, language chips and links.
+  if (trigger.closest('.p2-funnel-overlay')) return;
   const inlineRoute = trigger.getAttribute('onclick')?.match(/go\(['"]([^'"]+)['"]\)/)?.[1] || '';
   const intent = getAuthIntent({
     href: trigger.getAttribute('href') || '',

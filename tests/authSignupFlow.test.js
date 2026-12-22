@@ -154,19 +154,21 @@ test('homepage remains public when account progress cannot be verified', async (
   assert.match(homepageSyncSource, /Your lesson remains saved on this device/);
 });
 
-test('homepage hero and language cards use their supplied images in language order', async () => {
-  assert.match(appSource, /src="\/assets\/home-family-learning\.jpg"/);
-  assert.match(appSource, /src="\/assets\/\$\{language\.image\}"/);
+test('homepage hero and language cards use the v5 artwork in language order', async () => {
+  assert.match(appSource, /const landingHomeHeroUrl = V5_ASSETS\.journey\.full;/);
+  assert.match(appSource, /<img src="\$\{landingHomeHeroUrl\}" alt="Illustrated African children exploring language learning with a phone"/);
+  assert.match(appSource, /renderAcademyLanguageChoices\(\)/);
   assert.doesNotMatch(appSource, /home-hero-illustration\.svg|home-hero-art-label/);
-  assert.match(appSource, /id: 'yoruba', name: 'Yorùbá'[^\\n]*image: 'child-language-yoruba\.jpg'/);
-  assert.match(appSource, /id: 'igbo', name: 'Igbo'[^\\n]*image: 'child-language-igbo\.jpg'/);
-  assert.match(appSource, /id: 'hausa', name: 'Hausa'[^\\n]*image: 'child-language-hausa\.jpg'/);
-  assert.match(appSource, /id: 'swahili', name: 'Kiswahili'[^\\n]*image: 'child-language-swahili\.jpg'/);
-  const photo = await readFile(new URL('../public/assets/home-family-learning.jpg', import.meta.url));
-  assert.deepEqual([...photo.subarray(0, 2)], [0xff, 0xd8]);
-  for (const name of ['yoruba', 'igbo', 'hausa', 'swahili']) {
-    const languageImage = await readFile(new URL(`../public/assets/child-language-${name}.jpg`, import.meta.url));
-    assert.deepEqual([...languageImage.subarray(0, 2)], [0xff, 0xd8]);
+  assert.match(appSource, /const supportedLanguages = LANGUAGES\.filter\(\(language\) => \['yoruba', 'igbo', 'hausa', 'swahili'\]\.includes\(language\.id\)\);/);
+  assert.match(appSource, /class="academy-language-card" data-route="voice-grade" data-lang="\$\{language\.id\}"/);
+  assert.match(appSource, /id: 'yoruba', name: 'Yorùbá'[^\n]*glyph: 'È'/);
+  assert.match(appSource, /id: 'igbo', name: 'Igbo'[^\n]*glyph: 'Ị'/);
+  assert.match(appSource, /id: 'hausa', name: 'Hausa'[^\n]*glyph: 'H'/);
+  assert.match(appSource, /id: 'swahili', name: 'Swahili'[^\n]*glyph: 'S'/);
+  for (const file of ['v5-m-journey_5862f440.webp', 'v5-m-journey-800_994f92af.webp']) {
+    const photo = await readFile(new URL(`../public/assets/aistudio/${file}`, import.meta.url));
+    assert.equal(photo.subarray(0, 4).toString(), 'RIFF');
+    assert.equal(photo.subarray(8, 12).toString(), 'WEBP');
   }
 });
 

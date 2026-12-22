@@ -3,13 +3,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { displayName, gateMarkup, installHomeRoleGate, roleGateKind } from '../src/homeRoleGate.js';
+import { HOME_VISIT_KEY, displayName, gateMarkup, installHomeRoleGate, roleGateKind } from '../src/homeRoleGate.js';
 
 const root = path.join(import.meta.dirname, '..');
 const indexSource = readFileSync(path.join(root, 'index.html'), 'utf8');
 const splashSource = readFileSync(path.join(root, 'src/splashReveal.js'), 'utf8');
 const progressSource = readFileSync(path.join(root, 'src/homepageProgressSync.js'), 'utf8');
 const gateStyles = readFileSync(path.join(root, 'src/homeRoleGate.css'), 'utf8');
+const appSource = readFileSync(path.join(root, 'app.js'), 'utf8');
+const educatorSource = readFileSync(path.join(root, 'educator-portal.html'), 'utf8');
+const tutorWorkspaceSource = readFileSync(path.join(root, 'src/tutorWorkspace.js'), 'utf8');
+const tutorWorkspacePage = readFileSync(path.join(root, 'tutor-workspace.html'), 'utf8');
 
 function fakeDom() {
   const created = [];
@@ -42,7 +46,7 @@ function fakeDom() {
   return { documentObject, classes, created, elements };
 }
 
-function fakeWindow(user) {
+function fakeWindow(user, search = '') {
   const listeners = new Map();
   const assigned = [];
   return {
@@ -50,8 +54,17 @@ function fakeWindow(user) {
     removeEventListener: (name) => listeners.delete(name),
     listeners,
     assigned,
-    location: { assign: (destination) => assigned.push(destination) },
+    location: { assign: (destination) => assigned.push(destination), search },
     user,
+  };
+}
+
+function fakeSessionStorage() {
+  const store = new Map();
+  return {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
   };
 }
 
@@ -182,6 +195,48 @@ test('a guest never sees the card', () => {
     });
     assert.equal(created.length, 0);
   }
+});
+
+test('a parent who taps Home from the dashboard stays on the homepage', async () => {
+  const storage = fakeSessionStorage();
+  const { documentObject, created } = fakeDom();
+  const windowObject = { ...fakeWindow({ id: 'p1', role: 'parent', name: 'Ada Obi' }, '?visit=home'), sessionStorage: storage };
+
+  const dispose = installHomeRoleGate({
+    documentObject,
+    windowObject,
+    getUser: () => windowObject.user,
+    handoffDelayMs: 5,
+  });
+
+  assert.equal(created.length, 0);
+  assert.equal(storage.getItem(HOME_VISIT_KEY), '1');
+  await wait(30);
+  assert.deepEqual(windowObject.assigned, []);
+  dispose();
+
+  // Browsing another homepage tab keeps the same visit choice for the tab.
+  const nextDom = fakeDom();
+  const nextWindow = { ...fakeWindow({ id: 't1', role: 'educator', name: 'Samuel Owoyemi' }, '?view=academy'), sessionStorage: storage };
+  const disposeNext = installHomeRoleGate({
+    documentObject: nextDom.documentObject,
+    windowObject: nextWindow,
+    getUser: () => nextWindow.user,
+    handoffDelayMs: 5,
+  });
+  assert.equal(nextDom.created.length, 0);
+  await wait(30);
+  assert.deepEqual(nextWindow.assigned, []);
+  disposeNext();
+});
+
+test('every dashboard Home link asks the homepage to skip the hand-off card', () => {
+  assert.match(appSource, /const PARENT_DASHBOARD_NAV = \[\s*\{ href: '\/\?visit=home', label: 'Home', icon: 'home' \}/);
+  assert.match(appSource, /class="family-topbar-home" href="\/\?visit=home"/);
+  assert.match(educatorSource, /class="side-home" href="\/\?visit=home"/);
+  assert.match(educatorSource, /class="brand" href="\/\?visit=home"/);
+  assert.match(tutorWorkspaceSource, /class="side-home" href="\/\?visit=home"/);
+  assert.match(tutorWorkspacePage, /class="brand" href="\/\?visit=home"/);
 });
 
 test('the homepage loads the gate and the splash opens the sign-in popup instead of redirecting', () => {

@@ -83,6 +83,100 @@ async function approveGuardianRequest(admin, profile, res, body) {
   });
 }
 
+async function readFamilyChat(admin, parentId, childIds) {
+  if (!childIds.length) return [];
+  try {
+    const [sent, received] = await Promise.all([
+      admin
+        .from('tutor_messages')
+        .select('id,learner_id,educator_id,body,created_at')
+        .eq('educator_id', parentId)
+        .in('learner_id', childIds)
+        .is('connection_request_id', null)
+        .eq('topic', 'other')
+        .order('created_at', { ascending: true })
+        .limit(200),
+      admin
+        .from('tutor_messages')
+        .select('id,learner_id,educator_id,body,created_at')
+        .eq('learner_id', parentId)
+        .in('educator_id', childIds)
+        .is('connection_request_id', null)
+        .eq('topic', 'other')
+        .order('created_at', { ascending: true })
+        .limit(200),
+    ]);
+    if (sent.error || received.error) return [];
+    const byChild = new Map();
+    const add = (childId, entry) => {
+      if (!childId) return;
+      if (!byChild.has(childId)) byChild.set(childId, []);
+      byChild.get(childId).push(entry);
+    };
+    for (const row of sent.data || []) {
+      add(row.learner_id, { id: row.id, from: 'child', body: row.body, createdAt: row.created_at });
+    }
+    for (const row of received.data || []) {
+      add(row.educator_id, { id: row.id, from: 'parent', body: row.body, createdAt: row.created_at });
+    }
+    return [...byChild.entries()].map(([childId, messages]) => ({
+      childId,
+      messages: messages.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function replyFamilyMessage(admin, profile, res, body) {
+  const childId = typeof body.childId === 'string' ? body.childId.trim() : '';
+  const text = typeof body.body === 'string' ? body.body.trim() : '';
+  if (!/^[0-9a-f-]{36}$/i.test(childId)) {
+    throw new GuardianConsentError(400, 'Choose a child profile.');
+  }
+  if (!text || text.length > 500) {
+    throw new GuardianConsentError(422, 'Write a short message between 1 and 500 characters.');
+  }
+  const parentEmail = normalizeEmail(profile.email);
+  const { data: link, error: linkError } = await admin
+    .from('guardian_access_requests')
+    .select('id')
+    .eq('parent_email', parentEmail)
+    .eq('status', 'used')
+    .eq('claimed_by', childId)
+    .limit(1)
+    .maybeSingle();
+  if (linkError) throw new GuardianConsentError(503, 'Your family link could not be checked.');
+  if (!link) throw new GuardianConsentError(404, 'That child profile is not linked to your family account.');
+  await enforceGuardianRateLimit(admin, parentEmail, 'family_reply', 30, 900);
+  const { data: created, error } = await admin
+    .from('tutor_messages')
+    .insert({
+      learner_id: profile.id,
+      educator_id: childId,
+      connection_request_id: null,
+      topic: 'other',
+      body: text,
+      status: 'sent',
+      guardian_email: null,
+      guardian_token_hash: null,
+    })
+    .select('id,body,created_at')
+    .maybeSingle();
+  if (error) {
+    throw new GuardianConsentError(503, 'Your message could not be sent.');
+  }
+  return sendApiJson(res, 201, {
+    message: {
+      id: created?.id || null,
+      from: 'parent',
+      body: created?.body || text,
+      createdAt: created?.created_at || new Date().toISOString(),
+    },
+    notice: 'Message sent to your learner.',
+  });
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
@@ -95,6 +189,9 @@ export default async function handler(req, res) {
       const body = readJsonBody(req);
       if (body.action === 'approve-guardian-request') {
         return await approveGuardianRequest(admin, profile, res, body);
+      }
+      if (body.action === 'reply-family-message') {
+        return await replyFamilyMessage(admin, profile, res, body);
       }
       const requestId = typeof body.connectionRequestId === 'string' ? body.connectionRequestId.trim() : '';
       if (!/^[0-9a-f-]{36}$/i.test(requestId)) {
@@ -194,6 +291,7 @@ export default async function handler(req, res) {
     }));
 
     const childIds = [...new Set((guardianRequests || []).map((row) => row.claimed_by).filter(Boolean))];
+    const familyChat = await readFamilyChat(admin, profile.id, childIds);
     const { data: managedProfiles, error: managedProfilesError } = await admin.from('children')
       .select('id,name,age_group,preferred_languages,learning_interests,status,created_at')
       .eq('parent_user_id', profile.id)
@@ -271,6 +369,7 @@ export default async function handler(req, res) {
         zoomMeetings,
         tutors: [],
         tutorDirectory: await listRegisteredTutors(admin, { excludeId: profile.id }),
+        familyChat: [],
       });
     }
 
@@ -396,6 +495,7 @@ export default async function handler(req, res) {
       zoomMeetings,
       tutors: tutors.map(withBadge),
       tutorDirectory: tutorDirectory.map(withBadge),
+      familyChat,
     });
   } catch (error) {
     return sendApiFailure(res, error, 'dashboard/parent');

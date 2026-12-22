@@ -1,10 +1,12 @@
-import landingHomeHeroUrl from '../assets/landing-home-hero.webp';
-import landingFeatureVoiceUrl from '../assets/landing-feature-voice.webp';
-import landingFeatureCodeUrl from '../assets/landing-feature-code.webp';
-import landingFeatureAiUrl from '../assets/landing-feature-ai.webp';
-import landingFeatureHeritageUrl from '../assets/landing-feature-heritage.webp';
+import { V5_ASSETS } from './v5Assets.js';
 import { AUTH_STATE_CHANGED_EVENT, AUTH_USER_STORAGE_KEY, getCachedAuthUser } from './authState.js';
 import { signOut as signOutAccount } from './supabaseClient.js';
+
+const landingHomeHeroUrl = V5_ASSETS.journey.full;
+const landingFeatureVoiceUrl = V5_ASSETS.vocabulary.sm;
+const landingFeatureCodeUrl = V5_ASSETS.coding.sm;
+const landingFeatureAiUrl = V5_ASSETS.conversation.sm;
+const landingFeatureHeritageUrl = V5_ASSETS.heritage.sm;
 
 /**
  * Ìdíléwa site chrome: navigation popovers, contextual "More" popover

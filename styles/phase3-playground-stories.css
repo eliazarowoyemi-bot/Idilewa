@@ -1,0 +1,1430 @@
+/* ==========================================================================
+   Idilewa Phase 3 — Code Playground (11 Games), Game Arena Shell,
+   Ìjìròrò Offline Tutor, Heritage Stories, Learner Stories & Live Tutorship
+   ==========================================================================
+   ZERO-HARDCODED COLOR POLICY:
+   Never use hex literals, rgb/rgba/hsl literals, or named CSS colors.
+   Every surface, border, ledge, and accent derives from --p1-* tokens via
+   color-mix() and hsl(from ...).
+   ========================================================================== */
+
+:root {
+  --p3-radius-card: 20px;
+  --p3-radius-lg: 24px;
+  --p3-radius-pill: 9999px;
+  --p3-ledge: 4px;
+  --p3-ledge-lg: 5px;
+  --p3-shadow-soft: 0 10px 26px hsl(from var(--p1-ink) h s l / 0.12);
+  --p3-shadow-sheet: 0 -10px 36px hsl(from var(--p1-ink) h s l / 0.18);
+  --p3-backdrop: hsl(from var(--p1-ink) h s l / 0.44);
+  --p3-accent-a: var(--p1-primary-bright);
+  --p3-accent-b: var(--p1-info);
+  --p3-accent-c: hsl(from var(--p1-accent-warm) calc(h - 8) clamp(64%, s, 86%) 42%);
+  --p3-accent-d: hsl(from var(--p1-primary-bright) calc(h + 26) clamp(50%, s, 74%) 40%);
+  --p3-accent-a-ledge: color-mix(in srgb, var(--p3-accent-a) 72%, var(--p1-ink));
+  --p3-accent-b-ledge: color-mix(in srgb, var(--p3-accent-b) 72%, var(--p1-ink));
+  --p3-accent-c-ledge: color-mix(in srgb, var(--p3-accent-c) 72%, var(--p1-ink));
+  --p3-accent-d-ledge: color-mix(in srgb, var(--p3-accent-d) 72%, var(--p1-ink));
+  --p3-surface-subtle: color-mix(in srgb, var(--p1-ink) 3%, var(--p1-surface));
+}
+
+/* ==========================================================================
+   1. Code Playground — Duolingo Quest Cards (11 Games)
+   ========================================================================== */
+
+#codeLab {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+#codeLab .labTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+#codeLab .labTop h1 {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: clamp(24px, 5vw, 30px);
+  font-weight: 800;
+  color: var(--p1-ink);
+  line-height: 1.4;
+}
+
+#codeLab .game-directory {
+  width: 100%;
+  padding: 0;
+  background: var(--p1-clear);
+  border: 0;
+}
+
+#codeLab .game-directory > h2 {
+  margin: 0 0 6px;
+  font-family: var(--p1-font-display);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--p1-ink);
+  line-height: 1.4;
+}
+
+#codeLab .game-directory > p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+  line-height: 1.4;
+}
+
+#codeLab .game-directory-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+@media (min-width: 560px) {
+  #codeLab .game-directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#codeLab .game-directory-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 18px;
+  border-radius: var(--p3-radius-card);
+  background: var(--p1-surface);
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 var(--p3-ledge-lg) 0 var(--p1-ledge-neutral);
+  transform: translateY(0);
+  transition: transform 140ms var(--p1-ease-spring),
+              box-shadow 140ms ease,
+              border-color 140ms ease;
+}
+
+#codeLab .game-directory-card:hover {
+  border-color: var(--p1-primary-border);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--p1-primary-border);
+}
+
+#codeLab .game-directory-card[data-p3-accent="b"]:hover {
+  border-color: var(--p1-info);
+  box-shadow: 0 7px 0 var(--p1-info-ledge);
+}
+
+#codeLab .game-directory-card[data-p3-accent="c"]:hover {
+  border-color: var(--p3-accent-c);
+  box-shadow: 0 7px 0 var(--p3-accent-c-ledge);
+}
+
+#codeLab .game-directory-card[data-p3-accent="d"]:hover {
+  border-color: var(--p3-accent-d);
+  box-shadow: 0 7px 0 var(--p3-accent-d-ledge);
+}
+
+.p3-quest-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.p3-quest-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+  background: var(--p1-primary-tint);
+  border: 2px solid var(--p1-primary-border);
+  box-shadow: 0 3px 0 var(--p1-primary-border);
+}
+
+#codeLab .game-directory-card[data-p3-accent="b"] .p3-quest-badge {
+  background: var(--p1-info-tint);
+  border-color: var(--p1-info);
+  box-shadow: 0 3px 0 var(--p1-info-ledge);
+}
+
+#codeLab .game-directory-card[data-p3-accent="c"] .p3-quest-badge {
+  background: var(--p1-points-tint);
+  border-color: var(--p3-accent-c);
+  box-shadow: 0 3px 0 var(--p3-accent-c-ledge);
+}
+
+#codeLab .game-directory-card[data-p3-accent="d"] .p3-quest-badge {
+  background: color-mix(in srgb, var(--p3-accent-d) 14%, var(--p1-surface));
+  border-color: var(--p3-accent-d);
+  box-shadow: 0 3px 0 var(--p3-accent-d-ledge);
+}
+
+.p3-quest-xp {
+  padding: 5px 10px;
+  border-radius: var(--p3-radius-pill);
+  background: var(--p1-points-tint);
+  border: 2px solid var(--p1-points-fill);
+  color: var(--p1-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.p3-quest-stars-slot {
+  display: flex;
+  align-items: center;
+}
+
+.p3-quest-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.p3-quest-star {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--p1-border-strong);
+  transition: transform 180ms var(--p1-ease-spring), color 180ms ease;
+}
+
+.p3-quest-star.is-earned {
+  color: var(--p1-points-fill);
+  transform: scale(1.06);
+}
+
+.p3-quest-stars__label {
+  margin-left: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--p1-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#codeLab .game-directory-card h3 {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--p1-ink);
+  line-height: 1.4;
+}
+
+#codeLab .game-directory-card p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+  line-height: 1.4;
+  flex: 1 1 auto;
+}
+
+#codeLab .game-directory-card > small {
+  display: none;
+}
+
+.p3-diff-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.p3-diff-pill {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--p3-radius-pill);
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface-muted);
+  color: var(--p1-ink-muted);
+  font-family: var(--p1-font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform var(--p1-press-timing);
+}
+
+.p3-diff-pill:hover {
+  border-color: var(--p1-border-strong);
+  color: var(--p1-ink);
+}
+
+.p3-diff-pill.is-active {
+  background: var(--p1-primary-tint);
+  border-color: var(--p1-primary-bright);
+  color: var(--p1-primary);
+}
+
+.p3-diff-pill[data-diff="Medium"].is-active {
+  background: var(--p1-info-tint);
+  border-color: var(--p1-info);
+  color: var(--p1-info);
+}
+
+.p3-diff-pill[data-diff="Hard"].is-active {
+  background: var(--p1-streak-tint);
+  border-color: var(--p1-streak);
+  color: var(--p1-streak);
+}
+
+.p3-diff-pill[data-diff="Expert"].is-active {
+  background: var(--p1-danger-tint);
+  border-color: var(--p1-danger);
+  color: var(--p1-danger);
+}
+
+#codeLab .game-directory-card > button {
+  margin-top: 4px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--p1-primary-ledge);
+  background: var(--p1-primary-bright);
+  color: var(--p1-on-primary);
+  font-family: var(--p1-font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: 0 var(--p3-ledge) 0 var(--p1-primary-ledge);
+  transform: translateY(0);
+  transition: transform var(--p1-press-timing), box-shadow var(--p1-press-timing), background-color 140ms ease;
+}
+
+#codeLab .game-directory-card[data-p3-accent="b"] > button {
+  background: var(--p3-accent-b);
+  border-color: var(--p3-accent-b-ledge);
+  box-shadow: 0 var(--p3-ledge) 0 var(--p3-accent-b-ledge);
+}
+
+#codeLab .game-directory-card[data-p3-accent="c"] > button {
+  background: var(--p3-accent-c);
+  border-color: var(--p3-accent-c-ledge);
+  box-shadow: 0 var(--p3-ledge) 0 var(--p3-accent-c-ledge);
+}
+
+#codeLab .game-directory-card[data-p3-accent="d"] > button {
+  background: var(--p3-accent-d);
+  border-color: var(--p3-accent-d-ledge);
+  box-shadow: 0 var(--p3-ledge) 0 var(--p3-accent-d-ledge);
+}
+
+#codeLab .game-directory-card > button:active,
+#codeLab .game-directory-card > button.is-pressed {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--p1-primary-ledge);
+}
+
+/* Creative Studio intro card polish */
+#codeLab .academy-intro.compact-intro {
+  border-radius: var(--p3-radius-card);
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  box-shadow: 0 4px 0 var(--p1-border);
+  padding: 16px;
+}
+
+/* First Programme Runner Card polish */
+#codeLab #codeResult {
+  font-family: var(--p1-font-mono);
+  background: var(--p1-surface-muted);
+  border: 2px solid var(--p1-primary-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: var(--p1-primary);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   Unified Game Arena Shell (Top Stats + Bottom Sheet + Sliding Vocab Drawer)
+   ========================================================================== */
+
+.p3-arena-bar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: var(--p1-surface);
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 4px 0 var(--p1-border);
+}
+
+#codeLab.code-playing .p3-arena-bar {
+  display: flex;
+}
+
+.p3-arena-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.p3-arena-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: var(--p3-radius-pill);
+  background: var(--p1-surface-muted);
+  border: 2px solid var(--p1-border);
+  color: var(--p1-ink);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.p3-arena-stat--points {
+  background: var(--p1-points-tint);
+  border-color: var(--p1-points-fill);
+}
+
+.p3-arena-stat--streak {
+  background: var(--p1-streak-tint);
+  border-color: var(--p1-streak);
+  color: var(--p1-streak);
+}
+
+.p3-arena-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.p3-arena-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border-radius: 12px;
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface);
+  color: var(--p1-primary);
+  font-family: var(--p1-font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--p1-ledge-neutral);
+  transform: translateY(0);
+  transition: transform var(--p1-press-timing), box-shadow var(--p1-press-timing), background-color 140ms ease;
+}
+
+.p3-arena-tool-btn:hover {
+  background: var(--p1-primary-tint);
+  border-color: var(--p1-primary-border);
+}
+
+.p3-arena-tool-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--p1-ledge-neutral);
+}
+
+/* Hide legacy duplicate game-nav-bar inside playing mode cleanly */
+#codeLab.code-playing #game-nav-bar {
+  border-radius: 16px;
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+#codeLab.code-playing {
+  min-height: 100dvh;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  overflow-x: clip;
+}
+
+#codeLab.code-playing .game-view-pane.game-active {
+  padding-bottom: 92px;
+  width: 100%;
+  max-width: 100%;
+}
+
+#codeLab.code-playing iframe {
+  width: 100%;
+  max-width: 100%;
+  min-height: min(76dvh, 720px);
+  border-radius: 18px !important;
+  border: 2px solid var(--p1-border) !important;
+}
+
+/* Persistent Bottom Action Strip inside Arena Mode */
+.p3-arena-dock {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 900;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--p3-radius-pill);
+  background: var(--p1-surface);
+  border: 2px solid var(--p1-border-strong);
+  box-shadow: var(--p3-shadow-soft);
+}
+
+@media (min-width: 768px) {
+  .p3-arena-dock {
+    bottom: 20px;
+  }
+}
+
+body.app-game-mode .p3-arena-dock {
+  display: inline-flex;
+}
+
+/* Collapsible "How to play" Bottom Sheet */
+.p3-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 970;
+  background: var(--p3-backdrop);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.p3-sheet-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.p3-bottom-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 980;
+  max-width: 640px;
+  max-height: 76dvh;
+  margin: 0 auto;
+  padding: 14px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  background: var(--p1-surface);
+  border: 2px solid var(--p1-border);
+  border-bottom: 0;
+  box-shadow: var(--p3-shadow-sheet);
+  overflow-y: auto;
+  transform: translate3d(0, 102%, 0);
+  transition: transform 280ms var(--p1-ease-spring);
+}
+
+.p3-bottom-sheet.is-open {
+  transform: translate3d(0, 0, 0);
+}
+
+.p3-sheet-grabber {
+  width: 48px;
+  height: 5px;
+  margin: 0 auto 12px;
+  border-radius: var(--p3-radius-pill);
+  background: var(--p1-border-strong);
+}
+
+.p3-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.p3-sheet-head h3 {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--p1-ink);
+  line-height: 1.4;
+}
+
+.p3-sheet-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--p1-ink);
+  line-height: 1.4;
+}
+
+/* Sliding "Game Words" Bilingual Vocabulary Drawer */
+.p3-vocab-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 985;
+  width: min(100vw, 390px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--p1-surface);
+  border-left: 2px solid var(--p1-border);
+  box-shadow: -12px 0 36px hsl(from var(--p1-ink) h s l / 0.18);
+  overflow-y: auto;
+  transform: translate3d(102%, 0, 0);
+  transition: transform 280ms var(--p1-ease-spring);
+}
+
+.p3-vocab-drawer.is-open {
+  transform: translate3d(0, 0, 0);
+}
+
+.p3-vocab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p3-vocab-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--p1-surface-muted);
+  border: 2px solid var(--p1-border);
+}
+
+.p3-vocab-item strong {
+  display: block;
+  font-family: var(--p1-font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--p1-primary);
+  line-height: 1.4;
+}
+
+.p3-vocab-item span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   2. Ìjìròrò Offline Tutor — Duolingo Conversational Chat UI
+   ========================================================================== */
+
+#aiChat .labPanel {
+  padding: 0;
+  border-radius: 24px;
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  box-shadow: 0 5px 0 var(--p1-border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.p3-tutor-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--p1-primary-tint);
+  border-bottom: 2px solid var(--p1-primary-border);
+}
+
+.p3-tutor-banner__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.p3-tutor-banner__title {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--p1-primary);
+  line-height: 1.4;
+}
+
+.p3-tutor-banner__sub {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+  line-height: 1.4;
+}
+
+#aiChat .id-tutor-controls {
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--p1-border);
+  background: var(--p3-surface-subtle);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#aiChat .id-tutor-controls select {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  font-family: var(--p1-font-sans);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+#aiChat .labPanel > p.muted {
+  margin: 0;
+  padding: 10px 16px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+  line-height: 1.4;
+}
+
+#aiChat #chatLog {
+  min-height: 290px;
+  max-height: 440px;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--p1-canvas);
+}
+
+.p3-chat-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  align-self: flex-start;
+  max-width: min(94%, 580px);
+}
+
+.p3-chat-avatar {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--p3-radius-pill);
+  object-fit: cover;
+  border: 2px solid var(--p1-primary-border);
+  background: var(--p1-primary-tint);
+  box-shadow: 0 2px 0 var(--p1-primary-border);
+}
+
+#aiChat .chatBubble {
+  max-width: min(88%, 520px);
+  padding: 13px 16px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--p1-surface);
+  border: 2px solid var(--p1-border);
+  color: var(--p1-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 3px 0 var(--p1-border);
+  align-self: flex-start;
+  animation: p3-bubble-in 240ms var(--p1-ease-spring) both;
+}
+
+.p3-chat-row .chatBubble {
+  max-width: 100%;
+}
+
+#aiChat .chatBubble.mine {
+  align-self: flex-end;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--p1-primary-bright);
+  border-color: var(--p1-primary-ledge);
+  color: var(--p1-on-primary);
+  box-shadow: 0 3px 0 var(--p1-primary-ledge);
+}
+
+#aiChat .id-tutor-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px 6px;
+  background: var(--p1-surface);
+  border-top: 2px solid var(--p1-border);
+}
+
+#aiChat .id-tutor-prompts button {
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: var(--p3-radius-pill);
+  border: 2px solid var(--p1-primary-border);
+  background: var(--p1-primary-tint);
+  color: var(--p1-primary);
+  font-family: var(--p1-font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--p1-primary-border);
+  transform: translateY(0);
+  transition: transform var(--p1-press-timing), box-shadow var(--p1-press-timing), background-color 140ms ease;
+}
+
+#aiChat .id-tutor-prompts button:hover {
+  background: var(--p1-primary-tint-strong);
+}
+
+#aiChat .id-tutor-prompts button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--p1-primary-border);
+}
+
+#aiChat .chatControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 16px;
+  background: var(--p1-surface);
+}
+
+#aiChat .chatControls input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface-muted);
+  color: var(--p1-ink);
+  font-family: var(--p1-font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+#aiChat .chatControls input:focus {
+  outline: 3px solid var(--p1-focus-ring);
+  outline-offset: 1px;
+  border-color: var(--p1-primary-bright);
+  background: var(--p1-surface);
+}
+
+#aiChat .chatControls button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 10px 20px;
+  border-radius: 16px;
+  border: 2px solid var(--p1-primary-ledge);
+  background: var(--p1-primary-bright);
+  color: var(--p1-on-primary);
+  font-family: var(--p1-font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--p1-primary-ledge);
+}
+
+#aiChat .chatControls button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--p1-primary-ledge);
+}
+
+/* ==========================================================================
+   3. Heritage Stories — Interactive Tap-to-Reveal Cards & Comprehension Check
+   ========================================================================== */
+
+.p3-heritage-shell {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.p3-story-card {
+  border-radius: var(--p3-radius-card);
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  box-shadow: 0 5px 0 var(--p1-border);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.p3-story-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.p3-story-kicker {
+  padding: 4px 10px;
+  border-radius: var(--p3-radius-pill);
+  background: var(--p1-info-tint);
+  border: 2px solid var(--p1-info);
+  color: var(--p1-info);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+.p3-story-sentences {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.p3-sentence-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 2px solid var(--p1-border);
+  background: var(--p3-surface-subtle);
+}
+
+.p3-sentence-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.p3-sentence-num {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--p3-radius-pill);
+  background: var(--p1-primary-tint);
+  border: 2px solid var(--p1-primary-border);
+  color: var(--p1-primary);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.p3-story-native {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--p1-font-display);
+  font-size: clamp(17px, 4vw, 21px);
+  font-weight: 800;
+  color: var(--p1-primary);
+  line-height: 1.4;
+}
+
+.p3-reveal-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  .p3-reveal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.p3-reveal-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 86px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface-muted);
+  color: var(--p1-ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--p1-ledge-neutral);
+  transition: transform var(--p1-press-timing), box-shadow var(--p1-press-timing), background-color 160ms ease, border-color 160ms ease;
+}
+
+.p3-reveal-tile:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--p1-ledge-neutral);
+}
+
+.p3-reveal-tile.is-revealed {
+  background: var(--p1-primary-tint);
+  border-color: var(--p1-primary-border);
+  box-shadow: 0 4px 0 var(--p1-primary-border);
+}
+
+.p3-reveal-tile--idiom.is-revealed {
+  background: var(--p1-points-tint);
+  border-color: var(--p1-points-fill);
+  box-shadow: 0 4px 0 var(--p1-points);
+}
+
+.p3-reveal-tile__label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p1-ink-muted);
+  line-height: 1.3;
+}
+
+.p3-reveal-tile__body {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--p1-ink);
+  line-height: 1.4;
+}
+
+.p3-heritage-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 2px dashed var(--p1-border);
+}
+
+.p3-heritage-choices {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 540px) {
+  .p3-heritage-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.p3-heritage-choice {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  font-family: var(--p1-font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--p1-ledge-neutral);
+}
+
+.p3-heritage-choice:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--p1-ledge-neutral);
+}
+
+.p3-heritage-choice.is-good {
+  background: var(--p1-primary-tint-strong);
+  border-color: var(--p1-primary-bright);
+  color: var(--p1-primary);
+  box-shadow: 0 4px 0 var(--p1-primary-ledge);
+}
+
+.p3-heritage-choice.is-bad {
+  background: var(--p1-danger-tint);
+  border-color: var(--p1-danger);
+  color: var(--p1-danger);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--p1-danger) 72%, var(--p1-ink));
+}
+
+.p3-heritage-feedback {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--p1-primary);
+  line-height: 1.4;
+}
+
+.p3-heritage-feedback.is-wrong {
+  color: var(--p1-danger);
+}
+
+.p3-record-status {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   4. Learner Stories Carousel (Touch-Swipeable)
+   ========================================================================== */
+
+#testimonials {
+  padding: 18px 0 34px;
+  background: var(--p1-clear);
+}
+
+#testimonials .testWindow {
+  overflow: hidden;
+  border-radius: 24px;
+  touch-action: pan-y;
+}
+
+#testimonials .testCard {
+  border-radius: 24px;
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  box-shadow: 0 5px 0 var(--p1-border);
+}
+
+#testimonials .testNav {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--p3-radius-pill);
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface);
+  color: var(--p1-primary);
+  box-shadow: 0 4px 0 var(--p1-ledge-neutral);
+}
+
+#testimonials .testNav:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--p1-ledge-neutral);
+}
+
+#testimonials .testDots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+#testimonials .testDots button {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 2px solid var(--p1-border-strong);
+  border-radius: var(--p3-radius-pill);
+  background: var(--p1-surface-muted);
+  cursor: pointer;
+  transition: width 220ms var(--p1-ease-spring), background-color 180ms ease, border-color 180ms ease;
+}
+
+#testimonials .testDots button.active {
+  width: 28px;
+  background: var(--p1-primary-bright);
+  border-color: var(--p1-primary-ledge);
+}
+
+.p3-swipe-hint {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--p1-ink-muted);
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   5. Live Tutorship Directory + Slide-Up Chat Preview Drawer
+   ========================================================================== */
+
+#tutors {
+  padding: 16px 0 34px;
+  background: var(--p1-clear);
+}
+
+#tutors .tutorFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+#tutors .tutorFilters button {
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: var(--p3-radius-pill);
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface);
+  color: var(--p1-ink-muted);
+  font-family: var(--p1-font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--p1-ledge-neutral);
+}
+
+#tutors .tutorFilters button[aria-pressed="true"] {
+  background: var(--p1-primary-bright);
+  border-color: var(--p1-primary-ledge);
+  color: var(--p1-on-primary);
+  box-shadow: 0 3px 0 var(--p1-primary-ledge);
+}
+
+#tutors .tutorGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+#tutors .tutorCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px;
+  border-radius: var(--p3-radius-card);
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  box-shadow: 0 5px 0 var(--p1-border);
+}
+
+#tutors .tutorAvatar {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--p3-radius-pill);
+  object-fit: cover;
+  border: 3px solid var(--p1-primary-border);
+}
+
+#tutors .tutorName {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--p1-ink);
+  line-height: 1.4;
+}
+
+#tutors .tutorLang {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+  line-height: 1.4;
+}
+
+#tutors .tutorChat {
+  margin-top: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--p1-primary-ledge);
+  background: var(--p1-primary-bright);
+  color: var(--p1-on-primary);
+  font-family: var(--p1-font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--p1-primary-ledge);
+}
+
+#tutors .tutorChat:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--p1-primary-ledge);
+}
+
+/* Upgrade #tutorModal into smooth slide-up Chat Preview Drawer */
+#tutorModal {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: var(--p3-backdrop);
+  z-index: 990;
+}
+
+#tutorModal[hidden] {
+  display: none !important;
+}
+
+#tutorModal .tutorDialog {
+  width: min(100%, 540px);
+  max-height: 82dvh;
+  border-radius: 24px 24px 0 0;
+  border: 2px solid var(--p1-border);
+  border-bottom: 0;
+  background: var(--p1-surface);
+  box-shadow: var(--p3-shadow-sheet);
+  padding: 18px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+  animation: p3-drawer-up 260ms var(--p1-ease-spring) both;
+}
+
+#tutorModal .tutorDialogTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--p1-border);
+}
+
+#tutorModal .tutorDialogTop > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.p3-tutor-modal-avatar {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--p3-radius-pill);
+  object-fit: cover;
+  border: 2px solid var(--p1-primary-border);
+  background: var(--p1-primary-tint);
+}
+
+#tutorModal .tutorClose {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--p3-radius-pill);
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface);
+  color: var(--p1-ink-muted);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#tutorModal .tutorChatLog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 2px;
+  max-height: 38dvh;
+  overflow-y: auto;
+}
+
+#tutorModal .tutorBubble {
+  max-width: 88%;
+  align-self: flex-start;
+  padding: 11px 14px;
+  border-radius: 16px 16px 16px 6px;
+  border: 2px solid var(--p1-border);
+  background: var(--p1-primary-tint);
+  color: var(--p1-ink);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+#tutorModal .tutorBubble.mine {
+  align-self: flex-end;
+  border-radius: 16px 16px 6px 16px;
+  background: var(--p1-primary-bright);
+  border-color: var(--p1-primary-ledge);
+  color: var(--p1-on-primary);
+}
+
+.p3-tutor-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0 10px;
+}
+
+#tutorModal .tutorCompose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#tutorModal .tutorCompose input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface-muted);
+  color: var(--p1-ink);
+  font-family: var(--p1-font-sans);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#tutorModal .tutorCompose button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--p1-primary-ledge);
+  background: var(--p1-primary-bright);
+  color: var(--p1-on-primary);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--p1-primary-ledge);
+  cursor: pointer;
+}
+
+@keyframes p3-bubble-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes p3-drawer-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 48px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p3-bottom-sheet,
+  .p3-vocab-drawer,
+  #aiChat .chatBubble,
+  #tutorModal .tutorDialog,
+  #codeLab .game-directory-card {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

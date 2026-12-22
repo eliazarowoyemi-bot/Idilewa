@@ -127,11 +127,13 @@ test('the motion layer is on every page, after the polish layer', () => {
   }
 });
 
-test('the motion layer lifts cards, zooms photos in frame and guards reduced motion', () => {
+test('the motion layer lifts cards, keeps photos still and guards reduced motion', () => {
   const css = readFileSync(path.join(root, 'src/ui-motion.css'), 'utf8');
   assert.match(css, /translateY\(var\(--id-lift\)\)/);
   assert.match(css, /--id-lift: -2px/);
-  assert.match(css, /transform: scale\(1\.03\)/);
+  assert.match(css, /:where\(\.card, \.tile, \.featureTile, \.photo, \.thumb\) img \{\s*transform: none;\s*transition: none;\s*\}/);
+  assert.match(css, /:where\(a\.card, button\.card, \.card, \.tile, \.featureTile\):hover img \{\s*transform: none;\s*\}/);
+  assert.doesNotMatch(css, /scale\(1\.03\)/);
   assert.match(css, /overflow: clip/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   // :where() keeps specificity at zero so pages keep their own hover styles

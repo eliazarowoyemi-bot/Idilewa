@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const styleSource = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
-const suppliedArtwork = await readFile(new URL('../public/assets/speaking-practice-child.jpg', import.meta.url));
+const suppliedArtwork = await readFile(new URL('../public/assets/aistudio/v5-m-vocabulary-800_02233b01.webp', import.meta.url));
 
 test('the redesigned lesson uses the supplied artwork and exposes all four language choices', () => {
   const practicePage = appSource.slice(
@@ -12,8 +12,9 @@ test('the redesigned lesson uses the supplied artwork and exposes all four langu
     appSource.indexOf("} else if (page === 'voice-text-to-speech')"),
   );
 
-  assert.equal(suppliedArtwork.subarray(0, 2).toString('hex'), 'ffd8');
-  assert.match(practicePage, /speaking-practice-child\.jpg/);
+  assert.equal(suppliedArtwork.subarray(0, 4).toString(), 'RIFF');
+  assert.equal(suppliedArtwork.subarray(8, 12).toString(), 'WEBP');
+  assert.match(practicePage, /v5-m-vocabulary-800_02233b01\.webp/);
   assert.match(practicePage, /voice-practice-reference-header/);
   assert.match(practicePage, /voice-practice-bottom/);
   assert.match(practicePage, /voice-practice-next/);

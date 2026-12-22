@@ -117,7 +117,7 @@ function meetings() {
 }
 
 function renderSidebar() {
-  $('side').innerHTML = '<button type="button" class="side-close" aria-label="Close navigation">✕ Close</button><a class="side-home" href="/"><span class="ico" aria-hidden="true">⌂</span><span class="lbl">Home</span></a><div class="eyebrow">Tutor navigation</div>' + SECTIONS.map(([name, icon]) => {
+  $('side').innerHTML = '<button type="button" class="side-close" aria-label="Close navigation">✕ Close</button><a class="side-home" href="/?visit=home"><span class="ico" aria-hidden="true">⌂</span><span class="lbl">Home</span></a><div class="eyebrow">Tutor navigation</div>' + SECTIONS.map(([name, icon]) => {
     const count = name === 'Connection Requests' && state.requests.length
       ? '<span class="cnt">' + state.requests.length + '</span>'
       : '';

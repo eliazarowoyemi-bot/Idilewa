@@ -8,6 +8,7 @@ const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const homepageProgressSource = await readFile(new URL('../src/homepageProgressSync.js', import.meta.url), 'utf8');
 const onboardingSource = await readFile(new URL('../src/onboarding.js', import.meta.url), 'utf8');
 const onboardingStyles = await readFile(new URL('../styles/onboarding.css', import.meta.url), 'utf8');
+const phase1OnboardingStyles = await readFile(new URL('../styles/phase1-onboarding.css', import.meta.url), 'utf8');
 const authDialogStyles = await readFile(new URL('../src/authDialog.css', import.meta.url), 'utf8');
 const onboardingHtml = await readFile(new URL('../onboarding.html', import.meta.url), 'utf8');
 
@@ -21,10 +22,13 @@ test('the homepage never bounces a visitor into a dashboard or into onboarding',
   assert.match(onboardingSource, /gsap\.fromTo\(/);
 });
 
-test('all onboarding views retain the supplied artwork set and preserve guardian approval', async () => {
-  assert.match(onboardingSource, /window\.devicePixelRatio\s*>=\s*2/);
-  assert.match(onboardingSource, /window\.matchMedia\('\(min-width: 768px\)'\)\.matches/);
-  assert.ok(onboardingSource.includes("path.replace(/\\.png$/, '-sharp.png')"));
+test('all onboarding views use the v5 artwork set and preserve guardian approval', async () => {
+  assert.doesNotMatch(onboardingSource, /window\.devicePixelRatio\s*>=\s*2/);
+  assert.doesNotMatch(onboardingSource, /-sharp\.png/);
+  assert.match(onboardingSource, /import \{ V5_ASSETS, resolveLegacyAsset \} from '\.\/v5Assets\.js';/);
+  assert.match(onboardingSource, /V5_ASSETS\.journey\.sm/);
+  assert.match(onboardingSource, /V5_ASSETS\.roleExplore\.full/);
+  assert.match(onboardingSource, /V5_ASSETS\.roleLearn\.full/);
 
   for (const route of [
     '/onboarding/splash', '/onboarding/welcome', '/onboarding/role', '/onboarding/profile',
@@ -39,21 +43,13 @@ test('all onboarding views retain the supplied artwork set and preserve guardian
   assert.match(onboardingSource, /name="guardianCode"[^>]+required/);
   assert.doesNotMatch(onboardingSource, /landing-journey-learners|tutor-signup-happy-toon|child-language-yoruba/);
 
-  for (const name of [
-    'splash-tree', 'splash-children', 'welcome-children', 'role-child', 'role-parent',
-    'role-tutor', 'avatar-child', 'avatar-child-2', 'avatar-child-3', 'home-lesson-child',
-    'home-culture', 'home-proverbs', 'home-ifa', 'learn-teacher', 'culture-oriki',
-    'culture-proverbs', 'culture-traditions', 'culture-ifa', 'culture-voices', 'profile-avatar',
-  ]) {
-    const path = new URL(`../public/assets/onboarding-reference/${name}.png`, import.meta.url);
-    await access(path);
-    const image = await readFile(path);
-    assert.deepEqual([...image.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${name} is not a PNG asset`);
-
-    const highDensityImage = await readFile(new URL(`../public/assets/onboarding-reference/${name}-sharp.png`, import.meta.url));
-    assert.deepEqual([...highDensityImage.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${name} high-density variant is not a PNG asset`);
-    assert.equal(highDensityImage.readUInt32BE(16), image.readUInt32BE(16) * 2, `${name} high-density width is not 2x`);
-    assert.equal(highDensityImage.readUInt32BE(20), image.readUInt32BE(20) * 2, `${name} high-density height is not 2x`);
+  const manifest = await readFile(new URL('../src/v5Assets.js', import.meta.url), 'utf8');
+  const assetFiles = [...new Set([...manifest.matchAll(/'v5-[a-z0-9_-]+\.webp'/g)].map((match) => match[0].slice(1, -1)))];
+  assert.equal(assetFiles.length, 86, 'the v5 manifest should list 43 full and 43 card WebP files');
+  for (const file of assetFiles) {
+    const image = await readFile(new URL(`../public/assets/aistudio/${file}`, import.meta.url));
+    assert.equal(image.subarray(0, 4).toString(), 'RIFF', `${file} is not a WebP asset`);
+    assert.equal(image.subarray(8, 12).toString(), 'WEBP', `${file} is not a WebP asset`);
   }
 });
 
@@ -129,9 +125,9 @@ test('onboarding layouts do not force narrow viewports wider than their availabl
 });
 
 test('welcome and role selection use spacious layouts on wider screens', () => {
-  assert.match(onboardingSource, /phone-stage welcome-stage/);
-  assert.match(onboardingSource, /phone-stage wide role-stage/);
-  assert.match(onboardingStyles, /@media \(min-width: 768px\)[\s\S]*?\.phone-stage\.welcome-stage\s*\{[^}]*display:\s*grid/);
+  assert.match(onboardingSource, /class="p1-landing"/);
+  assert.match(onboardingSource, /class="phone-stage wide role-stage"/);
+  assert.match(phase1OnboardingStyles, /@media \(min-width: 900px\)\s*\{\s*\.p1-landing__hero\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(0,\s*1fr\)/);
   assert.match(onboardingStyles, /@media \(min-width: 900px\)[\s\S]*?\.role-stage \.role-list\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
 });
 
@@ -167,8 +163,10 @@ test('tutor signup submits a valid teaching experience and the auth lamp is hidd
   assert.match(authDialogStyles, /@media \(max-width: 900px\)[\s\S]*?\.id-auth-lamp-wrap\s*\{/);
 });
 
-test('only the welcome screen renders a functional skip action', () => {
-  assert.match(onboardingSource, /topbar\('', '', '\/onboarding\/role'\)/);
+test('the welcome screen renders primary CTAs and onboarding screens do not pass a skip route', () => {
+  assert.match(onboardingSource, /class="p1-btn p1-btn--primary" data-route="\/onboarding\/wizard\/language"/);
+  assert.match(onboardingSource, /class="p1-btn p1-btn--secondary" href="\/login"/);
   assert.match(onboardingSource, /function topbar\(title = '', back = '', skipRoute = ''\)/);
+  assert.doesNotMatch(onboardingSource, /topbar\([^)]*,\s*[^)]*,\s*['"]\/onboarding\//);
   assert.match(onboardingSource, /topbar\('', '\/onboarding\/welcome'\)/);
 });
