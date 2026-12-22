@@ -102,7 +102,7 @@ test('every page header carries the same brand lockup', () => {
     assert.ok(!html.includes('◖'), `${page} still uses the placeholder logo glyph`);
   }
   const shared = readFileSync(path.join(root, 'src/siteFooterMarkup.js'), 'utf8');
-  assert.match(shared, /<span class="idilewa-brand-word">idilewa<\/span>/);
+  assert.match(shared, /<span class="idilewa-brand-word">Ìdíléwa<\/span>/);
   const rail = readFileSync(path.join(root, 'src/homeAppShell.js'), 'utf8');
   assert.match(rail, /app-rail__brand[^>]*>\$\{createSiteBrandMarkup\(\)\}/);
 });
