@@ -34,17 +34,38 @@
         <span class="welcome__word">Ìdíléwa</span>
       </a>
 
-      <div class="welcome__lang">
-        <label class="welcome__lang-label" for="learningLanguage">I Want To Learn</label>
-        <span class="welcome__lang-field">
+      <div class="welcome__lang" id="langPicker" data-open="false">
+        <span class="welcome__lang-label" id="langPickerLabel">I Want To Learn</span>
+        <button type="button" class="welcome__lang-trigger" id="langTrigger"
+                aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu"
+                aria-labelledby="langPickerLabel langValue">
           <svg class="welcome__lang-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>
-          <select id="learningLanguage" class="welcome__select" aria-label="I Want To Learn">
-            <option value="Yorùbá" selected>Yorùbá</option>
-            <option value="Igbo">Igbo</option>
-            <option value="Hausa">Hausa</option>
-            <option value="Swahili">Kiswahili</option>
-          </select>
-        </span>
+          <span class="welcome__lang-value" id="langValue">Yorùbá</span>
+          <svg class="welcome__lang-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <ul class="welcome__lang-menu" id="langMenu" role="listbox" aria-labelledby="langPickerLabel">
+          <li class="welcome__lang-caption" aria-hidden="true">I Want To Learn</li>
+          <li class="welcome__lang-option" role="option" id="langOpt0" data-value="Yorùbá" data-label="Yorùbá" aria-selected="true" style="--i:0">
+            <span class="welcome__lang-badge" aria-hidden="true">Y</span>
+            <span class="welcome__lang-copy"><strong>Yorùbá</strong><small>Ẹ Káàbọ̀</small></span>
+            <svg class="welcome__lang-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          </li>
+          <li class="welcome__lang-option" role="option" id="langOpt1" data-value="Igbo" data-label="Igbo" aria-selected="false" style="--i:1">
+            <span class="welcome__lang-badge" aria-hidden="true">I</span>
+            <span class="welcome__lang-copy"><strong>Igbo</strong><small>Nnọọ</small></span>
+            <svg class="welcome__lang-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          </li>
+          <li class="welcome__lang-option" role="option" id="langOpt2" data-value="Hausa" data-label="Hausa" aria-selected="false" style="--i:2">
+            <span class="welcome__lang-badge" aria-hidden="true">H</span>
+            <span class="welcome__lang-copy"><strong>Hausa</strong><small>Barka Da Zuwa</small></span>
+            <svg class="welcome__lang-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          </li>
+          <li class="welcome__lang-option" role="option" id="langOpt3" data-value="Swahili" data-label="Kiswahili" aria-selected="false" style="--i:3">
+            <span class="welcome__lang-badge" aria-hidden="true">K</span>
+            <span class="welcome__lang-copy"><strong>Kiswahili</strong><small>Karibu</small></span>
+            <svg class="welcome__lang-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          </li>
+        </ul>
       </div>
     </header>
 

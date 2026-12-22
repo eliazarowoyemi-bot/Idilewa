@@ -195,3 +195,9 @@ Every word in interface copy starts with a capital and the rest of the word stay
 Write the casing into the copy. Do not shout it with `text-transform: uppercase` and do not whisper it with `lowercase` — the two transforms are what produced "GET STARTED" beside "our language." in the first place. When a global rule forces a transform (for example `html body h1` in `styles/typography.css`, or the app button rules in `styles/phase1-shell.css`), override it on the surface you are working on rather than leaving mixed casing behind.
 
 Three exceptions keep their own form: the Ìdíléwa wordmark stays lowercase as drawn, proper nouns keep their diacritics (`Yorùbá`, `Kiswahili`), and a localised sentence in Yorùbá, Igbo, Hausa or Kiswahili keeps native orthography instead of being title-cased word by word.
+
+## The Welcome Language Picker
+
+The pill in the welcome header is a custom listbox, not a native `<select>`: a native one drops the operating system's menu, which cannot be styled, so it always looked plain beside the rest of the page. The markup lives in `welcome.html` (`#langPicker`), the glass and motion in `styles/welcome.css`, and the open/close, keyboard and storage behaviour in `src/welcomePage.js`.
+
+Keep the three parts together. The panel is glass — `backdrop-filter` over a translucent sheet — so it needs something behind it to read as glass; do not replace it with a solid dropdown. The app-wide `html body :is(button, ...)` rule sets `text-transform: uppercase`, so the trigger carries an explicit `text-transform: none !important`; the copy is written, not shouted.

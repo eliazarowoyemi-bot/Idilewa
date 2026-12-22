@@ -89,23 +89,48 @@
   white-space: nowrap;
 }
 
-.welcome__lang-field {
+.welcome__lang-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 12px 0 13px;
   border: 1px solid var(--id-border-hairline);
   border-radius: 9999px;
-  background: var(--id-surface-card);
+  background: color-mix(in srgb, var(--id-surface-card) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
   box-shadow: var(--id-shadow-soft);
   color: var(--id-ink-secondary);
-  transition: box-shadow var(--id-dur-fast) var(--id-ease), border-color var(--id-dur-fast) var(--id-ease);
+  font: 700 14px/1 'Nunito', var(--id-font-sans, system-ui), sans-serif;
+  /* A global html body :is(button, ...) rule shouts every button; the pill
+     keeps the words as written. */
+  text-transform: none !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 160ms var(--id-ease), box-shadow 160ms var(--id-ease),
+              background-color 160ms var(--id-ease), transform 120ms var(--id-ease);
 }
 
-.welcome__lang-field:focus-within {
-  border-color: color-mix(in srgb, var(--id-brand-primary) 40%, transparent);
+.welcome__lang-trigger:hover {
+  border-color: color-mix(in srgb, var(--id-brand-primary) 26%, transparent);
+}
+
+.welcome__lang-trigger:active {
+  transform: scale(0.98);
+}
+
+.welcome__lang-trigger:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--id-brand-primary) 44%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--id-brand-primary) 16%, transparent);
+}
+
+.welcome__lang[data-open='true'] .welcome__lang-trigger {
+  border-color: color-mix(in srgb, var(--id-brand-primary) 34%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--id-brand-primary) 12%, transparent),
+    var(--id-shadow-soft);
 }
 
 .welcome__lang-icon {
@@ -115,51 +140,183 @@
   color: color-mix(in srgb, var(--id-brand-primary) 78%, var(--id-ink-secondary));
 }
 
-.welcome__select {
-  appearance: none;
-  border: 0;
-  background: transparent;
+.welcome__lang-value {
   color: var(--id-ink-primary);
-  font: 700 14px/1 'Nunito', var(--id-font-sans, system-ui), sans-serif;
-  padding: 0;
   max-width: 104px;
-  height: 100%;
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.welcome__lang-field::after {
-  content: '';
-  width: 7px;
-  height: 7px;
+.welcome__lang-chevron {
+  width: 15px;
+  height: 15px;
   flex: none;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  border-radius: 1px;
-  transform: translateY(-2px) rotate(45deg);
-  opacity: 0.5;
+  color: color-mix(in srgb, var(--id-brand-primary) 58%, var(--id-ink-secondary));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The shared control skin paints every select with higher specificity, so this
-   one is scoped by id: it is a bare field sitting inside its own pill. */
-#learningLanguage {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  min-height: 0;
-  height: 100%;
-  padding: 0;
-  font-size: 14px;
-  font-weight: 700;
+.welcome__lang[data-open='true'] .welcome__lang-chevron {
+  transform: rotate(180deg);
+}
+
+/* The panel is glass: a translucent sheet that lifts off the pill ---------- */
+
+.welcome__lang-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  width: 248px;
+  max-width: calc(100vw - 28px);
+  margin: 0;
+  padding: 7px;
+  list-style: none;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(250, 253, 251, 0.74));
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(26px) saturate(185%);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 18px 38px -16px rgba(15, 23, 42, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transform-origin: top right;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 130ms var(--id-ease),
+              transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 200ms;
+}
+
+.welcome__lang[data-open='true'] .welcome__lang-menu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 160ms var(--id-ease),
+              transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .welcome__lang-menu {
+    background: var(--id-surface-card);
+  }
+}
+
+.welcome__lang-caption {
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: color-mix(in srgb, var(--id-ink-secondary) 82%, transparent);
+}
+
+.welcome__lang-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: background-color 140ms var(--id-ease),
+              opacity 150ms var(--id-ease),
+              transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.welcome__lang[data-open='true'] .welcome__lang-option {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i, 0) * 26ms + 30ms);
+}
+
+.welcome__lang-option:hover,
+.welcome__lang-option:focus-visible,
+.welcome__lang-option.is-active {
+  background: color-mix(in srgb, var(--id-brand-primary) 9%, transparent);
+  outline: none;
+}
+
+.welcome__lang-option[aria-selected='true'] {
+  background: color-mix(in srgb, var(--id-brand-primary) 7%, transparent);
+}
+
+.welcome__lang-badge {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--id-brand-primary) 11%, #ffffff);
+  color: var(--id-brand-primary);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.welcome__lang-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.welcome__lang-copy strong {
+  font-size: 14.5px;
+  font-weight: 800;
   color: var(--id-ink-primary);
 }
 
-.welcome__select:focus-visible {
-  outline: none;
+.welcome__lang-copy small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--id-ink-secondary);
+}
+
+.welcome__lang-check {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  flex: none;
+  color: var(--id-brand-primary);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms var(--id-ease), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.welcome__lang-option[aria-selected='true'] .welcome__lang-check {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome__lang-menu,
+  .welcome__lang-option,
+  .welcome__lang-chevron,
+  .welcome__lang-check,
+  .welcome__lang-trigger {
+    transition-duration: 1ms;
+  }
+
+  .welcome__lang-menu,
+  .welcome__lang-option {
+    transform: none;
+  }
+
+  .welcome__lang[data-open='true'] .welcome__lang-option {
+    transition-delay: 0s;
+  }
+
+  .welcome__lang-trigger:active {
+    transform: none;
+  }
 }
 
 /* Hero ------------------------------------------------------------------- */
@@ -643,14 +800,16 @@
     font-size: 23px;
   }
 
-  .welcome__lang-field {
+  .welcome__lang-trigger {
     height: 46px;
     padding: 0 14px;
   }
 
-  .welcome__select,
-  #learningLanguage {
+  .welcome__lang-trigger {
     font-size: 14.5px;
+  }
+
+  .welcome__lang-value {
     max-width: 128px;
   }
 
@@ -758,8 +917,8 @@
     font-size: 18px;
   }
 
-  .welcome__select {
-    max-width: 88px;
+  .welcome__lang-value {
+    max-width: 84px;
   }
 
   .wlangs__grid {
