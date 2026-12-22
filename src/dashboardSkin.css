@@ -739,3 +739,308 @@ body:not(.id-app) .family-toggle.is-on > span {
     width: auto;
   }
 }
+
+/* ==========================================================================
+   Parent dashboard cards — sleek wrapper and card polish
+   Softer elevation, hairline borders, nested well cards and gentle lift on
+   hover. Scoped to the reference dashboard only.
+   ========================================================================== */
+
+body:not(.id-app) .family-parent-hero {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px rgba(20, 83, 45, 0.10);
+}
+
+body:not(.id-app) .family-reference-panel {
+  padding: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfc 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px rgba(15, 23, 42, 0.05);
+}
+
+body:not(.id-app) .family-reference-panel-heading {
+  margin-bottom: 16px;
+  gap: 14px;
+}
+
+body:not(.id-app) .family-reference-panel-heading h2 {
+  color: #14352a;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+body:not(.id-app) .family-reference-panel-heading > a,
+body:not(.id-app) .family-reference-guidance > a {
+  padding: 6px 4px;
+  border-radius: 8px;
+  color: #1b6b4a;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+body:not(.id-app) .family-reference-count {
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid rgba(27, 67, 50, 0.14);
+  color: #17684b;
+  background: #e6f4ea;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+/* Filters */
+body:not(.id-app) .family-reference-filters select {
+  min-height: 44px;
+  padding: 8px 34px 8px 13px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 12px;
+  color: #234d36;
+  background-color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 150ms var(--id-ease), box-shadow 150ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-filters select:focus {
+  border-color: rgba(27, 67, 50, 0.5);
+  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.12);
+}
+
+/* Summary metric cards */
+body:not(.id-app) .family-reference-metric {
+  position: relative;
+  min-height: 128px;
+  padding: 18px 20px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-metric:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .family-reference-metric > span {
+  gap: 9px;
+  color: #4b5f55;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+body:not(.id-app) .family-reference-metric > span .icon {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 6px;
+  border-radius: 10px;
+  color: #1b6b4a;
+  background: #e8f5ec;
+}
+
+body:not(.id-app) .family-reference-metric > strong {
+  color: #14352a;
+  letter-spacing: -0.03em;
+}
+
+body:not(.id-app) .family-reference-metric > small {
+  color: #61746a;
+  font-size: 12px;
+}
+
+/* Nested learner cards */
+body:not(.id-app) .family-reference-children {
+  gap: 10px;
+}
+
+body:not(.id-app) .family-reference-child {
+  padding: 12px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-child:first-child,
+body:not(.id-app) .family-reference-child:last-child {
+  padding: 12px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .family-reference-child:hover {
+  transform: translateY(-1px);
+  border-color: rgba(27, 67, 50, 0.18);
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+body:not(.id-app) .family-reference-progress > span {
+  background: #e8f0ea;
+}
+
+body:not(.id-app) .family-reference-progress i {
+  background: linear-gradient(90deg, #2d8a4e, #1b4332);
+}
+
+body:not(.id-app) .family-reference-icon-link {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  border-radius: 12px;
+  color: #17684b;
+  background: #e8f5ec;
+  transition: transform 150ms var(--id-ease), background 150ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-icon-link:hover {
+  background: #dcf0e3;
+  transform: translateX(2px);
+}
+
+/* Activity chart */
+body:not(.id-app) .family-reference-chart-day > span {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .family-reference-chart-day i {
+  width: min(26px, 80%);
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, #3fae77, #17684b);
+}
+
+/* Action rows and upcoming lesson */
+body:not(.id-app) .family-reference-action-row {
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+  transition: border-color 180ms var(--id-ease), background 180ms var(--id-ease), box-shadow 180ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-action-row:hover {
+  border-color: rgba(27, 67, 50, 0.18);
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+body:not(.id-app) .family-reference-action-icon {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  border-radius: 11px;
+  color: #17684b;
+  background: #e8f5ec;
+}
+
+body:not(.id-app) .family-reference-action-row > a {
+  color: #1b6b4a;
+  font-weight: 750;
+}
+
+body:not(.id-app) .family-reference-upcoming {
+  margin-top: 2px;
+  padding: 14px 15px;
+  gap: 6px;
+  border: 1px solid rgba(27, 67, 50, 0.10);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f1faf4 0%, #e8f5ec 100%);
+}
+
+body:not(.id-app) .family-reference-upcoming strong { color: #14352a; font-size: 13px; }
+body:not(.id-app) .family-reference-upcoming a { color: #1b6b4a; font-weight: 750; }
+
+/* Explore module tiles */
+body:not(.id-app) .family-reference-modules {
+  gap: 10px;
+}
+
+body:not(.id-app) .family-reference-module {
+  min-height: 98px;
+  padding: 12px 8px;
+  gap: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  color: #234d36;
+  background: #ffffff;
+  font-size: 12.5px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-module:hover {
+  background: #ffffff;
+  border-color: rgba(27, 67, 50, 0.20);
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 12px 24px rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .family-reference-module > span {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  color: #1b6b4a;
+  background: linear-gradient(180deg, #edf8f0 0%, #e0f2e6 100%);
+}
+
+body:not(.id-app) .family-reference-module strong {
+  font-weight: 650;
+}
+
+/* Guidance and achievements */
+body:not(.id-app) .family-reference-guidance p {
+  color: #4b5f55;
+  font-size: 13px;
+}
+
+body:not(.id-app) .family-reference-achievement {
+  margin-bottom: 8px;
+  padding: 11px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .family-reference-achievement:first-of-type {
+  padding-top: 11px;
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .family-reference-achievement:last-child {
+  margin-bottom: 0;
+  padding-bottom: 11px;
+}
+
+body:not(.id-app) .family-reference-achievement .family-reference-child-avatar {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px rgba(27, 67, 50, 0.12);
+}
+
+body:not(.id-app) .family-reference-achievement h3 {
+  color: #14352a;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 760px) {
+  body:not(.id-app) .family-reference-panel { padding: 16px; border-radius: 16px; }
+  body:not(.id-app) .family-reference-panel-heading { margin-bottom: 14px; }
+}
+
+@media (max-width: 520px) {
+  body:not(.id-app) .family-reference-metric { min-height: 118px; padding: 14px; }
+  body:not(.id-app) .family-reference-metric > span { font-size: 12px; gap: 7px; }
+  body:not(.id-app) .family-reference-child:first-child,
+  body:not(.id-app) .family-reference-child:last-child,
+  body:not(.id-app) .family-reference-child { padding: 11px 12px; }
+  body:not(.id-app) .family-reference-module { min-height: 88px; padding: 10px 5px; }
+  body:not(.id-app) .family-reference-module > span { width: 38px; height: 38px; }
+  body:not(.id-app) .family-reference-action-row { padding: 11px; }
+}
+
