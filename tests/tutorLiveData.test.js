@@ -226,7 +226,7 @@ test('the focus ring on a nav item stays inside it', () => {
 
 test('both tutor workspace headers link the brand back to the homepage', () => {
   for (const source of [page, modulePage]) {
-    assert.match(source, /<a class="brand" href="\/" aria-label="Idilewa home">/);
+    assert.match(source, /<a class="brand" href="\/\?visit=home" aria-label="Idilewa home">/);
     assert.match(source, /\.brand\{[^}]*text-decoration:none/);
   }
   assert.doesNotMatch(page, /<div class="brand">/);

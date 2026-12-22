@@ -113,8 +113,8 @@ test('Parent dashboard matches the selected reference while other parent views k
   assert.match(dashboardRenderer[1], /Recent achievements/);
   assert.doesNotMatch(appSource, /Rule-based demo/);
   assert.doesNotMatch(appSource, /Local demo/);
-  assert.match(appSource, /class="family-topbar-home" href="\/" aria-label="Ìdíléwa home"/);
-  assert.match(appSource, /const PARENT_DASHBOARD_NAV = \[\s*\{ href: '\/', label: 'Home', icon: 'home' \}/);
+  assert.match(appSource, /class="family-topbar-home" href="\/\?visit=home" aria-label="Ìdíléwa home"/);
+  assert.match(appSource, /const PARENT_DASHBOARD_NAV = \[\s*\{ href: '\/\?visit=home', label: 'Home', icon: 'home' \}/);
   assert.match(appSource, /class="family-topbar-actions family-topbar-actions-dashboard"/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-workspace-parent-dashboard-reference \.family-sidebar \{ display: none; \}/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard-reference \.family-topbar-actions-dashboard \{\s*grid-area: 1 \/ 2;/);

@@ -3842,7 +3842,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderTutorHomeLink() {
-    return '<a class="tutor-home-link" href="/" aria-label="Go to Idilewa home">Home</a>';
+    return '<a class="tutor-home-link" href="/?visit=home" aria-label="Go to Idilewa home">Home</a>';
   }
 
 
@@ -3872,7 +3872,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const initial = name.trim().charAt(0).toUpperCase() || 'T';
     const active = TUTOR_ACTIVE_LINK[page] || 'tutor-dashboard';
     const links = TUTOR_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="tutor-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('');
-    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
+    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/?visit=home" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
   }
 
   function renderTutorHeading(eyebrow, title, description, actions = '') {
@@ -4883,7 +4883,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
   const PARENT_DASHBOARD_NAV = [
-    { href: '/', label: 'Home', icon: 'home' },
+    { href: '/?visit=home', label: 'Home', icon: 'home' },
     { route: 'parent-dashboard', label: 'Overview', icon: 'home' },
     { route: 'parent-children', label: 'My children', icon: 'people' },
     { route: 'parent-progress', label: 'Learning progress', icon: 'chart' },
@@ -5094,7 +5094,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
     const parentMeetingCount = parentZoomMeetings().filter(meetingIsActive).length;
     const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`;
-    const topbarHome = `<a class="family-topbar-home" href="/" aria-label="Ìdíléwa home">${brandLogo()}</a>`;
+    const topbarHome = `<a class="family-topbar-home" href="/?visit=home" aria-label="Ìdíléwa home">${brandLogo()}</a>`;
     const sidebarBrand = `${brandLogo()}<small>Parent Dashboard</small>`;
     const drawerToggle = `<button class="family-topbar-menu" type="button" data-action="toggle-parent-drawer" aria-label="Open menu" aria-expanded="false" aria-controls="parent-drawer">${icon('menu', 20)}</button>`;
     const parentDrawer = `<div class="family-drawer" id="parent-drawer" hidden>

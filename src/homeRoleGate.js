@@ -3,6 +3,9 @@ import { getCurrentUser } from './supabaseClient.js';
 
 export const HOME_GATE_ID = 'idHomeRoleGate';
 export const HANDOFF_DELAY_MS = 5000;
+export const HOME_VISIT_KEY = 'idilewa_home_visit';
+export const HOME_VISIT_PARAM = 'visit';
+export const HOME_VISIT_VALUE = 'home';
 
 const GATE_KINDS = {
   parent: 'parent',
@@ -74,6 +77,31 @@ export function gateMarkup(kind, name = '') {
     <p class="id-gate__hint">${escapeHtml(copy.hint)}</p>
     <span class="id-gate__progress" aria-hidden="true"></span>
   </div>`;
+}
+
+/**
+ * Dashboard Home links add ?visit=home. Remember that choice for the tab so
+ * signed-in parents and tutors can browse the homepage without the hand-off
+ * card carrying them back to their dashboard.
+ */
+export function homeVisitRequested(windowObject) {
+  const search = windowObject?.location?.search || '';
+  let requested = false;
+  try {
+    requested = new URLSearchParams(search).get(HOME_VISIT_PARAM) === HOME_VISIT_VALUE;
+  } catch {
+    requested = false;
+  }
+  try {
+    const storage = windowObject?.sessionStorage;
+    if (requested) {
+      storage?.setItem?.(HOME_VISIT_KEY, '1');
+      return true;
+    }
+    return storage?.getItem?.(HOME_VISIT_KEY) === '1';
+  } catch {
+    return requested;
+  }
 }
 
 /**
@@ -159,6 +187,10 @@ export function installHomeRoleGate({
   }
 
   function sync() {
+    if (homeVisitRequested(windowObject)) {
+      clearGate();
+      return;
+    }
     let user = null;
     try {
       user = getUser();
