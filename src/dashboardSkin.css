@@ -1044,3 +1044,317 @@ body:not(.id-app) .family-reference-achievement h3 {
   body:not(.id-app) .family-reference-action-row { padding: 11px; }
 }
 
+
+/* ==========================================================================
+   Tutor and learner workspaces — same sleek card language
+   Applies to the tutor workspace (.tutor-workspace) and the tutor and learner
+   portals that share the .shell > .main layout. Softer elevation, hairline
+   borders, nested tiles and gentle lift on hover.
+   ========================================================================== */
+
+/* ---- shared shell: primary cards ---- */
+body:not(.id-app) .shell > .main .hero {
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px rgba(20, 83, 45, 0.12);
+}
+
+body:not(.id-app) .shell > .main .card {
+  padding: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfc 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px rgba(15, 23, 42, 0.05);
+}
+
+body:not(.id-app) .shell > .main .card > h2,
+body:not(.id-app) .shell > .main .card > h3,
+body:not(.id-app) .shell > .main .tutor-card-head h2 {
+  color: #14352a;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+body:not(.id-app) .shell > .main .grid > .card {
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .grid > .card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+/* ---- summary tiles ---- */
+body:not(.id-app) .shell > .main .summary-tile {
+  position: relative;
+  min-height: 122px;
+  padding: 18px 20px;
+  gap: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease), background 180ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .summary-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .shell > .main .summary-tile > strong {
+  color: #14352a;
+  letter-spacing: -0.03em;
+}
+
+body:not(.id-app) .shell > .main .summary-tile > small {
+  color: #61746a;
+  font-weight: 650;
+}
+
+body:not(.id-app) .shell > .main .summary-tile .indicator {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: #17684b;
+  background: #e8f5ec;
+  font-size: 14px;
+  line-height: 1;
+}
+
+body:not(.id-app) .shell > .main .summary-tile[aria-expanded="true"] {
+  border: 1px solid rgba(27, 67, 50, 0.35);
+  background: linear-gradient(180deg, #f4fbf6 0%, #e8f6ec 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 24px rgba(27, 67, 50, 0.12);
+}
+
+body:not(.id-app) .shell > .main .summary-tile[aria-expanded="true"] .indicator {
+  color: #ffffff;
+  background: #1b4332;
+}
+
+/* ---- nested rows and learning tiles ---- */
+body:not(.id-app) .shell > .main .card .row,
+body:not(.id-app) .shell > .main .learner-row,
+body:not(.id-app) .shell > .main .history-row {
+  margin-bottom: 8px;
+  padding: 11px 13px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .shell > .main .card .row:last-child,
+body:not(.id-app) .shell > .main .learner-row:last-child,
+body:not(.id-app) .shell > .main .history-row:last-child {
+  margin-bottom: 0;
+}
+
+body:not(.id-app) .shell > .main .learner-row:first-of-type {
+  padding-top: 11px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .shell > .main .card .row {
+  transition: border-color 180ms var(--id-ease), background 180ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .card .row:hover {
+  border-color: rgba(27, 67, 50, 0.16);
+  background: #ffffff;
+}
+
+body:not(.id-app) .shell > .main .skill .row,
+body:not(.id-app) .shell > .main .skill .row:hover {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+body:not(.id-app) .shell > .main .skill {
+  padding: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .shell > .main .bar {
+  background: #e8f0ea;
+}
+
+body:not(.id-app) .shell > .main .bar span {
+  background: linear-gradient(90deg, #2d8a4e, #1b4332);
+}
+
+body:not(.id-app) .shell > .main .report-stats .card {
+  padding: 18px 20px;
+  border-radius: 16px;
+}
+
+body:not(.id-app) .shell > .main .report-stats strong {
+  color: #14352a;
+  letter-spacing: -0.03em;
+}
+
+body:not(.id-app) .shell > .main .tutor-card-head .tutor-photo {
+  border-color: rgba(27, 67, 50, 0.14);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 4px rgba(27, 67, 50, 0.10);
+}
+
+body:not(.id-app) .shell > .main .card.empty {
+  border-style: dashed;
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #f7faf8;
+  box-shadow: none;
+}
+
+/* ---- tutor workspace (app shell) ---- */
+body:not(.id-app) .tutor-workspace .tutor-panel {
+  padding: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfc 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px rgba(15, 23, 42, 0.05);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-today-panel {
+  background: linear-gradient(150deg, #f1faf4 0%, #e8f5ec 100%);
+  border-color: rgba(27, 67, 50, 0.10);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-safeguarding-panel {
+  background: linear-gradient(150deg, #f6fbf7 0%, #f0f7f3 100%);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-section-heading h2,
+body:not(.id-app) .tutor-workspace .tutor-panel h2 {
+  color: #14352a;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article {
+  min-height: 122px;
+  padding: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article > span {
+  gap: 9px;
+  color: #4b5f55;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article > span .icon {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 6px;
+  border-radius: 10px;
+  color: #1b6b4a;
+  background: #e8f5ec;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article > strong {
+  color: #14352a;
+  letter-spacing: -0.03em;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article > small {
+  color: #61746a;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-recent-row,
+body:not(.id-app) .tutor-workspace .tutor-request-row {
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+  transition: border-color 180ms var(--id-ease), background 180ms var(--id-ease), box-shadow 180ms var(--id-ease);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-recent-row:last-child,
+body:not(.id-app) .tutor-workspace .tutor-request-row:last-child {
+  margin-bottom: 0;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-recent-row:hover,
+body:not(.id-app) .tutor-workspace .tutor-request-row:hover {
+  border-color: rgba(27, 67, 50, 0.18);
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-student-card {
+  padding: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-student-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .tutor-workspace :is(.tutor-student-avatar, .tutor-panel-icon, .tutor-today-icon) {
+  color: #17684b;
+  background: linear-gradient(180deg, #edf8f0 0%, #e0f2e6 100%);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-status {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-weight: 750;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-status-approved {
+  border-color: rgba(27, 67, 50, 0.18);
+  color: #17684b;
+  background: #e6f4ea;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-lesson-progress {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-phrase-card {
+  border-color: rgba(27, 67, 50, 0.10);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f1faf4 0%, #e8f5ec 100%);
+}
+
+@media (max-width: 760px) {
+  body:not(.id-app) .shell > .main .card { padding: 16px; border-radius: 16px; }
+  body:not(.id-app) .tutor-workspace .tutor-panel { padding: 16px; border-radius: 16px; }
+}
+
+@media (max-width: 600px) {
+  body:not(.id-app) .shell > .main .summary-tile { min-height: 108px; padding: 14px; }
+  body:not(.id-app) .shell > .main .summary-tile > strong { font-size: 26px; }
+  body:not(.id-app) .shell > .main .card .row,
+  body:not(.id-app) .shell > .main .learner-row,
+  body:not(.id-app) .shell > .main .history-row { padding: 10px 12px; }
+  body:not(.id-app) .tutor-workspace .tutor-stat-grid article { min-height: 108px; padding: 14px; }
+  body:not(.id-app) .tutor-workspace .tutor-student-card { padding: 15px; }
+}
