@@ -393,7 +393,7 @@
   body.has-idilewa-mobile-tabs #idilewa-support-assistant .id-support-launcher,
   body:has(.mobile-nav.mobile-bottom-navigation:not([hidden])) #idilewa-support-assistant .id-support-launcher {
     right: 16px;
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   }
 
   body.has-idilewa-mobile-tabs #idilewa-support-assistant .id-support-panel,

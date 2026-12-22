@@ -1,5 +1,6 @@
 import '../styles/phase1-system.css';
 import '../styles/phase1-shell.css';
+import '../styles/phase1-onboarding.css';
 import '../styles/phase2-path-runner.css';
 import '../styles/phase3-playground-stories.css';
 import '../styles/v5-media-motion.css';
