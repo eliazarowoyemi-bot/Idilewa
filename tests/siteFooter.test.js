@@ -12,7 +12,7 @@ test('shared footer uses the homepage brand lockup and information structure', (
   assert.match(footer, /<span class="idilewa-brand-word">idilewa<\/span>/);
   assert.doesNotMatch(footer, /class="idilewa-brand-lockup" aria-hidden="true"/);
   assert.match(footer, /About Us[\s\S]*Quick Links[\s\S]*Get Connected/);
-  assert.match(footer, /Social profile links will be added when verified/);
+  assert.match(footer, /Social Profile Links Will Be Added When Verified/);
   assert.match(footer, /Start Learning Now/);
   assert.doesNotMatch(footer, /🌳/);
 });

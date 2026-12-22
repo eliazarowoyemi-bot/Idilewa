@@ -356,29 +356,29 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   const LABELS = Object.fromEntries(ROUTES.map((r) => [r, r === 'index' ? 'Home' : r.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())]));
   Object.assign(LABELS, {
-    'voice-language': 'Choose a voice lesson language',
+    'voice-language': 'Choose A Voice Lesson Language',
     'ai-conversation': 'AI Conversation',
     'heritage-library': 'Heritage Library',
-    'voice-grade': 'Choose a voice lesson grade',
-    'voice-audio': 'Voice audio lessons',
-    'voice-practice': 'Voice lesson practice',
-    'voice-text-to-speech': 'Text to Speech',
+    'voice-grade': 'Choose A Voice Lesson Grade',
+    'voice-audio': 'Voice Audio Lessons',
+    'voice-practice': 'Voice Lesson Practice',
+    'voice-text-to-speech': 'Text To Speech',
     'voice-cloning': 'Voice Cloning',
-    'voice-speech-to-text': 'Speech to Text',
+    'voice-speech-to-text': 'Speech To Text',
     'voice-translation': 'Translation',
   });
-  LABELS.ifa_odu = 'Odu culture note';
+  LABELS.ifa_odu = 'Odu Culture Note';
   LABELS.owe = 'Owe';
-  LABELS.owe_add = 'Share a proverb';
+  LABELS.owe_add = 'Share A Proverb';
   LABELS.owe_detail = 'Owe'; LABELS.owe_story = 'Owe'; LABELS.owe_reflection = 'Owe';
-  LABELS.connect_students = 'Connect with Students'; LABELS.connect_teachers = 'Connect with Teachers';
-  LABELS.consent = 'Parent & guardian consent';
+  LABELS.connect_students = 'Connect With Students'; LABELS.connect_teachers = 'Connect With Teachers';
+  LABELS.consent = 'Parent & Guardian Consent';
   LABELS.contact = 'Contact';
   LABELS.privacy = 'Privacy';
   LABELS.library = 'Library';
-  LABELS.game = 'Tile game';
+  LABELS.game = 'Tile Game';
   LABELS.voice_lessons = 'Voice Lessons';
-  LABELS['voice-progress'] = 'Voice progress';
+  LABELS['voice-progress'] = 'Voice Progress';
   Object.assign(LABELS, {
     families: 'For Parents',
     'parent-login': 'Parent Login',
@@ -389,17 +389,17 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-messages': 'Tutorship',
     'parent-settings': 'Settings',
     tutor: 'Tutor Portal',
-    'tutor-login': 'Tutor sign in',
-    'tutor-signup': 'Create tutor account',
-    'tutor-dashboard': 'Tutor dashboard',
-    'tutor-find-child': 'Find a child',
-    'tutor-students': 'My students',
-    'tutor-consent': 'Parent consent',
-    'tutor-lesson': 'Today’s lesson',
-    'tutor-messages': 'Tutor messages',
-    'tutor-profile': 'Tutor profile',
-    'tutor-availability': 'Tutor availability',
-    'tutor-settings': 'Tutor settings'
+    'tutor-login': 'Tutor Sign In',
+    'tutor-signup': 'Create Tutor Account',
+    'tutor-dashboard': 'Tutor Dashboard',
+    'tutor-find-child': 'Find A Child',
+    'tutor-students': 'My Students',
+    'tutor-consent': 'Parent Consent',
+    'tutor-lesson': 'Today’s Lesson',
+    'tutor-messages': 'Tutor Messages',
+    'tutor-profile': 'Tutor Profile',
+    'tutor-availability': 'Tutor Availability',
+    'tutor-settings': 'Tutor Settings'
   });
 
   const defaults = {
@@ -704,7 +704,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? `<img src="${esc(profilePhoto)}" alt="" />`
       : esc(avatarLabel);
     const accountActions = currentUser
-      ? `<a class="header-profile ${page === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Open profile"${page === 'profile' ? ' aria-current="page"' : ''}><span class="header-avatar">${profileAvatar}</span><span class="header-profile-label">${esc(currentUser.name || 'Profile')}</span></a><button class="header-signout" type="button" data-action="account-sign-out">Sign out</button>`
+      ? `<a class="header-profile ${page === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Open profile"${page === 'profile' ? ' aria-current="page"' : ''}><span class="header-avatar">${profileAvatar}</span><span class="header-profile-label">${esc(currentUser.name || 'Profile')}</span></a><button class="header-signout" type="button" data-action="account-sign-out">Sign Out</button>`
       : `${routeLink('parent-login', 'Log in', 'header-signin')}${routeLink(academyShell ? 'voice_lessons' : 'parent-signup', academyShell ? 'Start Learning' : 'Get started', 'button button-primary header-cta')}`;
     const navigationControls = page === 'voice_lessons'
       ? ''
@@ -740,7 +740,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <div class="mobile-menu-head"><div class="mobile-menu-heading"><span>YOUR NEXT STEP</span><strong id="mobile-menu-title">Explore Ìdíléwa</strong></div><button class="icon-button mobile-menu-close" type="button" data-action="toggle-menu" aria-label="Close navigation" autofocus>${icon('close', 20)}</button></div>
           <div class="mobile-menu-list">${menu}${routeLink('contact', `${icon('send', 19)}<span>Contact</span>${icon('arrow', 16)}`, 'mobile-menu-link')}${routeLink('privacy', `${icon('lock', 19)}<span>Privacy</span>${icon('arrow', 16)}`, 'mobile-menu-link')}</div>
           <div class="mobile-menu-bottom">${currentUser
-            ? `${routeLink('profile', `${icon('user', 15)} Open your profile ${icon('arrow', 14)}`, 'button button-primary')}<button class="button button-outline" type="button" data-action="account-sign-out">Sign out</button>`
+            ? `${routeLink('profile', `${icon('user', 15)} Open your profile ${icon('arrow', 14)}`, 'button button-primary')}<button class="button button-outline" type="button" data-action="account-sign-out">Sign Out</button>`
             : `${routeLink('parent-login', 'Log in', 'button button-outline')}${routeLink('parent-signup', 'Get started', 'button button-primary')}`}</div>
         </div>
       </dialog>`;
@@ -3612,7 +3612,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <fieldset class="profile-layer"><legend><span>01</span> About you</legend><div class="profile-field-grid"><label>Display name<input name="name" autocomplete="name" maxlength="60" required value="${esc(profile.name)}" placeholder="What should we call you?" /></label><label>Email<input value="${esc(profile.email)}" readonly placeholder="Sign in to connect your account" /></label></div></fieldset>
         <fieldset class="profile-layer"><legend><span>02</span> Your story</legend><label>Short bio<textarea name="bio" rows="3" maxlength="500" placeholder="Share a little about yourself and what you enjoy learning.">${esc(profile.bio)}</textarea></label><label>Learning goal<textarea name="goal" rows="2" maxlength="240" placeholder="What would you like to be able to do?">${esc(profile.goal)}</textarea></label></fieldset>
         <fieldset class="profile-layer"><legend><span>03</span> Learning preferences</legend><div class="profile-field-grid"><label>Primary language<select name="language">${LANGUAGES.map((language) => `<option value="${language.id}" ${profile.language === language.id ? 'selected' : ''}>${language.name}</option>`).join('')}</select></label><label>Experience level<select name="level">${[['beginner','Beginning'],['intermediate','Growing'],['advanced','Confident']].map(([value,label]) => `<option value="${value}" ${profile.level === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div><div class="profile-interest-list"><span>I'm interested in</span>${interests.map(([value,label]) => `<label><input type="checkbox" name="interests" value="${value}" ${profile.interests.includes(value) ? 'checked' : ''} />${label}</label>`).join('')}</div></fieldset>
-        <fieldset class="profile-layer"><legend><span>04</span> Account & privacy</legend><p>${user ? `Signed in as ${esc(user.email || '')}. Your profile details are saved to your Idilewa account.` : 'You are browsing as a guest. Save these details on this device, or sign in to connect them to an account.'}</p><div class="profile-account-actions">${user ? '<button type="button" class="button button-outline" data-action="profile-sign-out">Sign out</button>' : `${routeLink('parent-login', 'Sign in', 'button button-outline')}${routeLink('parent-signup', 'Create account', 'button button-primary')}`}</div></fieldset>
+        <fieldset class="profile-layer"><legend><span>04</span> Account & privacy</legend><p>${user ? `Signed in as ${esc(user.email || '')}. Your profile details are saved to your Idilewa account.` : 'You are browsing as a guest. Save these details on this device, or sign in to connect them to an account.'}</p><div class="profile-account-actions">${user ? '<button type="button" class="button button-outline" data-action="profile-sign-out">Sign Out</button>' : `${routeLink('parent-login', 'Sign in', 'button button-outline')}${routeLink('parent-signup', 'Create account', 'button button-primary')}`}</div></fieldset>
         <div class="profile-editor-submit"><small>Profile photo is managed above and stays on this device.</small><button type="submit" class="button button-primary">Save profile ${icon('check', 15)}</button></div>
       </form>
     </section>`;
@@ -3648,7 +3648,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <div class="profile-identity-tags"><span>${esc(language.name)}</span><span>${esc(profile.level.charAt(0).toUpperCase() + profile.level.slice(1))}</span></div>
           <p class="profile-identity-goal">${profile.goal ? esc(profile.goal) : 'Your learning goals and interests belong here.'}</p>
           <div class="profile-identity-actions">
-            ${getCurrentUser() ? '<button class="button button-outline" data-action="profile-sign-out">Sign out</button>' : routeLink('parent-login', 'Sign in to sync', 'button button-primary')}
+            ${getCurrentUser() ? '<button class="button button-outline" data-action="profile-sign-out">Sign Out</button>' : routeLink('parent-login', 'Sign in to sync', 'button button-primary')}
           </div>
           <small class="profile-photo-note">Your photo stays on this device.</small>
         </aside>
@@ -3849,30 +3849,30 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderTutorAccessGate(page) {
     const user = getCurrentUser();
     if (user && !isTutorAccount()) {
-      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Tutor access only</span><h1>This is a family account.</h1><p>Tutor tools work only with an educator account. Parent and tutor accounts use separate sign-in details.</p><div class="tutor-access-actions"><a class="tutor-button tutor-button-primary" href="/parents.html#/parent-dashboard">Open parent dashboard ${icon('arrow', 15)}</a><button type="button" class="tutor-button tutor-button-outline" data-action="profile-sign-out">Sign out of this account</button></div></section></div>`;
+      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Tutor Access Only</span><h1>This Is A Family Account.</h1><p>Tutor Tools Work Only With An Educator Account. Parent And Tutor Accounts Use Separate Sign-In Details.</p><div class="tutor-access-actions"><a class="tutor-button tutor-button-primary" href="/parents.html#/parent-dashboard">Open Parent Dashboard ${icon('arrow', 15)}</a><button type="button" class="tutor-button tutor-button-outline" data-action="profile-sign-out">Sign Out Of This Account</button></div></section></div>`;
     }
-    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>Sign in to your tutor portal.</h1><p>Only verified educator accounts can view their dashboard and parent-approved student connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>Sign In To Your Tutor Portal.</h1><p>Only Verified Educator Accounts Can View Their Dashboard And Parent-Approved Student Connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
   }
 
   function renderTutorAuthFallback(page) {
     const isSignup = page === 'tutor-signup';
-    const title = isSignup ? 'Create a tutor account.' : 'Sign in to your tutor portal.';
+    const title = isSignup ? 'Create A Tutor Account.' : 'Sign In To Your Tutor Portal.';
     const description = isSignup
-      ? 'Create an educator account to begin your teaching journey with Idilewa.'
-      : 'Your educator workspace is available after you sign in.';
-    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>${title}</h1><p>${description}</p><a class="tutor-button tutor-button-primary" href="#/tutor-login" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
+      ? 'Create An Educator Account To Begin Your Teaching Journey With Ìdíléwa.'
+      : 'Your Educator Workspace Is Available After You Sign In.';
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>${title}</h1><p>${description}</p><a class="tutor-button tutor-button-primary" href="#/tutor-login" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
   }
 
   function renderTutorWorkspace(page, title, content) {
     if (!isTutorAccount()) {
-      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>Sign in to your tutor portal.</h1><p>Only verified educator accounts can view their dashboard and parent-approved student connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
+      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>Sign In To Your Tutor Portal.</h1><p>Only Verified Educator Accounts Can View Their Dashboard And Parent-Approved Student Connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
     }
     const user = getCurrentUser();
     const name = user.name || 'Tutor';
     const initial = name.trim().charAt(0).toUpperCase() || 'T';
     const active = TUTOR_ACTIVE_LINK[page] || 'tutor-dashboard';
     const links = TUTOR_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="tutor-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('');
-    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/?visit=home" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
+    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/?visit=home" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure Workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign Out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
   }
 
   function renderTutorHeading(eyebrow, title, description, actions = '') {
@@ -4057,7 +4057,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderTutorSettings() {
     const preferences = getTutorPreferences();
     return renderTutorWorkspace('tutor-settings', 'Settings', `${renderTutorHeading('Account preferences', 'Settings', 'Manage your tutor portal preferences and account security.')}
-      <section class="tutor-panel tutor-settings-card"><div class="tutor-section-heading"><div><span class="tutor-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div><div class="tutor-setting-row"><div><strong>Email updates</strong><p>Receive account and connection-request updates through your Idilewa account.</p></div><button type="button" class="tutor-toggle ${preferences.emailUpdates ? 'is-on' : ''}" role="switch" aria-checked="${preferences.emailUpdates}" aria-label="Email updates" data-action="tutor-toggle-preference" data-setting="emailUpdates"><span></span></button></div><div class="tutor-setting-row"><div><strong>Lesson reminders</strong><p>Keep a local preference for reminders about your teaching preparation.</p></div><button type="button" class="tutor-toggle ${preferences.lessonReminders ? 'is-on' : ''}" role="switch" aria-checked="${preferences.lessonReminders}" aria-label="Lesson reminders" data-action="tutor-toggle-preference" data-setting="lessonReminders"><span></span></button></div><div class="tutor-setting-row"><div><strong>Weekly availability</strong><p>Update your teaching availability saved on this browser.</p></div><a class="tutor-button tutor-button-outline tutor-button-small" href="#/tutor-availability" data-route="tutor-availability">Manage</a></div><div class="tutor-setting-row"><div><strong>Account security</strong><p>Sign out of your educator account on this device.</p></div><button type="button" class="tutor-button tutor-button-outline tutor-button-small" data-action="profile-sign-out">Sign out</button></div><p class="tutor-lesson-note">${icon('lock', 14)} Notification switches are saved in this browser; they do not subscribe you to emails or create reminder messages.</p></section>`);
+      <section class="tutor-panel tutor-settings-card"><div class="tutor-section-heading"><div><span class="tutor-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div><div class="tutor-setting-row"><div><strong>Email updates</strong><p>Receive account and connection-request updates through your Idilewa account.</p></div><button type="button" class="tutor-toggle ${preferences.emailUpdates ? 'is-on' : ''}" role="switch" aria-checked="${preferences.emailUpdates}" aria-label="Email updates" data-action="tutor-toggle-preference" data-setting="emailUpdates"><span></span></button></div><div class="tutor-setting-row"><div><strong>Lesson reminders</strong><p>Keep a local preference for reminders about your teaching preparation.</p></div><button type="button" class="tutor-toggle ${preferences.lessonReminders ? 'is-on' : ''}" role="switch" aria-checked="${preferences.lessonReminders}" aria-label="Lesson reminders" data-action="tutor-toggle-preference" data-setting="lessonReminders"><span></span></button></div><div class="tutor-setting-row"><div><strong>Weekly availability</strong><p>Update your teaching availability saved on this browser.</p></div><a class="tutor-button tutor-button-outline tutor-button-small" href="#/tutor-availability" data-route="tutor-availability">Manage</a></div><div class="tutor-setting-row"><div><strong>Account security</strong><p>Sign out of your educator account on this device.</p></div><button type="button" class="tutor-button tutor-button-outline tutor-button-small" data-action="profile-sign-out">Sign Out</button></div><p class="tutor-lesson-note">${icon('lock', 14)} Notification switches are saved in this browser; they do not subscribe you to emails or create reminder messages.</p></section>`);
   }
 
   async function loadTutorPortalData() {
@@ -5103,7 +5103,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <div class="family-drawer-head"><span class="family-drawer-brand">${brandLogo()}</span><button class="family-drawer-close" type="button" data-action="close-parent-drawer" aria-label="Close menu">${icon('close', 20)}</button></div>
         <p class="family-drawer-title" id="parent-drawer-title">Parent navigation</p>
         <nav class="family-drawer-nav" aria-label="Family portal">${drawerLinks}</nav>
-        <div class="family-drawer-foot"><span class="family-drawer-avatar">${renderParentAvatarContent(name)}</span><span class="family-drawer-user"><strong>${esc(name)}</strong><small>Parent account</small></span><button class="family-drawer-signout" type="button" data-action="profile-sign-out">Sign out</button></div>
+        <div class="family-drawer-foot"><span class="family-drawer-avatar">${renderParentAvatarContent(name)}</span><span class="family-drawer-user"><strong>${esc(name)}</strong><small>Parent account</small></span><button class="family-drawer-signout" type="button" data-action="profile-sign-out">Sign Out</button></div>
       </aside>
     </div>`;
     return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">
@@ -5637,7 +5637,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       </section><section class="family-panel family-settings-card"><div class="family-section-heading"><div><span class="family-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div>
         ${toggler('emailUpdates', 'Email updates', 'Receive important account and family connection updates.')}${toggler('learningReminders', 'Learning reminders', 'Keep a local preference for family learning reminders.')}${toggler('weeklySummary', 'Weekly summary', 'Choose whether you would like a weekly learning summary.')}
         <div class="family-settings-subsection"><span class="family-eyebrow">Consent and privacy</span>${connectionRows}<a class="family-text-link" href="#/consent" data-route="consent">Review family approval ${icon('arrow', 13)}</a></div>
-        <div class="family-settings-subsection family-account-security"><div><strong>Account security</strong><p>Sign out of your family account on this device.</p></div><button type="button" class="family-button family-button-outline family-button-small" data-action="profile-sign-out">Sign out</button></div>
+        <div class="family-settings-subsection family-account-security"><div><strong>Account security</strong><p>Sign out of your family account on this device.</p></div><button type="button" class="family-button family-button-outline family-button-small" data-action="profile-sign-out">Sign Out</button></div>
         <p class="family-privacy-note">${icon('lock', 14)} Preferences are saved in this browser. Notification switches do not subscribe you to emails.</p>
       </section>${renderParentBilling()}</div>`);
   }

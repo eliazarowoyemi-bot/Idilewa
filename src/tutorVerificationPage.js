@@ -244,7 +244,7 @@ function renderSignedOut() {
   el('application-card').innerHTML = `<h2>Sign in as a tutor</h2>
     <p>This page is for tutors. Sign in to start or track your verification.</p>
     <div class="actions">
-      <a class="tv-btn tv-primary" href="/tutor-login">Tutor sign in</a>
+      <a class="tv-btn tv-primary" href="/tutor-login">Tutor Sign In</a>
       <a class="tv-btn tv-ghost" href="/tutor-signup">Create a tutor account</a>
       <a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a>
     </div>`;

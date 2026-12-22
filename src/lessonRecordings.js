@@ -200,7 +200,7 @@ async function boot() {
     renderNotice({
       title: 'Sign in to watch this lesson',
       message: 'Recordings are private to the tutor, the learner and their guardian. Sign in with the account that took part in the lesson.',
-      actions: '<a class="btn primary" href="/tutor-login">Tutor sign in</a> <a class="btn" href="/learner-login">Learner sign in</a>',
+      actions: '<a class="btn primary" href="/tutor-login">Tutor Sign In</a> <a class="btn" href="/learner-login">Learner Sign In</a>',
     });
     return;
   }

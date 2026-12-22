@@ -99,10 +99,10 @@ export function createSiteFooterMarkup(renderLink = defaultLink) {
           ${createSiteBrandMarkup()}
         </a>
         <h2>About Us</h2>
-        <p>Ìdíléwa is a tech-driven platform that adapts modern technology to language lessons.</p>
+        <p>Ìdíléwa Is A Tech-Driven Platform That Adapts Modern Technology To Language Lessons.</p>
         <div class="idFootValues">
           <div><span class="valueIcon" aria-hidden="true">⌘</span><span>Tech-Driven<br>Learning</span></div>
-          <div><span class="valueIcon" aria-hidden="true">♧</span><span>Accessible<br>for Everyone</span></div>
+          <div><span class="valueIcon" aria-hidden="true">♧</span><span>Accessible<br>For Everyone</span></div>
           <div><span class="valueIcon" aria-hidden="true">❀</span><span>Preserve<br>Our Heritage</span></div>
         </div>
       </section>
@@ -113,7 +113,7 @@ export function createSiteFooterMarkup(renderLink = defaultLink) {
       <section class="idFootConnect">
         <h2>Get Connected</h2>
         <div aria-label="Social platforms" class="idSocialRow">${socialIcons}</div>
-        <p class="socialNote">Social profile links will be added when verified.</p>
+        <p class="socialNote">Social Profile Links Will Be Added When Verified.</p>
       </section>
     </div>
     <div class="idFootBottom">

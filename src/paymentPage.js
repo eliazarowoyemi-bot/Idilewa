@@ -94,13 +94,13 @@ async function readJson(response) {
   try {
     return await response.json();
   } catch (error) {
-    throw new Error('The secure checkout service returned an unreadable response. Please try again.', { cause: error });
+    throw new Error('The Secure Checkout Service Returned An Unreadable Response. Please Try Again.', { cause: error });
   }
 }
 
 async function loadQuote() {
   if (!['premium', 'family'].includes(plan) || !['monthly', 'yearly'].includes(billingPeriod)) {
-    throw new Error('Choose a valid paid plan and billing cycle from the pricing page.');
+    throw new Error('Choose A Valid Paid Plan And Billing Cycle From The Pricing Page.');
   }
   if (!getCurrency(currency)) currency = 'USD';
   const response = await fetch(`/api/payments/quote?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}&currency=${encodeURIComponent(currency)}`, {
@@ -114,7 +114,7 @@ async function loadQuote() {
     || !getCurrency(result.currency)
     || !getCurrency(result.chargeCurrency)
     || !Number.isSafeInteger(result?.chargeAmountMinorUnits) || result.chargeAmountMinorUnits <= 0) {
-    throw new Error('The server returned an invalid subscription quote.');
+    throw new Error('The Server Returned An Invalid Subscription Quote.');
   }
 
   quote = result;
@@ -277,7 +277,7 @@ async function verifyReturn(sessionId) {
     showStatus(message);
     const link = document.createElement('a');
     link.href = '/parents.html#/parent-dashboard';
-    link.textContent = 'Open family dashboard';
+    link.textContent = 'Open Family Dashboard';
     status.append(document.createTextNode(' '), link);
     applyPaymentMethod();
     return 'paid';
@@ -322,7 +322,7 @@ async function startCheckout() {
     const result = await readJson(response);
     if (!response.ok) throw new Error(result?.error || 'Secure checkout could not be started.');
     if (typeof result.clientSecret !== 'string' || typeof result.sessionId !== 'string') {
-      throw new Error('The secure payment form could not be prepared. Please try again.');
+      throw new Error('The Secure Payment Form Could Not Be Prepared. Please Try Again.');
     }
     if (requestedMethod !== paymentMethod) return;
 
@@ -377,7 +377,7 @@ async function initialize() {
 
   try {
     if (!(await isStripeCheckoutConfigured()) && !(checkoutState === 'success' && sessionId)) {
-      throw new Error('Secure payment is not ready yet. Please try again in a moment or contact support.');
+      throw new Error('Secure Payment Is Not Ready Yet. Please Try Again In A Moment Or Contact Support.');
     }
     await loadQuote();
     const restoredUser = await restoreAuthSession();
@@ -436,14 +436,14 @@ retryCheckoutButton.addEventListener('click', () => void initialize());
 verifyPaymentButton.addEventListener('click', async () => {
   if (!paymentSessionId) return;
   verifyPaymentButton.disabled = true;
-  verifyPaymentButton.textContent = 'Checking with Stripe…';
+  verifyPaymentButton.textContent = 'Checking With Stripe…';
   try {
     await verifyReturn(paymentSessionId);
   } catch (error) {
     showStatus(error instanceof Error ? error.message : 'Payment status could not be checked. Try again.', 'error', 'verify');
   } finally {
     verifyPaymentButton.disabled = false;
-    verifyPaymentButton.textContent = 'Check payment status';
+    verifyPaymentButton.textContent = 'Check Payment Status';
   }
 });
 
