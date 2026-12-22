@@ -759,7 +759,7 @@ export function initPhase2Learning(ctx = {}) {
         <section class="p2-unit p2-unit--${unit.id}" aria-label="${escapeHtml(unit.kicker)}: ${escapeHtml(unit.title)}">
           <header class="p2-unit-banner">
             <div class="p2-unit-art" aria-hidden="true">
-              <img src="${bannerArt.sm}" srcset="${bannerArt.srcset}" sizes="96px" alt="" loading="lazy" decoding="async" />
+              <img src="${bannerArt.sm}" srcset="${bannerArt.srcset}" sizes="112px" alt="" loading="lazy" decoding="async" />
             </div>
             <div class="p2-unit-banner__copy">
               <span class="p2-unit-banner__kicker">${escapeHtml(unit.kicker)}</span>
