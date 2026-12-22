@@ -32,7 +32,7 @@ import {
   ONE_TIME_CODE_TTL_MS,
   sendChildSignInEmail,
 } from './childAccessCodes.js';
-import { createFamilyVerificationEmail, createFamilyWelcomeEmail } from './welcomeEmail.js';
+import { createFamilyVerificationEmail } from './welcomeEmail.js';
 
 const AGE_GROUPS = new Set(['under_6', '6_8', '9_12', '13_17']);
 const GENDERS = new Set(['boy', 'girl', 'not_specified']);
@@ -259,30 +259,22 @@ async function sendWithRetry(send, attempts = 2) {
 }
 
 /**
- * Creating a child profile always sends two emails to the guardian address used
- * in the form: a welcome, then the verification link that activates the profile.
- * Both are retried once, and a failure is thrown so the caller can undo the
- * profile instead of leaving a guardian with a child that can never be verified.
+ * Creating a child profile always sends the verification link that activates it
+ * to the guardian address used in the form. The send is retried once, and a
+ * failure is thrown so the caller can undo the profile instead of leaving a
+ * guardian with a child that can never be verified.
  */
 export async function sendFamilyOnboardingEmails({
   parentEmail,
   parentName,
   childName,
-  origin,
   consentUrl,
   send = sendGuardianEmail,
 }) {
-  const welcome = createFamilyWelcomeEmail({
-    parentName,
-    childName,
-    dashboardUrl: `${origin}/parents.html#/parent-dashboard`,
-  });
-  await sendWithRetry(() => send({ to: parentEmail, ...welcome }));
-
   const verification = createFamilyVerificationEmail({ parentName, childName, verifyUrl: consentUrl });
   await sendWithRetry(() => send({ to: parentEmail, ...verification }));
 
-  return { welcome: true, verification: true };
+  return { verification: true };
 }
 
 async function findAuthUserByEmail(admin, email) {
@@ -712,7 +704,6 @@ export async function registerChildHandler(req, res) {
         parentEmail: input.parentEmail,
         parentName: input.parentName,
         childName: input.childName,
-        origin,
         consentUrl,
       });
       await sendChildSignInEmail({
@@ -725,8 +716,8 @@ export async function registerChildHandler(req, res) {
         origin,
       });
     } catch (error) {
-      // No welcome and no verification means no usable profile, so take it back
-      // and let the guardian try again rather than leaving a silent dead end.
+      // No verification email and no sign-in codes means no usable profile, so
+      // take it back and let the guardian try again rather than leaving a dead end.
       await deletePendingChild(admin, childId);
       childId = null;
       await deleteChildLearnerAccount(admin, learnerUserId);
@@ -737,11 +728,11 @@ export async function registerChildHandler(req, res) {
     }
 
     return sendApiJson(res, 202, {
-      message: `A welcome email and a verification link are on their way to ${input.parentEmail}, and ${input.childEmail} has the sign-in codes. ${input.childName}’s profile activates once you open the verification link.`,
+      message: `A verification link is on its way to ${input.parentEmail}, and ${input.childEmail} has the sign-in codes. ${input.childName}’s profile activates once you open the verification link.`,
       childId,
       childEmail: input.childEmail,
       parentEmail: input.parentEmail,
-      emails: { welcome: true, verification: true, childCodes: true },
+      emails: { verification: true, childCodes: true },
     });
   } catch (error) {
     if (admin && childId && error instanceof GuardianConsentError && error.statusCode >= 500) {

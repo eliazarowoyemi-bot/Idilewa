@@ -6114,7 +6114,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (submitButton) {
       submitButton.disabled = true;
-      submitButton.textContent = 'Sending welcome and verification emails…';
+      submitButton.textContent = 'Sending the verification email…';
     }
     setFeedback('', false);
     try {
