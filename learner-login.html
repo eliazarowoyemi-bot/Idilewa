@@ -21,7 +21,7 @@
   <section class="id-card id-card--lg" data-stagger>
     <p class="id-eyebrow">Learner access</p>
     <h1>Sign in to your learning space</h1>
-    <p class="id-lede">Type your sign-in name, then the six digits your authenticator app is showing.</p>
+    <p class="id-lede">Sign in with the email and password your parent set up, or with the permanent family code we emailed you.</p>
 
     <div class="id-signin-tabs" role="tablist" aria-label="Sign-in method">
       <button type="button" role="tab" id="tab-code" aria-controls="form" aria-selected="true">Six-digit code</button>
@@ -65,7 +65,7 @@
     </form>
 
     <div class="id-credential-hint" id="credentialHint" hidden>
-      <strong>New here?</strong> A parent creates your profile and hands you two things: a sign-in name like <em>ada-4821</em>, and a secret they add to your authenticator app. The app then shows a fresh six-digit code every 30 seconds.
+      <strong>New here?</strong> A parent creates your profile and we email you a permanent family code plus a one-time code. Use the <em>Email and password</em> tab with your email, your password and that code — the permanent code never expires.
     </div>
 
     <div class="id-links">
@@ -80,7 +80,7 @@
 <script type="module">
 import { supabase, normalizeAuthError } from './src/supabaseClient.js';
 import { setFieldError, clearFieldError } from './src/uiSystem.js';
-import { codeSecondsLeft, startLearnerSession, verifyChildCode } from './src/childCredentials.js';
+import { codeSecondsLeft, listCredentials, startLearnerSession, verifyChildCode } from './src/childCredentials.js';
 
 const form = document.getElementById('form');
 const passwordForm = document.getElementById('passwordForm');
@@ -151,6 +151,15 @@ function selectTab(which) {
   form.hidden = !code;
   passwordForm.hidden = code;
   (code ? nameInput : emailInput).focus();
+}
+
+// Profiles created now sign in with the emailed family code, so the code tab
+// only makes sense on a device that already holds an authenticator secret.
+if (listCredentials().length === 0) {
+  tabCode.setAttribute('aria-selected', 'false');
+  tabPassword.setAttribute('aria-selected', 'true');
+  form.hidden = true;
+  passwordForm.hidden = false;
 }
 
 tabCode.addEventListener('click', () => selectTab('code'));

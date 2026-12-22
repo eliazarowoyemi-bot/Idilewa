@@ -288,7 +288,7 @@ test('the page sends the two values and validates them before the request', () =
   assert.match(page, /childEmail,\s*\n\s*childPassword,/);
   assert.match(page, /Enter a valid email address for your child\./);
   assert.match(page, /Choose a child password with at least 10 characters, including a letter and a number\./);
-  assert.match(page, /email: result\.childEmail \|\| childEmail/);
+  assert.match(page, /childEmail: result\.childEmail \|\| childEmail/);
 });
 
 test('the server never writes the child password to the profile row', () => {

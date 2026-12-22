@@ -1,5 +1,4 @@
 import './styles/site-footer.css';
-import { codeSecondsLeft, createChildCredentials, currentCode } from './src/childCredentials.js';
 import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterMarkup.js';
 import './src/authDialogLoader.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
@@ -6135,13 +6134,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         marketingOptIn: data.get('updates') === 'on',
       });
       closeModal();
-      const credentials = createChildCredentials({
-        childId: result.childId || result.child?.id || '',
-        childName: String(data.get('childName') || '').trim(),
-        email: result.childEmail || childEmail,
+      const childName = String(data.get('childName') || '').trim();
+      const dialogOpened = openChildCreatedDialog({
+        childName,
+        childEmail: result.childEmail || childEmail,
+        parentEmail: result.parentEmail || parent?.email || '',
       });
-      openChildCredentialsDialog(credentials, result);
-      showToast(result.message || 'Check your email for the welcome and the verification link.', 'success');
+      if (!dialogOpened) {
+        showToast(result.message || 'Child profile created. The sign-in codes are on their way by email.', 'success');
+      }
       parentDashboardData = null;
       parentDashboardError = '';
       parentDashboardRequest += 1;
@@ -6155,92 +6156,23 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
-  function openChildCredentialsDialog(credentials, result = {}) {
+  function openChildCreatedDialog({ childName, childEmail, parentEmail } = {}) {
     const root = document.getElementById('modal-root');
-    if (!root || !credentials) return;
-    const secretGroups = credentials.secret.match(/.{1,4}/g)?.join(' ') || credentials.secret;
-    const parentEmail = String(result.parentEmail || '').trim();
-    const childEmail = String(result.childEmail || '').trim();
-    const emailNotice = parentEmail
-      ? `<div class="child-credentials-block child-credentials-email-notice">
-        <span class="child-credentials-label">Emails sent</span>
-        <p class="child-credentials-help">A welcome message and a verification link went to <strong>${esc(parentEmail)}</strong>. Open the verification link to activate this profile — until then lessons stay paused.${childEmail ? ` A permanent family code and a one-time code went to <strong>${esc(childEmail)}</strong>.` : ''}</p>
-      </div>`
-      : '';
-    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-credentials-card" role="dialog" aria-modal="true" aria-labelledby="childCredentialsTitle">
+    if (!root) return false;
+    const name = String(childName || '').trim() || 'Your child';
+    const email = String(childEmail || '').trim();
+    const guardianEmail = String(parentEmail || '').trim();
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-created-card" role="dialog" aria-modal="true" aria-labelledby="childCreatedTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
-      <span class="family-eyebrow">Child sign-in</span>
-      <h2 id="childCredentialsTitle">Give these to ${esc(credentials.childName)}</h2>
-      ${emailNotice}
-      ${credentials.email ? `<div class="child-credentials-block">
-        <span class="child-credentials-label">Email</span>
-        <div class="child-credentials-row">
-          <code id="childEmail">${esc(credentials.email)}</code>
-          <button type="button" class="family-button family-button-ghost" data-copy="${esc(credentials.email)}">Copy</button>
-        </div>
-        <p class="child-credentials-help">Your child signs in at idilewa.com/learner-login with this email and the password you chose.</p>
-      </div>` : ''}
-      <p>${credentials.email ? 'Or they can sign in with the sign-in name below and the six digits their authenticator app shows.' : 'Your child types the sign-in name below, then the six digits their authenticator app shows.'}</p>
-
-      <div class="child-credentials-block">
-        <span class="child-credentials-label">Sign-in name</span>
-        <div class="child-credentials-row">
-          <code id="childSignInName">${esc(credentials.signInName)}</code>
-          <button type="button" class="family-button family-button-ghost" data-copy="${esc(credentials.signInName)}">Copy</button>
-        </div>
-      </div>
-
-      <div class="child-credentials-block">
-        <span class="child-credentials-label">Secret for the authenticator app</span>
-        <div class="child-credentials-row">
-          <code id="childSecret">${esc(secretGroups)}</code>
-          <button type="button" class="family-button family-button-ghost" data-copy="${esc(credentials.secret)}">Copy</button>
-        </div>
-        <a class="child-credentials-link" href="${esc(credentials.otpauthUri)}">Open in an authenticator app</a>
-        <p class="child-credentials-help">In Google Authenticator, Authy or Microsoft Authenticator choose “Enter a setup key”, paste this secret, and the app starts showing six digits.</p>
-      </div>
-
-      <div class="child-credentials-block child-credentials-code">
-        <span class="child-credentials-label">Code right now</span>
-        <strong id="childLiveCode" class="child-live-code">······</strong>
-        <span class="child-code-timer"><i id="childCodeTimer"></i></span>
-        <p class="child-credentials-help">This is what the app shows. It changes every 30 seconds.</p>
-      </div>
-
-      <p class="child-credentials-warning">Keep this card somewhere safe. Anyone with the sign-in name and the secret can sign in as this child.</p>
-      <button type="button" class="family-button family-button-primary" data-action="close-modal">Done</button>
+      <span class="child-created-badge" aria-hidden="true">🎉</span>
+      <h2 id="childCreatedTitle">Child profile created successfully</h2>
+      <p class="child-created-lead">${esc(name)} — credentials created and sent!!!</p>
+      <p class="child-created-body">Tell ${esc(name)} to check ${email ? `the inbox at <strong>${esc(email)}</strong>` : 'their email'} — the permanent family code and a one-time sign-in code are waiting there.</p>
+      ${guardianEmail ? `<p class="child-created-note">A verification link also went to <strong>${esc(guardianEmail)}</strong>. Lessons start as soon as it is opened.</p>` : ''}
+      <button type="button" class="family-button family-button-primary child-created-done" data-action="close-modal">Done</button>
     </section></div>`;
-
-    let tick = 0;
-    const paint = async () => {
-      const codeEl = document.getElementById('childLiveCode');
-      const timerEl = document.getElementById('childCodeTimer');
-      if (!codeEl) return;
-      codeEl.textContent = await currentCode(credentials.secret);
-      if (timerEl) timerEl.style.width = `${Math.round((codeSecondsLeft() / 30) * 100)}%`;
-    };
-    void paint();
-    const interval = setInterval(() => {
-      tick += 1;
-      if (!document.getElementById('childLiveCode') || tick > 900) {
-        clearInterval(interval);
-        return;
-      }
-      void paint();
-    }, 1000);
-
-    root.querySelectorAll('[data-copy]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const value = button.getAttribute('data-copy') || '';
-        try {
-          await navigator.clipboard.writeText(value);
-          button.textContent = 'Copied';
-          setTimeout(() => { button.textContent = 'Copy'; }, 1600);
-        } catch {
-          button.textContent = 'Select and copy';
-        }
-      });
-    });
+    requestAnimationFrame(() => root.querySelector('.child-created-done')?.focus());
+    return true;
   }
 
   function openContactFormDialog() {

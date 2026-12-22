@@ -114,8 +114,13 @@ test('the child handler enforces both emails and undoes the profile when they fa
   assert.doesNotMatch(registration, /Confirm your child’s Idilewa profile/);
 });
 
-test('the parent sees which emails were sent alongside the child sign-in card', () => {
-  assert.match(page, /openChildCredentialsDialog\(credentials, result\)/);
-  assert.match(page, /A welcome message and a verification link went to/);
+test('the parent sees a created confirmation naming the child, not a rotating code', () => {
+  assert.match(page, /openChildCreatedDialog\(\{/);
+  assert.match(page, /Child profile created successfully/);
+  assert.match(page, /credentials created and sent/);
+  assert.match(page, /A verification link also went to/);
   assert.match(page, /Sending welcome and verification emails…/);
+  assert.doesNotMatch(page, /changes every 30 seconds/);
+  assert.doesNotMatch(page, /Secret for the authenticator app/);
+  assert.doesNotMatch(page, /childLiveCode/);
 });
