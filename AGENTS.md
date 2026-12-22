@@ -187,3 +187,11 @@ Motion runs on the `--id-dur-*` and `--id-ease-*` scale. A control does not inve
 `journey.html` (`/journey`) is what a visitor meets after the splash: four cards — learn, parent, teach, explore. The splash in `index.html` sends anyone without a stored session there and keeps the splash opaque until the page paints, so nothing flashes. Two exceptions stay on the app: a stored session, and any `?view=` in the query string, which is someone asking for a specific page.
 
 It is a standalone page, so it is listed in `standalonePages` (`src/standaloneAppRoutes.js`) and in the native-page list in `tests/standaloneAppRoutes.test.js`. It loads `design-system.css` plus the shared layers, never `styles.css` — so it may only use tokens those files define.
+
+## Copy Casing
+
+Every word in interface copy starts with a capital and the rest of the word stays lowercase: "Our Language. Our Future.", "Pick A Language To Begin", "Get Started", "I Already Have An Account". This runs from the header to the footer of every page.
+
+Write the casing into the copy. Do not shout it with `text-transform: uppercase` and do not whisper it with `lowercase` — the two transforms are what produced "GET STARTED" beside "our language." in the first place. When a global rule forces a transform (for example `html body h1` in `styles/typography.css`, or the app button rules in `styles/phase1-shell.css`), override it on the surface you are working on rather than leaving mixed casing behind.
+
+Three exceptions keep their own form: the Ìdíléwa wordmark stays lowercase as drawn, proper nouns keep their diacritics (`Yorùbá`, `Kiswahili`), and a localised sentence in Yorùbá, Igbo, Hausa or Kiswahili keeps native orthography instead of being title-cased word by word.

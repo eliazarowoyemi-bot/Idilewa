@@ -258,13 +258,16 @@
   margin: 0 0 10px;
   font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-transform: none;
   color: color-mix(in srgb, var(--id-brand-primary) 62%, var(--id-ink-secondary));
 }
 
 .whero__title {
   margin: 0;
+  /* typography.css lowercases every h1 site-wide; this page keeps its words
+     as written, so each word starts with a capital. */
+  text-transform: none;
   font-family: 'Fredoka', var(--id-font-sans, system-ui), sans-serif;
   font-weight: 700;
   font-size: clamp(2.15rem, 8.8vw, 3.9rem);
@@ -307,8 +310,8 @@
   font-family: 'Nunito', var(--id-font-sans, system-ui), sans-serif;
   font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   text-decoration: none;
   cursor: pointer;
   transition: transform 60ms ease-out, box-shadow 60ms ease-out, background-color var(--id-dur-fast) var(--id-ease);
@@ -412,6 +415,7 @@
 
 .wlangs__title {
   margin: 0 0 12px;
+  text-transform: none;
   font-family: 'Fredoka', var(--id-font-sans, system-ui), sans-serif;
   font-size: 17px;
   font-weight: 600;

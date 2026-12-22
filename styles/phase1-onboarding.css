@@ -71,8 +71,8 @@
 .p1-site-lang__label {
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--p1-ink-subtle);
   white-space: nowrap;
 }
@@ -162,6 +162,7 @@
 .p1-landing__ctas .p1-btn {
   width: 100%;
   min-height: 52px;
+  text-transform: none;
 }
 
 .p1-landing__aux {
@@ -531,4 +532,15 @@
   .p1-wizard__body {
     animation: none !important;
   }
+}
+
+/* Landing casing: every word starts with a capital, so the copy is shown as
+   written instead of being shouted in caps by the app-wide button rules. */
+.p1-landing .p1-btn,
+.p1-landing .p1-landing__aux button,
+.p1-landing .p1-landing__aux a,
+.p1-landing .p1-lang-chip,
+.p1-landing .p1-lang-chip strong,
+.p1-landing .p1-lang-chip small {
+  text-transform: none !important;
 }

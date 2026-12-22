@@ -24,9 +24,9 @@ const INTRO_SEEN_KEY = 'idilewa_intro_seen';
 const ROLE_KEY = 'idilewa_selected_role';
 
 const WIZARD_LANGUAGES = [
-  { code: 'yo', appName: 'Yorùbá', label: 'Yorùbá', greeting: 'Ẹ káàbọ̀!', speechLang: 'yo-NG', note: 'Àṣà, oríkì & òwe' },
+  { code: 'yo', appName: 'Yorùbá', label: 'Yorùbá', greeting: 'Ẹ Káàbọ̀!', speechLang: 'yo-NG', note: 'Àṣà, oríkì & òwe' },
   { code: 'ig', appName: 'Igbo', label: 'Igbo', greeting: 'Nnọọ!', speechLang: 'ig-NG', note: 'Asụsụ na omenala' },
-  { code: 'ha', appName: 'Hausa', label: 'Hausa', greeting: 'Barka da zuwa!', speechLang: 'ha-NG', note: 'Harshe da al’ada' },
+  { code: 'ha', appName: 'Hausa', label: 'Hausa', greeting: 'Barka Da Zuwa!', speechLang: 'ha-NG', note: 'Harshe da al’ada' },
   { code: 'sw', appName: 'Swahili', label: 'Kiswahili', greeting: 'Karibu!', speechLang: 'sw-KE', note: 'Lugha na utamaduni' },
 ];
 
@@ -34,19 +34,19 @@ const SITE_LANG_COPY = {
   en: {
     siteLangLabel: 'Site language',
     heroTitle: 'Our Language. Our Future.',
-    heroSubtitle: 'Master Yorùbá, Igbo, Hausa, and Kiswahili through daily bite-sized lessons, stories, and interactive code.',
-    mascotWelcome: 'Ẹ káàbọ̀! Ready to speak with confidence?',
-    getStarted: 'GET STARTED',
-    haveAccount: 'I ALREADY HAVE AN ACCOUNT',
-    familyLink: 'Create a family or tutor account',
+    heroSubtitle: 'Master Yorùbá, Igbo, Hausa, And Kiswahili Through Daily Bite-Sized Lessons, Stories, And Interactive Code.',
+    mascotWelcome: 'Ẹ Káàbọ̀! Ready To Speak With Confidence?',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
+    familyLink: 'Create A Family Or Tutor Account',
   },
   yo: {
     siteLangLabel: 'Èdè ojú òpó',
     heroTitle: 'Our Language. Our Future.',
     heroSubtitle: 'Kọ́ Yorùbá, Igbo, Hausa, àti Kiswahili pẹ̀lú ẹ̀kọ́ ojoojúmọ́, ìtàn, àti eré kóòdù.',
     mascotWelcome: 'Ẹ káàbọ̀! Ṣé o ti ṣetán láti bẹ̀rẹ̀?',
-    getStarted: 'GET STARTED',
-    haveAccount: 'I ALREADY HAVE AN ACCOUNT',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
     familyLink: 'Ṣẹ̀dá àkántì ẹbí tàbí olùkọ́',
   },
   ig: {
@@ -54,8 +54,8 @@ const SITE_LANG_COPY = {
     heroTitle: 'Our Language. Our Future.',
     heroSubtitle: 'Mụta Yorùbá, Igbo, Hausa, na Kiswahili site na nkuzi kwa ụbọchị, akụkọ, na koodu.',
     mascotWelcome: 'Nnọọ! Ị dịla njikere ịmalite?',
-    getStarted: 'GET STARTED',
-    haveAccount: 'I ALREADY HAVE AN ACCOUNT',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
     familyLink: 'Mepụta akaụntụ ezinụlọ ma ọ bụ onye nkuzi',
   },
   ha: {
@@ -63,8 +63,8 @@ const SITE_LANG_COPY = {
     heroTitle: 'Our Language. Our Future.',
     heroSubtitle: 'Koyi Yorùbá, Igbo, Hausa, da Kiswahili ta hanyar darussa, labarai, da wasannin lamba.',
     mascotWelcome: 'Barka da zuwa! Ka shirya farawa?',
-    getStarted: 'GET STARTED',
-    haveAccount: 'I ALREADY HAVE AN ACCOUNT',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
     familyLink: 'Buɗe asusun iyali ko malami',
   },
   sw: {
@@ -72,8 +72,8 @@ const SITE_LANG_COPY = {
     heroTitle: 'Our Language. Our Future.',
     heroSubtitle: 'Jifunze Yorùbá, Igbo, Hausa, na Kiswahili kupitia masomo mafupi, hadithi, na michezo ya kodi.',
     mascotWelcome: 'Karibu! Uko tayari kuanza?',
-    getStarted: 'GET STARTED',
-    haveAccount: 'I ALREADY HAVE AN ACCOUNT',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
     familyLink: 'Fungua akaunti ya familia au mwalimu',
   },
 };
