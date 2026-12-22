@@ -233,3 +233,29 @@ test('the game centre and the credit endpoint are wired on the client', async ()
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /creditsExperience\.js/);
 });
+
+test('the meter opens the balance, never a paywall frozen at zero', async () => {
+  const source = await readFile(new URL('../src/creditsExperience.js', import.meta.url), 'utf8');
+  // The click handler used to close over the status from the first paint, so a
+  // learner holding 1,000 credits was told they had used all 1,000.
+  assert.match(source, /meter\.addEventListener\('click', openCreditsPanel\)/);
+  assert.ok(!/addEventListener\('click', \(\) => openPaywall\(/.test(source),
+    'the click must read the current balance, not a captured one');
+  assert.match(source, /latestStatus = status;/);
+  assert.match(source, /const finished = remaining <= 0;/);
+  assert.match(source, /credits ready for today/);
+  assert.match(source, /if \(!Number\.isFinite\(remaining\)\) return;/,
+    'a missing balance must never render as zero credits');
+});
+
+test('a failed status refresh cannot wipe a balance that already arrived', async () => {
+  const source = await readFile(new URL('../src/creditsExperience.js', import.meta.url), 'utf8');
+  assert.match(source, /if \(!status\?\.applies && latestStatus\) return;/);
+});
+
+test('the meter clears the tab bar on mobile', async () => {
+  const source = await readFile(new URL('../src/creditsExperience.js', import.meta.url), 'utf8');
+  assert.match(source, /id-meter-above-tabs/);
+  assert.match(source, /querySelector\('\.app-tabbar'\)/);
+  assert.match(source, /--id-meter-lift/);
+});

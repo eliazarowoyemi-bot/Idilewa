@@ -15,6 +15,10 @@ const CSS = `
 #id-credits-meter:active{transform:scale(.98)}
 #id-credits-meter:focus-visible{outline:2px solid rgba(27,67,50,.35);outline-offset:3px}
 #id-credits-meter[hidden]{display:none}
+/* On mobile the tab bar owns the bottom edge, so the meter rides above it
+   instead of covering Stories and More. The lift is measured in JS because the
+   bar is hidden in focus mode, in the game centre and on wide screens. */
+#id-credits-meter.id-meter-above-tabs{bottom:calc(16px + var(--id-meter-lift,0px))}
 #id-credits-meter .id-meter-ring{width:34px;height:34px;transform:rotate(-90deg)}
 #id-credits-meter .id-meter-ring circle{fill:none;stroke-width:5;stroke-linecap:round}
 #id-credits-meter .id-meter-track{stroke:#E7EDE9}
@@ -40,7 +44,8 @@ const CSS = `
 .id-credits-close:hover{background:#F3F4F6;color:#0F172A}
 .id-credits-close:active{transform:scale(.94)}
 .id-credits-close:focus-visible{outline:2px solid rgba(27,67,50,.35);outline-offset:2px}
-.id-credits-orb{position:relative;width:132px;height:132px;margin:4px auto 14px;display:grid;place-items:center}
+.id-credits-orb{position:relative;width:132px;height:132px;margin:4px auto 14px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px}
 .id-credits-orb svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .id-credits-orb circle{fill:none;stroke-width:9;stroke-linecap:round}
 .id-credits-orb .id-orb-track{stroke:#EEF2EF}
@@ -48,8 +53,8 @@ const CSS = `
   stroke-dashoffset:0;transition:stroke-dashoffset 1000ms cubic-bezier(.22,1,.36,1)}
 .id-credits-orb-count{position:relative;font:800 30px/1 Nunito,system-ui,sans-serif;letter-spacing:-.03em;
   font-variant-numeric:tabular-nums;color:#1b4332}
-.id-credits-orb-note{position:absolute;bottom:26px;font:600 10px/1 Nunito,system-ui,sans-serif;
-  letter-spacing:.08em;text-transform:uppercase;color:#7c8a82}
+.id-credits-orb-note{font:600 10px/1 Nunito,system-ui,sans-serif;
+  letter-spacing:.07em;text-transform:uppercase;color:#7c8a82}
 .id-credits-title{margin:0 0 8px;font:800 22px/1.25 Nunito,system-ui,sans-serif;letter-spacing:-.02em;text-align:center}
 .id-credits-copy{margin:0 0 18px;font:400 15px/1.55 Nunito,system-ui,sans-serif;color:#475569;text-align:center}
 .id-credits-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
@@ -114,15 +119,66 @@ function countdownTo(iso) {
 }
 
 let meter = null;
+let latestStatus = null;
+const TAB_GAP = 14;
+
+/** Keeps the meter clear of the tab bar, which owns the bottom edge on mobile. */
+function syncMeterLift() {
+  if (!meter) return;
+  const bar = document.querySelector('.app-tabbar');
+  const shown = bar && getComputedStyle(bar).display !== 'none';
+  const height = shown ? Math.round(bar.getBoundingClientRect().height) : 0;
+  if (height > 0) {
+    meter.classList.add('id-meter-above-tabs');
+    meter.style.setProperty('--id-meter-lift', `${height + TAB_GAP}px`);
+  } else {
+    meter.classList.remove('id-meter-above-tabs');
+    meter.style.setProperty('--id-meter-lift', '0px');
+  }
+}
+
+let tabBarWatched = false;
+
+/** The shell mounts the tab bar after this module, so wait for it once. */
+function watchTabBar() {
+  if (tabBarWatched || typeof window === 'undefined') return;
+  tabBarWatched = true;
+  window.addEventListener('resize', syncMeterLift);
+  window.addEventListener('orientationchange', syncMeterLift);
+
+  const attach = () => {
+    const bar = document.querySelector('.app-tabbar');
+    if (!bar) return false;
+    if (typeof ResizeObserver === 'function') new ResizeObserver(syncMeterLift).observe(bar);
+    syncMeterLift();
+    return true;
+  };
+  if (attach()) return;
+
+  // Stop watching after a few seconds: pages without a tab bar should not pay
+  // for a querySelector on every DOM change.
+  let observer = null;
+  const timer = setTimeout(() => observer?.disconnect(), 10_000);
+  observer = new MutationObserver(() => {
+    if (!attach()) return;
+    clearTimeout(timer);
+    observer.disconnect();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+}
 
 function renderMeter(status) {
   if (!status?.applies || status.unlimited) {
+    latestStatus = null;
     if (meter) meter.remove();
     meter = null;
     return;
   }
-  const remaining = Number(status.remaining ?? 0);
+  const remaining = Number(status.remaining);
   const limit = Number(status.limit || 1000);
+  // Never paint a balance the server did not send.
+  if (!Number.isFinite(remaining)) return;
+  latestStatus = status;
   const fraction = Math.max(Math.min(remaining / limit, 1), 0);
 
   if (!meter) {
@@ -134,8 +190,10 @@ function renderMeter(status) {
       + '<circle class="id-meter-fill" cx="20" cy="20" r="16"></circle></svg>'
       + '<span class="id-meter-text"><span class="id-meter-value"></span>'
       + '<span class="id-meter-label">credits left</span></span>';
-    meter.addEventListener('click', () => openPaywall(status));
+    // Read the balance when it is opened, not when the meter was built.
+    meter.addEventListener('click', openCreditsPanel);
     document.body.append(meter);
+    watchTabBar();
   }
   const ring = meter.querySelector('.id-meter-fill');
   const circumference = 2 * Math.PI * 16;
@@ -145,6 +203,26 @@ function renderMeter(status) {
   meter.classList.toggle('id-meter-low', fraction <= 0.2);
   meter.setAttribute('aria-label', `${remaining} of ${limit} learning credits left today. Open for details.`);
   meter.hidden = false;
+  syncMeterLift();
+}
+
+/**
+ * The meter opens the balance, never the paywall: a learner who has not spent
+ * anything should read what they have, not "you used all 1,000 credits".
+ */
+function openCreditsPanel() {
+  const status = latestStatus;
+  if (status?.applies && !status.unlimited && Number.isFinite(Number(status.remaining))) {
+    openPaywall(status);
+    return;
+  }
+  fetchCreditStatus().then((fresh) => {
+    if (!fresh?.applies || fresh.unlimited) return;
+    if (!Number.isFinite(Number(fresh.remaining))) return;
+    rememberCreditStatus(fresh);
+    renderMeter(fresh);
+    openPaywall(fresh);
+  });
 }
 
 let paywall = null;
@@ -169,10 +247,28 @@ function closePaywall() {
 
 function openPaywall(status) {
   if (paywall || typeof document === 'undefined') return;
-  injectStyles();
   const limit = Number(status?.limit || 1000);
-  const remaining = Number(status?.remaining ?? 0);
+  const remaining = Number(status?.remaining);
+  // No balance means no card: a wrong number is worse than no card.
+  if (!Number.isFinite(remaining)) return;
+  injectStyles();
   const resetsAt = status?.resetsAt || '';
+  const finished = remaining <= 0;
+  const used = Math.max(limit - remaining, 0);
+  const title = finished
+    ? 'That is today&rsquo;s learning credits finished'
+    : `${remaining.toLocaleString('en-US')} credits ready for today`;
+  const copy = finished
+    ? `You used all ${limit.toLocaleString('en-US')} credits across voice lessons, AI conversation,
+        coding, the development centre and the game centre. A fresh
+        ${limit.toLocaleString('en-US')} arrive at midnight &mdash; or a grown-up can switch on unlimited learning.`
+    : `Every learner starts the day with ${limit.toLocaleString('en-US')} credits for voice lessons,
+        AI conversation, coding, the development centre and the game centre.`
+      + (used > 0 ? ` You have used ${used.toLocaleString('en-US')} today.` : ' Nothing has been spent yet today.');
+  const resetLine = finished
+    ? `Credits come back in <strong data-credits-countdown>${countdownTo(resetsAt) || 'a few hours'}</strong>.`
+    : `Fresh credits in <strong data-credits-countdown>${countdownTo(resetsAt) || 'a few hours'}</strong>.`;
+  const skipLabel = finished ? 'Keep looking around' : 'Back to learning';
 
   const backdrop = document.createElement('div');
   backdrop.className = 'id-credits-backdrop';
@@ -191,15 +287,11 @@ function openPaywall(status) {
           <circle class="id-orb-track" cx="64" cy="64" r="${RING_RADIUS}"></circle>
           <circle class="id-orb-drain" cx="64" cy="64" r="${RING_RADIUS}"></circle>
         </svg>
-        <span class="id-credits-orb-count" data-orb-count>${remaining}</span>
+        <span class="id-credits-orb-count" data-orb-count>${remaining.toLocaleString('en-US')}</span>
         <span class="id-credits-orb-note">left today</span>
       </div>
-      <h2 class="id-credits-title" id="id-credits-title">That is today&rsquo;s learning credits finished</h2>
-      <p class="id-credits-copy" id="id-credits-copy">
-        You used all ${limit.toLocaleString('en-US')} credits across voice lessons, AI conversation,
-        coding, the development centre and the game centre. A fresh
-        ${limit.toLocaleString('en-US')} arrive at midnight &mdash; or a grown-up can switch on unlimited learning.
-      </p>
+      <h2 class="id-credits-title" id="id-credits-title">${title}</h2>
+      <p class="id-credits-copy" id="id-credits-copy">${copy}</p>
       <div class="id-credits-plans">
         <a class="id-credits-plan" href="/payment.html?plan=family&amp;billing=monthly">
           <span class="id-credits-plan-tag">Monthly</span>
@@ -212,8 +304,8 @@ function openPaywall(status) {
           <span class="id-credits-plan-note">Works out at $24.17 a month</span>
         </a>
       </div>
-      <p class="id-credits-reset">Credits come back in <strong data-credits-countdown>${countdownTo(resetsAt) || 'a few hours'}</strong>.</p>
-      <button class="id-credits-skip" type="button">Keep looking around</button>
+      <p class="id-credits-reset">${resetLine}</p>
+      <button class="id-credits-skip" type="button">${skipLabel}</button>
     </div>`;
 
   const close = () => closePaywall();
@@ -254,23 +346,15 @@ function openPaywall(status) {
   const count = backdrop.querySelector('[data-orb-count]');
   const startFraction = Math.max(Math.min(remaining / limit, 1), 0);
 
-  if (reducedMotion()) {
-    drain.style.strokeDashoffset = String(RING_LENGTH);
-    count.textContent = '0';
-  } else {
-    drain.style.strokeDashoffset = String(RING_LENGTH * (1 - startFraction));
+  // The ring shows what is actually left, so a learner with credits sees a full
+  // circle instead of watching their balance drain to nothing.
+  drain.style.strokeDashoffset = String(RING_LENGTH * (1 - startFraction));
+  count.textContent = remaining.toLocaleString('en-US');
+
+  if (!reducedMotion() && finished) {
     requestAnimationFrame(() => {
       drain.style.strokeDashoffset = String(RING_LENGTH);
     });
-    const started = performance.now();
-    const tick = (now) => {
-      const progress = Math.min((now - started) / 1000, 1);
-      const eased = 1 - (1 - progress) ** 3;
-      count.textContent = Math.round(remaining * (1 - eased)).toLocaleString('en-US');
-      if (progress < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-
     const orb = backdrop.querySelector('.id-credits-orb');
     for (let index = 0; index < 5; index += 1) {
       const spark = document.createElement('span');
@@ -305,7 +389,17 @@ export function startCreditsExperience() {
 
   window.addEventListener('idilewa:credits-exhausted', (event) => {
     const detail = event.detail || {};
-    openPaywall(detail.credits || null);
+    const credits = detail.credits;
+    if (credits && Number.isFinite(Number(credits.remaining))) {
+      renderMeter({ ...credits, applies: true });
+      openPaywall(credits);
+      return;
+    }
+    // A 402 without a balance still means the day is spent.
+    const base = latestStatus || { limit: 1000, resetsAt: '' };
+    const spent = { ...base, applies: true, unlimited: false, remaining: 0 };
+    renderMeter(spent);
+    openPaywall(spent);
   });
   window.addEventListener('idilewa:credits-changed', (event) => {
     if (event.detail) renderMeter(event.detail);
@@ -313,6 +407,9 @@ export function startCreditsExperience() {
 
   const refresh = async () => {
     const status = await fetchCreditStatus();
+    // A spend or exhaustion event can answer while this request is in flight;
+    // an "no credits here" reply must not wipe the balance it already showed.
+    if (!status?.applies && latestStatus) return;
     rememberCreditStatus(status);
     renderMeter(status);
   };
