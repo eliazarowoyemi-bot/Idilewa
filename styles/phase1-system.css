@@ -49,24 +49,28 @@
   --p1-ink-soft: color-mix(in srgb, var(--p1-ink) 74%, var(--p1-surface));
   --p1-ink-subtle: color-mix(in srgb, var(--p1-ink) 56%, var(--p1-surface));
 
+  /* Channel keywords cannot be used inside min()/max()/clamp() in relative
+     colours: engines reject the whole value, which left danger and info
+     surfaces transparent with white text on top. Saturations are pinned to
+     the clamp floor, the value these brand colours already resolved to. */
   /* Derived feedback & stat accents via relative hue shifts */
-  --p1-streak: hsl(from var(--p1-accent-warm) calc(h - 14) clamp(78%, s, 96%) 46%);
+  --p1-streak: hsl(from var(--p1-accent-warm) calc(h - 14) 78% 46%);
   --p1-streak-ledge: color-mix(in srgb, var(--p1-streak) 72%, var(--p1-ink));
   --p1-streak-tint: color-mix(in srgb, var(--p1-streak) 14%, var(--p1-surface));
 
-  --p1-points: hsl(from var(--p1-accent-warm) h clamp(78%, s, 96%) 42%);
-  --p1-points-fill: hsl(from var(--p1-accent-warm) h clamp(82%, s, 96%) 54%);
+  --p1-points: hsl(from var(--p1-accent-warm) h 78% 42%);
+  --p1-points-fill: hsl(from var(--p1-accent-warm) h 82% 54%);
   --p1-points-tint: color-mix(in srgb, var(--p1-points-fill) 16%, var(--p1-surface));
 
-  --p1-heart: hsl(from var(--p1-accent-warm) calc(h - 40) clamp(70%, s, 88%) 48%);
+  --p1-heart: hsl(from var(--p1-accent-warm) calc(h - 40) 70% 48%);
   --p1-heart-tint: color-mix(in srgb, var(--p1-heart) 13%, var(--p1-surface));
 
-  --p1-info: hsl(from var(--p1-accent-cool) h clamp(58%, s, 84%) 48%);
+  --p1-info: hsl(from var(--p1-accent-cool) h 58% 34%);
   --p1-info-ledge: color-mix(in srgb, var(--p1-info) 72%, var(--p1-ink));
   --p1-info-tint: color-mix(in srgb, var(--p1-info) 12%, var(--p1-surface));
 
   /* Code Lab teal derived from primary green shifted toward cool hue */
-  --p1-code-teal: hsl(from var(--p1-primary-bright) calc(h + 38) clamp(52%, s, 78%) 39%);
+  --p1-code-teal: hsl(from var(--p1-primary-bright) calc(h + 38) 52% 39%);
   --p1-code-teal-ledge: color-mix(in srgb, var(--p1-code-teal) 72%, var(--p1-ink));
   --p1-code-teal-tint: color-mix(in srgb, var(--p1-code-teal) 13%, var(--p1-surface));
 
@@ -74,7 +78,7 @@
   --p1-success-text: var(--p1-primary);
   --p1-success-tint: var(--p1-primary-tint);
 
-  --p1-danger: hsl(from var(--p1-accent-warm) calc(h - 40) clamp(68%, s, 84%) 42%);
+  --p1-danger: hsl(from var(--p1-accent-warm) calc(h - 40) 68% 42%);
   --p1-danger-tint: color-mix(in srgb, var(--p1-danger) 11%, var(--p1-surface));
 
   --p1-scrim: hsl(from var(--p1-ink) h s l / 0.14);
@@ -89,17 +93,17 @@
   --p1-mascot-cheek: color-mix(in srgb, var(--p1-heart) 38%, var(--p1-surface));
   --p1-mascot-eye: var(--p1-ink);
   --p1-mascot-glint: var(--p1-surface);
-  --p1-mascot-leaf: hsl(from var(--p1-primary-bright) calc(h - 10) clamp(58%, s, 80%) 48%);
+  --p1-mascot-leaf: hsl(from var(--p1-primary-bright) calc(h - 10) 58% 48%);
 
   /* Language emblem tokens derived via relative hues */
   --p1-flag-yo-a: var(--p1-primary-bright);
   --p1-flag-yo-b: var(--p1-surface);
-  --p1-flag-ig-a: hsl(from var(--p1-primary-bright) h clamp(56%, s, 76%) 38%);
+  --p1-flag-ig-a: hsl(from var(--p1-primary-bright) h 56% 38%);
   --p1-flag-ig-b: var(--p1-accent-warm);
   --p1-flag-ig-c: var(--p1-heart);
   --p1-flag-ha-a: var(--p1-info);
   --p1-flag-ha-b: var(--p1-surface);
-  --p1-flag-sw-a: hsl(from var(--p1-info) calc(h - 28) clamp(62%, s, 84%) 42%);
+  --p1-flag-sw-a: hsl(from var(--p1-info) calc(h - 28) 62% 42%);
   --p1-flag-sw-b: var(--p1-accent-warm);
   --p1-flag-sw-c: var(--p1-primary-bright);
 

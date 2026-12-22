@@ -19,8 +19,8 @@
   --p3-backdrop: hsl(from var(--p1-ink) h s l / 0.44);
   --p3-accent-a: var(--p1-primary-bright);
   --p3-accent-b: var(--p1-info);
-  --p3-accent-c: hsl(from var(--p1-accent-warm) calc(h - 8) clamp(64%, s, 86%) 42%);
-  --p3-accent-d: hsl(from var(--p1-primary-bright) calc(h + 26) clamp(50%, s, 74%) 40%);
+  --p3-accent-c: hsl(from var(--p1-accent-warm) calc(h - 8) 64% 42%);
+  --p3-accent-d: hsl(from var(--p1-primary-bright) calc(h + 26) 50% 40%);
   --p3-accent-a-ledge: color-mix(in srgb, var(--p3-accent-a) 72%, var(--p1-ink));
   --p3-accent-b-ledge: color-mix(in srgb, var(--p3-accent-b) 72%, var(--p1-ink));
   --p3-accent-c-ledge: color-mix(in srgb, var(--p3-accent-c) 72%, var(--p1-ink));
