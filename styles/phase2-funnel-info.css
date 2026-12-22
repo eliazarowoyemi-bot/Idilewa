@@ -397,8 +397,8 @@ body.p2-funnel-open > main {
   margin: 0 0 6px;
   font-size: 12px;
   font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-primary);
 }
 
@@ -534,8 +534,8 @@ body.p2-funnel-open > main {
   font-size: 16px;
   font-weight: 900;
   color: var(--p1-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  text-transform: none;
+  letter-spacing: 0.01em;
 }
 
 .p2-mission-card p {
@@ -690,8 +690,8 @@ body.p2-funnel-open > main {
 .p2-faq-trigger__cat {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-primary);
 }
 
@@ -844,8 +844,8 @@ body.p2-funnel-open > main {
   margin: 0;
   font-size: 12px;
   font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-primary);
 }
 

@@ -13,9 +13,8 @@ const packageJson = await readFile(new URL('../package.json', import.meta.url), 
 test('typography uses Fredoka for display and Nunito for body/UI', () => {
   assert.match(typography, /--font-display:\s*"Fredoka"/);
   assert.match(typography, /--font-sans:\s*"Nunito"/);
-  assert.match(typography, /letter-spacing:\s*0\.053em/);
-  assert.match(typography, /text-transform:\s*uppercase/);
-  assert.match(typography, /text-transform:\s*lowercase/);
+  assert.match(typography, /letter-spacing:\s*0\.01em/);
+  assert.doesNotMatch(typography, /text-transform:\s*(uppercase|lowercase)/);
   assert.match(systemCss, /@import "\.\/styles\/typography\.css";/);
   assert.match(stylesCss, /@import "\.\/styles\/typography\.css";/);
   assert.match(systemCss, /--id-font-sans:\s*var\(--font-sans\)/);
@@ -43,7 +42,7 @@ test('the skip-to-content link is removed everywhere', async () => {
 test('Why Idilewa opens as a splash on the About page instead of the homepage', () => {
   assert.doesNotMatch(indexHtml, /valuePropsCarousel|Why Ìdíléwa\?/);
   assert.match(aboutHtml, /id="whySplash"/);
-  assert.match(aboutHtml, /id="whySplashTitle"[^>]*>why ìdíléwa\?<\/h2>/);
+  assert.match(aboutHtml, /id="whySplashTitle"[^>]*>Why Ìdíléwa\?<\/h2>/);
   assert.match(aboutHtml, /src="\/src\/aboutWhySplash\.js"/);
   assert.match(aboutHtml, /class="why-splash-open"/);
 });

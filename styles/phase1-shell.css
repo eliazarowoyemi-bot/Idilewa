@@ -287,8 +287,8 @@ html body.id-app.app-ready .p1-btn {
   border-bottom-width: 4px;
   box-shadow: none;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   transform: translateY(0);
   transition: transform var(--p1-press-timing), border-bottom-width var(--p1-press-timing), background-color 140ms ease;
 }
@@ -649,8 +649,8 @@ html body.id-app.app-ready .p1-tutor-card .p1-mascot__bubble {
     color: var(--p1-ink-muted);
     font-size: 13px !important;
     font-weight: 800;
-    letter-spacing: 0.05em !important;
-    text-transform: uppercase;
+    letter-spacing: 0.01em !important;
+    text-transform: none;
     cursor: pointer;
     transform: translateY(0);
     transition: background-color 120ms ease, border-color 120ms ease, transform var(--p1-press-timing);

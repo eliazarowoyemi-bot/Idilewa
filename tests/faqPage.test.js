@@ -14,7 +14,7 @@ test('FAQ route includes the supplied search, category, language, and accordion 
   assert.match(page, /faqLanguageSelect\.dispatchEvent\(new Event\('change', \{ bubbles: true \}\)\)/);
   assert.match(page, /faqLanguageMobile\.addEventListener\('change'/);
   assert.match(client, /setAttribute\('aria-expanded'/);
-  assert.match(client, /No matching questions/);
+  assert.match(client, /No Matching Questions/);
   assert.match(client, /English answer shown|fallback/);
 });
 

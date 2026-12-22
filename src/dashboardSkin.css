@@ -80,13 +80,17 @@ body:not(.id-app) .hero h1 {
   line-height: 1.12;
 }
 
+body:not(.id-app) .hero .greenText {
+  color: #b9f2c9;
+}
+
 body:not(.id-app) .hero p {
   color: rgba(255, 255, 255, 0.86);
 }
 
 body:not(.id-app) .eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  text-transform: none;
+  letter-spacing: 0.01em;
   font-size: 12px;
   font-weight: 700;
   color: var(--id-leaf);
@@ -290,8 +294,8 @@ body:not(.id-app) table {
 body:not(.id-app) th {
   text-align: left;
   font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--id-muted);
   padding: 10px 12px;
   border-bottom: 1px solid var(--id-line);
@@ -547,8 +551,8 @@ body:not(.id-app) .family-parent-hero-pill {
   color: #ffffff;
   font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   box-shadow: 0 3px 0 #0c3a1f;
 }
 
@@ -1634,7 +1638,7 @@ body:not(.id-app) .shell > .main .profile-summary {
 }
 
 body:not(.id-app) .shell > .main .profile-summary > div { min-width: 0; display: grid; gap: 2px; }
-body:not(.id-app) .shell > .main .profile-summary .eyebrow { margin: 0; color: #17684b; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+body:not(.id-app) .shell > .main .profile-summary .eyebrow { margin: 0; color: #17684b; font-size: 11px; letter-spacing: 0.01em; text-transform: none; }
 body:not(.id-app) .shell > .main .profile-summary strong { color: #14352a; font-size: 15px; overflow-wrap: anywhere; }
 body:not(.id-app) .shell > .main .profile-summary small { color: #61746a; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
 

@@ -226,8 +226,8 @@ button.app-stat {
   font-size: 11px !important;
   font-weight: 700 !important;
   line-height: 1.1 !important;
-  letter-spacing: 0.05em !important;
-  text-transform: uppercase;
+  letter-spacing: 0.01em !important;
+  text-transform: none;
   cursor: pointer;
   min-width: 0;
 }
@@ -631,9 +631,9 @@ html body.id-app.app-ready .hero .heroEyebrow {
   font-size: 10.5px;
   font-weight: 800;
   line-height: 1.3;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.01em;
   white-space: nowrap;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 html body.id-app.app-ready .hero h1 {
@@ -1344,7 +1344,7 @@ html body.id-app.app-ready .journeyTitle {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
-  text-transform: lowercase;
+  text-transform: none;
 }
 
 html body.id-app.app-ready .journeyTitle span {
@@ -1943,8 +1943,8 @@ html body.id-app.app-ready .app-profile__card p {
   font-size: 15px !important;
   font-weight: 700;
   line-height: 1.2 !important;
-  letter-spacing: 0.053em !important;
-  text-transform: uppercase;
+  letter-spacing: 0.01em !important;
+  text-transform: none;
   text-decoration: none;
   box-sizing: border-box;
   cursor: pointer;
@@ -2125,8 +2125,8 @@ html body.id-app.app-ready.app-game-mode #gameThumbBar {
   font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.053em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   cursor: pointer;
 }
 
@@ -2231,8 +2231,8 @@ html body.id-app.app-ready.app-focus-mode .panel.lesson #activityTag {
   margin-bottom: 4px;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--app-leaf);
 }
 

@@ -64,11 +64,11 @@ test('a broken or empty directory produces an empty marketplace', () => {
 test('the marketplace page renders the badge only for badged tutors', () => {
   const page = readFileSync(new URL('../tutors.html', import.meta.url), 'utf8');
   assert.match(page, /id="verified-band"/);
-  assert.match(page, /Verified and badged tutors/);
+  assert.match(page, /Verified And Badged Tutors/);
   assert.match(page, /\/api\/marketplace\/tutors/);
   assert.match(page, /if \(tutor\.badged\) return `<span class="badge">/, 'the tick is gated on the paid badge');
   assert.match(page, /if \(tutor\.verified\) return '<span class="status is-verified">Verified tutor/, 'an unpaid tutor gets a label, not the tick');
-  assert.match(page, /Still verifying/, 'the second band says what those tutors are waiting on');
+  assert.match(page, /Still Verifying/, 'the second band says what those tutors are waiting on');
   assert.doesNotMatch(page, /class="badge"[^`]*Not verified/, 'unverified tutors never get a badge');
 });
 

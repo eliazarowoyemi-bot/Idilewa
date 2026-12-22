@@ -197,7 +197,7 @@
   color: var(--p1-on-primary);
   border-color: var(--p1-primary-ledge);
   box-shadow: 0 var(--p1-ledge-height) 0 var(--p1-primary-ledge);
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .p1-btn--primary:hover:not(:disabled) {
@@ -223,7 +223,7 @@
   color: var(--p1-primary);
   border-color: var(--p1-border-strong);
   box-shadow: 0 var(--p1-ledge-height) 0 var(--p1-ledge-neutral);
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .p1-btn--secondary:hover:not(:disabled) {

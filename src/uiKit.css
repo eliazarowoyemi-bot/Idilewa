@@ -120,8 +120,8 @@
   margin-top: 10px;
   color: #b08968;
   font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 /* ---- continue widget ---- */
@@ -142,8 +142,8 @@
   display: block;
   color: #475569;
   font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .id-continue__copy strong {

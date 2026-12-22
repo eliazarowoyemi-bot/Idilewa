@@ -16,35 +16,35 @@
 <link rel="stylesheet" href="./src/glassUi.css" /><link rel="stylesheet" href="./src/uiKit.css" /><link rel="stylesheet" href="./src/dashboardSkin.css" /></head>
 <body class="id-page id-page--center">
 <main id="main" class="id-shell">
-  <a class="id-brand" href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">idilewa</span></span></a>
+  <a class="id-brand" href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
 
   <section class="id-card id-card--lg" data-stagger>
-    <p class="id-eyebrow">Learner access</p>
-    <h1>Sign in to your learning space</h1>
-    <p class="id-lede">Sign in with the email and password your parent set up, or with the permanent family code we emailed you.</p>
+    <p class="id-eyebrow">Learner Access</p>
+    <h1>Sign In To Your Learning Space</h1>
+    <p class="id-lede">Sign In With The Email And Password Your Parent Set Up, Or With The Permanent Family Code We Emailed You.</p>
 
     <div class="id-signin-tabs" role="tablist" aria-label="Sign-in method">
-      <button type="button" role="tab" id="tab-code" aria-controls="form" aria-selected="true">Six-digit code</button>
-      <button type="button" role="tab" id="tab-password" aria-controls="passwordForm" aria-selected="false">Email and password</button>
+      <button type="button" role="tab" id="tab-code" aria-controls="form" aria-selected="true">Six-Digit Code</button>
+      <button type="button" role="tab" id="tab-password" aria-controls="passwordForm" aria-selected="false">Email And Password</button>
     </div>
 
     <div id="error" class="id-alert id-alert--danger" role="alert" hidden></div>
 
     <form id="form" novalidate role="tabpanel" aria-labelledby="tab-code">
       <label class="id-field" id="nameField">
-        <span>Sign-in name</span>
+        <span>Sign-In Name</span>
         <input id="signInName" name="signInName" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ada-4821" required>
         <span class="id-field__error" id="nameError" hidden></span>
       </label>
 
       <label class="id-field" id="codeField">
-        <span>Six-digit code</span>
+        <span>Six-Digit Code</span>
         <input id="code" class="id-code-input" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
         <span class="id-code-meter" aria-hidden="true"><i id="codeMeter"></i></span>
         <span class="id-field__error" id="codeError" hidden></span>
       </label>
 
-      <button id="submit" class="id-btn id-btn--primary id-btn--block" type="submit" data-press>Sign in</button>
+      <button id="submit" class="id-btn id-btn--primary id-btn--block" type="submit" data-press>Sign In</button>
     </form>
 
     <form id="passwordForm" novalidate role="tabpanel" aria-labelledby="tab-password" hidden>
@@ -57,23 +57,23 @@
         <input id="password" name="password" type="password" autocomplete="current-password">
       </label>
       <label class="id-field">
-        <span>Family code</span>
+        <span>Family Code</span>
         <input id="familyCode" name="familyCode" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH or 123456">
-        <span class="id-field__hint">The permanent code never expires. The one-time code works once. Both arrive by email when your parent creates your profile.</span>
+        <span class="id-field__hint">The Permanent Code Never Expires. The One-Time Code Works Once. Both Arrive By Email When Your Parent Creates Your Profile.</span>
       </label>
-      <button id="passwordSubmit" class="id-btn id-btn--block" type="submit" data-press>Sign in with password</button>
+      <button id="passwordSubmit" class="id-btn id-btn--block" type="submit" data-press>Sign In With Password</button>
     </form>
 
     <div class="id-credential-hint" id="credentialHint" hidden>
-      <strong>New here?</strong> A parent creates your profile and we email you a permanent family code plus a one-time code. Use the <em>Email and password</em> tab with your email, your password and that code — the permanent code never expires.
+      <strong>New Here?</strong> A Parent Creates Your Profile And We Email You A Permanent Family Code Plus A One-Time Code. Use The <em>Email And Password</em> Tab With Your Email, Your Password And That Code — The Permanent Code Never Expires.
     </div>
 
     <div class="id-links">
-      <a href="/login.html">Parent or guardian? Sign in on the main site</a>
-      <a href="/">Back to Idilewa.com</a>
+      <a href="/login.html">Parent Or Guardian? Sign In On The Main Site</a>
+      <a href="/">Back To Idilewa.com</a>
     </div>
 
-    <p class="id-note">Children sign in with the profile a parent or guardian created. Ask your guardian if you need help.</p>
+    <p class="id-note">Children Sign In With The Profile A Parent Or Guardian Created. Ask Your Guardian If You Need Help.</p>
   </section>
 </main>
 

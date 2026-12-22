@@ -165,7 +165,7 @@ test('the retired Trainer page redirects to Voice Lessons and remaining lesson p
   assert.match(voiceLessonsHome, /renderVoiceLessonsDashboard\(\)/);
   assert.doesNotMatch(voiceLessonsHome, /voice-foundations|trainerStudio|trainer-hero/);
   assert.match(appSource, /const landingJourneyLearnersUrl = V5_ASSETS\.academy\.full;/);
-  assert.match(appSource, /Choose your language/);
+  assert.match(appSource, /Choose Your Language/);
   assert.doesNotMatch(voiceLessonsHome, /Explore sound foundations/);
   assert.doesNotMatch(appSource, /routeLink\('trainer'|route: 'trainer'/);
 });

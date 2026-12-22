@@ -300,8 +300,8 @@
   font-family: var(--p1-font-sans);
   font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   line-height: 1.4;
   cursor: pointer;
   box-shadow: 0 var(--p3-ledge) 0 var(--p1-primary-ledge);
@@ -852,8 +852,8 @@ body.app-game-mode .p3-arena-dock {
   font-family: var(--p1-font-sans);
   font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   cursor: pointer;
   box-shadow: 0 4px 0 var(--p1-primary-ledge);
 }
@@ -901,8 +901,8 @@ body.app-game-mode .p3-arena-dock {
   color: var(--p1-info);
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   line-height: 1.3;
 }
 
@@ -1003,8 +1003,8 @@ body.app-game-mode .p3-arena-dock {
 .p3-reveal-tile__label {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-ink-muted);
   line-height: 1.3;
 }
@@ -1255,8 +1255,8 @@ body.app-game-mode .p3-arena-dock {
   font-family: var(--p1-font-sans);
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   cursor: pointer;
   box-shadow: 0 4px 0 var(--p1-primary-ledge);
 }

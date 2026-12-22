@@ -44,7 +44,7 @@ test('Google OAuth callback completes only verified educator accounts', () => {
   assert.match(callbackHtmlSource, /id="authTutorSignupEmail"/);
   assert.doesNotMatch(callbackHtmlSource.match(/<form id="authTutorSignupForm"[\s\S]*?<\/form>/)?.[0] || '', /type="email"|name="email"/);
   assert.match(callbackHtmlSource, /autocomplete="given-name"/);
-  assert.match(callbackHtmlSource, /I agree to follow Idilewa’s child-safeguarding and privacy requirements/);
+  assert.match(callbackHtmlSource, /I Agree To Follow Ìdíléwa’s Child-Safeguarding And Privacy Requirements/);
   assert.match(callbackSource, /user\?\.role !== 'educator'/);
   assert.match(callbackSource, /callback\.user\.role === 'educator'/);
   assert.match(callbackSource, /returnToHomepage\s*\?\s*'\/'/);

@@ -89,8 +89,8 @@
 .p2-path-eyebrow {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-primary-bright);
   line-height: 1.4;
 }
@@ -168,8 +168,8 @@
 .p2-unit-banner__kicker {
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   opacity: 0.88;
   line-height: 1.4;
 }
@@ -206,8 +206,8 @@
   font-family: var(--p1-font-sans);
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   cursor: pointer;
   line-height: 1.4;
   box-shadow: 0 4px 0 hsl(from var(--p1-ink) h s l / 0.24);
@@ -314,8 +314,8 @@
 .p2-vignette__label {
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-ink-muted);
   line-height: 1.4;
   white-space: nowrap;
@@ -335,8 +335,8 @@
   font-family: var(--p1-font-display);
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   line-height: 1.4;
   white-space: nowrap;
   box-shadow: 0 4px 0 var(--p1-primary-border);
@@ -898,8 +898,8 @@ body.p2-runner-open {
   gap: 10px;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-primary-bright);
   line-height: 1.4;
 }
@@ -1089,8 +1089,8 @@ body.p2-runner-open {
 .p2-flip-kicker {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-ink-muted);
   line-height: 1.4;
 }
@@ -1339,7 +1339,7 @@ body.p2-runner-open {
   color: var(--p1-on-primary);
   border-color: color-mix(in srgb, var(--p1-danger) 72%, var(--p1-ink));
   box-shadow: 0 var(--p1-ledge-height) 0 color-mix(in srgb, var(--p1-danger) 72%, var(--p1-ink));
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .p2-btn-danger:active,
@@ -1383,8 +1383,8 @@ body.p2-runner-open {
 .p2-stat-tile__label {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--p1-ink-muted);
   line-height: 1.4;
 }
@@ -1585,8 +1585,8 @@ body.p2-runner-open {
 .p2-guide-tip__head strong {
   font-size: 13px;
   font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  text-transform: none;
+  letter-spacing: 0.01em;
   color: var(--p1-primary);
 }
 

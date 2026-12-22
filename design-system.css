@@ -495,7 +495,7 @@ body {
 
 .id-brand__copy { display: flex; flex-direction: column; line-height: 1.1; }
 .id-brand__copy strong { font-size: 18px; font-weight: 700; letter-spacing: -0.03em; }
-.id-brand__copy small { font-size: 9px; font-weight: 500; letter-spacing: 0.09em; text-transform: uppercase; color: var(--id-ink-soft); opacity: 0.85; }
+.id-brand__copy small { font-size: 9px; font-weight: 500; letter-spacing: 0.01em; text-transform: none; color: var(--id-ink-soft); opacity: 0.85; }
 
 .id-nav__links {
   display: flex;
@@ -852,8 +852,8 @@ body {
 .id-drawer__head span {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--id-ink-soft);
 }
 
@@ -917,8 +917,8 @@ body {
   color: var(--id-forest);
   font-size: 11.5px;
   font-weight: 620;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .id-hero h1 {
@@ -1438,8 +1438,8 @@ body {
   color: var(--id-ink-soft);
   font-size: 11.5px;
   font-weight: 620;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .id-popover__item {
@@ -1621,8 +1621,8 @@ body {
   color: var(--id-ink-soft);
   font-size: 13px;
   font-weight: 620;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .idFootBrand { padding-bottom: 12px; font-size: clamp(20px, 2.2vw, 26px); }
@@ -1917,8 +1917,8 @@ body {
   color: var(--id-forest-600);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .075em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .id-voice-mirror__title {
@@ -1978,8 +1978,8 @@ body {
   color: var(--id-forest-600);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .075em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .id-heritage h2 {
@@ -2055,8 +2055,8 @@ body {
   color: var(--id-forest-600);
   font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .id-translation__row {
@@ -2334,8 +2334,8 @@ h3 { font-size: clamp(18px, 2.5vw, 24px); }
   margin: 0 0 var(--id-s-2);
   font-size: var(--id-fs-2xs);
   font-weight: 800;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--id-ink-secondary);
 }
 .id-lede {

@@ -50,6 +50,13 @@ All future changes must follow these rules. The design system lives in `design-s
 
 - Warm, parent-friendly language. No cold technical jargon.
 
+## Casing (owner rule, applies to every page and interface)
+
+- Every visible word starts with a capital and continues in lower case, header to footer: headings, body copy, buttons, nav, badges, labels, table headers, alt text and aria labels.
+- Write the casing into the copy. Never rely on `text-transform: uppercase` or `lowercase`; both are removed from `styles/typography.css` and `src/dashboardSkin.css`.
+- Keep proper nouns, brand (`Ìdíléwa`) and acronyms that only work in caps (AI, API, PNG, WEBM, SVG, USD) in their natural form.
+- The "Why Ìdíléwa" splash states the curriculum as "Unlimited Stages". In-app progress counters still track the 20 real stages, so do not relabel them until the path model changes.
+
 ## UI System (Phase A, live)
 
 `design-system.css` is the single source of truth. New work extends it; it does not add a parallel stylesheet.

@@ -1,6 +1,6 @@
 export const faqCategories = [
   'All',
-  'Getting started',
+  'Getting Started',
   'Language Academy',
   'Coding & Creativity',
   'Heritage',
