@@ -153,7 +153,7 @@ test('Parent views keep learner data behind guardian-approved authentication and
   assert.match(appSource, /renderParentBilling/);
   assert.match(appSource, /\/api\/payments\/cancel/);
   assert.match(appSource, /href: '\/family-tasks\.html', label: 'Family tasks'/);
-  assert.match(appSource, /Direct messages aren’t enabled yet/);
+  assert.match(appSource, /Family chat is on\./);
   assert.match(appSource, /PARENT_PORTAL_LINKS/);
 });
 

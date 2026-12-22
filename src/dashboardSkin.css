@@ -1358,3 +1358,536 @@ body:not(.id-app) .tutor-workspace .tutor-phrase-card {
   body:not(.id-app) .tutor-workspace .tutor-stat-grid article { min-height: 108px; padding: 14px; }
   body:not(.id-app) .tutor-workspace .tutor-student-card { padding: 15px; }
 }
+
+/* ==========================================================================
+   Learner profile page — sleek wrappers for the profile dashboard
+   ========================================================================== */
+
+body:not(.id-app) .shell > .main .profile-banner {
+  display: grid;
+  gap: 20px;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #14382a 0%, #1b4332 45%, #2d8a4e 100%);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 20px 44px rgba(20, 56, 42, 0.22);
+}
+
+body:not(.id-app) .shell > .main .profile-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+body:not(.id-app) .shell > .main .profile-avatar-lg {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  flex: 0 0 78px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+body:not(.id-app) .shell > .main .profile-banner-copy { min-width: 0; display: grid; gap: 4px; }
+
+body:not(.id-app) .shell > .main .profile-banner .eyebrow {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+}
+
+body:not(.id-app) .shell > .main .profile-banner h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(24px, 3.4vw, 32px);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+body:not(.id-app) .shell > .main .profile-banner-copy > p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 14px;
+}
+
+body:not(.id-app) .shell > .main .profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+body:not(.id-app) .shell > .main .profile-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+
+body:not(.id-app) .shell > .main .profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body:not(.id-app) .shell > .main .profile-stat {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+body:not(.id-app) .shell > .main .profile-stat-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #e9f8ee;
+}
+
+body:not(.id-app) .shell > .main .profile-stat strong {
+  color: #ffffff;
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.id-app) .shell > .main .profile-stat small {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+body:not(.id-app) .shell > .main .profile-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+
+body:not(.id-app) .shell > .main .profile-columns > .card {
+  margin: 0;
+}
+
+body:not(.id-app) .shell > .main .profile-tutors-card { margin-top: 16px; }
+
+body:not(.id-app) .shell > .main .profile-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+body:not(.id-app) .shell > .main .profile-card-head h2 { margin: 0 0 4px; }
+body:not(.id-app) .shell > .main .profile-card-head p { margin: 0; font-size: 13px; }
+
+body:not(.id-app) .shell > .main .profile-guardian {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .shell > .main .profile-guardian-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: linear-gradient(180deg, #edf8f0 0%, #dff2e6 100%);
+  color: #17684b;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px rgba(27, 67, 50, 0.10);
+}
+
+body:not(.id-app) .shell > .main .profile-guardian-avatar img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+body:not(.id-app) .shell > .main .profile-guardian > div { min-width: 0; display: grid; gap: 2px; }
+body:not(.id-app) .shell > .main .profile-guardian strong { color: #14352a; font-size: 15px; overflow-wrap: anywhere; }
+body:not(.id-app) .shell > .main .profile-guardian small { color: #61746a; font-size: 12.5px; overflow-wrap: anywhere; }
+
+body:not(.id-app) .shell > .main .profile-safety-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(27, 67, 50, 0.10);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f1faf4 0%, #e8f5ec 100%);
+  color: #315345;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+body:not(.id-app) .shell > .main .profile-safety-note .profile-icon { flex: 0 0 auto; margin-top: 2px; color: #17684b; }
+
+/* Family chat on the profile page */
+body:not(.id-app) .shell > .main .profile-chat-thread {
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #f7faf8;
+}
+
+body:not(.id-app) .shell > .main .profile-chat-bubble {
+  justify-self: start;
+  max-width: 88%;
+  padding: 9px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px 14px 14px 4px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+body:not(.id-app) .shell > .main .profile-chat-bubble p {
+  margin: 0 0 3px;
+  color: #14352a;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+body:not(.id-app) .shell > .main .profile-chat-bubble small { color: #61746a; font-size: 11.5px; }
+
+body:not(.id-app) .shell > .main .profile-chat-bubble.is-mine {
+  justify-self: end;
+  border-color: transparent;
+  border-radius: 14px 14px 4px 14px;
+  background: linear-gradient(135deg, #1b4332 0%, #256b4c 100%);
+}
+
+body:not(.id-app) .shell > .main .profile-chat-bubble.is-mine p { color: #ffffff; }
+body:not(.id-app) .shell > .main .profile-chat-bubble.is-mine small { color: rgba(255, 255, 255, 0.72); }
+
+body:not(.id-app) .shell > .main .profile-chat-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed rgba(15, 23, 42, 0.14);
+  border-radius: 12px;
+  background: #f7faf8;
+  color: #61746a;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+body:not(.id-app) .shell > .main .profile-chat-field { display: grid; gap: 6px; }
+body:not(.id-app) .shell > .main .profile-chat-field > span { font-weight: 700; color: #14352a; font-size: 13.5px; }
+body:not(.id-app) .shell > .main .profile-chat-field textarea { width: 100%; min-height: 84px; resize: vertical; }
+body:not(.id-app) .shell > .main .profile-chat-thread .profile-chat-empty { border: 0; padding: 4px; background: transparent; }
+
+/* Settings */
+body:not(.id-app) .shell > .main .profile-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .shell > .main .profile-summary > div { min-width: 0; display: grid; gap: 2px; }
+body:not(.id-app) .shell > .main .profile-summary .eyebrow { margin: 0; color: #17684b; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+body:not(.id-app) .shell > .main .profile-summary strong { color: #14352a; font-size: 15px; overflow-wrap: anywhere; }
+body:not(.id-app) .shell > .main .profile-summary small { color: #61746a; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+
+body:not(.id-app) .shell > .main .profile-prefs { display: grid; margin-bottom: 12px; }
+
+body:not(.id-app) .shell > .main .profile-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 2px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .shell > .main .profile-pref-row:last-child { border-bottom: 0; }
+body:not(.id-app) .shell > .main .profile-pref-row > div { min-width: 0; }
+body:not(.id-app) .shell > .main .profile-pref-row strong { display: block; color: #14352a; font-size: 14px; }
+body:not(.id-app) .shell > .main .profile-pref-row p { margin: 2px 0 0; color: #61746a; font-size: 12.5px; line-height: 1.45; }
+
+body:not(.id-app) .shell > .main .profile-link,
+body:not(.id-app) .shell > .main .profile-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 12px;
+  background: #ffffff;
+  color: #17684b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background 150ms var(--id-ease), border-color 150ms var(--id-ease), transform 150ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .profile-link:hover,
+body:not(.id-app) .shell > .main .profile-link-button:hover {
+  border-color: rgba(27, 67, 50, 0.22);
+  background: #f3faf5;
+}
+
+body:not(.id-app) .shell > .main .profile-link:active,
+body:not(.id-app) .shell > .main .profile-link-button:active { transform: scale(0.98); }
+
+body:not(.id-app) .shell > .main .profile-section-note { margin: 10px 0 0; color: #61746a; font-size: 12px; }
+
+/* Badges */
+body:not(.id-app) .shell > .main .profile-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+body:not(.id-app) .shell > .main .profile-badge {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+  opacity: 0.66;
+}
+
+body:not(.id-app) .shell > .main .profile-badge.is-earned {
+  border-color: rgba(27, 67, 50, 0.16);
+  background: linear-gradient(180deg, #ffffff 0%, #f3faf5 100%);
+  opacity: 1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(27, 67, 50, 0.07);
+}
+
+body:not(.id-app) .shell > .main .profile-badge-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  border-radius: 11px;
+  color: #61746a;
+  background: #eef2ef;
+}
+
+body:not(.id-app) .shell > .main .profile-badge.is-earned .profile-badge-icon {
+  color: #17684b;
+  background: linear-gradient(180deg, #e4f5ea 0%, #d6eedf 100%);
+}
+
+body:not(.id-app) .shell > .main .profile-badge strong { color: #14352a; font-size: 13px; }
+body:not(.id-app) .shell > .main .profile-badge small { color: #61746a; font-size: 12px; line-height: 1.4; }
+
+/* Badged tutors on the profile page */
+body:not(.id-app) .shell > .main .profile-tutor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+}
+
+body:not(.id-app) .shell > .main .profile-tutor-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .profile-tutor-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 28px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .shell > .main .profile-tutor-card .tutor-card-head { margin: 0 0 2px; gap: 9px; flex-wrap: wrap; }
+body:not(.id-app) .shell > .main .profile-tutor-card .tutor-card-head h3 { margin: 0; color: #14352a; font-size: 15px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+body:not(.id-app) .shell > .main .profile-tutor-card .tutor-photo { width: 40px; height: 40px; font-size: 12px; }
+body:not(.id-app) .shell > .main .profile-tutor-card p { margin: 0; font-size: 13px; line-height: 1.45; }
+body:not(.id-app) .shell > .main .profile-tutor-bio { color: #315345; overflow-wrap: anywhere; }
+
+body:not(.id-app) .shell > .main .profile-tutor-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+body:not(.id-app) .shell > .main .profile-link-button { min-height: 44px; }
+body:not(.id-app) .shell > .main .profile-tutor-foot .profile-link-button { min-height: 44px; font-size: 12.5px; }
+
+/* Delete account */
+body:not(.id-app) .shell > .main .profile-danger-card {
+  border-color: rgba(180, 35, 24, 0.22);
+  background: linear-gradient(180deg, #ffffff 0%, #fffbfa 100%);
+}
+
+body:not(.id-app) .shell > .main .profile-danger-card > h2 { color: #8f1c13; }
+
+body:not(.id-app) .shell > .main .profile-danger-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 11px 12px;
+  border: 1px solid rgba(27, 67, 50, 0.12);
+  border-radius: 12px;
+  background: #f1faf4;
+  color: #315345;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+body:not(.id-app) .shell > .main .profile-danger-note .profile-icon { flex: 0 0 auto; margin-top: 2px; color: #17684b; }
+
+body:not(.id-app) .shell > .main .profile-danger,
+body:not(.id-app) .shell > .main .profile-danger-link {
+  border: 1px solid #8f1c13;
+  border-radius: 12px;
+  background: #b42318;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #8f1c13;
+}
+
+body:not(.id-app) .shell > .main .profile-danger:hover,
+body:not(.id-app) .shell > .main .profile-danger-link:hover {
+  border-color: #8f1c13;
+  background: #9c1e14;
+  color: #ffffff;
+}
+
+body:not(.id-app) .shell > .main .profile-danger:active,
+body:not(.id-app) .shell > .main .profile-danger-link:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  body:not(.id-app) .shell > .main .profile-banner { border-radius: 18px; padding: 18px 16px; gap: 16px; }
+  body:not(.id-app) .shell > .main .profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:not(.id-app) .shell > .main .profile-avatar-lg { width: 62px; height: 62px; flex-basis: 62px; font-size: 21px; }
+  body:not(.id-app) .shell > .main .profile-banner-main { gap: 13px; }
+  body:not(.id-app) .shell > .main .profile-card-head { flex-wrap: wrap; }
+  body:not(.id-app) .shell > .main .profile-summary { flex-wrap: wrap; }
+}
+
+@media (max-width: 420px) {
+  body:not(.id-app) .shell > .main .profile-banner-main { align-items: flex-start; }
+  body:not(.id-app) .shell > .main .profile-stat { padding: 11px 12px; }
+}
+
+/* Parent family chat */
+body:not(.id-app) .family-chat-list { display: grid; gap: 14px; }
+
+body:not(.id-app) .family-chat-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--id-line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px rgba(15, 23, 42, 0.045);
+}
+
+body:not(.id-app) .family-chat-card .family-section-heading { margin-bottom: 10px; }
+body:not(.id-app) .family-chat-card .family-section-heading h3 { margin: 0; color: #14352a; font-size: 16px; letter-spacing: -0.02em; }
+body:not(.id-app) .family-chat-card .field { display: grid; gap: 6px; margin-bottom: 10px; }
+body:not(.id-app) .family-chat-card .field > span { font-weight: 700; color: var(--id-ink); font-size: 13.5px; }
+
+body:not(.id-app) .family-chat-thread {
+  display: grid;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--id-line);
+  border-radius: 14px;
+  background: #f7faf8;
+}
+
+body:not(.id-app) .family-chat-bubble {
+  justify-self: start;
+  max-width: 88%;
+  padding: 9px 12px;
+  border: 1px solid var(--id-line);
+  border-radius: 14px 14px 14px 4px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+body:not(.id-app) .family-chat-bubble p { margin: 0 0 3px; color: var(--id-ink); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+body:not(.id-app) .family-chat-bubble small { color: var(--id-ink-soft); font-size: 11.5px; }
+
+body:not(.id-app) .family-chat-bubble.is-mine {
+  justify-self: end;
+  border-color: transparent;
+  border-radius: 14px 14px 4px 14px;
+  background: linear-gradient(135deg, #1b4332 0%, #256b4c 100%);
+}
+
+body:not(.id-app) .family-chat-bubble.is-mine p { color: #ffffff; }
+body:not(.id-app) .family-chat-bubble.is-mine small { color: rgba(255, 255, 255, 0.72); }
+
+body:not(.id-app) .family-chat-form { display: grid; gap: 8px; }
+body:not(.id-app) .family-chat-form textarea { width: 100%; min-height: 84px; resize: vertical; }
+
+@media (max-width: 640px) {
+  body:not(.id-app) .family-chat-form .family-button { width: 100%; }
+}

@@ -1016,6 +1016,29 @@ export async function withdrawEducatorConnection(connectionRequestId) {
   return result;
 }
 
+export async function replyToFamilyMessage(childId, body) {
+  const token = await getSessionAccessToken();
+  const response = await fetch('/api/dashboard/parent', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ action: 'reply-family-message', childId, body }),
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The family chat returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'Your message could not be sent.');
+  }
+  return result;
+}
+
 export async function decideEducatorTeachingRequest(requestId, decision) {
   await ensureAal2Session();
   const response = await fetchWithSession('/api/dashboard/educator', {

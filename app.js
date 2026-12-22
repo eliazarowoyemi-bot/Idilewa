@@ -67,6 +67,7 @@ import {
   getAdultLearningSummary,
   submitEducatorConnectionRequest,
   withdrawEducatorConnection,
+  replyToFamilyMessage,
   decideEducatorTeachingRequest,
   acceptEducatorTeachingRequest,
   rejectEducatorTeachingRequest,
@@ -5541,9 +5542,21 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests and reach the Ìdíléwa team.', `<button type="button" class="family-button family-button-primary" data-action="contact-idilewa">${icon('send', 14)} Contact Idilewa</button>`)}
-      ${loading}${renderParentTutors()}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
-      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Tutor requests are managed here. Contact Idilewa if you need help with your family account.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Email our team ${icon('arrow', 13)}</button></aside></section>`);
+    const children = Array.isArray(parentDashboardData?.children) ? parentDashboardData.children.filter((child) => child.managedProfile !== true) : [];
+    const chatGroups = Array.isArray(parentDashboardData?.familyChat) ? parentDashboardData.familyChat : [];
+    const chatFor = (childId) => chatGroups.find((group) => String(group.childId) === String(childId))?.messages || [];
+    const familyChatPanel = children.length
+      ? `<section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family chat</span><h2>Chat with your learner</h2></div></div><div class="family-chat-list">${children.map((child) => {
+        const messages = chatFor(child.id);
+        const thread = messages.length
+          ? messages.map((message) => `<div class="family-chat-bubble${message.from === 'parent' ? ' is-mine' : ''}"><p>${esc(message.body)}</p><small>${message.from === 'parent' ? 'You' : esc(child.name || 'Learner')} · ${formatDashboardDate(message.createdAt)}</small></div>`).join('')
+          : '<p class="family-empty-inline">No messages yet. Your learner can start a chat from their profile page.</p>';
+        return `<article class="family-chat-card"><div class="family-section-heading"><h3>${esc(child.name || 'Learner')}</h3></div><div class="family-chat-thread">${thread}</div><form class="family-chat-form" data-form="parent-family-reply"><input type="hidden" name="childId" value="${esc(child.id || '')}"><label class="field"><span>Reply to ${esc(child.name || 'your learner')}</span><textarea name="body" rows="2" maxlength="500" required placeholder="Write a short, warm reply."></textarea></label><div class="actions"><button type="submit" class="family-button family-button-primary">Send reply</button></div></form></article>`;
+      }).join('')}</div></section>`
+      : '';
+    return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests, chat with your learner and reach the Ìdíléwa team.', `<button type="button" class="family-button family-button-primary" data-action="contact-idilewa">${icon('send', 14)} Contact Idilewa</button>`)}
+      ${loading}${renderParentTutors()}${familyChatPanel}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
+      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Family chat is on.</h2><p>Messages between you and your learner stay in your family. Tutor messaging stays off; tutors reach you only through approved connection requests.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Email our team ${icon('arrow', 13)}</button></aside></section>`);
   }
 
   function renderParentBilling() {
@@ -9719,6 +9732,38 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     const data = new FormData(form);
+    if (type === 'parent-family-reply') {
+      const childId = String(data.get('childId') || '').trim();
+      const body = String(data.get('body') || '').trim();
+      const submitButton = form.querySelector('button[type="submit"]');
+      if (!childId) return;
+      if (!body) {
+        showToast('Write a short reply first.', 'error');
+        return;
+      }
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Sending…';
+      }
+      try {
+        const result = await replyToFamilyMessage(childId, body);
+        form.reset();
+        showToast(result.notice || 'Reply sent to your learner.', 'success');
+        parentDashboardData = null;
+        parentDashboardError = '';
+        parentDashboardLoading = false;
+        parentDashboardRequest += 1;
+        await loadParentPortalData();
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Your reply could not be sent.', 'error');
+      } finally {
+        if (submitButton?.isConnected) {
+          submitButton.disabled = false;
+          submitButton.textContent = 'Send reply';
+        }
+      }
+      return;
+    }
     if (type === 'parent-profile') {
       if (!form.reportValidity()) return;
       const errorElement = form.querySelector('.family-auth-error');
