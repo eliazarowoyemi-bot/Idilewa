@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { getAuthIntent } from '../src/authIntent.js';
+
+const authDialogSource = await readFile(new URL('../src/authDialog.js', import.meta.url), 'utf8');
+const authDialogLoaderSource = await readFile(new URL('../src/authDialogLoader.js', import.meta.url), 'utf8');
 
 test('legacy parent and tutor auth URLs resolve to the shared account dialog', () => {
   assert.deepEqual(getAuthIntent({ href: '/parents.html#/parent-signup' }), {
@@ -42,4 +46,10 @@ test('homepage signup calls and role-specific sign-in labels are recognized', ()
     mode: 'signin',
   });
   assert.equal(getAuthIntent({ href: '/?view=academy', label: 'Start Learning' }), null);
+});
+
+test('the site auth dialog ignores clicks inside the homepage onboarding funnel', () => {
+  for (const source of [authDialogSource, authDialogLoaderSource]) {
+    assert.ok(source.includes("if (trigger.closest('.p2-funnel-overlay')) return;"));
+  }
 });
