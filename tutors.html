@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#FAFAF9" />
-  <meta name="description" content="Meet Ìdíléwa tutors. Verified Tutors sent every required document. Badged tutors also paid the £5 fee and carry the blue tick." />
+  <meta name="description" content="Meet Ìdíléwa tutors. A blue tick means every required document is approved and the one-off £5 fee is paid." />
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
-  <title>Find a verified or badged tutor · Ìdíléwa</title>
+  <title>Find a language tutor · Ìdíléwa</title>
   <style>
     *,*::before,*::after{box-sizing:border-box}
     :root{
@@ -41,15 +41,13 @@
     .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0 6px}
     .search{position:relative;flex:1 1 260px;min-width:0}
     .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#64748b;pointer-events:none}
-    .search input{width:100%;min-height:48px;padding:0 14px 0 42px;border-radius:12px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font-size:16px}
+    .search input{width:100%;min-height:48px;padding:0 14px 0 46px;border-radius:12px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font-size:16px}
     .search input:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(27,67,50,.2);border-color:var(--forest)}
     .chips{display:flex;gap:8px;flex-wrap:wrap}
     .chip{min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background 150ms var(--ease),transform 150ms var(--ease)}
     .chip[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:#fff}
     .chip:active{transform:scale(.98)}
     section.band{position:relative;margin:26px 0 0;padding:clamp(18px,3vw,26px);border-radius:24px;border:1px solid rgba(27,67,50,.14);background:linear-gradient(180deg,#f1f6f2 0%,#fbfcfb 72%,#ffffff 100%);box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 40px rgba(27,67,50,.07)}
-    section.band::before,section.band::after{content:"";position:absolute;left:18px;right:18px;top:-9px;height:16px;border-radius:20px 20px 0 0;background:#fff;border:1px solid rgba(27,67,50,.1);z-index:0}
-    section.band::after{left:34px;right:34px;top:-17px;height:16px;background:#f6faf7}
     section.band > *{position:relative;z-index:1}
     .band-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
     .band-head h2{margin:0 0 4px;font-size:clamp(20px,2.6vw,26px);letter-spacing:-.02em}
@@ -125,7 +123,7 @@
     <section class="hero" aria-labelledby="marketplace-title">
       <p class="eyebrow">Tutor Marketplace</p>
       <h1 id="marketplace-title">Find A Tutor Your Family Can Trust</h1>
-      <p>Every Tutor Here Teaches A Heritage Language. A Verified Tutor Has Sent Every Required Document — Identity, References And Safeguarding — And Nothing Has Been Sent Back. A Badged Tutor Has Also Paid The One-Off £5 Fee, And Carries The Blue Tick. Open Any Profile To See Which Stage A Tutor Has Reached.</p>
+      <p>Every Tutor Here Teaches A Heritage Language. A Blue Tick Means The Tutor Sent Every Required Document — Identity, References And Safeguarding — And Paid The One-Off £5 Fee, So Those Tutors Are Listed First. Open Any Profile To See Where A Tutor Is.</p>
       <div class="hero-stats">
         <div class="stat"><b id="stat-verified" aria-live="polite">–</b><span>Verified Tutors</span></div>
         <div class="stat"><b id="stat-total">–</b><span>Tutors Listed</span></div>
@@ -142,27 +140,16 @@
       <div class="chips" id="language-chips" role="group" aria-label="Filter by language"></div>
     </div>
 
-    <section class="band" aria-labelledby="verified-heading" id="verified-band" hidden>
+    <section class="band" aria-labelledby="all-heading" id="tutor-band">
       <div class="band-head">
         <div>
-          <h2 id="verified-heading">Verified And Badged Tutors</h2>
-          <p>Verified Tutors Sent All Six Documents And Kept Them Up To Date. Badged Tutors Also Paid The £5 Fee; They Are Listed First And Carry The Blue Tick.</p>
+          <h2 id="all-heading">Tutors</h2>
+          <p>The Blue Tick Means Every Document Is Approved And The One-Off £5 Fee Is Paid, So Those Tutors Lead The List. Verified Tutors Who Have Not Paid Follow, Then Tutors Still Sending Documents.</p>
         </div>
         <span class="verified-tag">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>
           Reviewed By Ìdíléwa
         </span>
-      </div>
-      <div class="grid" id="verified-grid"></div>
-      <p class="empty" id="verified-empty" hidden><b>No Verified Tutors Yet</b>Tutors Appear Here As Soon As All Six Documents Are On File.</p>
-    </section>
-
-    <section aria-labelledby="all-heading" style="margin-top:26px">
-      <div class="band-head">
-        <div>
-          <h2 id="all-heading">Still Verifying</h2>
-          <p>Tutors Who Have Not Sent All Six Documents Yet. Open A Profile To See Where They Are, And Remember Your Family Approves Every Connection Before Lessons Are Booked.</p>
-        </div>
       </div>
       <div class="grid" id="tutor-grid" aria-live="polite"></div>
       <p class="empty" id="tutor-empty" hidden><b>No Tutors To Show</b>New Tutors Join Every Week. Check Back Soon Or Ask Your Family To Invite A Tutor.</p>
@@ -170,7 +157,7 @@
 
     <p class="notice" id="load-error" hidden role="alert"></p>
 
-    <p class="notice">A Badge Is Never The Whole Story. Your Family Approves Every Connection, And A Tutor Only Sees A Child’s Learning Record After That Approval. Are You A Tutor? <a href="/tutor-verification">See How To Become A Verified Tutor</a>.</p>
+    <p class="notice">The Blue Tick Is Never The Whole Story. Your Family Approves Every Connection, And A Tutor Only Sees A Child’s Learning Record After That Approval. Are You A Tutor? <a href="/tutor-verification">See How To Become A Verified Tutor</a>.</p>
 
     <footer class="site">
       <span>Ìdíléwa · Heritage Language Tutorship</span>
@@ -206,20 +193,19 @@
   </dialog>
 
   <script type="module">
-    const state = { data: null, query: '', language: 'All' };
+    import { languageLabel, languageSlug, tutorInitials } from './src/tutorLabels.js';
+
+    const state = { data: null, query: '', language: 'all' };
 
     const els = {
-      verifiedBand: document.getElementById('verified-band'),
-      verifiedGrid: document.getElementById('verified-grid'),
-      verifiedEmpty: document.getElementById('verified-empty'),
-      tutorGrid: document.getElementById('tutor-grid'),
-      tutorEmpty: document.getElementById('tutor-empty'),
+      grid: document.getElementById('tutor-grid'),
+      empty: document.getElementById('tutor-empty'),
       chips: document.getElementById('language-chips'),
       search: document.getElementById('tutor-search'),
       error: document.getElementById('load-error'),
       statVerified: document.getElementById('stat-verified'),
       statTotal: document.getElementById('stat-total'),
-      dialog: document.getElementById('connect-dialog'),
+      connectDialog: document.getElementById('connect-dialog'),
       profileDialog: document.getElementById('profile-dialog'),
       profilePhoto: document.getElementById('profile-photo'),
       profileName: document.getElementById('profile-name'),
@@ -234,34 +220,37 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     }[char]));
 
-    const initials = (name) => String(name || 'Tutor').trim().split(/\s+/).slice(0, 2)
-      .map((part) => part.charAt(0)).join('').toUpperCase() || 'T';
+    const tickMarkup = () => '<span class="tick" aria-label="Blue tick: documents approved and £5 fee paid" role="img">✓</span>';
 
-    // The blue tick is the badge: documents approved and the £5 fee paid.
-    const tickMarkup = () => '<span class="tick" aria-hidden="true">✓</span>';
+    // Paid and verified first, then verified, then everyone still sending documents.
+    function orderedTutors(payload) {
+      const verified = Array.isArray(payload?.verified) ? payload.verified : [];
+      const rest = Array.isArray(payload?.tutors) ? payload.tutors : [];
+      const badged = verified.filter((tutor) => tutor?.badged === true);
+      const verifiedOnly = verified.filter((tutor) => tutor?.badged !== true);
+      return [...badged, ...verifiedOnly, ...rest].filter((tutor) => tutor && tutor.id);
+    }
 
-    const badgeMarkup = (tutor) => {
-      if (tutor.badged) return `<span class="badge">${tickMarkup()}${esc(tutor.badge || 'Badged tutor')}</span>`;
-      if (tutor.verified) return '<span class="status is-verified">Verified tutor</span>';
-      return '';
+    const allTutors = () => orderedTutors(state.data);
+
+    const subtitle = (tutor) => {
+      const language = languageLabel(tutor.teachingLanguage);
+      const focus = String(tutor.teachingFocus || '').trim();
+      if (language && focus) return `${language} · ${focus}`;
+      return language || focus || 'Ìdíléwa tutor';
     };
-
-    const statusMarkup = (tutor) => (tutor.badged
-      ? `<span class="status">${tickMarkup()}Badged</span>`
-      : tutor.verified ? '<span class="status is-verified">Verified</span>' : '');
 
     const statusExplanation = (tutor) => {
       if (tutor.badged) {
-        return `<div class="profile-status"><strong>Badged tutor ${tickMarkup()}</strong>Every required document is on file, and the one-off £5 fee is paid.</div>`;
+        return `<div class="profile-status"><strong>All documents approved ${tickMarkup()}</strong>The one-off £5 fee is paid, so this tutor carries the blue tick.</div>`;
       }
       if (tutor.verified) {
-        return '<div class="profile-status"><strong>Verified tutor</strong>Every required document is on file. This tutor has not paid the £5 badge fee yet.</div>';
+        return '<div class="profile-status"><strong>All documents approved</strong>The blue tick appears once the one-off £5 fee is paid.</div>';
       }
-      return '<div class="profile-status"><strong>Verification in progress</strong>This tutor has not sent all six documents yet. Your family still approves any connection before lessons are booked.</div>';
+      return '<div class="profile-status"><strong>Documents in review</strong>Not every required document is on file yet. Your family still approves any connection before lessons are booked.</div>';
     };
 
     function permissionPills(tutor) {
-      if (!tutor.verified) return '';
       const pills = [];
       if (tutor.permission?.child) pills.push('<span class="meta-pill">Children approved</span>');
       if (tutor.permission?.adult) pills.push('<span class="meta-pill">Adults approved</span>');
@@ -271,60 +260,44 @@
     function cardMarkup(tutor) {
       const photo = tutor.avatarUrl
         ? `<span class="tutor-photo"><img src="${esc(tutor.avatarUrl)}" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" /></span>`
-        : `<span class="tutor-photo">${esc(initials(tutor.name))}</span>`;
-      const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
-      return `<article class="tutor-card" data-profile="${esc(tutor.id)}">
+        : `<span class="tutor-photo">${esc(tutorInitials(tutor.name))}</span>`;
+      return `<article class="tutor-card">
         <button class="tutor-open" type="button" data-profile="${esc(tutor.id)}" aria-label="View ${esc(tutor.name)}'s profile">
           ${photo}
           <div class="tutor-id">
-            <h3>${esc(tutor.name)}</h3>
-            <small>${esc(focus || 'Ìdíléwa tutor')}</small>
-            ${statusMarkup(tutor)}
+            <h3>${esc(tutor.name)}${tutor.badged ? ` ${tickMarkup()}` : ''}</h3>
+            <small>${esc(subtitle(tutor))}</small>
           </div>
         </button>
-        ${badgeMarkup(tutor)}
         ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : '<p>This tutor has not added a short introduction yet.</p>'}
         ${permissionPills(tutor) ? `<div class="tutor-meta">${permissionPills(tutor)}</div>` : ''}
         <div class="tutor-actions">
-          <button class="mk-btn" type="button" data-profile="${esc(tutor.id)}">View profile</button>
+          <button class="mk-btn" type="button" data-profile="${esc(tutor.id)}">View Profile</button>
           <button class="mk-btn mk-primary" type="button" data-connect="${esc(tutor.id)}" data-name="${esc(tutor.name)}">Ask To Connect</button>
         </div>
       </article>`;
     }
 
-    const allTutors = () => [...(state.data?.verified || []), ...(state.data?.tutors || [])];
-
     function openProfile(id) {
       const tutor = allTutors().find((entry) => entry.id === id);
       if (!tutor) return;
-      const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
       els.profileName.innerHTML = `${esc(tutor.name)}${tutor.badged ? ` ${tickMarkup()}` : ''}`;
-      els.profileFocus.textContent = focus || 'Ìdíléwa tutor';
+      els.profileFocus.textContent = subtitle(tutor);
       els.profilePhoto.innerHTML = tutor.avatarUrl
         ? `<img src="${esc(tutor.avatarUrl)}" alt="" aria-hidden="true" referrerpolicy="no-referrer" />`
-        : esc(initials(tutor.name));
+        : esc(tutorInitials(tutor.name));
       els.profileStatus.innerHTML = statusExplanation(tutor);
       els.profileBio.textContent = tutor.bio || 'This tutor has not added a short introduction yet.';
-      const pills = [];
-      if (tutor.badged) pills.push('<span class="meta-pill">Badged tutor</span>');
-      else if (tutor.verified) pills.push('<span class="meta-pill">Verified tutor</span>');
-      if (tutor.permission?.child) pills.push('<span class="meta-pill">Children approved</span>');
-      if (tutor.permission?.adult) pills.push('<span class="meta-pill">Adults approved</span>');
-      els.profileMeta.innerHTML = pills.join('');
+      els.profileMeta.innerHTML = permissionPills(tutor);
       els.profileConnect.dataset.connect = tutor.id;
       els.profileConnect.dataset.name = tutor.name;
       if (history.replaceState) history.replaceState(null, '', `#tutor-${encodeURIComponent(tutor.id)}`);
       els.profileDialog.showModal();
     }
 
-    function closeProfile() {
-      els.profileDialog.close();
-      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
-    }
-
     function matches(tutor) {
       const query = state.query.trim().toLowerCase();
-      if (state.language !== 'All' && tutor.teachingLanguage !== state.language) return false;
+      if (state.language !== 'all' && languageSlug(tutor.teachingLanguage) !== state.language) return false;
       if (!query) return true;
       return [tutor.name, tutor.bio, tutor.teachingFocus, tutor.teachingLanguage]
         .filter(Boolean)
@@ -332,16 +305,17 @@
     }
 
     function renderChips(tutors) {
-      const languages = [...new Set(tutors.map((tutor) => tutor.teachingLanguage).filter(Boolean))].sort();
-      const options = ['All', ...languages];
-      els.chips.replaceChildren(...options.map((language) => {
+      const languages = [...new Set(tutors.map((tutor) => languageSlug(tutor.teachingLanguage)).filter(Boolean))]
+        .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b), 'en'));
+      const options = ['all', ...languages];
+      els.chips.replaceChildren(...options.map((slug) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'chip';
-        button.textContent = language === 'All' ? 'All languages' : language;
-        button.setAttribute('aria-pressed', String(state.language === language));
+        button.textContent = slug === 'all' ? 'All languages' : languageLabel(slug);
+        button.setAttribute('aria-pressed', String(state.language === slug));
         button.addEventListener('click', () => {
-          state.language = language;
+          state.language = slug;
           els.chips.querySelectorAll('.chip').forEach((chip) => {
             chip.setAttribute('aria-pressed', String(chip === button));
           });
@@ -352,29 +326,25 @@
     }
 
     function render() {
-      const verified = (state.data?.verified || []).filter(matches);
-      const others = (state.data?.tutors || []).filter(matches);
-      els.verifiedBand.hidden = (state.data?.verified || []).length === 0;
-      els.verifiedGrid.innerHTML = verified.map(cardMarkup).join('');
-      els.verifiedEmpty.hidden = verified.length > 0;
-      els.tutorGrid.innerHTML = others.map(cardMarkup).join('');
-      els.tutorEmpty.hidden = others.length > 0;
+      const tutors = allTutors().filter(matches);
+      els.grid.innerHTML = tutors.map(cardMarkup).join('');
+      els.empty.hidden = tutors.length > 0;
       els.statVerified.textContent = String(state.data?.verifiedCount ?? 0);
       els.statTotal.textContent = String(state.data?.total ?? 0);
     }
 
     async function load() {
-      els.verifiedGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+      els.grid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
       try {
         const response = await fetch('/api/marketplace/tutors', { headers: { Accept: 'application/json' }, cache: 'no-store' });
         const payload = await response.json().catch(() => null);
         if (!response.ok || !payload) throw new Error(payload?.error || 'The tutor list could not be loaded.');
         state.data = payload;
-        renderChips([...(payload.verified || []), ...(payload.tutors || [])]);
+        renderChips(allTutors());
         render();
       } catch (error) {
-        els.verifiedGrid.innerHTML = '';
-        els.tutorGrid.innerHTML = '';
+        els.grid.innerHTML = '';
+        els.empty.hidden = true;
         els.error.hidden = false;
         els.error.textContent = `${error.message} Refresh the page, or open the family dashboard to see tutors there.`;
       }
@@ -386,20 +356,19 @@
     });
 
     document.addEventListener('click', (event) => {
-      const profile = event.target.closest('[data-profile]');
-      if (profile && !event.target.closest('[data-connect]')) {
-        openProfile(profile.dataset.profile);
+      const connect = event.target.closest('[data-connect]');
+      if (connect) {
+        const name = connect.dataset.name || 'this tutor';
+        document.getElementById('connect-copy').textContent = `Ask your family to connect with ${name}. Your parent or guardian approves the connection first, then lessons can be booked.`;
+        els.connectDialog.showModal();
         return;
       }
-      const trigger = event.target.closest('[data-connect]');
-      if (!trigger) return;
-      const name = trigger.dataset.name || 'this tutor';
-      document.getElementById('connect-copy').textContent = `Ask your family to connect with ${name}. Your parent or guardian approves the connection first, then lessons can be booked.`;
-      els.dialog.showModal();
+      const profile = event.target.closest('[data-profile]');
+      if (profile) openProfile(profile.dataset.profile);
     });
 
-    document.getElementById('connect-close').addEventListener('click', () => els.dialog.close());
-    document.getElementById('profile-close').addEventListener('click', closeProfile);
+    document.getElementById('connect-close').addEventListener('click', () => els.connectDialog.close());
+    document.getElementById('profile-close').addEventListener('click', () => els.profileDialog.close());
     els.profileDialog.addEventListener('close', () => {
       if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
     });

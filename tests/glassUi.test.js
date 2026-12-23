@@ -78,10 +78,10 @@ test('the keybar steps aside instead of covering the composer it edits', () => {
   assert.equal(desktop.top, 354);
 });
 
-test('the preview tutor composer opts out of the diacritic bar', () => {
+test('any composer marked data-no-keybar still opts out of the diacritic bar', () => {
   assert.match(js, /closest\('\[data-no-keybar\]'\)/);
-  assert.match(home, /<form class="tutorCompose" id="tutorChatForm" data-no-keybar><input[^>]*id="tutorMessage"/);
   assert.match(js, /window\.visualViewport/);
+  assert.doesNotMatch(home, /id="tutorChatForm"|id="tutorModal"/, 'the simulated tutor chat is gone');
 });
 
 test('buttons carry a four pixel lip that depresses', () => {

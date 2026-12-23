@@ -87,6 +87,7 @@ import {
   saveCodeSubmission,
   saveVoiceRecord
 } from './src/supabaseClient.js';
+import { TUTOR_AVATAR_PRESETS } from './src/tutorAvatars.js';
 import {
   getVoiceGradeLessonSlice,
   getVoiceGradePath,
@@ -3912,6 +3913,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const initial = name.trim().charAt(0).toUpperCase() || 'T';
     const teachingLanguage = details.teachingLanguage || 'yoruba';
     const mediaState = getCurrentTutorMedia();
+    const currentAvatar = typeof user.avatar === 'string' ? user.avatar : '';
     return renderTutorWorkspace('tutor-profile', 'My Profile', `${renderTutorHeading('Your educator profile', 'My Profile', 'Manage your name and teaching details. Your sign-in email is managed by your Idilewa account.')}
       <section class="tutor-profile-layout">
         <section class="tutor-profile-media tutor-panel" aria-label="Profile pictures">
@@ -3925,7 +3927,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
               <label class="tutor-image-button" for="tutor-background-input">${icon('image', 14)} Change cover picture</label>
             </div>
           </div>
-          <p id="tutor-profile-media-help" class="tutor-profile-image-help">Choose a JPG, PNG or WebP image up to 10 MB. Images are resized and stored in your private tutor account.</p>
+          <fieldset class="tutor-avatar-picker">
+            <legend>Choose an avatar</legend>
+            <p>Pick an illustrated avatar that feels like you, or upload your own photo below.</p>
+            <div class="tutor-avatar-grid">
+              ${TUTOR_AVATAR_PRESETS.map((preset, index) => `<button type="button" class="tutor-avatar-choice${preset === currentAvatar ? ' is-selected' : ''}" data-action="tutor-avatar-preset" data-avatar-preset="${preset}" aria-pressed="${preset === currentAvatar}" aria-label="Avatar option ${index + 1}"><img src="${preset}" alt="" aria-hidden="true" loading="lazy" /></button>`).join('')}
+            </div>
+          </fieldset>
+          <p id="tutor-profile-media-help" class="tutor-profile-image-help">Choose an illustrated avatar above, or upload a JPG, PNG or WebP image up to 10 MB. Uploads are resized and stored in your private tutor account.</p>
           <p class="tutor-profile-media-status" data-tutor-profile-media-status role="status" aria-live="polite">${esc(mediaState.error || '')}</p>
           <button type="button" class="tutor-image-retry" data-action="tutor-profile-media-retry" ${mediaState.error ? '' : 'hidden'}>Try loading photos again</button>
         </section>
@@ -4010,6 +4019,34 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       showToast(message, 'error');
     } finally {
       if (input?.isConnected) input.disabled = false;
+    }
+  }
+
+  async function saveTutorAvatarPreset(preset) {
+    const user = getCurrentUser();
+    if (!user?.id || (user.role !== 'educator' && user.role !== 'tutor')) {
+      showToast('Sign in with your tutor account before choosing an avatar.', 'error');
+      return;
+    }
+    if (!TUTOR_AVATAR_PRESETS.includes(preset)) return;
+    const status = document.querySelector('[data-tutor-profile-media-status]');
+    if (status) status.textContent = 'Saving your avatar…';
+    try {
+      await updateEducatorProfile({ avatar_url: preset, profile_avatar_path: null }, { expectedUserId: user.id });
+      if (getCurrentUser()?.id !== user.id) return;
+      tutorProfileMediaState.loadedAt = 0;
+      await loadTutorProfileMedia(true);
+      document.querySelectorAll('[data-avatar-preset]').forEach((button) => {
+        const selected = button.dataset.avatarPreset === preset;
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      if (status) status.textContent = 'Avatar saved.';
+      showToast('Avatar saved.', 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Your avatar could not be saved.';
+      if (status) status.textContent = message;
+      showToast(message, 'error');
     }
   }
 
@@ -9353,6 +9390,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (actionEl) {
       if (actionEl.dataset.action === 'tutor-profile-media-retry') {
         void loadTutorProfileMedia(true);
+        return;
+      }
+      if (actionEl.dataset.action === 'tutor-avatar-preset') {
+        void saveTutorAvatarPreset(actionEl.dataset.avatarPreset);
         return;
       }
       if (actionEl.dataset.action === 'parent-profile-media-retry') {
