@@ -449,60 +449,6 @@ function setupTestimonials() {
 /* 19 & 2. Tutor chat preview drawer (spring + blur + show/hide)       */
 /* ------------------------------------------------------------------ */
 
-function setupTutorDrawer() {
-  const modal = byId('tutorModal');
-  if (!modal) return;
-  let closing = false;
-
-  const originalOpen = window.openTutorChat;
-  if (typeof originalOpen === 'function' && !originalOpen.__fx26) {
-    const wrappedOpen = function openTutorChatFx(...args) {
-      closing = false;
-      modal.classList.remove('fx-closing');
-      modal.classList.add('fx-open');
-      const result = originalOpen.apply(this, args);
-      sfx('click');
-      return result;
-    };
-    wrappedOpen.__fx26 = true;
-    window.openTutorChat = wrappedOpen;
-  }
-
-  const originalClose = window.closeTutorChat;
-  if (typeof originalClose === 'function' && !originalClose.__fx26) {
-    const wrappedClose = function closeTutorChatFx(...args) {
-      if (closing) return undefined;
-      if (reduce) {
-        modal.classList.remove('fx-open', 'fx-closing');
-        return originalClose.apply(this, args);
-      }
-      closing = true;
-      modal.classList.add('fx-closing');
-      window.setTimeout(() => {
-        const result = originalClose.apply(this, args);
-        modal.classList.remove('fx-closing', 'fx-open');
-        closing = false;
-        return result;
-      }, 210);
-      return undefined;
-    };
-    wrappedClose.__fx26 = true;
-    window.closeTutorChat = wrappedClose;
-  }
-
-  const form = byId('tutorChatForm');
-  if (form) {
-    const guardEmpty = (event) => {
-      const input = byId('tutorMessage');
-      if (input && !input.value.trim()) {
-        event.preventDefault();
-        wiggle(input.closest('.tutorCompose') || input);
-      }
-    };
-    form.addEventListener('submit', guardEmpty, true);
-    form.querySelector('button[type="submit"]')?.addEventListener('click', guardEmpty, true);
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* 10. Accordion drawers expand smoothly                               */
@@ -1270,7 +1216,6 @@ function initEffects26() {
   run(setupReveal);
   run(setupStepsEffects);
   run(setupTestimonials);
-  run(setupTutorDrawer);
   run(setupAccordions);
   run(setupGameCards);
   run(setupVocabDrawerFx);

@@ -23,15 +23,15 @@ test('badged tutors lead the verified list and are the only ones with a badge', 
   assert.equal(result.verifiedCount, 2);
   assert.equal(result.badgedCount, 1);
 
-  assert.equal(result.verified[0].badge, 'Badged tutor');
+  assert.equal(result.verified[0].badge, 'Blue tick');
   assert.equal(result.verified[0].badged, true);
-  assert.equal(result.verified[0].statusLabel, 'Badged tutor');
+  assert.equal(result.verified[0].statusLabel, 'Documents approved and fee paid');
   assert.deepEqual(result.verified[0].permission, { child: true, adult: false });
 
   assert.equal(result.verified[1].verified, true, 'an unpaid tutor is still verified');
   assert.equal(result.verified[1].badged, false);
   assert.equal(result.verified[1].badge, '', 'only a paid tutor carries the badge');
-  assert.equal(result.verified[1].statusLabel, 'Verified tutor');
+  assert.equal(result.verified[1].statusLabel, 'Documents approved');
 
   const unverified = result.tutors[0];
   assert.equal(unverified.verified, false);
@@ -61,15 +61,14 @@ test('a broken or empty directory produces an empty marketplace', () => {
   assert.deepEqual(buildMarketplace(null, null).total, 0);
 });
 
-test('the marketplace page renders the badge only for badged tutors', () => {
+test('the marketplace page renders the blue tick only for paid and verified tutors', () => {
   const page = readFileSync(new URL('../tutors.html', import.meta.url), 'utf8');
-  assert.match(page, /id="verified-band"/);
-  assert.match(page, /Verified And Badged Tutors/);
   assert.match(page, /\/api\/marketplace\/tutors/);
-  assert.match(page, /if \(tutor\.badged\) return `<span class="badge">/, 'the tick is gated on the paid badge');
-  assert.match(page, /if \(tutor\.verified\) return '<span class="status is-verified">Verified tutor/, 'an unpaid tutor gets a label, not the tick');
-  assert.match(page, /Still Verifying/, 'the second band says what those tutors are waiting on');
-  assert.doesNotMatch(page, /class="badge"[^`]*Not verified/, 'unverified tutors never get a badge');
+  assert.match(page, /id="tutor-grid"/);
+  assert.match(page, /\$\{tutor\.badged \? ` \$\{tickMarkup\(\)\}` : ''\}/, 'the tick is gated on the paid badge');
+  assert.doesNotMatch(page, /Badged tutor|Verified tutor|Registered tutor/, 'a card carries the tick, never a category label');
+  assert.doesNotMatch(page, /Verified And Badged Tutors|Still Verifying|id="verified-band"/, 'one list, no tier headings');
+  assert.match(page, /const badged = verified\.filter\(\(tutor\) => tutor\?\.badged === true\)/, 'paid tutors lead the list');
 });
 
 test('a family can open a tutor profile from the marketplace and see the tier', () => {

@@ -125,20 +125,20 @@ test('the public payload never leaks document paths or reviewer notes', () => {
   const serialized = JSON.stringify(payload);
   assert.equal(payload.verified, true);
   assert.equal(payload.badged, true);
-  assert.equal(payload.badge, 'Badged tutor');
-  assert.equal(payload.statusLabel, 'Badged tutor');
+  assert.equal(payload.badge, 'Blue tick');
+  assert.equal(payload.statusLabel, 'Documents approved and fee paid');
   assert.equal(serialized.includes('documents/'), false);
   assert.equal(serialized.includes('cs_live_1'), false);
   assert.equal(Object.keys(payload).sort().join(','), 'badge,badged,permission,reviewedAt,statusLabel,verified');
   assert.equal(publicVerification(approvedRecord({ status: 'draft' })).badge, '', 'a draft carries no badge');
 });
 
-test('an unpaid but verified tutor is labelled verified and carries no badge', () => {
+test('an unpaid but verified tutor has approved documents and carries no badge', () => {
   const payload = publicVerification(approvedRecord({ fee: { paidAt: null } }));
   assert.equal(payload.verified, true);
   assert.equal(payload.badged, false);
   assert.equal(payload.badge, '', 'the badge is reserved for tutors who paid');
-  assert.equal(payload.statusLabel, 'Verified tutor');
+  assert.equal(payload.statusLabel, 'Documents approved');
   assert.deepEqual(payload.permission, { child: false, adult: false }, 'teaching still needs the fee');
 });
 

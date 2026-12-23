@@ -384,7 +384,7 @@ function buildMoreView() {
     </div>
     <div class="p1-more-grid">
       <button type="button" class="p1-more-card" data-app-goto="progress"><span class="p1-more-card__art">${v5Img('learner', { decorative: true, sizes: '320px' })}</span><strong>My Progress</strong><span>XP, streaks &amp; saved words</span></button>
-      <button type="button" class="p1-more-card" data-app-goto="tutors"><span class="p1-more-card__art">${v5Img('tutorMarket', { decorative: true, sizes: '320px' })}</span><strong>Live Tutors</strong><span>Adé, Nneka, Sani &amp; Asha</span></button>
+      <button type="button" class="p1-more-card" data-app-goto="tutors"><span class="p1-more-card__art">${v5Img('tutorMarket', { decorative: true, sizes: '320px' })}</span><strong>Live Tutors</strong><span>Real tutors, real languages</span></button>
       <button type="button" class="p1-more-card" data-app-goto="aiChat"><span class="p1-more-card__art">${v5Img('conversation', { decorative: true, sizes: '320px' })}</span><strong>Ìjìròrò Tutor</strong><span>Offline tones &amp; proverbs</span></button>
       <button type="button" class="p1-more-card" data-app-goto="testimonials"><span class="p1-more-card__art">${v5Img('presentation', { decorative: true, sizes: '320px' })}</span><strong>Learner Stories</strong><span>Tọ́yìn, Túndé, Zainab, Amina</span></button>
       <button type="button" class="p1-more-card" data-app-goto="appAboutView"><span class="p1-more-card__art">${v5Img('about', { decorative: true, sizes: '320px' })}</span><strong>About Ìdíléwa</strong><span>Our mission &amp; heritage</span></button>
@@ -428,14 +428,9 @@ function buildSidebar() {
       <button type="button" class="app-btn app-btn--primary" data-app-goto="aiChat">Open Quick Tutor</button>
     </section>
     <section class="app-side-card" aria-label="Live Tutorship Preview">
-      <div class="app-side-head"><h2>Live Tutors</h2><span class="app-side-chip">4 languages</span></div>
-      <div class="p1-rail-art">${v5Img('tutorMarket', { alt: 'Verified tutors ready to guide learners', sizes: '320px' })}</div>
-      <div class="p1-tutors-preview-row">
-        <span class="p1-tutor-pill">Adé <small>YO</small></span>
-        <span class="p1-tutor-pill">Nneka <small>IG</small></span>
-        <span class="p1-tutor-pill">Sani <small>HA</small></span>
-        <span class="p1-tutor-pill">Asha <small>SW</small></span>
-      </div>
+      <div class="app-side-head"><h2>Live Tutors</h2><span class="app-side-chip" data-live-tutor-languages>Live</span></div>
+      <div class="p1-rail-art">${v5Img('tutorMarket', { alt: 'Tutors ready to guide learners', sizes: '320px' })}</div>
+      <div class="p1-tutors-preview-row" data-live-tutor-pills></div>
       <button type="button" class="app-btn app-btn--soft" data-app-goto="tutors">Meet Live Tutors</button>
     </section>
     <section class="app-side-card app-side-progress-card" aria-label="My progress">

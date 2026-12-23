@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { normalizeEducatorProfile } from './educatorProfile.js';
+import { isTutorAvatarPreset } from './tutorAvatars.js';
 import { AUTH_USER_STORAGE_KEY, notifyAuthStateChanged } from './authState.js';
 import { createSessionExpiredError, hasVerifiedMfaFactor, isSessionGoneError } from './tutorSession.js';
 
@@ -377,6 +378,7 @@ export async function signUp({
         ...(role === 'educator' ? {
           country: normalizedEducatorProfile.country,
           time_zone: normalizedEducatorProfile.timeZone,
+          ...(normalizedEducatorProfile.gender ? { gender: normalizedEducatorProfile.gender } : {}),
           teaching_subject: normalizedEducatorProfile.teachingSubject,
           teaching_experience: normalizedEducatorProfile.teachingExperience,
           qualifications: normalizedEducatorProfile.qualifications,
@@ -1174,7 +1176,7 @@ async function requireCurrentAuthUser(expectedUserId) {
 export async function updateEducatorProfile(profile, { expectedUserId } = {}) {
   const { client, user } = await requireCurrentAuthUser(expectedUserId);
   const payload = {};
-  const allowedFields = ['name', 'bio', 'teaching_focus', 'teaching_language', 'profile_avatar_path', 'profile_background_path'];
+  const allowedFields = ['name', 'bio', 'teaching_focus', 'teaching_language', 'profile_avatar_path', 'profile_background_path', 'avatar_url'];
   for (const field of Object.keys(profile || {})) {
     if (!allowedFields.includes(field)) throw new Error('This profile field cannot be changed here.');
   }
@@ -1201,6 +1203,14 @@ export async function updateEducatorProfile(profile, { expectedUserId } = {}) {
       throw new Error('Choose a valid primary teaching language.');
     }
     payload.teaching_language = profile.teaching_language;
+  }
+  if (Object.hasOwn(profile || {}, 'avatar_url')) {
+    const avatarUrl = profile.avatar_url;
+    if (avatarUrl !== null && !isTutorAvatarPreset(avatarUrl)) {
+      throw new Error('Choose one of the illustrated avatars, or upload your own photo.');
+    }
+    payload.avatar_url = avatarUrl;
+    if (avatarUrl) payload.profile_avatar_path = null;
   }
   for (const [field, kind] of [
     ['profile_avatar_path', 'avatar'],
@@ -1233,7 +1243,7 @@ export async function getTutorProfileMedia(expectedUserId) {
   const { client, user } = await requireCurrentAuthUser(expectedUserId);
   const { data: profile, error } = await client
     .from('profiles')
-    .select('id, role, profile_avatar_path, profile_background_path')
+    .select('id, role, profile_avatar_path, profile_background_path, avatar_url')
     .eq('id', user.id)
     .eq('role', 'educator')
     .maybeSingle();
@@ -1251,14 +1261,15 @@ export async function getTutorProfileMedia(expectedUserId) {
     if (!data?.signedUrl) throw new Error('The private image service returned no profile image URL.');
     return data.signedUrl;
   };
-  const [avatarUrl, backgroundUrl] = await Promise.all([
+  const [signedAvatarUrl, backgroundUrl] = await Promise.all([
     signedUrl(profile.profile_avatar_path, 'avatar'),
     signedUrl(profile.profile_background_path, 'background'),
   ]);
+  const presetAvatarUrl = isTutorAvatarPreset(profile.avatar_url) ? profile.avatar_url : '';
   return {
     avatarPath: profile.profile_avatar_path || '',
     backgroundPath: profile.profile_background_path || '',
-    avatarUrl,
+    avatarUrl: signedAvatarUrl || presetAvatarUrl,
     backgroundUrl,
   };
 }

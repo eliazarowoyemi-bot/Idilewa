@@ -139,6 +139,11 @@ function tutorForm() {
       <label class="id-auth-field id-auth-span" for="id-auth-tutor-email">Email address
         <input id="id-auth-tutor-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required />
       </label>
+      <label class="id-auth-field" for="id-auth-tutor-gender">Gender
+        <select id="id-auth-tutor-gender" name="gender" data-google-required required>
+          <option value="">Choose gender</option><option value="female">Female</option><option value="male">Male</option>
+        </select>
+      </label>
       <label class="id-auth-field" for="id-auth-tutor-country">Country
         <select id="id-auth-tutor-country" name="country" autocomplete="country-name" data-google-required required>
           <option value="">Choose country</option><option>United Kingdom</option><option>Nigeria</option><option>Ghana</option><option>United States</option><option>Canada</option><option>Other</option>
@@ -1193,6 +1198,7 @@ async function handleDialogSubmit(event) {
         educatorProfile: {
           country: String(formData.get('country') || '').trim(),
           timeZone: String(formData.get('timeZone') || '').trim(),
+          gender: String(formData.get('gender') || '').trim(),
           teachingSubject: String(formData.get('teachingSubject') || '').trim(),
           teachingExperience: String(formData.get('teachingExperience') || '').trim(),
           qualifications: String(formData.get('qualifications') || '').trim(),

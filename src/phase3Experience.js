@@ -14,7 +14,6 @@ import {
   V5_GAMES,
   V5_HERITAGE_DECK,
   V5_LEARNER_STORIES,
-  V5_TUTORS,
 } from './v5Assets.js';
 
 const GAME_META = [
@@ -193,48 +192,6 @@ const HERITAGE_DECK = {
   },
 };
 
-const TUTOR_PROFILES = {
-  'Adé': {
-    lang: 'Yorùbá',
-    greeting: 'Ẹ káàbọ̀! What Yorùbá greeting, tone, or phrase shall we practise today?',
-    samplePrompts: [
-      { label: 'Morning greeting', reply: 'Try “Ẹ káàárọ̀” (eh KAH-ah-roh) for a respectful good morning!' },
-      { label: 'Tone tip', reply: 'Yorùbá marks high (á), mid (a), and low (à) tones — they change meaning.' },
-      { label: 'Family words', reply: 'Start with “ìyá” (mother), “bàbá” (father), and “ẹ̀gbọ́n” (older sibling).' },
-    ],
-    artIndex: 0,
-  },
-  'Nneka': {
-    lang: 'Igbo',
-    greeting: 'Nnọọ! Ready to practise natural Igbo greetings and everyday conversation?',
-    samplePrompts: [
-      { label: 'Warm welcome', reply: '“Nnọọ” means welcome! You can also ask “Kedu?” (How are you?).' },
-      { label: 'Vowel harmony', reply: 'Igbo dots beneath ọ, ị, ụ help separate vowel groups smoothly.' },
-      { label: 'Count to 3', reply: 'Let’s count: otù (1), àbụọ (2), àtọ (3). Well done!' },
-    ],
-    artIndex: 1,
-  },
-  'Sani': {
-    lang: 'Hausa',
-    greeting: 'Sannu! Let’s build beginner Hausa phrases step by step.',
-    samplePrompts: [
-      { label: 'Basic greeting', reply: 'Say “Sannu” (hello) or “Ina kwana?” (good morning, lit. how did you sleep?).' },
-      { label: 'Polite thanks', reply: '“Na gode” means thank you — reply “Yauwa” or “Ba komai” (you’re welcome).' },
-      { label: 'Daily goal', reply: 'Short 5-minute listening sessions build confident Hausa rhythm!' },
-    ],
-    artIndex: 2,
-  },
-  'Asha': {
-    lang: 'Kiswahili',
-    greeting: 'Karibu! Let’s practise friendly everyday Kiswahili together.',
-    samplePrompts: [
-      { label: 'Friendly hello', reply: 'Try “Habari?” (How are you?) and reply “Nzuri sana!” (Very good!).' },
-      { label: 'Stress tip', reply: 'In Kiswahili, place gentle stress on the second-to-last syllable: ka-RI-bu.' },
-      { label: 'Essential words', reply: 'Remember “Asante” (thank you), “Tafadhali” (please), and “Rafiki” (friend).' },
-    ],
-    artIndex: 3,
-  },
-};
 
 const VOICE_CODES = {
   'Yorùbá': 'yo-NG',
@@ -892,151 +849,17 @@ export function initPhase3Experience(ctx = {}) {
   /* 6. Replace inline base64 / legacy photos with v5 3D WebP portraits  */
   /* ------------------------------------------------------------------ */
 
-  function upgradeLegacyPortraits() {
-    document.querySelectorAll('#tutors .tutorCard img').forEach((img, index) => {
-      const art = V5_TUTORS[index % V5_TUTORS.length];
-      if (!art) return;
-      img.src = art.sm;
-      img.srcset = art.srcset;
-      img.sizes = '(max-width: 640px) 100vw, 280px';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-    });
-
-    document.querySelectorAll('#testimonials .testSlide img').forEach((img, index) => {
-      const art = V5_LEARNER_STORIES[index % V5_LEARNER_STORIES.length];
-      if (!art) return;
-      img.src = art.sm;
-      img.srcset = art.srcset;
-      img.sizes = '(max-width: 640px) 100vw, 320px';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-    });
-
-    const homeFeatureMap = {
-      voice: V5_ASSETS.vocabulary,
-      code: V5_ASSETS.coding,
-      ai: V5_ASSETS.conversation,
-      heritage: V5_ASSETS.heritage,
-    };
-    document.querySelectorAll('#home .featureTile').forEach((tile) => {
-      const key = Object.keys(homeFeatureMap).find((k) => tile.classList.contains(k));
-      const img = tile.querySelector('img');
-      if (!key || !img) return;
-      img.src = homeFeatureMap[key].sm;
-      img.srcset = homeFeatureMap[key].srcset;
-      img.sizes = '260px';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-    });
-  }
 
   /* ------------------------------------------------------------------ */
   /* 7. Live Tutorship — Slide-Up Chat Preview Drawer Enhancements       */
   /* ------------------------------------------------------------------ */
 
-  function enhanceTutorPreviewDrawer() {
-    const modal = byId('tutorModal');
-    const dialogTop = modal?.querySelector('.tutorDialogTop');
-    const log = byId('tutorChatLog');
-    const form = byId('tutorChatForm');
-    if (!modal || !dialogTop || !log || !form || modal.dataset.p3Enhanced === 'true') return;
-    modal.dataset.p3Enhanced = 'true';
-
-    let activeTutorName = 'Adé';
-
-    // Grabber bar for slide-up sheet feel
-    const grabber = document.createElement('div');
-    grabber.className = 'p3-sheet-grabber';
-    grabber.setAttribute('aria-hidden', 'true');
-    dialogTop.before(grabber);
-
-    // Quick starter chips above compose form
-    const starterBar = document.createElement('div');
-    starterBar.className = 'p3-tutor-starters';
-    starterBar.setAttribute('role', 'group');
-    starterBar.setAttribute('aria-label', 'Preview conversation starters');
-    form.before(starterBar);
-
-    const portrait = document.createElement('img');
-    portrait.className = 'p3-tutor-modal-avatar';
-    portrait.alt = 'Selected tutor portrait';
-    dialogTop.prepend(portrait);
-
-    const listenBtn = document.createElement('button');
-    listenBtn.type = 'button';
-    listenBtn.className = 'p2-audio-chip';
-    listenBtn.textContent = '🔊 Listen';
-    dialogTop.querySelector('.tutorClose')?.before(listenBtn);
-
-    function appendTutorReply(text) {
-      const bubble = document.createElement('div');
-      bubble.className = 'tutorBubble';
-      bubble.textContent = text;
-      log.append(bubble);
-      log.scrollTop = log.scrollHeight;
-    }
-
-    function applyTutorProfile(name) {
-      activeTutorName = TUTOR_PROFILES[name] ? name : 'Adé';
-      const profile = TUTOR_PROFILES[activeTutorName];
-      const art = V5_TUTORS[profile.artIndex % V5_TUTORS.length];
-      if (art) portrait.src = art.sm;
-      portrait.alt = `${activeTutorName} portrait`;
-      log.innerHTML = '';
-      appendTutorReply(profile.greeting);
-      starterBar.innerHTML = profile.samplePrompts.map((p, idx) => (
-        `<button type="button" class="p3-diff-pill" data-p3-tutor-prompt="${idx}">${escapeHtml(p.label)}</button>`
-      )).join('');
-    }
-
-    listenBtn.addEventListener('click', () => {
-      const profile = TUTOR_PROFILES[activeTutorName] || TUTOR_PROFILES['Adé'];
-      speakWord(profile.greeting, normalizeLang(profile.lang));
-    });
-
-    starterBar.addEventListener('click', (event) => {
-      const btn = event.target instanceof Element ? event.target.closest('[data-p3-tutor-prompt]') : null;
-      if (!btn) return;
-      const profile = TUTOR_PROFILES[activeTutorName] || TUTOR_PROFILES['Adé'];
-      const item = profile.samplePrompts[Number(btn.getAttribute('data-p3-tutor-prompt'))];
-      if (!item) return;
-      const mine = document.createElement('div');
-      mine.className = 'tutorBubble mine';
-      mine.textContent = item.label;
-      log.append(mine);
-      appendTutorReply(item.reply);
-    });
-
-    form.addEventListener('submit', () => {
-      window.setTimeout(() => {
-        appendTutorReply(`Preview reply from ${activeTutorName}: Great question! Try one of the starter chips above or practise this inside the Language Academy.`);
-      }, 220);
-    });
-
-    if (typeof window.openTutorChat === 'function' && !window.openTutorChat.__p3Wrapped) {
-      const origOpen = window.openTutorChat;
-      const wrapped = function (name, lang) {
-        const res = origOpen.apply(this, arguments);
-        applyTutorProfile(name || 'Adé');
-        if (lang && !TUTOR_PROFILES[name]) {
-          const desc = byId('tutorDialogDesc');
-          if (desc) desc.textContent = lang;
-        }
-        return res;
-      };
-      wrapped.__p3Wrapped = true;
-      window.openTutorChat = wrapped;
-    }
-  }
 
   // Boot all Phase 3 & 4 enhancements
   enhanceQuestCards();
   enhanceTutorChat();
   mountHeritageDeck();
   enhanceLearnerCarousel();
-  upgradeLegacyPortraits();
-  enhanceTutorPreviewDrawer();
   updateArenaStats();
   syncArenaTimer();
 
