@@ -7,7 +7,6 @@ import {
 import { installHomepageLearningView } from './homepageLearningView.js';
 
 const LESSON_TYPE = 'homepage-academy-stage';
-const TOTAL_STAGES = 20;
 
 function isAcademyRecord(record) {
   const { language, level, age, stage } = record?.meta || {};
@@ -16,8 +15,7 @@ function isAcademyRecord(record) {
     && typeof level === 'string'
     && typeof age === 'string'
     && Number.isInteger(stage)
-    && stage >= 1
-    && stage <= TOTAL_STAGES;
+    && stage >= 1;
 }
 
 export function createHomepageProgressSync({
@@ -74,8 +72,7 @@ export function createHomepageProgressSync({
       || typeof level !== 'string'
       || typeof age !== 'string'
       || !Number.isInteger(stage)
-      || stage < 0
-      || stage >= TOTAL_STAGES) {
+      || stage < 0) {
       setStatus('This stage could not be synced. Your device-saved progress is unchanged.');
       return;
     }
@@ -206,7 +203,7 @@ export function installHomepageProgressSync({
 
     groups.forEach((stages, label) => {
       const item = documentObject.createElement('p');
-      item.textContent = `${label}: ${stages.size} / ${TOTAL_STAGES} stages completed.`;
+      item.textContent = `${label}: ${stages.size} ${stages.size === 1 ? 'stage' : 'stages'} completed · endless lessons.`;
       accountSummary.append(item);
     });
   }

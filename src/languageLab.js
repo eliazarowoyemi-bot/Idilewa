@@ -441,6 +441,88 @@ export function getHeritageStories(language) {
   return HERITAGE_STORIES[normalizeLanguageName(language)] || HERITAGE_STORIES['Yorùbá'];
 }
 
+// Endless practice: the curated proverbs are seeds. Each later page places a seed
+// in a new everyday scene, rotates the answer order and keeps the same reviewed
+// meaning, so Heritage Stories never reaches a final page.
+const HERITAGE_SCENES = Object.freeze({
+  'Yorùbá': [
+    ['At the market', 'At the market, a trader drops a basket of tomatoes just as customers arrive.'],
+    ['At school', 'At school, a pupil notices that a classmate has no pencil for the lesson.'],
+    ['In the family compound', 'In the family compound, rain has left the yard muddy before the guests arrive.'],
+    ['At the festival', 'Before the festival, the drummers need help carrying chairs and water.'],
+    ['On the farm', 'On the farm, one worker finishes early and sees the next row still waiting.'],
+    ['At the community meeting', 'At the community meeting, two neighbours disagree about how to repair the well.'],
+  ],
+  Igbo: [
+    ['At the market', 'At the market, a trader drops a basket of yams just as customers arrive.'],
+    ['At school', 'At school, a pupil notices that a classmate has no pencil for the lesson.'],
+    ['In the family compound', 'In the family compound, rain has left the yard muddy before the guests arrive.'],
+    ['At the festival', 'Before the festival, the dancers need help carrying chairs and drums.'],
+    ['On the farm', 'On the farm, one worker finishes early and sees the next row still waiting.'],
+    ['At the community meeting', 'At the community meeting, two neighbours disagree about how to repair the well.'],
+  ],
+  Hausa: [
+    ['At the market', 'At the market, a trader drops a basket of grain just as customers arrive.'],
+    ['At school', 'At school, a pupil notices that a classmate has no pencil for the lesson.'],
+    ['In the family compound', 'In the family compound, rain has left the yard muddy before the guests arrive.'],
+    ['At the festival', 'Before the festival, the drummers need help carrying chairs and water.'],
+    ['On the farm', 'On the farm, one worker finishes early and sees the next row still waiting.'],
+    ['At the community meeting', 'At the community meeting, two neighbours disagree about how to repair the well.'],
+  ],
+  Kiswahili: [
+    ['At the market', 'At the market, a trader drops a basket of fruit just as customers arrive.'],
+    ['At school', 'At school, a pupil notices that a classmate has no pencil for the lesson.'],
+    ['At home', 'At home, rain has left the yard muddy before the guests arrive.'],
+    ['At the festival', 'Before the festival, the drummers need help carrying chairs and water.'],
+    ['On the farm', 'On the farm, one worker finishes early and sees the next row still waiting.'],
+    ['At the community meeting', 'At the community meeting, two neighbours disagree about how to repair the well.'],
+  ],
+});
+
+const HERITAGE_CLOSERS = Object.freeze([
+  'Everyone talks about what should happen next.',
+  'The group must decide what to do before the day ends.',
+  'A younger child watches carefully to see what the adults choose.',
+  'There is enough time to help if the group works together.',
+]);
+
+const HERITAGE_QUESTIONS = Object.freeze({
+  'Yorùbá': 'What does this Yorùbá proverb ask the group to do?',
+  Igbo: 'What does this Igbo proverb ask the group to do?',
+  Hausa: 'What does this Hausa proverb ask the group to do?',
+  Kiswahili: 'What does this Kiswahili proverb ask the group to do?',
+});
+
+/**
+ * Return one story for any non-negative index. Indexes 0 and 1 return the
+ * reviewed seed stories; every later index is an endless practice variation.
+ */
+export function getEndlessHeritageStory(language, index = 0) {
+  const resolved = normalizeLanguageName(language);
+  const seeds = HERITAGE_STORIES[resolved] || HERITAGE_STORIES['Yorùbá'];
+  const safeIndex = Number.isFinite(Number(index)) ? Math.max(0, Math.floor(Number(index))) : 0;
+  const seed = seeds[safeIndex % seeds.length];
+  if (safeIndex < seeds.length) return { ...seed, scene: '', index: safeIndex };
+
+  const variation = safeIndex - seeds.length;
+  const sceneRow = HERITAGE_SCENES[resolved] || HERITAGE_SCENES['Yorùbá'];
+  const [scene, opening] = sceneRow[variation % sceneRow.length];
+  const closer = HERITAGE_CLOSERS[Math.floor(variation / sceneRow.length) % HERITAGE_CLOSERS.length];
+  const shift = variation % seed.options.length;
+  const options = seed.options.map((_, position) => seed.options[(position - shift + seed.options.length) % seed.options.length]);
+  return {
+    ...seed,
+    title: seed.title,
+    english: `${opening} ${seed.english} ${closer}`,
+    question: seed.question || HERITAGE_QUESTIONS[resolved],
+    options,
+    correct: (seed.correct + shift) % seed.options.length,
+    vocabulary: seed.vocabulary.map((item) => ({ ...item })),
+    scene,
+    index: safeIndex,
+  };
+}
+
 /* ---------------------------------------------------------------------------
    Translation — curated phrases, curated sentence patterns, and honest
    word-by-word glossing. Diacritics are optional on input.
@@ -1195,7 +1277,7 @@ export function buildTutorReply(input, { language = 'Yorùbá', level = 'Element
   }
 
   if (intent === 'heritage') {
-    const story = getHeritageStories(resolved)[0];
+    const story = getEndlessHeritageStory(resolved, tutorProverbCursor++);
     return {
       intent,
       text: replyParts({
@@ -1203,7 +1285,7 @@ export function buildTutorReply(input, { language = 'Yorùbá', level = 'Element
         pronunciation: describeTones(story.native, resolved),
         meaning: `Literal: ${story.literal} Idiomatic: ${story.idiomatic}`,
         note: `${story.moral} Wording and customs vary by community; confirm the example with a fluent local speaker. Question: ${story.question} (${story.options.join(' / ')})`,
-        followUp: 'Open Heritage Stories and choose the answer that fits the proverb.',
+        followUp: 'Open Heritage Stories for more, or ask for another proverb.',
       }),
       speech: { text: story.native, language: resolved },
     };
@@ -1328,6 +1410,7 @@ let currentPhrase = '';
 let currentLanguage = 'Yorùbá';
 let heritageIndex = 0;
 let heritageLanguage = 'Yorùbá';
+let tutorProverbCursor = 0;
 let tutorStarted = false;
 
 function getAudioContext() {
@@ -1920,8 +2003,7 @@ function mirrorRegister() {
 function renderHeritage() {
   const panel = document.getElementById('heritagePanel');
   if (!panel) return;
-  const stories = getHeritageStories(heritageLanguage);
-  const story = stories[heritageIndex % stories.length];
+  const story = getEndlessHeritageStory(heritageLanguage, heritageIndex);
 
   panel.replaceChildren();
 
@@ -1948,27 +2030,40 @@ function renderHeritage() {
     renderHeritage();
   });
 
+  const prevButton = document.createElement('button');
+  prevButton.type = 'button';
+  prevButton.className = 'secondary';
+  prevButton.textContent = 'Previous';
+  prevButton.disabled = heritageIndex <= 0;
+  prevButton.addEventListener('click', () => {
+    if (heritageIndex <= 0) return;
+    heritageIndex -= 1;
+    renderHeritage();
+  });
+
   const nextButton = document.createElement('button');
   nextButton.type = 'button';
   nextButton.className = 'secondary';
   nextButton.textContent = 'Next story';
   nextButton.addEventListener('click', () => {
-    heritageIndex = (heritageIndex + 1) % stories.length;
+    heritageIndex += 1;
     renderHeritage();
   });
 
   const counter = document.createElement('span');
   counter.className = 'muted';
-  counter.textContent = `Story ${(heritageIndex % stories.length) + 1} of ${stories.length}`;
+  counter.textContent = `Story ${heritageIndex + 1} · Endless · ${heritageLanguage}`;
 
-  controls.append(label, select, nextButton, counter);
+  controls.append(label, select, prevButton, nextButton, counter);
 
   const article = document.createElement('article');
   article.className = 'id-heritage';
 
   const eyebrow = document.createElement('p');
   eyebrow.className = 'id-heritage__eyebrow';
-  eyebrow.textContent = `Proverb example · ${heritageLanguage}`;
+  eyebrow.textContent = story.scene
+    ? `Proverb example ${heritageIndex + 1} · ${heritageLanguage} · ${story.scene}`
+    : `Proverb example ${heritageIndex + 1} · ${heritageLanguage}`;
 
   const heading = document.createElement('h2');
   heading.textContent = story.title;

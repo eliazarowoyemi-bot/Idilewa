@@ -196,16 +196,17 @@ function refreshSideProgress() {
     .sort((a, b) => b.count - a.count);
   const chip = byId('appSidePercent');
   const top = entries[0];
-  if (chip) chip.textContent = `${top ? Math.min(top.count, 20) : 0} / 20`;
+  if (chip) chip.textContent = `${top ? top.count : 0} ${top && top.count === 1 ? 'stage' : 'stages'}`;
   if (!entries.length) {
     box.innerHTML = '<p class="app-side-empty">No stages yet. Pick a language and finish your first stage.</p>';
     return;
   }
   box.innerHTML = entries.slice(0, 2).map((entry) => {
-    const count = Math.min(entry.count, 20);
+    const count = entry.count;
+    const legPercent = ((count - 1) % 20 + 1) * 5;
     return `<div class="app-side-progress">
-      <div class="app-side-progress__row"><span>${escapeHtml(entry.name)}</span><b>${count}/20</b></div>
-      <div class="app-side-bar" role="progressbar" aria-label="${escapeHtml(entry.name)} progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="${count}"><span style="width:${count * 5}%"></span></div>
+      <div class="app-side-progress__row"><span>${escapeHtml(entry.name)}</span><b>${count} ${count === 1 ? 'stage' : 'stages'} · endless</b></div>
+      <div class="app-side-bar" role="progressbar" aria-label="${escapeHtml(entry.name)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${legPercent}"><span style="width:${legPercent}%"></span></div>
     </div>`;
   }).join('');
 }
@@ -294,7 +295,7 @@ function buildSidebar() {
       <div class="app-side-stat"><span class="app-side-stat__icon app-stat__icon--heart">${svg('heart')}</span><strong data-mirror="hearts">5</strong><small>Hearts</small></div>
     </section>
     <section class="app-side-card app-side-progress-card" aria-label="My progress">
-      <div class="app-side-head"><h2>my progress</h2><span class="app-side-chip" id="appSidePercent">0 / 20</span></div>
+      <div class="app-side-head"><h2>my progress</h2><span class="app-side-chip" id="appSidePercent">0 stages</span></div>
       <div id="appSideProgress"></div>
       <button type="button" class="app-btn app-btn--soft" data-app-tab="profile">View my progress</button>
     </section>
@@ -532,8 +533,10 @@ function lessonViewOpen() {
 
 function updateFocusProgress() {
   const stage = Number(window.__idAppBridge?.getStage?.() ?? 0);
-  const total = Number(window.__idAppBridge?.getStageTotal?.() ?? 20) || 20;
-  const percent = Math.min(100, Math.max(5, Math.round(((stage + 1) / total) * 100)));
+  const bridgePercent = Number(window.__idAppBridge?.getStagePercent?.() ?? 0);
+  const percent = bridgePercent > 0
+    ? Math.min(100, Math.max(5, Math.round(bridgePercent)))
+    : Math.min(100, Math.max(5, ((stage % 20) + 1) * 5));
   const bar = byId('lessonFocusProgress');
   if (bar) bar.style.width = `${percent}%`;
   byId('lessonFocusTrack')?.setAttribute('aria-valuenow', String(percent));

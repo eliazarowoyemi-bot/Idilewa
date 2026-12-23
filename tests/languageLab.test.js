@@ -14,6 +14,7 @@ import {
   detectPitch,
   explainCodeReasoning,
   gameWordGroups,
+  getEndlessHeritageStory,
   getHeritageStories,
   getPhonetics,
   normalizeLanguageName,
@@ -174,6 +175,27 @@ test('heritage stories carry a proverb, both meanings, vocabulary and one correc
     }
   }
   assert.equal(Object.keys(HERITAGE_STORIES).length, 4);
+});
+
+test('heritage stories and tutor proverbs never run out', () => {
+  for (const language of LAB_LANGUAGES) {
+    const seen = new Set();
+    for (const index of [0, 1, 2, 7, 50, 250]) {
+      const story = getEndlessHeritageStory(language, index);
+      assert.ok(story.native.length > 10);
+      assert.ok(story.literal && story.idiomatic && story.literal !== story.idiomatic);
+      assert.ok(story.moral.length > 40);
+      assert.equal(story.options.length, 3);
+      assert.ok(Number.isInteger(story.correct) && story.correct >= 0 && story.correct < 3);
+      assert.ok(story.explanation.length > 40);
+      assert.ok(story.vocabulary.length >= 3);
+      seen.add(`${story.english}|${story.options.join('|')}`);
+    }
+    assert.ok(seen.size >= 5, `${language} must produce distinct endless pages`);
+  }
+  const first = buildTutorReply('tell me a proverb', { language: 'Hausa' });
+  const second = buildTutorReply('tell me a proverb', { language: 'Hausa' });
+  assert.notEqual(first.text, second.text);
 });
 
 test('code reasoning explains the same construct in English and the chosen language', () => {

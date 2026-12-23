@@ -40,7 +40,7 @@ html body blockquote {
   letter-spacing: normal;
 }
 
-/* Display Headline — Fredoka 700, 64px desktop / 36px mobile, 1.1, -0.02em, lowercase */
+/* Display Headline — Fredoka 700, 64px desktop / 36px mobile, 1.1, -0.02em. Case stays as written. */
 html body h1,
 html body .type-display,
 html body .display-heading,
@@ -52,11 +52,11 @@ html body .about-hero h1 {
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  text-transform: lowercase;
+  text-transform: none;
   overflow-wrap: anywhere;
 }
 
-/* Section Heading — Fredoka 700, 48px desktop / 36px mobile, 1.2, lowercase */
+/* Section Heading — Fredoka 700, 48px desktop / 36px mobile, 1.2. Case stays as written. */
 html body h2,
 html body .type-section,
 html body .section-heading,
@@ -79,7 +79,7 @@ html body .about-closing h2 {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  text-transform: lowercase;
+  text-transform: none;
   overflow-wrap: anywhere;
 }
 
@@ -202,6 +202,44 @@ html body :is(
   letter-spacing: normal;
 }
 
+/* Language and learning content: clear diacritics, natural case and readable spacing.
+   Fredoka's tight display letterforms crowd the underdots and tone marks used in
+   Yorùbá, Igbo and Hausa, so every language-learning surface uses Nunito. */
+html body :is(#heritageLab, #heritagePanel, .heritage-library-page, .id-heritage, #learning, #studio, #aiChat) :is(h1, h2, h3, h4, p, li, dt, dd, blockquote, button, select, option, textarea, input) {
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+html body :is(#heritageLab, #heritagePanel, .heritage-library-page, .id-heritage) :is(h1, h2, h3, h4) {
+  font-weight: 800;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+html body .id-heritage h2 {
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+}
+
+html body .id-heritage__proverb {
+  font-size: clamp(1.15rem, 2.4vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+html body :is(p, li, dd, dt, blockquote) {
+  text-transform: none;
+}
+
+/* Decorative lowercase stays only on the About closing panels. */
+html body .about-languages h2,
+html body .about-closing h2 {
+  text-transform: lowercase;
+}
+
 /* Brand wordmark keeps the rounded display face */
 html body .id-brand__copy strong,
 html body .about-brand strong,
@@ -220,7 +258,7 @@ html.id-night body .id-hero h1 {
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  text-transform: lowercase;
+  text-transform: none;
 }
 
 html.id-night body h2,
@@ -234,7 +272,7 @@ html.id-night body .storyCopy h2 {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  text-transform: lowercase;
+  text-transform: none;
 }
 
 html.id-night body .heroEyebrow,
