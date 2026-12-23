@@ -216,3 +216,11 @@ test('the family labels keep the casing they are written in', async () => {
   }
   assert.doesNotMatch(appSource, /My children<|DELETE PROFILE/);
 });
+
+test('Parent Settings carry the only in-portal route to account deletion', () => {
+  assert.match(
+    appSource,
+    /<strong>Delete Account<\/strong><p>Permanently Delete Your Family Account[\s\S]*?class="family-button family-button-danger" href="\/delete-account\.html">Delete Account<\/a>/,
+    'the family dashboard must offer deletion from its settings',
+  );
+});

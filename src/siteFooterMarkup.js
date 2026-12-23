@@ -9,7 +9,6 @@ const footerLinks = [
   { key: 'privacy', label: 'Privacy', href: '/privacy' },
   { key: 'terms', label: 'Terms', href: '/terms' },
   { key: 'support', label: 'Support', href: '/support' },
-  { key: 'deleteAccount', label: 'Delete Account', href: '/delete-account' },
   { key: 'cookies', label: 'Cookies', href: '/cookie-policy' },
   { key: 'refunds', label: 'Refunds', href: '/refund-policy' },
   { key: 'childSafety', label: 'Child Safety', href: '/child-safety' },

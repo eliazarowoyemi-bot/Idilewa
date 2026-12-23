@@ -11067,6 +11067,8 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
 .tutor-button-primary:hover:not(:disabled) { background: #0A3D2A; box-shadow: 0 10px 20px rgba(2, 154, 91, .25); }
 .tutor-button-outline { color: #08684d; border-color: #cbded5; background: #FFFFFF; }
 .tutor-button-outline:hover:not(:disabled) { border-color: #8dbba6; background: #f4fbf7; }
+.tutor-button-danger { color: #b42318; border-color: #f0c2bc; background: #FFFFFF; }
+.tutor-button-danger:hover:not(:disabled) { border-color: #d98b81; background: #fef4f3; color: #8f1c13; }
 .tutor-button-small { min-height: 35px; padding-inline: 13px; font-size: 10px; }
 .tutor-public-values { margin-top: 21px; display: flex; flex-wrap: wrap; gap: 12px; }
 .tutor-public-values span { display: inline-flex; align-items: center; gap: 5px; color: #42695a; font-size: 9px; font-weight: 750; }
