@@ -100,7 +100,7 @@ test('checkout reports why the stripe secret key is unusable', () => {
   );
 });
 
-test('child registration requires matching parent identity and valid consent choices', () => {
+test('child registration requires matching parent identity and valid choices', () => {
   const input = {
     childName: 'Ayo',
     childEmail: 'ayo.learner@example.com',
@@ -118,10 +118,7 @@ test('child registration requires matching parent identity and valid consent cho
   };
   assert.equal(validateChildRegistration(input, 'parent@example.com').childName, 'Ayo');
   assert.throws(() => validateChildRegistration(input, 'different@example.com'), GuardianConsentError);
-  assert.throws(
-    () => validateChildRegistration({ ...input, consent: false }, 'parent@example.com'),
-    GuardianConsentError,
-  );
+  assert.equal('consent' in validateChildRegistration({ ...input, consent: false }, 'parent@example.com'), false);
   assert.throws(
     () => validateChildRegistration({ ...input, languages: ['unknown'] }, 'parent@example.com'),
     GuardianConsentError,

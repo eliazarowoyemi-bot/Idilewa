@@ -35,7 +35,6 @@ const nativeAppPages = new Set([
   'auth-callback',
   'onboarding',
   'about',
-  'consent',
   'creative-studio',
   'educator-portal',
   'faq',

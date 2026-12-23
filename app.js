@@ -138,7 +138,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-progress', 'parent-messages', 'parent-settings', 'parent-welcome',
     'tutor', 'tutor-login', 'tutor-signup', 'tutor-dashboard', 'tutor-find-child', 'tutor-students',
     'tutor-consent', 'tutor-lesson', 'tutor-messages', 'tutor-profile', 'tutor-availability', 'tutor-settings',
-    'index', 'about', 'connect_students', 'connect_teachers', 'consent', 'contact', 'privacy', 'course',
+    'index', 'about', 'connect_students', 'connect_teachers', 'contact', 'privacy', 'course',
     'keepers',
     'kids', 'languages', 'lesson', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
     'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'pricing', 'profile',
@@ -349,7 +349,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     languages: 'read', course: 'read', lesson: 'read', kids: 'read',
     'heritage-library': 'read', oral_genre: 'read', oriki: 'read', owe: 'read', owe_add: 'read',
     owe_detail: 'read', owe_story: 'read', owe_reflection: 'read', voices: 'read',
-    connect_students: 'about', connect_teachers: 'about', consent: 'about', contact: 'about', privacy: 'about',
+    connect_students: 'about', connect_teachers: 'about', contact: 'about', privacy: 'about',
     about: 'about',
     keepers: 'culture'
   };
@@ -372,7 +372,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   LABELS.owe_add = 'Share A Proverb';
   LABELS.owe_detail = 'Owe'; LABELS.owe_story = 'Owe'; LABELS.owe_reflection = 'Owe';
   LABELS.connect_students = 'Connect With Students'; LABELS.connect_teachers = 'Connect With Teachers';
-  LABELS.consent = 'Parent & Guardian Consent';
   LABELS.contact = 'Contact';
   LABELS.privacy = 'Privacy';
   LABELS.library = 'Library';
@@ -423,13 +422,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     interested: [],
     available: { yoruba: true, igbo: true, hausa: true, swahili: true, twi: false, wolof: false, zulu: false, fulfulde: false },
     billing: 'monthly',
-    consent: {
-      requestCode: '', approvedCode: '', approved: false,
-      learnerAlias: 'Young learner', accountApproved: false,
-      tutorApproved: false, tutorId: '', childVerified: false,
-      tutorValidatedFor: '', assignmentAccepted: false,
-      requestedAt: '', approvedAt: '', expiresAt: 0
-    },
     coding: {
       stage: 0, techId: 'html', level: 'beginner', missionId: 'hello',
       helperLanguage: 'yoruba', search: '', points: 0, streak: 0,
@@ -471,7 +463,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ...defaults,
         ...stored,
         available: { ...defaults.available, ...(stored.available || {}) },
-        consent: { ...defaults.consent, ...(stored.consent || {}) },
         trainer: {
           ...defaults.trainer,
           ...(stored.trainer || {}),
@@ -3612,7 +3603,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <fieldset class="profile-layer"><legend><span>01</span> About you</legend><div class="profile-field-grid"><label>Display name<input name="name" autocomplete="name" maxlength="60" required value="${esc(profile.name)}" placeholder="What should we call you?" /></label><label>Email<input value="${esc(profile.email)}" readonly placeholder="Sign in to connect your account" /></label></div></fieldset>
         <fieldset class="profile-layer"><legend><span>02</span> Your story</legend><label>Short bio<textarea name="bio" rows="3" maxlength="500" placeholder="Share a little about yourself and what you enjoy learning.">${esc(profile.bio)}</textarea></label><label>Learning goal<textarea name="goal" rows="2" maxlength="240" placeholder="What would you like to be able to do?">${esc(profile.goal)}</textarea></label></fieldset>
         <fieldset class="profile-layer"><legend><span>03</span> Learning preferences</legend><div class="profile-field-grid"><label>Primary language<select name="language">${LANGUAGES.map((language) => `<option value="${language.id}" ${profile.language === language.id ? 'selected' : ''}>${language.name}</option>`).join('')}</select></label><label>Experience level<select name="level">${[['beginner','Beginning'],['intermediate','Growing'],['advanced','Confident']].map(([value,label]) => `<option value="${value}" ${profile.level === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div><div class="profile-interest-list"><span>I'm interested in</span>${interests.map(([value,label]) => `<label><input type="checkbox" name="interests" value="${value}" ${profile.interests.includes(value) ? 'checked' : ''} />${label}</label>`).join('')}</div></fieldset>
-        <fieldset class="profile-layer"><legend><span>04</span> Account & privacy</legend><p>${user ? `Signed in as ${esc(user.email || '')}. Your profile details are saved to your Idilewa account.` : 'You are browsing as a guest. Save these details on this device, or sign in to connect them to an account.'}</p><div class="profile-account-actions">${user ? '<button type="button" class="button button-outline" data-action="profile-sign-out">Sign Out</button>' : `${routeLink('parent-login', 'Sign in', 'button button-outline')}${routeLink('parent-signup', 'Create account', 'button button-primary')}`}</div></fieldset>
+        <fieldset class="profile-layer"><legend><span>04</span> Account & privacy</legend><p>${user ? `Signed in as ${esc(user.email || '')}. Your profile details are saved to your Idilewa account.` : 'You are browsing as a guest. Save these details on this device, or sign in to connect them to an account.'}</p><div class="profile-account-actions">${user ? '<button type="button" class="button button-outline" data-action="profile-sign-out">Sign out</button>' : `${routeLink('parent-login', 'Sign in', 'button button-outline')}${routeLink('parent-signup', 'Create account', 'button button-primary')}`}</div></fieldset>
         <div class="profile-editor-submit"><small>Profile photo is managed above and stays on this device.</small><button type="submit" class="button button-primary">Save profile ${icon('check', 15)}</button></div>
       </form>
     </section>`;
@@ -3648,7 +3639,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <div class="profile-identity-tags"><span>${esc(language.name)}</span><span>${esc(profile.level.charAt(0).toUpperCase() + profile.level.slice(1))}</span></div>
           <p class="profile-identity-goal">${profile.goal ? esc(profile.goal) : 'Your learning goals and interests belong here.'}</p>
           <div class="profile-identity-actions">
-            ${getCurrentUser() ? '<button class="button button-outline" data-action="profile-sign-out">Sign Out</button>' : routeLink('parent-login', 'Sign in to sync', 'button button-primary')}
+            ${getCurrentUser() ? '<button class="button button-outline" data-action="profile-sign-out">Sign out</button>' : routeLink('parent-login', 'Sign in to sync', 'button button-primary')}
           </div>
           <small class="profile-photo-note">Your photo stays on this device.</small>
         </aside>
@@ -3872,7 +3863,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const initial = name.trim().charAt(0).toUpperCase() || 'T';
     const active = TUTOR_ACTIVE_LINK[page] || 'tutor-dashboard';
     const links = TUTOR_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="tutor-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('');
-    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/?visit=home" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure Workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign Out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
+    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/?visit=home" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure Workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
   }
 
   function renderTutorHeading(eyebrow, title, description, actions = '') {
@@ -4057,7 +4048,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderTutorSettings() {
     const preferences = getTutorPreferences();
     return renderTutorWorkspace('tutor-settings', 'Settings', `${renderTutorHeading('Account preferences', 'Settings', 'Manage your tutor portal preferences and account security.')}
-      <section class="tutor-panel tutor-settings-card"><div class="tutor-section-heading"><div><span class="tutor-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div><div class="tutor-setting-row"><div><strong>Email updates</strong><p>Receive account and connection-request updates through your Idilewa account.</p></div><button type="button" class="tutor-toggle ${preferences.emailUpdates ? 'is-on' : ''}" role="switch" aria-checked="${preferences.emailUpdates}" aria-label="Email updates" data-action="tutor-toggle-preference" data-setting="emailUpdates"><span></span></button></div><div class="tutor-setting-row"><div><strong>Lesson reminders</strong><p>Keep a local preference for reminders about your teaching preparation.</p></div><button type="button" class="tutor-toggle ${preferences.lessonReminders ? 'is-on' : ''}" role="switch" aria-checked="${preferences.lessonReminders}" aria-label="Lesson reminders" data-action="tutor-toggle-preference" data-setting="lessonReminders"><span></span></button></div><div class="tutor-setting-row"><div><strong>Weekly availability</strong><p>Update your teaching availability saved on this browser.</p></div><a class="tutor-button tutor-button-outline tutor-button-small" href="#/tutor-availability" data-route="tutor-availability">Manage</a></div><div class="tutor-setting-row"><div><strong>Account security</strong><p>Sign out of your educator account on this device.</p></div><button type="button" class="tutor-button tutor-button-outline tutor-button-small" data-action="profile-sign-out">Sign Out</button></div><p class="tutor-lesson-note">${icon('lock', 14)} Notification switches are saved in this browser; they do not subscribe you to emails or create reminder messages.</p></section>`);
+      <section class="tutor-panel tutor-settings-card"><div class="tutor-section-heading"><div><span class="tutor-eyebrow">Personal Preferences</span><h2>Notifications</h2></div></div><div class="tutor-setting-row"><div><strong>Email Updates</strong><p>Receive Account And Connection-Request Updates Through Your Idilewa Account.</p></div><button type="button" class="tutor-toggle ${preferences.emailUpdates ? 'is-on' : ''}" role="switch" aria-checked="${preferences.emailUpdates}" aria-label="Email updates" data-action="tutor-toggle-preference" data-setting="emailUpdates"><span></span></button></div><div class="tutor-setting-row"><div><strong>Lesson Reminders</strong><p>Keep A Local Preference For Reminders About Your Teaching Preparation.</p></div><button type="button" class="tutor-toggle ${preferences.lessonReminders ? 'is-on' : ''}" role="switch" aria-checked="${preferences.lessonReminders}" aria-label="Lesson reminders" data-action="tutor-toggle-preference" data-setting="lessonReminders"><span></span></button></div><div class="tutor-setting-row"><div><strong>Weekly Availability</strong><p>Update Your Teaching Availability Saved On This Browser.</p></div><a class="tutor-button tutor-button-outline tutor-button-small" href="#/tutor-availability" data-route="tutor-availability">Manage</a></div><div class="tutor-setting-row"><div><strong>Account Security</strong><p>Sign Out Of Your Educator Account On This Device.</p></div><button type="button" class="tutor-button tutor-button-outline tutor-button-small" data-action="profile-sign-out">Sign out</button></div><div class="tutor-setting-row"><div><strong>Delete Account</strong><p>Permanently Delete Your Educator Account And Its Portal Data. You Will Be Asked To Sign In Again.</p></div><a class="tutor-button tutor-button-danger" href="/delete-account.html">Delete Account</a></div><p class="tutor-lesson-note">${icon('lock', 14)} Notification switches are saved in this browser; they do not subscribe you to emails or create reminder messages.</p></section>`);
   }
 
   async function loadTutorPortalData() {
@@ -4893,28 +4884,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-settings', label: 'Parental controls', icon: 'shield' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
-  const PARENT_DASHBOARD_SAMPLE_CHILDREN = [
-    { id: 'ade', name: 'Adé', language: 'Yorùbá', age: '6–8', progress: 60, avatar: 0 },
-    { id: 'adunni', name: 'Adunni', language: 'Igbo', age: '9–11', progress: 43, avatar: 1 },
-  ];
-  const PARENT_DASHBOARD_SAMPLE_PERIODS = {
-    week: {
-      label: 'This week',
-      children: {
-        all: { active: '37m', lessons: '6', accuracy: '71%', pending: '1', bars: [0, 0, 0, 0, 0, 26, 11] },
-        ade: { active: '26m', lessons: '4', accuracy: '75%', pending: '0', bars: [0, 0, 0, 0, 0, 26, 0] },
-        adunni: { active: '11m', lessons: '2', accuracy: '67%', pending: '1', bars: [0, 0, 0, 0, 0, 0, 11] },
-      },
-    },
-    month: {
-      label: 'This month',
-      children: {
-        all: { active: '2h 51m', lessons: '34', accuracy: '73%', pending: '2', bars: [9, 21, 16, 34, 58, 26, 7] },
-        ade: { active: '1h 43m', lessons: '19', accuracy: '75%', pending: '1', bars: [6, 14, 11, 22, 38, 26, 6] },
-        adunni: { active: '1h 8m', lessons: '15', accuracy: '70%', pending: '1', bars: [3, 7, 5, 12, 20, 0, 1] },
-      },
-    },
-  };
   const PARENT_DASHBOARD_MODULES = [
     { label: 'Language Academy', icon: 'book', href: '/?view=academy' },
     { label: 'Sounds and Vowels', icon: 'volume', href: '/voice_lessons.html' },
@@ -4929,8 +4898,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { label: 'Life Adventures', icon: 'heart', href: '/?view=academy' },
     { label: 'African Farm', icon: 'leaf', href: '/?view=academy' },
   ];
-  let parentDashboardSampleChild = 'all';
-  let parentDashboardSamplePeriod = 'week';
+  let parentDashboardChildFilter = 'all';
   const PARENT_PREFERENCES_KEY = 'idilewa-parent-preferences';
   function getParentPreferences() {
     const defaults = { emailUpdates: true, learningReminders: true, weeklySummary: true };
@@ -5103,7 +5071,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <div class="family-drawer-head"><span class="family-drawer-brand">${brandLogo()}</span><button class="family-drawer-close" type="button" data-action="close-parent-drawer" aria-label="Close menu">${icon('close', 20)}</button></div>
         <p class="family-drawer-title" id="parent-drawer-title">Parent navigation</p>
         <nav class="family-drawer-nav" aria-label="Family portal">${drawerLinks}</nav>
-        <div class="family-drawer-foot"><span class="family-drawer-avatar">${renderParentAvatarContent(name)}</span><span class="family-drawer-user"><strong>${esc(name)}</strong><small>Parent account</small></span><button class="family-drawer-signout" type="button" data-action="profile-sign-out">Sign Out</button></div>
+        <div class="family-drawer-foot"><span class="family-drawer-avatar">${renderParentAvatarContent(name)}</span><span class="family-drawer-user"><strong>${esc(name)}</strong><small>Parent account</small></span><button class="family-drawer-signout" type="button" data-action="profile-sign-out">Sign out</button></div>
       </aside>
     </div>`;
     return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">
@@ -5264,9 +5232,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const ageGroup = typeof child.ageGroup === 'string'
       ? ({ under_6: 'Under 6', '6_8': '6–8', '9_12': '9–12', '13_17': '13–17' }[child.ageGroup] || '')
       : '';
-    const profileStatus = child.profileStatus;
-    const paused = profileStatus === 'withdrawn';
-    const profileLabel = paused ? 'Profile deleted' : profileStatus === 'active' ? 'Child profile' : 'Consent pending';
+    const paused = child.profileStatus === 'withdrawn';
+    const profileLabel = paused ? 'Profile deleted' : 'Child profile';
     const detail = managed
       ? [ageGroup, languages.join(', ')].filter(Boolean).join(' · ')
       : `${Number(child.streak) || 0} day learning streak`;
@@ -5277,9 +5244,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? `<span>${Number(child.points) || 0} learning points</span><a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`
       : paused
         ? `<span class="family-child-status family-child-status-paused">Sign-in paused</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="restore-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Restore profile</button><button type="button" class="family-text-link family-text-link-danger" data-action="delete-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Delete for good</button></span>`
-        : profileStatus === 'active'
-          ? `<span class="family-child-status">Profile active</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`
-          : `<span class="family-child-status">Awaiting your consent confirmation</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="withdraw-child-consent" data-id="${esc(childId)}">Cancel request</button></span>`;
+        : `<span class="family-child-status">Profile active</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`;
     return `<article class="family-child-card${paused ? ' is-paused' : ''}"><div class="family-child-card-head"><span class="family-child-avatar">${esc(initials || 'L')}</span><div><span class="family-child-label">${managed ? profileLabel : 'Approved learner'}</span><h3>${esc(name)}</h3><small>${esc(detail || 'Parent-managed profile')}</small></div></div>
       <div class="family-child-stats">${stats}</div>
       <div class="family-child-card-footer">${footer}</div></article>`;
@@ -5338,54 +5303,92 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<ol class="family-dashboard-recent-activity">${activity.map(({ childName, item }) => `<li><span class="family-activity-dot">${icon('check', 12)}</span><div><strong>${esc(childName)} · ${esc(item.lessonType || 'Learning activity')}</strong><small>${esc(item.lessonId || 'Practice')} · ${formatDashboardDate(item.completedAt)}</small></div></li>`).join('')}</ol>`;
   }
 
-  function renderParentDashboardSampleAvatar(child) {
-    const girl = child.avatar === 1;
-    return `<span class="family-reference-child-avatar" role="img" aria-label="Illustrated ${esc(child.name)} avatar"><svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="${girl ? '#f0e9d9' : '#e9f3df'}"/><path d="M8 83c1-25 14-31 32-31s31 6 32 31" fill="${girl ? '#d2a452' : '#647c40'}"/>${girl ? '<ellipse cx="40" cy="33" rx="28" ry="32" fill="#231d19"/><circle cx="17" cy="14" r="12" fill="#231d19"/><circle cx="62" cy="14" r="12" fill="#231d19"/>' : ''}<rect x="33" y="47" width="14" height="17" rx="5" fill="#875533"/><ellipse cx="40" cy="32" rx="21" ry="26" fill="#a56b43"/><path d="M19 28Q15 0 41 3q26 0 21 28l-8-13q-17 5-31 0Z" fill="#261f19"/><path d="M25 29q5-4 10 0m10 0q5-4 10 0" stroke="#38281b" stroke-width="2" fill="none"/><ellipse cx="30" cy="34" rx="2.3" ry="2.8" fill="#221c17"/><ellipse cx="50" cy="34" rx="2.3" ry="2.8" fill="#221c17"/><circle cx="31" cy="33" r=".7" fill="white"/><circle cx="51" cy="33" r=".7" fill="white"/><path d="M37 39q3 2 6 0" stroke="#7e452b" fill="none"/><path d="M31 45q9 10 18 0" fill="white" stroke="#77422d" stroke-width="1.2"/>${girl ? '<circle cx="20" cy="40" r="2" fill="#e6c367"/><circle cx="60" cy="40" r="2" fill="#e6c367"/>' : ''}<path d="m26 60 14 10 14-10" stroke="#fff7d9" fill="none" stroke-width="2"/></svg></span>`;
-  }
-
-  function renderParentDashboardSampleChild(child) {
+  function renderParentDashboardChild(child) {
+    const name = typeof child.name === 'string' && child.name.trim() ? child.name.trim() : 'Learner';
+    const initials = name.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase();
+    const managed = child.managedProfile === true;
+    const languageLabels = {
+      yoruba: 'Yorùbá', igbo: 'Igbo', hausa: 'Hausa', pidgin: 'Pidgin', kiswahili: 'Kiswahili', other: 'Other',
+    };
+    const languages = Array.isArray(child.preferredLanguages)
+      ? child.preferredLanguages.map((language) => languageLabels[language]).filter(Boolean)
+      : [];
+    const ageGroup = typeof child.ageGroup === 'string'
+      ? ({ under_6: 'Under 6', '6_8': '6–8', '9_12': '9–12', '13_17': '13–17' }[child.ageGroup] || '')
+      : '';
+    const summary = managed
+      ? ({ active: 'Profile active', withdrawn: 'Sign-in paused' }[child.profileStatus] || 'Profile active')
+      : `${Number(child.completedLessons) || 0} Lessons · ${Number(child.streak) || 0} Day Streak`;
+    const detail = [languages.join(', '), ageGroup ? `Age ${ageGroup}` : '', summary].filter(Boolean).join(' · ');
+    const childId = encodeURIComponent(String(child.id || ''));
     return `<article class="family-reference-child">
-      ${renderParentDashboardSampleAvatar(child)}
-      <div class="family-reference-child-details">
-        <h3>${esc(child.name)}</h3>
-        <small>${esc(child.language)} · Age ${esc(child.age)}</small>
-        <div class="family-reference-progress" role="img" aria-label="${esc(child.name)} is ${child.progress}% of their learning goal">
-            <span><i style="--progress:${child.progress}%"></i></span><strong>${child.progress}%</strong>
-        </div>
-      </div>
-      <a href="#/parent-progress" data-route="parent-progress" class="family-reference-icon-link" aria-label="View ${esc(child.name)}'s progress">${icon('arrow', 15)}</a>
+      <span class="family-reference-child-avatar family-reference-child-initials" role="img" aria-label="${esc(name)}">${esc(initials || 'L')}</span>
+      <div class="family-reference-child-details"><h3>${esc(name)}</h3><small>${esc(detail)}</small></div>
+      <a href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}" class="family-reference-icon-link" aria-label="View ${esc(name)}’s Progress">${icon('arrow', 15)}</a>
     </article>`;
   }
 
   function renderParentDashboard() {
-    const periodKey = PARENT_DASHBOARD_SAMPLE_PERIODS[parentDashboardSamplePeriod] ? parentDashboardSamplePeriod : 'week';
-    const childKey = PARENT_DASHBOARD_SAMPLE_CHILDREN.some((child) => child.id === parentDashboardSampleChild)
-      ? parentDashboardSampleChild
+    const allChildren = familyChildren();
+    const learners = allChildren.filter((child) => child.managedProfile !== true);
+    const hasDashboardData = Boolean(parentDashboardData);
+    const childKey = learners.some((child) => String(child.id) === String(parentDashboardChildFilter))
+      ? String(parentDashboardChildFilter)
       : 'all';
-    const period = PARENT_DASHBOARD_SAMPLE_PERIODS[periodKey];
-    const metrics = period.children[childKey] || period.children.all;
-    const children = childKey === 'all'
-      ? PARENT_DASHBOARD_SAMPLE_CHILDREN
-      : PARENT_DASHBOARD_SAMPLE_CHILDREN.filter((child) => child.id === childKey);
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const chartMaximum = Math.max(1, ...metrics.bars);
-    const chartDays = metrics.bars.map((value, index) => {
-      const height = value ? Math.max(5, Math.round(value / chartMaximum * 100)) : 0;
-      return `<div class="family-reference-chart-day"><strong>${value}</strong><span><i style="--bar-height:${height}%"></i></span><small>${weekdays[index]}</small></div>`;
-    }).join('');
+    const selected = childKey === 'all' ? learners : learners.filter((child) => String(child.id) === childKey);
+    const children = childKey === 'all' ? allChildren : allChildren.filter((child) => String(child.id) === childKey);
+    const approvals = Array.isArray(parentDashboardData?.guardianApprovals) ? parentDashboardData.guardianApprovals : [];
+    const requests = Array.isArray(parentDashboardData?.connectionRequests) ? parentDashboardData.connectionRequests : [];
+    const pendingRequests = requests.filter((request) => request.status === 'pending');
+    const pendingCount = approvals.length + pendingRequests.length;
+    const weeklyLessons = (learner) => (Array.isArray(learner.weeklyActivity)
+      ? learner.weeklyActivity.reduce((total, day) => total + (Number(day?.completedLessons) || 0), 0)
+      : 0);
+    const lessonsThisWeek = selected.reduce((total, learner) => total + weeklyLessons(learner), 0);
+    const lessonsCompleted = selected.reduce((total, learner) => total + (Number(learner.completedLessons) || 0), 0);
+    const voiceScores = selected.map((learner) => learner.averageVoiceScore).filter((score) => Number.isFinite(score));
+    const voiceAccuracy = voiceScores.length
+      ? `${Math.round(voiceScores.reduce((total, score) => total + score, 0) / voiceScores.length)}%`
+      : '—';
     const metricCards = [
-      ['clock', 'Active learning', metrics.active, 'Recorded active time'],
-      ['book', 'Lessons completed', metrics.lessons, 'Completed learning events'],
-      ['chart', 'Learning accuracy', metrics.accuracy, 'Mean of scored assessments'],
-      ['check', 'Pending approvals', metrics.pending, 'Across current child selection'],
+      ['book', 'Lessons This Week', lessonsThisWeek, 'From Your Approved Learners'],
+      ['check', 'Lessons Completed', lessonsCompleted, 'Across The Selected Children'],
+      ['chart', 'Voice Accuracy', voiceAccuracy, 'Mean Of Scored Voice Practices'],
+      ['clock', 'Pending Approvals', pendingCount, 'Waiting For Your Review'],
     ];
     const childOptions = [
       `<option value="all"${childKey === 'all' ? ' selected' : ''}>All children</option>`,
-      ...PARENT_DASHBOARD_SAMPLE_CHILDREN.map((child) => `<option value="${child.id}"${child.id === childKey ? ' selected' : ''}>${esc(child.name)}</option>`),
+      ...learners.map((child) => `<option value="${esc(String(child.id))}"${String(child.id) === childKey ? ' selected' : ''}>${esc(child.name || 'Learner')}</option>`),
     ].join('');
-    const periodOptions = Object.entries(PARENT_DASHBOARD_SAMPLE_PERIODS)
-      .map(([key, item]) => `<option value="${key}"${key === periodKey ? ' selected' : ''}>${item.label}</option>`)
-      .join('');
+    const actionRows = [
+      ...approvals.map((request) => ({
+        icon: 'shield',
+        title: `${request.learnerAlias || 'A Learner'} Is Requesting An Account`,
+        copy: 'Approve The Request And Email The Sign-In Code.',
+        href: '#/parent-children',
+        route: 'parent-children',
+        cta: 'Review',
+      })),
+      ...pendingRequests.map((request) => ({
+        icon: 'school',
+        title: `${request.educator || 'A Tutor'} Asked To Connect`,
+        copy: `${request.learner || 'Your Learner'} · Tutor Connection Request`,
+        href: '#/parent-messages',
+        route: 'parent-messages',
+        cta: 'Review',
+      })),
+    ];
+    const nextMeeting = parentZoomMeetings()
+      .filter((meeting) => !meeting.endedAt && Number.isFinite(Date.parse(meeting.startAt)))
+      .sort((first, second) => Date.parse(first.startAt) - Date.parse(second.startAt))[0];
+    const upcomingLesson = nextMeeting
+      ? `<div class="family-reference-upcoming"><small>Upcoming Tutor Lesson</small><strong>${esc([nextMeeting.learnerName, nextMeeting.topic || 'Zoom Lesson'].filter(Boolean).join(' · '))}</strong><span>${esc(meetingWhenText(nextMeeting.startAt))}</span><a href="#/parent-messages" data-route="parent-messages">View Tutorship ${icon('arrow', 13)}</a></div>`
+      : '';
+    const dashboardStateLine = parentDashboardLoading && !hasDashboardData
+      ? '<p class="family-empty-inline" role="status">Loading Your Family’s Learning Data…</p>'
+      : parentDashboardError
+        ? `<p class="family-empty-inline" role="alert">${esc(parentDashboardError)}</p>`
+        : '';
     const modules = PARENT_DASHBOARD_MODULES
       .map((item) => `<a class="family-reference-module" href="${item.href}"><span>${icon(item.icon, 21)}</span><strong>${item.label}</strong></a>`)
       .join('');
@@ -5400,9 +5403,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         </div>
         <div class="family-parent-hero-art"><img src="/assets/aistudio/v5-role-explore-800_1768aafa.webp" alt="Three Ìdíléwa learners reading together" loading="eager" decoding="async" /></div>
       </section>
-      <search class="family-reference-filters family-parent-hero-filters" aria-label="Filter dashboard">
-        <select aria-label="Select child" data-parent-dashboard-filter="child">${childOptions}</select>
-        <select aria-label="Date range" data-parent-dashboard-filter="period">${periodOptions}</select>
+      ${dashboardStateLine}
+      <search class="family-reference-filters family-parent-hero-filters" aria-label="Filter Dashboard">
+        <select aria-label="Select Child" data-parent-dashboard-filter="child">${childOptions}</select>
       </search>
       <section class="family-reference-metrics" aria-label="Family learning summary">
         ${metricCards.map(([symbol, label, value, hint]) => `<article class="family-reference-metric"><span>${icon(symbol, 16)}${label}</span><strong>${value}</strong><small>${hint}</small></article>`).join('')}
@@ -5410,19 +5413,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <div class="family-reference-grid family-reference-primary-grid">
         <section class="family-reference-panel" aria-labelledby="family-reference-children-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-children-heading">My Children <span>(${children.length})</span></h2><button type="button" class="family-reference-add-child" data-action="parent-add-child">+ Add child</button></header>
-          <div class="family-reference-children">${children.map(renderParentDashboardSampleChild).join('')}</div>
+          <div class="family-reference-children">${children.length ? children.map(renderParentDashboardChild).join('') : '<p class="family-empty-inline">No Child Profiles Yet. Add A Child To Start Their Learning Journey.</p>'}</div>
         </section>
         <section class="family-reference-panel" aria-labelledby="family-reference-activity-heading">
-          <header class="family-reference-panel-heading"><div><h2 id="family-reference-activity-heading">Learning activity</h2><small>${period.label} · minutes</small></div></header>
-          <div class="family-reference-chart" role="img" aria-label="Learning activity ${period.label}: ${metrics.bars.map((value, index) => `${weekdays[index]} ${value} minutes`).join(', ')}">${chartDays}</div>
+          <header class="family-reference-panel-heading"><div><h2 id="family-reference-activity-heading">Learning Activity</h2><small>Last 7 Days · Lessons</small></div></header>
+          ${renderParentWeeklyActivity(selected, hasDashboardData)}
         </section>
       </div>
       <div class="family-reference-grid family-reference-secondary-grid">
         <section class="family-reference-panel family-reference-action-panel" aria-labelledby="family-reference-action-heading">
-          <header class="family-reference-panel-heading"><h2 id="family-reference-action-heading">Action centre <span class="family-reference-count">${metrics.pending}</span></h2><a href="/family-tasks.html">View all</a></header>
-          <article class="family-reference-action-row"><span class="family-reference-action-icon">${icon('check', 17)}</span><div><h3>Review completed task</h3><p>Adunni · Complete 10 minutes of reading</p></div><a href="/family-tasks.html" aria-label="Review completed task">Review ${icon('arrow', 13)}</a></article>
-          <article class="family-reference-action-row"><span class="family-reference-action-icon">${icon('star', 17)}</span><div><h3>Reward request</h3><p>Adé · Choose a storybook</p></div><a href="/milestone-achievement.html">Review ${icon('arrow', 13)}</a></article>
-          <div class="family-reference-upcoming"><small>Upcoming tutor lesson</small><strong>Adé · Yorùbá with Ms. Amina</strong><span>Tomorrow · 4:00 PM</span><a href="#/parent-messages" data-route="parent-messages">View tutorship ${icon('arrow', 13)}</a></div>
+          <header class="family-reference-panel-heading"><h2 id="family-reference-action-heading">Action Centre <span class="family-reference-count">${pendingCount}</span></h2><a href="/family-tasks.html">View All</a></header>
+          ${actionRows.length ? actionRows.map((item) => `<article class="family-reference-action-row"><span class="family-reference-action-icon">${icon(item.icon, 17)}</span><div><h3>${esc(item.title)}</h3><p>${esc(item.copy)}</p></div><a href="${item.href}" data-route="${item.route}" aria-label="${esc(item.title)}">${item.cta} ${icon('arrow', 13)}</a></article>`).join('') : '<p class="family-empty-inline">Nothing Needs Your Attention Right Now.</p>'}
+          ${upcomingLesson}
         </section>
         <section class="family-reference-panel family-reference-explore-panel" aria-labelledby="family-reference-modules-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-modules-heading">Explore Ìdíléwa Learning</h2><a href="/?view=academy">All modules ${icon('arrow', 13)}</a></header>
@@ -5431,14 +5433,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       </div>
       <div class="family-reference-grid family-reference-insights-grid">
         <section class="family-reference-panel family-reference-guidance" aria-labelledby="family-reference-guidance-heading">
-          <header class="family-reference-panel-heading"><h2 id="family-reference-guidance-heading">A little guidance</h2></header>
-          <p>Adé can build confidence with short, steady language practice. Celebrate effort and choose a manageable next step together.</p>
+          <header class="family-reference-panel-heading"><h2 id="family-reference-guidance-heading">A Little Guidance</h2></header>
+          <p>Short, Steady Practice Beats Long Sessions. Ten Minutes A Day Builds Confidence, And Every Finished Lesson Is Worth Celebrating Together.</p>
           <a href="/?view=academy">Explore Ìdíléwa Learning ${icon('arrow', 13)}</a>
         </section>
         <section class="family-reference-panel" aria-labelledby="family-reference-achievements-heading">
-          <header class="family-reference-panel-heading"><h2 id="family-reference-achievements-heading">Recent achievements</h2><a href="/milestone-achievement.html" aria-label="View all achievements">${icon('star', 16)}</a></header>
-          <article class="family-reference-achievement">${renderParentDashboardSampleAvatar(PARENT_DASHBOARD_SAMPLE_CHILDREN[0])}<div><h3>Adé · Learning explorer</h3><p>4 completed lessons this week</p><small>Personal progress · never a sibling ranking</small></div></article>
-          <article class="family-reference-achievement">${renderParentDashboardSampleAvatar(PARENT_DASHBOARD_SAMPLE_CHILDREN[1])}<div><h3>Adunni · Story seeker</h3><p>2 completed lessons this week</p><small>Every learner grows at their own pace</small></div></article>
+          <header class="family-reference-panel-heading"><h2 id="family-reference-achievements-heading">Recent Activity</h2><a href="/milestone-achievement.html" aria-label="View All Rewards">${icon('star', 16)}</a></header>
+          ${renderParentRecentActivity(selected, hasDashboardData)}
         </section>
       </div>
       ${renderParentZoomMeetings()}
@@ -5500,8 +5501,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    return renderParentWorkspace('parent-children', `${renderParentHeading('Family learning', 'My Children', 'See the learning activity shared with you by your guardian-approved learners.', `<a class="family-button family-button-outline" href="#/consent" data-route="consent">Family approval ${icon('arrow', 14)}</a>`)}
-      ${loading}${children.length ? `<div class="family-child-grid family-child-grid-full">${children.map(renderParentChildCard).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>No approved learner accounts yet</h2><p>Child profiles and learning activity are shown only after a guardian-approved account is connected.</p><a class="family-button family-button-primary" href="#/consent" data-route="consent">Explore family approval ${icon('arrow', 14)}</a></div>`}${renderParentZoomMeetings()}`);
+    return renderParentWorkspace('parent-children', `${renderParentHeading('Family learning', 'My Children', 'See the learning activity shared with you by your guardian-approved learners.', `<button type="button" class="family-button family-button-outline" data-action="parent-add-child">Add a child ${icon('plus', 14)}</button>`)}
+      ${loading}${children.length ? `<div class="family-child-grid family-child-grid-full">${children.map(renderParentChildCard).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>No approved learner accounts yet</h2><p>Child profiles and learning activity are shown only after a guardian-approved account is connected.</p><a class="family-button family-button-primary" href="#/parent-dashboard" data-route="parent-dashboard">Open your family dashboard ${icon('arrow', 14)}</a></div>`}${renderParentZoomMeetings()}`);
   }
 
   function renderParentProgress(params = {}) {
@@ -5514,7 +5515,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         : '';
     if (!selected) {
       return renderParentWorkspace('parent-progress', `${renderParentHeading('Celebrate every step', 'Learning Progress', 'Review the learning activity shared by your approved learners.', `<button type="button" class="family-button family-button-outline" data-action="parent-export-report">${icon('download', 14)} Print Report</button>`)}
-        ${loading}${children.length ? `<div class="family-progress-list">${children.map((child) => `<a class="family-progress-card" href="#/parent-progress?child=${encodeURIComponent(String(child.id || ''))}" data-route="parent-progress" data-child="${encodeURIComponent(String(child.id || ''))}"><span class="family-child-avatar">${esc((child.name || 'L').trim().charAt(0).toUpperCase())}</span><span><strong>${esc(child.name || 'Learner')}</strong><small>${Number(child.completedLessons) || 0} lessons · ${Number(child.codingSessions) || 0} coding sessions · ${Number(child.voicePractices) || 0} voice practices</small></span>${icon('arrow', 15)}</a>`).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : '<div class="family-empty-card"><span>' + icon('layers', 23) + '</span><h2>Progress appears here as children learn</h2><p>Learning activity is only shared after a parent or guardian approves a child account.</p><a class="family-button family-button-outline" href="#/consent" data-route="consent">How family approval works</a></div>'}`);
+        ${loading}${children.length ? `<div class="family-progress-list">${children.map((child) => `<a class="family-progress-card" href="#/parent-progress?child=${encodeURIComponent(String(child.id || ''))}" data-route="parent-progress" data-child="${encodeURIComponent(String(child.id || ''))}"><span class="family-child-avatar">${esc((child.name || 'L').trim().charAt(0).toUpperCase())}</span><span><strong>${esc(child.name || 'Learner')}</strong><small>${Number(child.completedLessons) || 0} lessons · ${Number(child.codingSessions) || 0} coding sessions · ${Number(child.voicePractices) || 0} voice practices</small></span>${icon('arrow', 15)}</a>`).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : '<div class="family-empty-card"><span>' + icon('layers', 23) + '</span><h2>Progress appears here as children learn</h2><p>Learning activity is only shared after a parent or guardian approves a child account.</p><a class="family-button family-button-outline" href="#/parent-children" data-route="parent-children">Go to my children</a></div>'}`);
     }
     const metrics = [
       ['Lessons completed', Number(selected.completedLessons) || 0],
@@ -5636,9 +5637,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <form class="family-profile-form" data-form="parent-profile"><label>Full Name<input name="name" value="${esc(user.name || '')}" maxlength="60" autocomplete="name" required /></label><label>Email Address<input type="email" value="${esc(user.email || '')}" readonly /></label><label>Phone Number<input name="phone" type="tel" value="${esc(user.phone || '')}" maxlength="24" autocomplete="tel" /></label><p class="family-auth-error" role="alert" hidden></p><sakuga-button type="submit" class="family-auth-submit">${icon('check', 14)} Save Changes</sakuga-button></form>
       </section><section class="family-panel family-settings-card"><div class="family-section-heading"><div><span class="family-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div>
         ${toggler('emailUpdates', 'Email updates', 'Receive important account and family connection updates.')}${toggler('learningReminders', 'Learning reminders', 'Keep a local preference for family learning reminders.')}${toggler('weeklySummary', 'Weekly summary', 'Choose whether you would like a weekly learning summary.')}
-        <div class="family-settings-subsection"><span class="family-eyebrow">Consent and privacy</span>${connectionRows}<a class="family-text-link" href="#/consent" data-route="consent">Review family approval ${icon('arrow', 13)}</a></div>
-        <div class="family-settings-subsection family-account-security"><div><strong>Account security</strong><p>Sign out of your family account on this device.</p></div><button type="button" class="family-button family-button-outline family-button-small" data-action="profile-sign-out">Sign Out</button></div>
-        <p class="family-privacy-note">${icon('lock', 14)} Preferences are saved in this browser. Notification switches do not subscribe you to emails.</p>
+        <div class="family-settings-subsection"><span class="family-eyebrow">Privacy And Safety</span>${connectionRows}</div>
+        <div class="family-settings-subsection family-account-security"><div><strong>Account security</strong><p>Sign out of your family account on this device.</p></div><button type="button" class="family-button family-button-outline family-button-small" data-action="profile-sign-out">Sign out</button></div>
+        <div class="family-setting-row"><div><strong>Delete Account</strong><p>Permanently Delete Your Family Account And The Child Profiles Linked To It. You Will Be Asked To Sign In Again.</p></div><a class="family-button family-button-danger" href="/delete-account.html">Delete Account</a></div>
+        <p class="family-privacy-note">${icon('lock', 14)} Preferences Are Saved In This Browser. Notification Switches Do Not Subscribe You To Emails.</p>
       </section>${renderParentBilling()}</div>`);
   }
 
@@ -5853,18 +5855,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       });
   }
 
-  function withdrawChildProfileConsent(el) {
-    const childId = el.dataset.id;
-    if (!childId || !window.confirm('Cancel this child request? The profile will not be activated and no sign-in is created.')) return;
-    el.disabled = true;
-    void sendParentPortalAction('/api/guardian/children', 'DELETE', { childId })
-      .then((result) => refreshParentPortalData(result.message || 'The request was cancelled.'))
-      .catch((error) => {
-        showToast(error instanceof Error ? error.message : 'The request could not be cancelled.', 'error');
-        if (el.isConnected) el.disabled = false;
-      });
-  }
-
   function restoreChildProfile(el) {
     const childId = el.dataset.id;
     if (!childId) return;
@@ -5924,9 +5914,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const childName = name || 'this child';
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyDeleteChildTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
-      <span class="family-eyebrow">Delete profile</span>
-      <h2 id="familyDeleteChildTitle">Delete ${esc(childName)}’s profile?</h2>
-      <p>This removes the child profile, its consent record and ${esc(childName)}’s sign-in from Idilewa. It cannot be undone.</p>
+      <span class="family-eyebrow">Delete Profile</span>
+      <h2 id="familyDeleteChildTitle">Delete ${esc(childName)}’S Profile?</h2>
+      <p>This removes the child profile and ${esc(childName)}’s sign-in from Idilewa. It cannot be undone.</p>
       <p class="family-portal-feedback is-error" data-delete-child-feedback role="status" aria-live="polite"></p>
       <div class="family-delete-actions">
         <button type="button" class="family-button family-button-outline" data-action="close-modal">Keep profile</button>
@@ -5974,8 +5964,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyAddChildTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
       <span class="family-eyebrow">My Children</span>
-      <h2 id="familyAddChildTitle">Add a child</h2>
-      <p>Create the profile here. We email you a consent link. The profile becomes active after you confirm it.</p>
+      <h2 id="familyAddChildTitle">Add A Child</h2>
+      <p>Create The Profile Here. The Profile Is Active Straight Away, And Your Child’s Sign-In Email, Password And One-Time Code Are Sent As Soon As You Save.</p>
       <form class="family-portal-form" data-add-child-form>
         <input class="family-portal-honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label class="family-form-field" for="familyAddChildName">Child’s name
@@ -6041,8 +6031,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             ${interestOptions.map(([value, label]) => `<label><input type="checkbox" name="interests" value="${value}"> ${label}</label>`).join('')}
           </div>
         </fieldset>
-        <label class="family-form-consent"><input type="checkbox" name="consent" required> I am this child’s parent or legal guardian, or I am authorized to act for them. I consent to this child profile.</label>
-        <label class="family-form-consent"><input type="checkbox" name="updates"> Send me family updates by email. This is optional.</label>
         <p class="family-portal-feedback" data-add-child-feedback role="status" aria-live="polite"></p>
         <button type="submit" class="family-button family-button-primary">Create child profile</button>
       </form>
@@ -6114,7 +6102,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (submitButton) {
       submitButton.disabled = true;
-      submitButton.textContent = 'Sending the verification email…';
+      submitButton.textContent = 'Creating The Profile…';
     }
     setFeedback('', false);
     try {
@@ -6130,15 +6118,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         parentName: parent.name || '',
         parentEmail: parent.email || '',
         relationship: String(data.get('relationship') || ''),
-        consent: data.get('consent') === 'on',
-        marketingOptIn: data.get('updates') === 'on',
       });
       closeModal();
       const childName = String(data.get('childName') || '').trim();
       const dialogOpened = openChildCreatedDialog({
         childName,
         childEmail: result.childEmail || childEmail,
-        parentEmail: result.parentEmail || parent?.email || '',
       });
       if (!dialogOpened) {
         showToast(result.message || 'Child profile created. The sign-in codes are on their way by email.', 'success');
@@ -6156,19 +6141,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
-  function openChildCreatedDialog({ childName, childEmail, parentEmail } = {}) {
+  function openChildCreatedDialog({ childName, childEmail } = {}) {
     const root = document.getElementById('modal-root');
     if (!root) return false;
     const name = String(childName || '').trim() || 'Your child';
     const email = String(childEmail || '').trim();
-    const guardianEmail = String(parentEmail || '').trim();
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-created-card" role="dialog" aria-modal="true" aria-labelledby="childCreatedTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
       <span class="child-created-badge" aria-hidden="true">🎉</span>
-      <h2 id="childCreatedTitle">Child profile created successfully</h2>
-      <p class="child-created-lead">${esc(name)} — credentials created and sent!!!</p>
-      <p class="child-created-body">Tell ${esc(name)} to check ${email ? `the inbox at <strong>${esc(email)}</strong>` : 'their email'} — the permanent family code and a one-time sign-in code are waiting there.</p>
-      ${guardianEmail ? `<p class="child-created-note">A verification link also went to <strong>${esc(guardianEmail)}</strong>. Lessons start as soon as it is opened.</p>` : ''}
+      <h2 id="childCreatedTitle">Child Profile Created Successfully</h2>
+      <p class="child-created-lead">${esc(name)} — Credentials Created And Sent!!!</p>
+      <p class="child-created-body">Tell ${esc(name)} to check ${email ? `the inbox at <strong>${esc(email)}</strong>` : 'their email'} — The Permanent Family Code And A One-Time Sign-In Code Are Waiting There.</p>
+      <p class="child-created-note">${esc(name)} can sign in and start learning right away — nothing needs approving first.</p>
       <button type="button" class="family-button family-button-primary child-created-done" data-action="close-modal">Done</button>
     </section></div>`;
     requestAnimationFrame(() => root.querySelector('.child-created-done')?.focus());
@@ -6331,19 +6315,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { id: 'learner-c', label: 'Learner C.', language: 'Yorùbá', level: 'New learner', goal: 'Try a small coding activity with familiar language words.', preferred: 'Tuesday · 5:00–6:00 pm WAT', interest: 'Language + coding' }
   ];
 
-  function makeConsentCode(prefix) {
-    let value = 0;
-    try {
-      const sample = new Uint32Array(1);
-      if (window.crypto && typeof window.crypto.getRandomValues === 'function') window.crypto.getRandomValues(sample);
-      else sample[0] = Math.floor(Math.random() * 0xffffffff);
-      value = sample[0] % 900000 + 100000;
-    } catch (_) { value = Math.floor(Math.random() * 900000) + 100000; }
-    return `${prefix}-${String(value).padStart(6, '0')}`;
-  }
-  function consentCodeIsActive() {
-    return false;
-  }
   function tutorGrantIsActive(tutorId) {
     return false;
   }
@@ -6377,51 +6348,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <div class="connection-child-note">${icon('lock', 17)} Learner cards are read-only.</div></div>`;
   }
 
-  function renderLegacyConsent() {
-    const grant = state.consent;
-    const active = consentCodeIsActive();
-    const pending = !!grant.requestCode && !grant.approved;
-    const mode = active ? 'approved' : pending ? 'pending' : 'start';
-    const activeStep = mode === 'start' ? 0 : mode === 'pending' ? 1 : (grant.childVerified || grant.tutorValidatedFor ? 3 : 2);
-    const assignedTutor = TEACHER_PROFILES.find((item) => item.id === grant.tutorId);
-    const tutorOptions = `<option value="">No tutor approved yet</option>${TEACHER_PROFILES.map((teacher) => `<option value="${teacher.id}" ${grant.tutorId === teacher.id ? 'selected' : ''}>${esc(teacher.name)} · ${esc(teacher.language)} · ${esc(teacher.focus)}</option>`).join('')}`;
-    let body = '';
-    if (mode === 'start') {
-      body = `<section class="consent-step-card"><span class="section-kicker">Step 1 · request parent approval</span><h2>Start with a grown-up.</h2><p>Generate a short request reference, then invite a parent or guardian to complete and sign the consent form. The child does not receive an access code until after approval.</p><div class="consent-action-row"><button class="button button-primary" data-action="start-consent-request">Generate parent request code ${icon('arrow', 15)}</button>${routeLink('connect_teachers', 'Choose a tutor first ' + icon('arrow', 14), 'text-link')}</div><div class="consent-safety-callout">${icon('shield', 16)} Use a nickname only. Do not enter a child's full name, date of birth, address, phone number or school.</div></section>`;
-    } else if (mode === 'pending') {
-      body = `<section class="consent-step-card consent-request-card"><span class="section-kicker">Step 1 · share this request with a parent</span><h2>Parent request is ready.</h2><p>Give this reference to your parent or guardian. They must match it on the form below, read the permissions and add their typed signature before a learner code is issued.</p><div class="request-code-display"><small>Request reference · not an access code</small><strong>${esc(grant.requestCode)}</strong></div><form class="guardian-consent-form" data-form="guardian-consent"><span class="section-kicker">Step 2 · parent or guardian completes and signs</span><label for="guardianRequestCode">Request reference<input id="guardianRequestCode" name="requestCode" type="text" maxlength="12" placeholder="Enter the request reference above" required /></label><label for="learnerAlias">Child's nickname<input id="learnerAlias" name="learnerAlias" maxlength="28" value="${esc(grant.learnerAlias || 'Young learner')}" required /><small>Please use an alias, not the child's legal name.</small></label><label for="guardianRelationship">I am the child's<select id="guardianRelationship" name="relationship" required><option value="">Choose relationship</option><option>Parent</option><option>Legal guardian</option><option>Other caregiver with authority</option></select></label><label for="guardianSignature">Parent / guardian typed signature<input id="guardianSignature" name="signature" maxlength="80" autocomplete="off" placeholder="Type your name to sign" required /><small>The typed signature confirms guardian approval.</small></label><div class="guardian-consent-checks"><label class="consent-check"><input type="checkbox" name="accountConsent" value="yes" required /><span>I am authorised to act for this child and approve creation of a supervised learning account.</span></label><label class="consent-check"><input type="checkbox" name="tutorConsent" value="yes" /><span>I approve the child connecting with the specific tutor selected below. I understand other tutors need separate approval.</span></label></div><label for="consentTutor">Tutor approved for this child (optional) <select id="consentTutor" name="tutorId">${tutorOptions}</select></label><p class="consent-form-summary">If you select a tutor, you must also tick the tutor-approval box. If no tutor is assigned, the code can authorize account creation only.</p><label class="consent-check final-consent-check"><input type="checkbox" name="consentRead" value="yes" required /><span>I have read the short consent statement. I understand I can withdraw permission; this offline preview does not create an account, send messages or arrange lessons.</span></label><button class="button button-primary" type="submit">Sign approval & issue child code ${icon('check', 15)}</button></form></section>`;
-    } else {
-      const expired = !active;
-      body = expired
-        ? `<section class="consent-step-card"><span class="section-kicker">Approval expired</span><h2>Generate a fresh parent request.</h2><p>This approval code has expired or is no longer active. A guardian must complete a fresh form before a child account or tutor pairing can proceed.</p><button class="button button-primary" data-action="start-consent-request">Create a new request ${icon('arrow', 15)}</button></section>`
-        : `<section class="consent-approved-card"><div class="consent-approved-icon">${icon('check', 25)}</div><span class="section-kicker">Step 3 · parent approved</span><h2>Guardian approval is ready.</h2><p>The parent-signed form has approved a supervised account${grant.tutorApproved ? ` and one named tutor: <strong>${esc(assignedTutor?.name || 'Approved tutor')}</strong>` : ' only; tutor access is not approved yet'}.</p><div class="approved-code-display"><small>Child consent code · share only with the learner and approved tutor</small><strong>${esc(grant.approvedCode)}</strong><span>Expires in 7 days · guardian-approved</span></div><div class="consent-scope-list"><span>${icon('check', 15)} Child account approval: active</span><span>${grant.tutorApproved ? icon('check', 15) : icon('lock', 15)} Tutor approval: ${grant.tutorApproved ? esc(assignedTutor?.name || 'one assigned tutor') : 'not included'}</span></div><div class="consent-action-row"><button class="button button-primary" data-action="consent-signup">Continue to child sign-up ${icon('arrow', 14)}</button>${routeLink('connect_students', 'Tutor code validation ' + icon('arrow', 14), 'button button-outline')}</div><p class="consent-demo-warning">Guardian approval is issued by email, expires after seven days, and must be entered by the parent or guardian alone — never by the learner or a tutor.</p></section>`;
-    }
-    return `<div class="container route-page consent-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Parent & guardian consent</strong></div><section class="consent-hero"><div><span class="section-kicker">A clear, family-first safeguard</span><h1>Permission before<br /><em>connection.</em></h1><p>A short guardian-signed form comes first. Only then can the child receive a code—and a tutor must validate that same code before a learner assignment opens.</p><div class="consent-hero-tags"><span>${icon('lock', 15)} No child contact details</span><span>${icon('shield', 15)} Tutor-specific approval</span></div></div><div class="consent-hero-image"><img src="/assets/aistudio/v5-m-family-800_e9df5c13.webp" alt="A parent and child reviewing a learning activity together" /><span>A family learning together.</span></div></section>${renderStepper(['Request code', 'Guardian form', 'Approved code', 'Use & validate'], activeStep)}${body}<div class="consent-four-rules"><article><strong>1. Request</strong><span>A reference is created for the parent to review.</span></article><article><strong>2. Sign</strong><span>Guardian role, permissions and typed signature are required.</span></article><article><strong>3. Issue</strong><span>A child code appears only after the form passes its checks.</span></article><article><strong>4. Validate</strong><span>Signup and a named tutor must validate the approved code.</span></article></div><div class="consent-security-note">${icon('info', 16)} Browser storage is not secure verification. A production service needs a protected backend, guardian identity/authority checks, expiring one-time tokens, audit records, secure account controls and a reviewed child-safeguarding/legal process.</div></div>`;
-  }
-
-  function renderConsent() {
-    return `<div class="container route-page consent-page">
-      <div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Parent & guardian consent</strong></div>
-      <section class="consent-hero">
-        <div><span class="section-kicker">A clear, family-first safeguard</span><h1>Permission before<br /><em>connection.</em></h1>
-          <p>For child account creation, a parent or guardian receives an email link and must approve before a short-lived code is sent to the learner’s email.</p>
-          <div class="consent-hero-tags"><span>${icon('lock', 15)} Approval is server-verified</span><span>${icon('shield', 15)} One-time sign-up code</span></div>
-          <button class="button button-primary" data-action="consent-signup">Start child sign-up ${icon('arrow', 15)}</button>
-        </div>
-        <div class="consent-hero-image"><img src="/assets/aistudio/v5-m-family-800_e9df5c13.webp" alt="A parent and child reviewing a learning activity together" /><span>A family learning together.</span></div>
-      </section>
-      ${renderStepper(['Learner request', 'Guardian email', 'One-time code', 'Create account'], 0)}
-      <section class="consent-step-card">
-        <h2>What happens</h2>
-        <ol><li>The learner enters their email and a parent or guardian’s email.</li><li>The parent receives a private approval link and makes a separate tutor-consent choice if one is requested.</li><li>After approval, a six-digit code is sent to the learner and expires after 15 minutes.</li><li>The code is checked by the server and the approved account must be created promptly.</li></ol>
-      </section>
-      <section class="consent-step-card">
-        <h2>Teacher connections</h2>
-        <p>The displayed teacher directory is not verified. It does not represent verified educators, and no real learner-to-teacher connection, message, booking or lesson should be initiated from this preview. Production matching must use authenticated educator accounts and a separate, server-verified parent approval for the named educator.</p>
-        ${routeLink('connect_teachers', 'View teacher directory ' + icon('arrow', 14), 'button button-outline')}
-      </section>
-    </div>`;
-  }
 
   function openTeacherProfile(id) {
     const teacher = TEACHER_PROFILES.find((item) => item.id === id);
@@ -7299,7 +7225,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'profile': return renderProfile();
       case 'contact': return renderContact();
       case 'privacy': return renderPrivacy();
-      case 'consent': return renderConsent();
       default: return renderGeneric(page);
     }
   }
@@ -8545,9 +8470,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'cancel-parent-subscription':
         cancelParentSubscription(el);
         break;
-      case 'withdraw-child-consent':
-        withdrawChildProfileConsent(el);
-        break;
       case 'parent-auth-open': {
         const authMode = el.dataset.mode === 'signup' ? 'signup' : 'signin';
         void import('./src/authDialog.js').then(({ openAuthDialog }) => {
@@ -8580,9 +8502,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         answerAiPrompt(el.dataset.topic || 'general');
         break;
       }
-      case 'start-consent-request':
-      case 'consent-signup': navigate('parent-signup'); break;
-      
       case 'ide-set-lang': {
         const lang = el.dataset.lang || 'yoruba';
         state.coding.ideLang = lang;
@@ -9074,9 +8993,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         break;
       }
       case 'accept-assignment':
-        if (!tutorSessionIsValid()) { showToast('A parent-approved tutor code must be validated first.', 'error'); break; }
-        state.consent.assignmentAccepted = true; saveState(); render();
-        showToast('Approved tutor assignment saved for this learner.'); break;
+        if (!tutorSessionIsValid()) { showToast('A Parent-Approved Tutor Code Must Be Validated First.', 'error'); break; }
+        showToast('Approved Tutor Assignment Saved For This Learner.'); break;
       case 'teacher-profile': openTeacherProfile(el.dataset.id); break;
       case 'family-tutor-profile': openTutorProfile(el.dataset.id); break;
       case 'request-teacher-intro': {
@@ -9472,13 +9390,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (el.matches('[data-parent-dashboard-filter]')) {
       const filter = el.dataset.parentDashboardFilter;
-      if (filter === 'child' && (el.value === 'all' || PARENT_DASHBOARD_SAMPLE_CHILDREN.some((child) => child.id === el.value))) {
-        parentDashboardSampleChild = el.value;
-      } else if (filter === 'period' && Object.hasOwn(PARENT_DASHBOARD_SAMPLE_PERIODS, el.value)) {
-        parentDashboardSamplePeriod = el.value;
-      } else {
-        return;
-      }
+      const learners = familyChildren().filter((child) => child.managedProfile !== true);
+      if (filter !== 'child' || (el.value !== 'all' && !learners.some((child) => String(child.id) === el.value))) return;
+      parentDashboardChildFilter = el.value;
       render();
       return;
     }

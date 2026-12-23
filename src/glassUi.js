@@ -136,19 +136,56 @@ function buildKeybar() {
   return { bar, badge };
 }
 
+/**
+ * Where the diacritic bar goes. On phones it docks to the bottom, but it lifts
+ * above the field being edited so a bottom-sheet composer is never covered.
+ */
+export function keybarPlacement({
+  rect, barHeight = 56, barWidth = 320, viewportWidth = 0, viewportHeight = 0, mobile = false,
+}) {
+  if (mobile) {
+    const dockTop = viewportHeight - barHeight - 8;
+    if (rect.bottom + 8 <= dockTop) return { bottom: null };
+    const lift = Math.min(
+      Math.max(Math.round(viewportHeight - rect.top + 8), 8),
+      Math.max(8, Math.round(viewportHeight - barHeight - 8)),
+    );
+    return { bottom: lift };
+  }
+  return {
+    bottom: null,
+    left: Math.max(12, Math.min(rect.left, viewportWidth - barWidth - 12)),
+    top: rect.bottom + 10,
+  };
+}
+
 function placeKeybar(input) {
   if (!keybar) return;
   keybar.hidden = false;
   keybar.classList.add('is-open');
-  if (window.matchMedia('(max-width: 720px)').matches) {
+  const rect = input.getBoundingClientRect();
+  const spot = keybarPlacement({
+    rect,
+    barHeight: keybar.offsetHeight || 56,
+    barWidth: keybar.offsetWidth || 320,
+    viewportWidth: window.innerWidth || 0,
+    viewportHeight: window.visualViewport?.height || window.innerHeight || 0,
+    mobile: window.matchMedia('(max-width: 720px)').matches,
+  });
+  if (spot.bottom !== null) {
+    keybar.style.left = '';
+    keybar.style.top = '';
+    keybar.style.bottom = `${spot.bottom}px`;
+    return;
+  }
+  keybar.style.bottom = '';
+  if (spot.left === undefined) {
     keybar.style.left = '';
     keybar.style.top = '';
     return;
   }
-  const rect = input.getBoundingClientRect();
-  const width = keybar.offsetWidth || 320;
-  keybar.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
-  keybar.style.top = `${rect.bottom + 10}px`;
+  keybar.style.left = `${spot.left}px`;
+  keybar.style.top = `${spot.top}px`;
 }
 
 function initKeybar() {
@@ -178,9 +215,15 @@ function initKeybar() {
     }, 140);
   });
 
-  window.addEventListener('scroll', () => {
+  const reflow = () => {
     if (activeInput && keybar && !keybar.hidden) placeKeybar(activeInput);
-  }, { passive: true });
+  };
+  window.addEventListener('resize', reflow, { passive: true });
+  window.addEventListener('scroll', reflow, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', reflow);
+    window.visualViewport.addEventListener('scroll', reflow);
+  }
 }
 
 function initAccordions() {

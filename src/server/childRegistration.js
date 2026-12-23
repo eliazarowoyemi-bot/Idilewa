@@ -1,17 +1,13 @@
 import {
-  createApprovalToken,
   createGuardianAdmin,
   enforceGuardianRateLimit,
   escapeEmailHtml,
   getClientAddress,
   getProductionOrigin,
   GuardianConsentError,
-  hashGuardianValue,
   normalizeEmail,
-  readFormBody,
   readJsonBody,
   sendGuardianEmail,
-  sendGuardianHtml,
   sendGuardianJson,
 } from './guardianConsent.js';
 import {
@@ -32,7 +28,6 @@ import {
   ONE_TIME_CODE_TTL_MS,
   sendChildSignInEmail,
 } from './childAccessCodes.js';
-import { createFamilyVerificationEmail } from './welcomeEmail.js';
 
 const AGE_GROUPS = new Set(['under_6', '6_8', '9_12', '13_17']);
 const GENDERS = new Set(['boy', 'girl', 'not_specified']);
@@ -46,10 +41,7 @@ const RELATIONSHIPS = new Set(['parent', 'legal_guardian', 'authorized_caregiver
 // against scripted creation. It is set far above any real family.
 export const CHILD_PROFILE_HOURLY_LIMIT = 20;
 export const CHILD_PROFILE_HOURLY_IP_LIMIT = CHILD_PROFILE_HOURLY_LIMIT * 2;
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,50}$/;
 const CHILD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PRIVACY_POLICY_VERSION = '2026-11-19';
-const TERMS_VERSION = '2026-11-19';
 
 /**
  * Child creation keeps its own buckets. It used to share the 'request' bucket
@@ -122,10 +114,9 @@ export function validateChildPassword(value) {
 }
 
 /**
- * Creates the learner's own sign-in. The profile still waits for the consent
- * link, but the credentials exist so the child can sign in once it activates.
- * The guardian approval record is what the signup trigger and the sign-in check
- * both read, so a parent-created child is approved without a separate request.
+ * Creates the learner's own sign-in together with the guardian approval record
+ * the signup trigger and the sign-in check both read, so a parent-created child
+ * is approved and can sign in straight away.
  */
 export async function createChildLearnerAccount(admin, {
   email,
@@ -206,10 +197,6 @@ export function validateChildRegistration(body, authenticatedEmail) {
   if (!AGE_GROUPS.has(ageGroup)) throw new GuardianConsentError(400, 'Choose a valid age group.');
   const relationship = typeof body.relationship === 'string' ? body.relationship : '';
   if (!RELATIONSHIPS.has(relationship)) throw new GuardianConsentError(400, 'Choose your relationship to the child.');
-  if (body.consent !== true) throw new GuardianConsentError(400, 'Parent or guardian consent is required.');
-  if (typeof body.marketingOptIn !== 'boolean') {
-    throw new GuardianConsentError(400, 'The optional email preference is not valid.');
-  }
 
   return {
     childName: boundedText(body.childName, 80, 'child name'),
@@ -227,54 +214,12 @@ export function validateChildRegistration(body, authenticatedEmail) {
     parentName: boundedText(body.parentName, 100, 'parent or guardian name'),
     parentEmail,
     relationship,
-    marketingOptIn: body.marketingOptIn,
   };
 }
 
-async function deletePendingChild(admin, childId) {
-  // The consent row points at the child, so it goes first.
-  const { error: consentError } = await admin.from('parent_consents')
-    .delete()
-    .eq('child_id', childId)
-    .eq('status', 'pending');
-  if (consentError) console.error('[guardian/children] An unsent consent record could not be removed.');
-  const { error } = await admin.from('children')
-    .delete()
-    .eq('id', childId)
-    .eq('status', 'pending_consent');
+async function removeUnsentChildProfile(admin, childId) {
+  const { error } = await admin.from('children').delete().eq('id', childId);
   if (error) console.error('[guardian/children] An unsent child profile could not be removed.');
-}
-
-async function sendWithRetry(send, attempts = 2) {
-  let lastError;
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    try {
-      await send();
-      return;
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError;
-}
-
-/**
- * Creating a child profile always sends the verification link that activates it
- * to the guardian address used in the form. The send is retried once, and a
- * failure is thrown so the caller can undo the profile instead of leaving a
- * guardian with a child that can never be verified.
- */
-export async function sendFamilyOnboardingEmails({
-  parentEmail,
-  parentName,
-  childName,
-  consentUrl,
-  send = sendGuardianEmail,
-}) {
-  const verification = createFamilyVerificationEmail({ parentName, childName, verifyUrl: consentUrl });
-  await sendWithRetry(() => send({ to: parentEmail, ...verification }));
-
-  return { verification: true };
 }
 
 async function findAuthUserByEmail(admin, email) {
@@ -396,8 +341,8 @@ async function setChildSignInBlocked(admin, childId, blocked) {
 }
 
 /**
- * Puts a deleted profile back the way it was: the child row and its consent
- * record become active again and the learner sign-in is unblocked.
+ * Puts a deleted profile back the way it was: the child row becomes active again
+ * and the learner sign-in is unblocked.
  */
 export async function restoreChildProfile(admin, { childId, parentUserId }) {
   const { data: childRow } = await admin.from('children')
@@ -410,43 +355,22 @@ export async function restoreChildProfile(admin, { childId, parentUserId }) {
   }
   if (childRow.status === 'active') {
     await setChildSignInBlocked(admin, childId, false);
-    return { name: childRow.name || 'The child profile', alreadyActive: true, parentEmail: '' };
+    return { name: childRow.name || 'The child profile', alreadyActive: true };
   }
-  if (childRow.status !== 'withdrawn') {
-    throw new GuardianConsentError(409, 'Confirm the consent email before this profile can be restored.');
-  }
-
-  const { data: consentRow } = await admin.from('parent_consents')
-    .select('id,parent_email')
-    .eq('child_id', childId)
-    .eq('parent_user_id', parentUserId)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (!consentRow?.id) {
-    throw new GuardianConsentError(409, 'That profile has no consent record to restore. Create a new child profile instead.');
-  }
-
-  const now = new Date().toISOString();
-  const { error: consentError } = await admin.from('parent_consents')
-    .update({ status: 'verified', verified_at: now, withdrawn_at: null })
-    .eq('id', consentRow.id);
-  if (consentError) throw new GuardianConsentError(503, 'The child profile could not be restored. Please try again.');
 
   const { error: childError } = await admin.from('children')
-    .update({ status: 'active', updated_at: now })
+    .update({ status: 'active', updated_at: new Date().toISOString() })
     .eq('id', childId)
     .eq('parent_user_id', parentUserId);
   if (childError) throw new GuardianConsentError(503, 'The child profile could not be restored. Please try again.');
 
   await setChildSignInBlocked(admin, childId, false);
-  return { name: childRow.name || 'The child profile', parentEmail: consentRow.parent_email || '' };
+  return { name: childRow.name || 'The child profile', alreadyActive: false };
 }
 
 /**
- * Removes a child profile for good: consent record first, then the profile row,
- * then the learner sign-in created for it. An active profile is withdrawn first
- * so the guardian gets the usual confirmation email.
+ * Removes a child profile for good: the profile row first, then the learner
+ * sign-in created for it.
  */
 export async function deleteChildProfileRecord(admin, { childId, parentUserId }) {
   const { data: childRow } = await admin
@@ -459,16 +383,7 @@ export async function deleteChildProfileRecord(admin, { childId, parentUserId })
     throw new GuardianConsentError(404, 'That child profile is not on your account.');
   }
 
-  let parentEmail = '';
-  if (childRow.status === 'active') {
-    const { data } = await admin.rpc('withdraw_child_parental_consent', {
-      p_child_id: childId,
-      p_parent_user_id: parentUserId,
-    });
-    const withdrawn = Array.isArray(data) ? data[0] : data;
-    parentEmail = withdrawn?.parent_email || '';
-  }
-
+  // Profiles created before the consent gate was retired may still carry a record.
   await admin.from('parent_consents').delete().eq('child_id', childId);
   const { error: deleteError } = await admin
     .from('children')
@@ -480,7 +395,7 @@ export async function deleteChildProfileRecord(admin, { childId, parentUserId })
     // still removes it from the dashboard, so the guardian is never stuck.
     const { error: retireError } = await admin
       .from('children')
-      .update({ status: 'deleted' })
+      .update({ status: 'withdrawn' })
       .eq('id', childId)
       .eq('parent_user_id', parentUserId);
     if (retireError) {
@@ -489,7 +404,7 @@ export async function deleteChildProfileRecord(admin, { childId, parentUserId })
   }
 
   await deleteChildLearnerAccountByChildId(admin, childId);
-  return { name: childRow.name || 'The child profile', parentEmail };
+  return { name: childRow.name || 'The child profile' };
 }
 
 export async function registerChildHandler(req, res) {
@@ -513,41 +428,46 @@ export async function registerChildHandler(req, res) {
           parentUserId: profile.id,
         });
         let message = `${removed.name}’s profile and sign-in have been deleted.`;
-        if (removed.parentEmail) {
-          try {
-            await sendGuardianEmail({
-              to: removed.parentEmail,
-              subject: 'Idilewa child profile deleted',
-              text: `You deleted ${removed.name}’s Idilewa child profile. The profile and the child sign-in have been removed. Contact Idilewa support if you also want stored learning records erased.`,
-              html: `<p>You deleted <strong>${escapeEmailHtml(removed.name)}</strong>’s Idilewa child profile. The profile and the child sign-in have been removed.</p><p>Contact <a href="mailto:idilewa2026@gmail.com?subject=Child%20profile%20deletion%20request">Idilewa support</a> if you also want stored learning records erased.</p>`,
-            });
-          } catch {
-            message += ' The confirmation email could not be delivered.';
-          }
+        try {
+          await sendGuardianEmail({
+            to: profile.email,
+            subject: 'Idilewa child profile deleted',
+            text: `You deleted ${removed.name}’s Idilewa child profile. The profile and the child sign-in have been removed. Contact Idilewa support if you also want stored learning records erased.`,
+            html: `<p>You deleted <strong>${escapeEmailHtml(removed.name)}</strong>’s Idilewa child profile. The profile and the child sign-in have been removed.</p><p>Contact <a href="mailto:idilewa2026@gmail.com?subject=Child%20profile%20deletion%20request">Idilewa support</a> if you also want stored learning records erased.</p>`,
+          });
+        } catch {
+          message += ' The confirmation email could not be delivered.';
         }
         return sendGuardianJson(res, 200, { message, deleted: true });
       }
 
-      const { data, error } = await admin.rpc('withdraw_child_parental_consent', {
-        p_child_id: body.childId,
-        p_parent_user_id: profile.id,
-      });
-      if (error) throw new GuardianConsentError(503, 'Consent could not be withdrawn. Please try again.');
-      const withdrawn = Array.isArray(data) ? data[0] : data;
-      if (!withdrawn?.child_id || !withdrawn.parent_email) {
-        throw new GuardianConsentError(404, 'That active child profile was not found.');
+      const { data: childRow, error: lookupError } = await admin.from('children')
+        .select('id,name,status')
+        .eq('id', body.childId)
+        .eq('parent_user_id', profile.id)
+        .maybeSingle();
+      if (lookupError) throw new GuardianConsentError(503, 'The child profile could not be looked up. Please try again.');
+      if (!childRow?.id || childRow.status === 'withdrawn') {
+        throw new GuardianConsentError(404, 'That child profile is not on your account.');
       }
-      const signInBlocked = await setChildSignInBlocked(admin, body.childId, true);
-      let message = `${withdrawn.child_name}’s profile is deleted and their sign-in is blocked. Restore the profile from this dashboard whenever you want them to sign in again.`;
+      const { error: withdrawError } = await admin.from('children')
+        .update({ status: 'withdrawn', updated_at: new Date().toISOString() })
+        .eq('id', childRow.id)
+        .eq('parent_user_id', profile.id);
+      if (withdrawError) throw new GuardianConsentError(503, 'The profile could not be deleted. Please try again.');
+
+      const signInBlocked = await setChildSignInBlocked(admin, childRow.id, true);
+      const childName = childRow.name || 'The child profile';
+      let message = `${childName}’s profile is deleted and their sign-in is blocked. Restore the profile from this dashboard whenever you want them to sign in again.`;
       if (!signInBlocked) {
         message += ' The learner sign-in could not be blocked, so contact Idilewa support if they can still open their lessons.';
       }
       try {
         await sendGuardianEmail({
-          to: withdrawn.parent_email,
+          to: profile.email,
           subject: 'Idilewa child profile deleted',
-          text: `You deleted ${withdrawn.child_name}’s Idilewa child profile. Their sign-in is blocked and they cannot open lessons. You can restore the profile from your family dashboard at any time. Contact Idilewa if you also want its stored profile information erased.`,
-          html: `<p>You deleted ${escapeEmailHtml(withdrawn.child_name)}’s Idilewa child profile. Their sign-in is blocked and they cannot open lessons.</p><p>You can <a href="${getProductionOrigin()}/parents.html#/parent-dashboard">restore the profile from your family dashboard</a> at any time.</p><p>Contact <a href="mailto:idilewa2026@gmail.com?subject=Child%20profile%20deletion%20request">Idilewa support</a> if you also want its stored profile information erased.</p>`,
+          text: `You deleted ${childName}’s Idilewa child profile. Their sign-in is blocked and they cannot open lessons. You can restore the profile from your family dashboard at any time. Contact Idilewa if you also want its stored profile information erased.`,
+          html: `<p>You deleted <strong>${escapeEmailHtml(childName)}</strong>’s Idilewa child profile. Their sign-in is blocked and they cannot open lessons.</p><p>You can <a href="${getProductionOrigin()}/parents.html#/parent-dashboard">restore the profile from your family dashboard</a> at any time.</p><p>Contact <a href="mailto:idilewa2026@gmail.com?subject=Child%20profile%20deletion%20request">Idilewa support</a> if you also want its stored profile information erased.</p>`,
         });
       } catch {
         message += ' The profile is deleted, but the confirmation email could not be delivered.';
@@ -586,10 +506,10 @@ export async function registerChildHandler(req, res) {
         });
       }
       let message = `${restored.name}’s profile is restored and their sign-in works again.`;
-      if (restored.parentEmail) {
+      if (restoreProfile.email) {
         try {
           await sendGuardianEmail({
-            to: restored.parentEmail,
+            to: restoreProfile.email,
             subject: 'Your Idilewa child profile is active again',
             text: `${restored.name}’s Idilewa child profile is restored. They can sign in again with the credentials you saved.`,
             html: `<p><strong>${escapeEmailHtml(restored.name)}</strong>’s Idilewa child profile is restored. They can sign in again with the credentials you saved.</p><p><a href="${getProductionOrigin()}/parents.html#/parent-dashboard">Open your family dashboard</a></p>`,
@@ -610,9 +530,6 @@ export async function registerChildHandler(req, res) {
       clientAddress: getClientAddress(req),
     });
 
-    const token = createApprovalToken();
-    const tokenHash = hashGuardianValue(token);
-    const tokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1_000).toISOString();
     const entitlement = await resolveParentEntitlement(admin, profile.id);
     const alreadyOwned = await countChildProfiles(admin, profile.id, input.parentEmail);
     if (alreadyOwned >= entitlement.profileLimit) {
@@ -642,12 +559,12 @@ export async function registerChildHandler(req, res) {
         avatar: input.avatar,
         preferred_languages: input.languages,
         learning_interests: input.interests,
-        status: 'pending_consent',
+        status: 'active',
       })
       .select('id')
       .single();
     if (createError || typeof createdChild?.id !== 'string') {
-      throw new GuardianConsentError(503, 'The child profile and consent record could not be saved.');
+      throw new GuardianConsentError(503, 'The child profile could not be saved. Please try again.');
     }
     childId = createdChild.id;
 
@@ -673,39 +590,12 @@ export async function registerChildHandler(req, res) {
     // last one gives its profile back instead of quietly exceeding the plan.
     const ownedAfterInsert = await countChildProfiles(admin, profile.id, input.parentEmail);
     if (ownedAfterInsert > entitlement.profileLimit) {
-      await deletePendingChild(admin, childId);
+      await removeUnsentChildProfile(admin, childId);
       childId = null;
       throw new GuardianConsentError(409, childProfileLimitMessage(entitlement));
     }
 
-    const { error: consentError } = await admin.from('parent_consents').insert({
-      child_id: childId,
-      parent_user_id: profile.id,
-      parent_name: input.parentName,
-      parent_email: input.parentEmail,
-      relationship: input.relationship,
-      status: 'pending',
-      privacy_policy_version: PRIVACY_POLICY_VERSION,
-      terms_version: TERMS_VERSION,
-      verification_token_hash: tokenHash,
-      token_expires_at: tokenExpiresAt,
-      marketing_opt_in: input.marketingOptIn,
-      marketing_opt_in_at: input.marketingOptIn ? new Date().toISOString() : null,
-    });
-    if (consentError) {
-      await deletePendingChild(admin, childId);
-      childId = null;
-      throw new GuardianConsentError(503, 'The child profile and consent record could not be saved.');
-    }
-
-    const consentUrl = `${origin}/api/guardian/consent?token=${encodeURIComponent(token)}`;
     try {
-      await sendFamilyOnboardingEmails({
-        parentEmail: input.parentEmail,
-        parentName: input.parentName,
-        childName: input.childName,
-        consentUrl,
-      });
       await sendChildSignInEmail({
         childName: input.childName,
         parentName: input.parentName,
@@ -716,9 +606,9 @@ export async function registerChildHandler(req, res) {
         origin,
       });
     } catch (error) {
-      // No verification email and no sign-in codes means no usable profile, so
-      // take it back and let the guardian try again rather than leaving a dead end.
-      await deletePendingChild(admin, childId);
+      // No sign-in codes means no usable profile, so take it back and let the
+      // guardian try again rather than leaving a dead end.
+      await removeUnsentChildProfile(admin, childId);
       childId = null;
       await deleteChildLearnerAccount(admin, learnerUserId);
       learnerUserId = '';
@@ -727,16 +617,16 @@ export async function registerChildHandler(req, res) {
       throw error;
     }
 
-    return sendApiJson(res, 202, {
-      message: `A verification link is on its way to ${input.parentEmail}, and ${input.childEmail} has the sign-in codes. ${input.childName}’s profile activates once you open the verification link.`,
+    return sendApiJson(res, 201, {
+      message: `${input.childName}’s profile is active. The permanent family code and a one-time sign-in code are on their way to ${input.childEmail}.`,
       childId,
       childEmail: input.childEmail,
       parentEmail: input.parentEmail,
-      emails: { verification: true, childCodes: true },
+      emails: { childCodes: true },
     });
   } catch (error) {
     if (admin && childId && error instanceof GuardianConsentError && error.statusCode >= 500) {
-      await deletePendingChild(admin, childId);
+      await removeUnsentChildProfile(admin, childId);
     }
     if (admin && learnerUserId && error instanceof GuardianConsentError && error.statusCode >= 500) {
       await deleteChildLearnerAccount(admin, learnerUserId);
@@ -745,91 +635,5 @@ export async function registerChildHandler(req, res) {
       await deleteGuardianApproval(admin, approvalId);
     }
     return sendApiFailure(res, error, 'guardian/children');
-  }
-}
-
-function readConsentToken(req, body = {}) {
-  const value = body.token || req.query?.token || new URL(req.url || '/', 'https://idilewa.local').searchParams.get('token') || '';
-  if (typeof value !== 'string' || !TOKEN_PATTERN.test(value)) {
-    throw new GuardianConsentError(400, 'This consent link is not valid.');
-  }
-  return value;
-}
-
-function renderConsentResult(message, isError = false) {
-  const title = isError ? 'Consent not confirmed' : 'Profile activated';
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Idilewa</title><style>:root{font-family:'Nunito',sans-serif;color:#10251b;background:#f5fbf6}*{box-sizing:border-box}body{margin:0;padding:24px;line-height:1.55}.card{max-width:620px;margin:8vh auto;padding:clamp(24px,5vw,42px);border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 10px 28px #174c2b12}h1{line-height:1.15;color:#075b32}a{color:#075b32;font-weight:700}</style><main class="card"><p>Ìdíléwa · Family approval</p><h1>${title}</h1><p>${escapeEmailHtml(message)}</p><a href="/parents.html#/parent-dashboard">Open your family dashboard</a></main></html>`;
-}
-
-async function consentWasVerified(admin, tokenHash) {
-  const { data } = await admin.from('parent_consents')
-    .select('status')
-    .eq('verification_token_hash', tokenHash)
-    .maybeSingle();
-  return data?.status === 'verified';
-}
-
-export async function confirmParentConsent(admin, token) {
-  const tokenHash = hashGuardianValue(token);
-  const { data, error } = await admin.rpc('confirm_child_parental_consent', {
-    p_token_hash: tokenHash,
-  });
-  if (error) throw new GuardianConsentError(503, 'Consent could not be recorded. Please try again.');
-  const confirmed = Array.isArray(data) ? data[0] : data;
-  if (!confirmed?.child_id || !confirmed.parent_email) {
-    if (await consentWasVerified(admin, tokenHash)) return { alreadyVerified: true };
-    throw new GuardianConsentError(410, 'This consent link has expired or has already been used.');
-  }
-  return { confirmed };
-}
-
-async function activationMessage(confirmed) {
-  let message = 'Consent is recorded and the child profile is active in your family account.';
-  try {
-    const safeName = escapeEmailHtml(confirmed.child_name);
-    await sendGuardianEmail({
-      to: confirmed.parent_email,
-      subject: 'Your Idilewa child profile is active',
-      text: `Your consent is confirmed and ${confirmed.child_name}’s child profile is active in your Idilewa family account.`,
-      html: `<p>Your consent is confirmed and <strong>${safeName}</strong>’s child profile is active in your Idilewa family account.</p><p><a href="${getProductionOrigin()}/parents.html#/parent-dashboard">Open your family dashboard</a></p>`,
-    });
-  } catch {
-    message += ' The profile is active, but the confirmation email could not be delivered.';
-    console.error('[guardian/consent] Profile is active, but the confirmation email failed.');
-  }
-  return message;
-}
-
-export async function consentConfirmationHandler(req, res) {
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    res.setHeader('Allow', 'GET, POST');
-    return sendGuardianHtml(res, 405, renderConsentResult('Method not allowed.', true));
-  }
-
-  try {
-    const admin = createGuardianAdmin();
-    const body = req.method === 'POST' ? readFormBody(req) : {};
-    const token = readConsentToken(req, body);
-    const clientAddress = getClientAddress(req);
-    if (clientAddress) await enforceGuardianRateLimit(admin, clientAddress, 'approve_ip', 5, 900);
-
-    const { confirmed, alreadyVerified } = await confirmParentConsent(admin, token);
-    if (alreadyVerified) {
-      return sendGuardianHtml(res, 200, renderConsentResult(
-        'Consent was already confirmed. The child profile is active in your family account.',
-      ));
-    }
-
-    return sendGuardianHtml(res, 200, renderConsentResult(await activationMessage(confirmed)));
-  } catch (error) {
-    const statusCode = error instanceof GuardianConsentError ? error.statusCode : 500;
-    if (!(error instanceof GuardianConsentError)) console.error('[guardian/consent] Consent confirmation failed.', error);
-    return sendGuardianHtml(
-      res,
-      statusCode,
-      renderConsentResult(error instanceof GuardianConsentError
-        ? error.message
-        : 'The consent request could not be completed. Please try again later.', true),
-    );
   }
 }

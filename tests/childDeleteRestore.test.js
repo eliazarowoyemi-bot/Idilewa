@@ -53,18 +53,13 @@ function adminStub({ child = null, consent = null, learnerId = 'learner-1', upda
   };
 }
 
-test('restoring a deleted profile reactivates the child, the consent and the sign-in', async () => {
-  const admin = adminStub({
-    child: { id: CHILD_ID, name: 'Adé', status: 'withdrawn' },
-    consent: { id: 'consent-1', parent_email: 'parent@example.com' },
-  });
+test('restoring a deleted profile reactivates the child and the sign-in', async () => {
+  const admin = adminStub({ child: { id: CHILD_ID, name: 'Adé', status: 'withdrawn' } });
   const restored = await restoreChildProfile(admin, { childId: CHILD_ID, parentUserId: 'parent-1' });
 
   assert.equal(restored.name, 'Adé');
-  assert.equal(restored.parentEmail, 'parent@example.com');
-  const consentUpdate = admin.calls.find((call) => call.table === 'parent_consents' && call.op === 'update');
-  assert.equal(consentUpdate.values.status, 'verified');
-  assert.equal(consentUpdate.values.withdrawn_at, null);
+  assert.equal(restored.alreadyActive, false);
+  assert.equal(admin.calls.filter((call) => call.table === 'parent_consents').length, 0);
   const childUpdate = admin.calls.find((call) => call.table === 'children' && call.op === 'update');
   assert.equal(childUpdate.values.status, 'active');
   const unban = admin.calls.find((call) => call.table === 'auth');
@@ -81,27 +76,18 @@ test('an already active profile is left alone apart from unblocking the sign-in'
   assert.equal(admin.calls.find((call) => call.table === 'auth').attributes.ban_duration, 'none');
 });
 
-test('a profile still waiting for consent cannot be restored, and a stranger profile is refused', async () => {
-  await assert.rejects(
-    restoreChildProfile(adminStub({ child: { id: CHILD_ID, name: 'Adé', status: 'pending_consent' } }), {
-      childId: CHILD_ID,
-      parentUserId: 'parent-1',
-    }),
-    (error) => error.statusCode === 409,
-  );
+test('a deleted profile is restorable with no consent record in the way', async () => {
+  const admin = adminStub({ child: { id: CHILD_ID, name: 'Adé', status: 'withdrawn' }, consent: null });
+  const restored = await restoreChildProfile(admin, { childId: CHILD_ID, parentUserId: 'parent-1' });
+
+  assert.equal(restored.alreadyActive, false);
+  assert.equal(admin.calls.find((call) => call.table === 'children').values.status, 'active');
+});
+
+test('a stranger profile is refused', async () => {
   await assert.rejects(
     restoreChildProfile(adminStub({ child: null }), { childId: CHILD_ID, parentUserId: 'parent-1' }),
     (error) => error.statusCode === 404,
-  );
-});
-
-test('a deleted profile without a consent record cannot be restored', async () => {
-  await assert.rejects(
-    restoreChildProfile(adminStub({ child: { id: CHILD_ID, name: 'Adé', status: 'withdrawn' }, consent: null }), {
-      childId: CHILD_ID,
-      parentUserId: 'parent-1',
-    }),
-    (error) => error.statusCode === 409 && /consent record/i.test(error.message),
   );
 });
 
@@ -127,7 +113,7 @@ test('the learner API refuses a deleted profile even with a live session', async
 });
 
 test('deleting a profile blocks the learner sign-in and keeps it restorable', () => {
-  assert.match(registration, /const signInBlocked = await setChildSignInBlocked\(admin, body\.childId, true\);/);
+  assert.match(registration, /const signInBlocked = await setChildSignInBlocked\(admin, childRow\.id, true\);/);
   assert.match(registration, /ban_duration: blocked \? '876000h' : 'none'/);
   assert.match(registration, /if \(body\.action === 'restore'\) \{/);
   assert.match(registration, /export async function restoreChildProfile/);

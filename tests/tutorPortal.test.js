@@ -177,3 +177,12 @@ test('educator profiles and private images are scoped to the signed-in tutor', (
   assert.match(tutorProfileMigrationSource, /CREATE POLICY "Educators can upload their own tutor profile media"[\s\S]*?auth\.uid\(\)::TEXT/);
   assert.match(tutorProfileMigrationSource, /CREATE POLICY "Educators can remove their own tutor profile media"[\s\S]*?auth\.uid\(\)::TEXT/);
 });
+
+test('Tutor Settings carry account deletion and style it as destructive', () => {
+  assert.match(
+    appSource,
+    /<strong>Delete Account<\/strong><p>Permanently Delete Your Educator Account[\s\S]*?class="tutor-button tutor-button-danger" href="\/delete-account\.html">Delete Account<\/a>/,
+    'the educator dashboard must offer deletion from its settings',
+  );
+  assert.match(styleSource, /\.tutor-button-danger \{ color: #b42318;/);
+});

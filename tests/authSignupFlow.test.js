@@ -52,12 +52,12 @@ test('parent, tutor, and child flows share the popup while child profiles remain
   assert.match(authDialogSource, /role === 'child'/);
   assert.match(authDialogSource, /A verified parent account manages the profile and confirms consent/);
   assert.match(authDialogSource, /\/api\/guardian\/children/);
-  assert.match(authDialogSource, /consent: formData\.get\('consent'\) === 'on'/);
+  assert.doesNotMatch(authDialogSource, /consent: formData\.get\('consent'\) === 'on'/);
   assert.doesNotMatch(childSignupSource, /<form[^>]*action="\/api\/guardian\/children"/);
   assert.match(childSignupSource, /src="\/src\/authDialogLoader\.js"/);
   assert.match(authDialogSource, /if \(role === 'parent' && mode === 'signup'\)/);
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
-  assert.match(appSource, /case 'consent-signup': navigate\('parent-signup'\); break;/);
+  assert.doesNotMatch(appSource, /case 'consent-signup'/);
   assert.doesNotMatch(appSource, /data-form="parent-auth"/);
   assert.doesNotMatch(appSource, /function renderTutorAuth\(|data-form="tutor-(?:login|signup)"/);
   assert.doesNotMatch(appSource, /renderLogin\(|modern-auth/);

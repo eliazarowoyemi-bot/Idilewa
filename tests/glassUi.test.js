@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { DIACRITICS, insertAtCursor, matchesActionVerb, pillBox } from '../src/glassUi.js';
+import { DIACRITICS, insertAtCursor, keybarPlacement, matchesActionVerb, pillBox } from '../src/glassUi.js';
 
 const root = path.join(import.meta.dirname, '..');
 const css = readFileSync(path.join(root, 'src/glassUi.css'), 'utf8');
@@ -53,6 +53,35 @@ test('the keybar is frosted glass with a specular edge', () => {
   assert.match(css, /\.id-key\.is-pressed \{[\s\S]*scale\(0\.92\) translateY\(2px\)/);
   assert.match(css, /@keyframes id-shimmer/);
   assert.match(js, /id-key-preview/);
+});
+
+test('the keybar steps aside instead of covering the composer it edits', () => {
+  const phone = { viewportWidth: 390, viewportHeight: 800, barHeight: 56, mobile: true };
+  const composer = keybarPlacement({ ...phone, rect: { left: 16, top: 716, bottom: 760 } });
+  assert.equal(typeof composer.bottom, 'number', 'a field under the dock lifts the bar');
+  const barTop = 800 - composer.bottom - 56;
+  assert.ok(barTop + 56 <= 716, `bar must clear the field, got top ${barTop}`);
+
+  const highField = keybarPlacement({ ...phone, rect: { left: 16, top: 120, bottom: 164 } });
+  assert.equal(highField.bottom, null, 'a field above the dock leaves the bar docked');
+
+  const lowViewport = keybarPlacement({
+    ...phone, viewportHeight: 320, rect: { left: 16, top: 240, bottom: 284 },
+  });
+  const lowTop = 320 - lowViewport.bottom - 56;
+  assert.ok(lowTop >= 0 && lowTop + 56 <= 240, 'the lift never pushes the bar off screen');
+
+  const desktop = keybarPlacement({
+    rect: { left: 4, top: 300, bottom: 344 }, barWidth: 320, viewportWidth: 1200,
+  });
+  assert.equal(desktop.left, 12);
+  assert.equal(desktop.top, 354);
+});
+
+test('the preview tutor composer opts out of the diacritic bar', () => {
+  assert.match(js, /closest\('\[data-no-keybar\]'\)/);
+  assert.match(home, /<form class="tutorCompose" id="tutorChatForm" data-no-keybar><input[^>]*id="tutorMessage"/);
+  assert.match(js, /window\.visualViewport/);
 });
 
 test('buttons carry a four pixel lip that depresses', () => {

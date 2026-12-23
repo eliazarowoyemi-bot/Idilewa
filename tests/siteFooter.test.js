@@ -50,3 +50,9 @@ test('the shared footer spans the portal grid instead of being crushed into the 
     assert.match(html, /grid-column:1\/-1/, `${page} must clear the sidebar column`);
   }
 });
+
+test('the shared footer leaves account deletion to the profile settings', () => {
+  const footer = createSiteFooterMarkup();
+  assert.doesNotMatch(footer, /delete-account/, 'deleting an account is a settings decision, not a footer link');
+  assert.doesNotMatch(footer, /Delete Account/);
+});
