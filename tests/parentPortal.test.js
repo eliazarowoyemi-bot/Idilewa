@@ -158,11 +158,11 @@ test('parent learning cards link to their working destination screens', () => {
   assert.match(appSource, /class="family-reference-module" href="\$\{item\.href\}"/);
 });
 
-test('Parent views keep learner data behind guardian-approved authentication and consent', () => {
+test('Parent views keep learner data behind guardian-approved authentication', () => {
   assert.match(appSource, /getCurrentUser\(\)\?\.role !== 'parent'\) return renderParentAccess\(\)/);
   assert.match(appSource, /parent-withdraw-consent/);
   assert.match(appSource, /cancel-parent-subscription/);
-  assert.match(appSource, /withdraw-child-consent/);
+  assert.doesNotMatch(appSource, /withdraw-child-consent/);
   assert.match(appSource, /renderParentBilling/);
   assert.match(appSource, /\/api\/payments\/cancel/);
   assert.match(appSource, /href: '\/family-tasks\.html', label: 'Family Tasks'/);

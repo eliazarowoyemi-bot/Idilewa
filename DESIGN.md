@@ -102,6 +102,6 @@ while using the forest-and-sage palette; the account form remains available
 without requiring animation. Parent signup supports password and Google
 registration when the provider is enabled. Tutor authentication continues
 through the existing role-aware account services. Child profiles are created
-only inside a verified parent session and remain inactive until guardian consent
-is confirmed. On narrow screens the illustration sits above a single-column,
+only inside a verified parent session and are active as soon as the guardian
+saves them. On narrow screens the illustration sits above a single-column,
 scrollable form; at wide screens it shares the dialog with the form.

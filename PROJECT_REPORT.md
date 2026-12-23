@@ -113,7 +113,6 @@ The trainer UI includes six language choices (Yorùbá, Igbo, Hausa, Kiswahili, 
 | `about.html` / `about` | Product story: culture, community language, oral tradition, and technology belong together. Shared editorial layout with cards to related areas. |
 | `connect_teachers.html` / `connect_teachers` | Family/learner-facing sample tutor directory. Filters illustrative educator profiles and teaching focus; requires a guardian-approved code before a demo introduction request. The page expressly says profiles/schedules are sample data and no booking or message is sent. |
 | `connect_students.html` / `connect_students` | Tutor-facing safeguarding flow. Requires validation of the guardian-approved code for the named tutor before an anonymous sample learner assignment can open. Example learner cards are fictional/read-only; accepting an assignment does not create a real lesson or message. |
-| `consent.html` / `consent` | Guardian-consent demonstration: generate a request reference, guardian form and typed signature, issue a local code, verify a child, and optionally approve a specific tutor. The UI warns that local browser state cannot prove identity or securely authorize a child. |
 
 ### E. Shell consistency and route caveat
 

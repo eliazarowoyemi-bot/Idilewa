@@ -138,7 +138,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-progress', 'parent-messages', 'parent-settings', 'parent-welcome',
     'tutor', 'tutor-login', 'tutor-signup', 'tutor-dashboard', 'tutor-find-child', 'tutor-students',
     'tutor-consent', 'tutor-lesson', 'tutor-messages', 'tutor-profile', 'tutor-availability', 'tutor-settings',
-    'index', 'about', 'connect_students', 'connect_teachers', 'consent', 'contact', 'privacy', 'course',
+    'index', 'about', 'connect_students', 'connect_teachers', 'contact', 'privacy', 'course',
     'keepers',
     'kids', 'languages', 'lesson', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
     'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'pricing', 'profile',
@@ -349,7 +349,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     languages: 'read', course: 'read', lesson: 'read', kids: 'read',
     'heritage-library': 'read', oral_genre: 'read', oriki: 'read', owe: 'read', owe_add: 'read',
     owe_detail: 'read', owe_story: 'read', owe_reflection: 'read', voices: 'read',
-    connect_students: 'about', connect_teachers: 'about', consent: 'about', contact: 'about', privacy: 'about',
+    connect_students: 'about', connect_teachers: 'about', contact: 'about', privacy: 'about',
     about: 'about',
     keepers: 'culture'
   };
@@ -372,7 +372,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   LABELS.owe_add = 'Share A Proverb';
   LABELS.owe_detail = 'Owe'; LABELS.owe_story = 'Owe'; LABELS.owe_reflection = 'Owe';
   LABELS.connect_students = 'Connect With Students'; LABELS.connect_teachers = 'Connect With Teachers';
-  LABELS.consent = 'Parent & Guardian Consent';
   LABELS.contact = 'Contact';
   LABELS.privacy = 'Privacy';
   LABELS.library = 'Library';
@@ -423,13 +422,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     interested: [],
     available: { yoruba: true, igbo: true, hausa: true, swahili: true, twi: false, wolof: false, zulu: false, fulfulde: false },
     billing: 'monthly',
-    consent: {
-      requestCode: '', approvedCode: '', approved: false,
-      learnerAlias: 'Young Learner', accountApproved: false,
-      tutorApproved: false, tutorId: '', childVerified: false,
-      tutorValidatedFor: '', assignmentAccepted: false,
-      requestedAt: '', approvedAt: '', expiresAt: 0
-    },
     coding: {
       stage: 0, techId: 'html', level: 'beginner', missionId: 'hello',
       helperLanguage: 'yoruba', search: '', points: 0, streak: 0,
@@ -471,7 +463,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ...defaults,
         ...stored,
         available: { ...defaults.available, ...(stored.available || {}) },
-        consent: { ...defaults.consent, ...(stored.consent || {}) },
         trainer: {
           ...defaults.trainer,
           ...(stored.trainer || {}),
@@ -5241,9 +5232,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const ageGroup = typeof child.ageGroup === 'string'
       ? ({ under_6: 'Under 6', '6_8': '6–8', '9_12': '9–12', '13_17': '13–17' }[child.ageGroup] || '')
       : '';
-    const profileStatus = child.profileStatus;
-    const paused = profileStatus === 'withdrawn';
-    const profileLabel = paused ? 'Profile Deleted' : profileStatus === 'active' ? 'Child Profile' : 'Consent Pending';
+    const paused = child.profileStatus === 'withdrawn';
+    const profileLabel = paused ? 'Profile Deleted' : 'Child Profile';
     const detail = managed
       ? [ageGroup, languages.join(', ')].filter(Boolean).join(' · ')
       : `${Number(child.streak) || 0} day learning streak`;
@@ -5254,9 +5244,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? `<span>${Number(child.points) || 0} Learning Points</span><a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`
       : paused
         ? `<span class="family-child-status family-child-status-paused">Sign-In Paused</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="restore-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Restore profile</button><button type="button" class="family-text-link family-text-link-danger" data-action="delete-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Delete for good</button></span>`
-        : profileStatus === 'active'
-          ? `<span class="family-child-status">Profile Active</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`
-          : `<span class="family-child-status">Awaiting Your Consent Confirmation</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="withdraw-child-consent" data-id="${esc(childId)}">Cancel request</button></span>`;
+        : `<span class="family-child-status">Profile Active</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`;
     return `<article class="family-child-card${paused ? ' is-paused' : ''}"><div class="family-child-card-head"><span class="family-child-avatar">${esc(initials || 'L')}</span><div><span class="family-child-label">${managed ? profileLabel : 'Approved learner'}</span><h3>${esc(name)}</h3><small>${esc(detail || 'Parent-managed profile')}</small></div></div>
       <div class="family-child-stats">${stats}</div>
       <div class="family-child-card-footer">${footer}</div></article>`;
@@ -5329,7 +5317,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? ({ under_6: 'Under 6', '6_8': '6–8', '9_12': '9–12', '13_17': '13–17' }[child.ageGroup] || '')
       : '';
     const summary = managed
-      ? ({ active: 'Profile Active', withdrawn: 'Sign-In Paused' }[child.profileStatus] || 'Consent Pending')
+      ? ({ active: 'Profile Active', withdrawn: 'Sign-In Paused' }[child.profileStatus] || 'Profile Active')
       : `${Number(child.completedLessons) || 0} Lessons · ${Number(child.streak) || 0} Day Streak`;
     const detail = [languages.join(', '), ageGroup ? `Age ${ageGroup}` : '', summary].filter(Boolean).join(' · ');
     const childId = encodeURIComponent(String(child.id || ''));
@@ -5513,8 +5501,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try Again</button></div>`
         : '';
-    return renderParentWorkspace('parent-children', `${renderParentHeading('Family learning', 'My Children', 'See the learning activity shared with you by your guardian-approved learners.', `<a class="family-button family-button-outline" href="#/consent" data-route="consent">Family approval ${icon('arrow', 14)}</a>`)}
-      ${loading}${children.length ? `<div class="family-child-grid family-child-grid-full">${children.map(renderParentChildCard).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>No approved learner accounts yet</h2><p>Child profiles and learning activity are shown only after a guardian-approved account is connected.</p><a class="family-button family-button-primary" href="#/consent" data-route="consent">Explore family approval ${icon('arrow', 14)}</a></div>`}${renderParentZoomMeetings()}`);
+    return renderParentWorkspace('parent-children', `${renderParentHeading('Family learning', 'My Children', 'See the learning activity shared with you by your guardian-approved learners.', `<button type="button" class="family-button family-button-outline" data-action="parent-add-child">Add a child ${icon('plus', 14)}</button>`)}
+      ${loading}${children.length ? `<div class="family-child-grid family-child-grid-full">${children.map(renderParentChildCard).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>No approved learner accounts yet</h2><p>Child profiles and learning activity are shown only after a guardian-approved account is connected.</p><a class="family-button family-button-primary" href="#/parent-dashboard" data-route="parent-dashboard">Open your family dashboard ${icon('arrow', 14)}</a></div>`}${renderParentZoomMeetings()}`);
   }
 
   function renderParentProgress(params = {}) {
@@ -5527,7 +5515,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         : '';
     if (!selected) {
       return renderParentWorkspace('parent-progress', `${renderParentHeading('Celebrate every step', 'Learning Progress', 'Review the learning activity shared by your approved learners.', `<button type="button" class="family-button family-button-outline" data-action="parent-export-report">${icon('download', 14)} Print Report</button>`)}
-        ${loading}${children.length ? `<div class="family-progress-list">${children.map((child) => `<a class="family-progress-card" href="#/parent-progress?child=${encodeURIComponent(String(child.id || ''))}" data-route="parent-progress" data-child="${encodeURIComponent(String(child.id || ''))}"><span class="family-child-avatar">${esc((child.name || 'L').trim().charAt(0).toUpperCase())}</span><span><strong>${esc(child.name || 'Learner')}</strong><small>${Number(child.completedLessons) || 0} lessons · ${Number(child.codingSessions) || 0} coding sessions · ${Number(child.voicePractices) || 0} voice practices</small></span>${icon('arrow', 15)}</a>`).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : '<div class="family-empty-card"><span>' + icon('layers', 23) + '</span><h2>Progress appears here as children learn</h2><p>Learning activity is only shared after a parent or guardian approves a child account.</p><a class="family-button family-button-outline" href="#/consent" data-route="consent">How family approval works</a></div>'}`);
+        ${loading}${children.length ? `<div class="family-progress-list">${children.map((child) => `<a class="family-progress-card" href="#/parent-progress?child=${encodeURIComponent(String(child.id || ''))}" data-route="parent-progress" data-child="${encodeURIComponent(String(child.id || ''))}"><span class="family-child-avatar">${esc((child.name || 'L').trim().charAt(0).toUpperCase())}</span><span><strong>${esc(child.name || 'Learner')}</strong><small>${Number(child.completedLessons) || 0} lessons · ${Number(child.codingSessions) || 0} coding sessions · ${Number(child.voicePractices) || 0} voice practices</small></span>${icon('arrow', 15)}</a>`).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : '<div class="family-empty-card"><span>' + icon('layers', 23) + '</span><h2>Progress appears here as children learn</h2><p>Learning activity is only shared after a parent or guardian approves a child account.</p><a class="family-button family-button-outline" href="#/parent-children" data-route="parent-children">Go to my children</a></div>'}`);
     }
     const metrics = [
       ['Lessons Completed', Number(selected.completedLessons) || 0],
@@ -5649,7 +5637,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <form class="family-profile-form" data-form="parent-profile"><label>Full Name<input name="name" value="${esc(user.name || '')}" maxlength="60" autocomplete="name" required /></label><label>Email Address<input type="email" value="${esc(user.email || '')}" readonly /></label><label>Phone Number<input name="phone" type="tel" value="${esc(user.phone || '')}" maxlength="24" autocomplete="tel" /></label><p class="family-auth-error" role="alert" hidden></p><sakuga-button type="submit" class="family-auth-submit">${icon('check', 14)} Save Changes</sakuga-button></form>
       </section><section class="family-panel family-settings-card"><div class="family-section-heading"><div><span class="family-eyebrow">Personal Preferences</span><h2>Notifications</h2></div></div>
         ${toggler('emailUpdates', 'Email updates', 'Receive important account and family connection updates.')}${toggler('learningReminders', 'Learning reminders', 'Keep a local preference for family learning reminders.')}${toggler('weeklySummary', 'Weekly summary', 'Choose whether you would like a weekly learning summary.')}
-        <div class="family-settings-subsection"><span class="family-eyebrow">Consent And Privacy</span>${connectionRows}<a class="family-text-link" href="#/consent" data-route="consent">Review Family Approval ${icon('arrow', 13)}</a></div>
+        <div class="family-settings-subsection"><span class="family-eyebrow">Privacy And Safety</span>${connectionRows}</div>
         <div class="family-settings-subsection family-account-security"><div><strong>Account Security</strong><p>Sign Out Of Your Family Account On This Device.</p></div><button type="button" class="family-button family-button-outline family-button-small" data-action="profile-sign-out">Sign Out</button></div>
         <div class="family-setting-row"><div><strong>Delete Account</strong><p>Permanently Delete Your Family Account And The Child Profiles Linked To It. You Will Be Asked To Sign In Again.</p></div><a class="family-button family-button-danger" href="/delete-account.html">Delete Account</a></div>
         <p class="family-privacy-note">${icon('lock', 14)} Preferences Are Saved In This Browser. Notification Switches Do Not Subscribe You To Emails.</p>
@@ -5867,18 +5855,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       });
   }
 
-  function withdrawChildProfileConsent(el) {
-    const childId = el.dataset.id;
-    if (!childId || !window.confirm('Cancel This Child Request? The Profile Will Not Be Activated And No Sign-In Is Created.')) return;
-    el.disabled = true;
-    void sendParentPortalAction('/api/guardian/children', 'DELETE', { childId })
-      .then((result) => refreshParentPortalData(result.message || 'The Request Was Cancelled.'))
-      .catch((error) => {
-        showToast(error instanceof Error ? error.message : 'The Request Could Not Be Cancelled.', 'error');
-        if (el.isConnected) el.disabled = false;
-      });
-  }
-
   function restoreChildProfile(el) {
     const childId = el.dataset.id;
     if (!childId) return;
@@ -5940,7 +5916,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
       <span class="family-eyebrow">Delete Profile</span>
       <h2 id="familyDeleteChildTitle">Delete ${esc(childName)}’S Profile?</h2>
-      <p>This Removes The Child Profile, Its Consent Record And ${esc(childName)}’S Sign-In From Idilewa. It Cannot Be Undone.</p>
+      <p>This Removes The Child Profile And ${esc(childName)}’S Sign-In From Idilewa. It Cannot Be Undone.</p>
       <p class="family-portal-feedback is-error" data-delete-child-feedback role="status" aria-live="polite"></p>
       <div class="family-delete-actions">
         <button type="button" class="family-button family-button-outline" data-action="close-modal">Keep Profile</button>
@@ -5989,7 +5965,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
       <span class="family-eyebrow">My Children</span>
       <h2 id="familyAddChildTitle">Add A Child</h2>
-      <p>Create The Profile Here. We Email You A Consent Link. The Profile Becomes Active After You Confirm It.</p>
+      <p>Create The Profile Here. The Profile Is Active Straight Away, And Your Child’s Sign-In Email, Password And One-Time Code Are Sent As Soon As You Save.</p>
       <form class="family-portal-form" data-add-child-form>
         <input class="family-portal-honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label class="family-form-field" for="familyAddChildName">Child’s Name
@@ -6055,8 +6031,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             ${interestOptions.map(([value, label]) => `<label><input type="checkbox" name="interests" value="${value}"> ${label}</label>`).join('')}
           </div>
         </fieldset>
-        <label class="family-form-consent"><input type="checkbox" name="consent" required> I Am This Child’s Parent Or Legal Guardian, Or I Am Authorized To Act For Them. I Consent To This Child Profile.</label>
-        <label class="family-form-consent"><input type="checkbox" name="updates"> Send Me Family Updates By Email. This Is Optional.</label>
         <p class="family-portal-feedback" data-add-child-feedback role="status" aria-live="polite"></p>
         <button type="submit" class="family-button family-button-primary">Create Child Profile</button>
       </form>
@@ -6128,7 +6102,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (submitButton) {
       submitButton.disabled = true;
-      submitButton.textContent = 'Sending The Verification Email…';
+      submitButton.textContent = 'Creating The Profile…';
     }
     setFeedback('', false);
     try {
@@ -6144,15 +6118,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         parentName: parent.name || '',
         parentEmail: parent.email || '',
         relationship: String(data.get('relationship') || ''),
-        consent: data.get('consent') === 'on',
-        marketingOptIn: data.get('updates') === 'on',
       });
       closeModal();
       const childName = String(data.get('childName') || '').trim();
       const dialogOpened = openChildCreatedDialog({
         childName,
         childEmail: result.childEmail || childEmail,
-        parentEmail: result.parentEmail || parent?.email || '',
       });
       if (!dialogOpened) {
         showToast(result.message || 'Child Profile Created. The Sign-In Codes Are On Their Way By Email.', 'success');
@@ -6170,19 +6141,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
-  function openChildCreatedDialog({ childName, childEmail, parentEmail } = {}) {
+  function openChildCreatedDialog({ childName, childEmail } = {}) {
     const root = document.getElementById('modal-root');
     if (!root) return false;
     const name = String(childName || '').trim() || 'Your Child';
     const email = String(childEmail || '').trim();
-    const guardianEmail = String(parentEmail || '').trim();
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-created-card" role="dialog" aria-modal="true" aria-labelledby="childCreatedTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
       <span class="child-created-badge" aria-hidden="true">🎉</span>
       <h2 id="childCreatedTitle">Child Profile Created Successfully</h2>
       <p class="child-created-lead">${esc(name)} — Credentials Created And Sent!!!</p>
       <p class="child-created-body">Tell ${esc(name)} to check ${email ? `the inbox at <strong>${esc(email)}</strong>` : 'their email'} — The Permanent Family Code And A One-Time Sign-In Code Are Waiting There.</p>
-      ${guardianEmail ? `<p class="child-created-note">A verification link also went to <strong>${esc(guardianEmail)}</strong>. Lessons start as soon as it is opened.</p>` : ''}
+      <p class="child-created-note">${esc(name)} can sign in and start learning right away — nothing needs approving first.</p>
       <button type="button" class="family-button family-button-primary child-created-done" data-action="close-modal">Done</button>
     </section></div>`;
     requestAnimationFrame(() => root.querySelector('.child-created-done')?.focus());
@@ -6345,19 +6315,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { id: 'learner-c', label: 'Learner C.', language: 'Yorùbá', level: 'New Learner', goal: 'Try A Small Coding Activity With Familiar Language Words.', preferred: 'Tuesday · 5:00–6:00 pm WAT', interest: 'Language + coding' }
   ];
 
-  function makeConsentCode(prefix) {
-    let value = 0;
-    try {
-      const sample = new Uint32Array(1);
-      if (window.crypto && typeof window.crypto.getRandomValues === 'function') window.crypto.getRandomValues(sample);
-      else sample[0] = Math.floor(Math.random() * 0xffffffff);
-      value = sample[0] % 900000 + 100000;
-    } catch (_) { value = Math.floor(Math.random() * 900000) + 100000; }
-    return `${prefix}-${String(value).padStart(6, '0')}`;
-  }
-  function consentCodeIsActive() {
-    return false;
-  }
   function tutorGrantIsActive(tutorId) {
     return false;
   }
@@ -6391,51 +6348,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <div class="connection-child-note">${icon('lock', 17)} Learner Cards Are Read-Only.</div></div>`;
   }
 
-  function renderLegacyConsent() {
-    const grant = state.consent;
-    const active = consentCodeIsActive();
-    const pending = !!grant.requestCode && !grant.approved;
-    const mode = active ? 'approved' : pending ? 'pending' : 'start';
-    const activeStep = mode === 'start' ? 0 : mode === 'pending' ? 1 : (grant.childVerified || grant.tutorValidatedFor ? 3 : 2);
-    const assignedTutor = TEACHER_PROFILES.find((item) => item.id === grant.tutorId);
-    const tutorOptions = `<option value="">No Tutor Approved Yet</option>${TEACHER_PROFILES.map((teacher) => `<option value="${teacher.id}" ${grant.tutorId === teacher.id ? 'selected' : ''}>${esc(teacher.name)} · ${esc(teacher.language)} · ${esc(teacher.focus)}</option>`).join('')}`;
-    let body = '';
-    if (mode === 'start') {
-      body = `<section class="consent-step-card"><span class="section-kicker">Step 1 · Request Parent Approval</span><h2>Start With A Grown-Up.</h2><p>Generate A Short Request Reference, Then Invite A Parent Or Guardian To Complete And Sign The Consent Form. The Child Does Not Receive An Access Code Until After Approval.</p><div class="consent-action-row"><button class="button button-primary" data-action="start-consent-request">Generate Parent Request Code ${icon('arrow', 15)}</button>${routeLink('connect_teachers', 'Choose a tutor first ' + icon('arrow', 14), 'text-link')}</div><div class="consent-safety-callout">${icon('shield', 16)} Use A Nickname Only. Do Not Enter A Child's Full Name, Date Of Birth, Address, Phone Number Or School.</div></section>`;
-    } else if (mode === 'pending') {
-      body = `<section class="consent-step-card consent-request-card"><span class="section-kicker">Step 1 · Share This Request With A Parent</span><h2>Parent Request Is Ready.</h2><p>Give This Reference To Your Parent Or Guardian. They Must Match It On The Form Below, Read The Permissions And Add Their Typed Signature Before A Learner Code Is Issued.</p><div class="request-code-display"><small>Request Reference · Not An Access Code</small><strong>${esc(grant.requestCode)}</strong></div><form class="guardian-consent-form" data-form="guardian-consent"><span class="section-kicker">Step 2 · Parent Or Guardian Completes And Signs</span><label for="guardianRequestCode">Request Reference<input id="guardianRequestCode" name="requestCode" type="text" maxlength="12" placeholder="Enter the request reference above" required /></label><label for="learnerAlias">Child's nickname<input id="learnerAlias" name="learnerAlias" maxlength="28" value="${esc(grant.learnerAlias || 'Young learner')}" required /><small>Please Use An Alias, Not The Child's Legal Name.</small></label><label for="guardianRelationship">I Am The Child's<select id="guardianRelationship" name="relationship" required><option value="">Choose Relationship</option><option>Parent</option><option>Legal Guardian</option><option>Other Caregiver With Authority</option></select></label><label for="guardianSignature">Parent / Guardian Typed Signature<input id="guardianSignature" name="signature" maxlength="80" autocomplete="off" placeholder="Type your name to sign" required /><small>The Typed Signature Confirms Guardian Approval.</small></label><div class="guardian-consent-checks"><label class="consent-check"><input type="checkbox" name="accountConsent" value="yes" required /><span>I Am Authorised To Act For This Child And Approve Creation Of A Supervised Learning Account.</span></label><label class="consent-check"><input type="checkbox" name="tutorConsent" value="yes" /><span>I Approve The Child Connecting With The Specific Tutor Selected Below. I Understand Other Tutors Need Separate Approval.</span></label></div><label for="consentTutor">Tutor approved for this child (optional) <select id="consentTutor" name="tutorId">${tutorOptions}</select></label><p class="consent-form-summary">If You Select A Tutor, You Must Also Tick The Tutor-Approval Box. If No Tutor Is Assigned, The Code Can Authorize Account Creation Only.</p><label class="consent-check final-consent-check"><input type="checkbox" name="consentRead" value="yes" required /><span>I have read the short consent statement. I understand I can withdraw permission; this offline preview does not create an account, send messages or arrange lessons.</span></label><button class="button button-primary" type="submit">Sign Approval & Issue Child Code ${icon('check', 15)}</button></form></section>`;
-    } else {
-      const expired = !active;
-      body = expired
-        ? `<section class="consent-step-card"><span class="section-kicker">Approval Expired</span><h2>Generate A Fresh Parent Request.</h2><p>This Approval Code Has Expired Or Is No Longer Active. A Guardian Must Complete A Fresh Form Before A Child Account Or Tutor Pairing Can Proceed.</p><button class="button button-primary" data-action="start-consent-request">Create A New Request ${icon('arrow', 15)}</button></section>`
-        : `<section class="consent-approved-card"><div class="consent-approved-icon">${icon('check', 25)}</div><span class="section-kicker">Step 3 · Parent Approved</span><h2>Guardian Approval Is Ready.</h2><p>The Parent-Signed Form Has Approved A Supervised Account${grant.tutorApproved ? ` and one named tutor: <strong>${esc(assignedTutor?.name || 'Approved tutor')}</strong>` : ' only; tutor access is not approved yet'}.</p><div class="approved-code-display"><small>Child Consent Code · Share Only With The Learner And Approved Tutor</small><strong>${esc(grant.approvedCode)}</strong><span>Expires In 7 Days · Guardian-Approved</span></div><div class="consent-scope-list"><span>${icon('check', 15)} Child Account Approval: Active</span><span>${grant.tutorApproved ? icon('check', 15) : icon('lock', 15)} Tutor approval: ${grant.tutorApproved ? esc(assignedTutor?.name || 'one assigned tutor') : 'not included'}</span></div><div class="consent-action-row"><button class="button button-primary" data-action="consent-signup">Continue To Child Sign-Up ${icon('arrow', 14)}</button>${routeLink('connect_students', 'Tutor code validation ' + icon('arrow', 14), 'button button-outline')}</div><p class="consent-demo-warning">Guardian Approval Is Issued By Email, Expires After Seven Days, And Must Be Entered By The Parent Or Guardian Alone — Never By The Learner Or A Tutor.</p></section>`;
-    }
-    return `<div class="container route-page consent-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Parent & Guardian Consent</strong></div><section class="consent-hero"><div><span class="section-kicker">A Clear, Family-First Safeguard</span><h1>Permission Before<br /><em>Connection.</em></h1><p>A Short Guardian-Signed Form Comes First. Only Then Can The Child Receive A Code—And A Tutor Must Validate That Same Code Before A Learner Assignment Opens.</p><div class="consent-hero-tags"><span>${icon('lock', 15)} No Child Contact Details</span><span>${icon('shield', 15)} Tutor-Specific Approval</span></div></div><div class="consent-hero-image"><img src="/assets/aistudio/v5-m-family-800_e9df5c13.webp" alt="A Parent And Child Reviewing A Learning Activity Together" /><span>A Family Learning Together.</span></div></section>${renderStepper(['Request code', 'Guardian form', 'Approved code', 'Use & validate'], activeStep)}${body}<div class="consent-four-rules"><article><strong>1. Request</strong><span>A Reference Is Created For The Parent To Review.</span></article><article><strong>2. Sign</strong><span>Guardian Role, Permissions And Typed Signature Are Required.</span></article><article><strong>3. Issue</strong><span>A Child Code Appears Only After The Form Passes Its Checks.</span></article><article><strong>4. Validate</strong><span>Signup And A Named Tutor Must Validate The Approved Code.</span></article></div><div class="consent-security-note">${icon('info', 16)} Browser Storage Is Not Secure Verification. A Production Service Needs A Protected Backend, Guardian Identity/Authority Checks, Expiring One-Time Tokens, Audit Records, Secure Account Controls And A Reviewed Child-Safeguarding/Legal Process.</div></div>`;
-  }
-
-  function renderConsent() {
-    return `<div class="container route-page consent-page">
-      <div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Parent & Guardian Consent</strong></div>
-      <section class="consent-hero">
-        <div><span class="section-kicker">A Clear, Family-First Safeguard</span><h1>Permission Before<br /><em>Connection.</em></h1>
-          <p>For Child Account Creation, A Parent Or Guardian Receives An Email Link And Must Approve Before A Short-Lived Code Is Sent To The Learner’s Email.</p>
-          <div class="consent-hero-tags"><span>${icon('lock', 15)} Approval Is Server-Verified</span><span>${icon('shield', 15)} One-Time Sign-Up Code</span></div>
-          <button class="button button-primary" data-action="consent-signup">Start Child Sign-Up ${icon('arrow', 15)}</button>
-        </div>
-        <div class="consent-hero-image"><img src="/assets/aistudio/v5-m-family-800_e9df5c13.webp" alt="A Parent And Child Reviewing A Learning Activity Together" /><span>A Family Learning Together.</span></div>
-      </section>
-      ${renderStepper(['Learner request', 'Guardian email', 'One-time code', 'Create account'], 0)}
-      <section class="consent-step-card">
-        <h2>What Happens</h2>
-        <ol><li>The Learner Enters Their Email And A Parent Or Guardian’s Email.</li><li>The Parent Receives A Private Approval Link And Makes A Separate Tutor-Consent Choice If One Is Requested.</li><li>After Approval, A Six-Digit Code Is Sent To The Learner And Expires After 15 Minutes.</li><li>The Code Is Checked By The Server And The Approved Account Must Be Created Promptly.</li></ol>
-      </section>
-      <section class="consent-step-card">
-        <h2>Teacher Connections</h2>
-        <p>The Displayed Teacher Directory Is Not Verified. It Does Not Represent Verified Educators, And No Real Learner-To-Teacher Connection, Message, Booking Or Lesson Should Be Initiated From This Preview. Production Matching Must Use Authenticated Educator Accounts And A Separate, Server-Verified Parent Approval For The Named Educator.</p>
-        ${routeLink('connect_teachers', 'View teacher directory ' + icon('arrow', 14), 'button button-outline')}
-      </section>
-    </div>`;
-  }
 
   function openTeacherProfile(id) {
     const teacher = TEACHER_PROFILES.find((item) => item.id === id);
@@ -7313,7 +7225,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'profile': return renderProfile();
       case 'contact': return renderContact();
       case 'privacy': return renderPrivacy();
-      case 'consent': return renderConsent();
       default: return renderGeneric(page);
     }
   }
@@ -8559,9 +8470,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'cancel-parent-subscription':
         cancelParentSubscription(el);
         break;
-      case 'withdraw-child-consent':
-        withdrawChildProfileConsent(el);
-        break;
       case 'parent-auth-open': {
         const authMode = el.dataset.mode === 'signup' ? 'signup' : 'signin';
         void import('./src/authDialog.js').then(({ openAuthDialog }) => {
@@ -8594,9 +8502,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         answerAiPrompt(el.dataset.topic || 'general');
         break;
       }
-      case 'start-consent-request':
-      case 'consent-signup': navigate('parent-signup'); break;
-      
       case 'ide-set-lang': {
         const lang = el.dataset.lang || 'yoruba';
         state.coding.ideLang = lang;
@@ -9089,7 +8994,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       }
       case 'accept-assignment':
         if (!tutorSessionIsValid()) { showToast('A Parent-Approved Tutor Code Must Be Validated First.', 'error'); break; }
-        state.consent.assignmentAccepted = true; saveState(); render();
         showToast('Approved Tutor Assignment Saved For This Learner.'); break;
       case 'teacher-profile': openTeacherProfile(el.dataset.id); break;
       case 'family-tutor-profile': openTutorProfile(el.dataset.id); break;

@@ -1304,7 +1304,7 @@ async function handleChildProfileSubmit(form) {
   const button = form.querySelector('button[type="submit"]');
   if (!(button instanceof HTMLButtonElement)) return;
   button.disabled = true;
-  button.textContent = 'Sending Consent Request…';
+  button.textContent = 'Creating The Profile…';
   try {
     const parent = state.parent;
     const token = await getSessionAccessToken();
@@ -1326,8 +1326,6 @@ async function handleChildProfileSubmit(form) {
         parentName: parent.name || '',
         parentEmail: parent.email || '',
         relationship: String(formData.get('relationship') || ''),
-        consent: formData.get('consent') === 'on',
-        marketingOptIn: formData.get('updates') === 'on',
       }),
       cache: 'no-store',
     });
@@ -1349,7 +1347,7 @@ async function handleChildProfileSubmit(form) {
   } catch (error) {
     setFeedback(error instanceof Error
       ? error.message
-      : 'The Consent Request Could Not Be Sent. Please Try Again.');
+      : 'The Child Profile Could Not Be Created. Please Try Again.');
     button.disabled = false;
     button.textContent = 'Create Child Profile';
   }

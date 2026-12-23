@@ -63,7 +63,7 @@ function adminStub({ child, rpcResult = null, deleteError = null, retireError = 
   return { admin, calls };
 }
 
-test('deleting a child removes the consent row, the profile and the learner sign-in', async () => {
+test('deleting a child removes the legacy consent row, the profile and the learner sign-in', async () => {
   const { admin, calls } = adminStub({
     child: { id: 'c1', name: 'Ayo', status: 'pending_consent', parent_user_id: 'p1' },
     authUsers: [{ id: 'u1', user_metadata: { child_id: 'c1' } }, { id: 'u2', user_metadata: { child_id: 'other' } }],
@@ -73,17 +73,16 @@ test('deleting a child removes the consent row, the profile and the learner sign
   assert.deepEqual(calls.consents, ['parent_consents']);
   assert.deepEqual(calls.deleted, ['children']);
   assert.deepEqual(calls.authDeleted, ['u1']);
-  assert.deepEqual(calls.rpc, [], 'a pending profile has no consent to withdraw');
+  assert.deepEqual(calls.rpc, [], 'deleting a profile never calls a consent function');
 });
 
-test('deleting an active profile withdraws consent first and keeps the guardian email', async () => {
+test('deleting an active profile needs no consent record', async () => {
   const { admin, calls } = adminStub({
     child: { id: 'c2', name: 'Temi', status: 'active', parent_user_id: 'p1' },
-    rpcResult: [{ child_id: 'c2', parent_email: 'parent@example.com' }],
   });
   const removed = await deleteChildProfileRecord(admin, { childId: 'c2', parentUserId: 'p1' });
-  assert.equal(removed.parentEmail, 'parent@example.com');
-  assert.deepEqual(calls.rpc, ['withdraw_child_parental_consent']);
+  assert.equal(removed.name, 'Temi');
+  assert.deepEqual(calls.rpc, []);
   assert.deepEqual(calls.deleted, ['children']);
 });
 
@@ -99,12 +98,11 @@ test('a profile that is not on the account cannot be deleted', async () => {
 test('a blocked row delete retires the profile so it still leaves the dashboard', async () => {
   const { admin, calls } = adminStub({
     child: { id: 'c3', name: 'Ada', status: 'active', parent_user_id: 'p1' },
-    rpcResult: [{ child_id: 'c3', parent_email: 'p@example.com' }],
     deleteError: { code: '23503', message: 'foreign key violation' },
   });
   const removed = await deleteChildProfileRecord(admin, { childId: 'c3', parentUserId: 'p1' });
   assert.equal(removed.name, 'Ada');
-  assert.deepEqual(calls.retired, ['deleted']);
+  assert.deepEqual(calls.retired, ['withdrawn']);
 });
 
 test('when both the delete and the retire fail, the parent is told', async () => {

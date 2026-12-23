@@ -126,9 +126,9 @@ These are load-bearing. Do not remove them to make a change easier.
 
 ## Child Profile Emails
 
-- Creating a child profile always sends **two** emails to the guardian address used in the form: `createFamilyWelcomeEmail` and `createFamilyVerificationEmail`, both from `src/server/welcomeEmail.js`.
-- `sendFamilyOnboardingEmails` in `src/server/childRegistration.js` is the only sender. It retries each message once and throws if either still fails; the handler then deletes the pending consent row, the child row and the learner sign-in, so a guardian never ends up with a profile that cannot be verified.
-- The verification link is the existing single-use `/api/guardian/consent?token=` route. Do not add a second verification mechanism.
+- Creating a child profile sends **one** email: `sendChildSignInEmail` to the child's own address, carrying the permanent family code and the one-time sign-in code.
+- `src/server/childRegistration.js` is the only sender. If the send fails the handler removes the child row, the learner sign-in and the guardian approval record, so a guardian never ends up with a profile nobody can sign in to.
+- There is no consent gate: a profile created by a signed-in parent is `active` immediately, and no `/api/guardian/consent` route, consent page or `parent_consents` write exists. `parent_consents` is legacy audit data only.
 
 ## Tutor Workspace: Registered Families
 
@@ -147,11 +147,11 @@ These are load-bearing. Do not remove them to make a change easier.
 
 ## Child Profile Access (delete and restore)
 
-- **Delete** (`DELETE /api/guardian/children` with `{ childId }`) is reversible: the RPC sets `children.status` and `parent_consents.status` to `withdrawn`, and `setChildSignInBlocked` bans the learner auth user (`ban_duration`) so the password stops working. The child row and sign-in stay so the profile can come back.
-- **Restore** (`POST /api/guardian/children` with `{ action: 'restore', childId }`) sets the child back to `active`, the consent back to `verified`, clears `withdrawn_at` and unbans the learner.
-- **Permanent delete** stays `DELETE` with `{ delete: true }`; it removes the consent, the child row and the learner sign-in.
+- **Delete** (`DELETE /api/guardian/children` with `{ childId }`) is reversible: it sets `children.status` to `withdrawn`, and `setChildSignInBlocked` bans the learner auth user (`ban_duration`) so the password stops working. The child row and sign-in stay so the profile can come back.
+- **Restore** (`POST /api/guardian/children` with `{ action: 'restore', childId }`) sets the child back to `active` and unbans the learner. No consent record is read or written.
+- **Permanent delete** stays `DELETE` with `{ delete: true }`; it removes the child row, the learner sign-in and any legacy `parent_consents` rows.
 - `assertChildProfileActive` (`src/server/childAccess.js`) re-checks `children.status` on every `/api/dashboard/child` request, because a session opened before the delete keeps its token until it expires.
-- The parent dashboard lists `pending_consent`, `active` **and** `withdrawn` children so deleted profiles stay restorable.
+- The parent dashboard lists `pending_consent`, `active` **and** `withdrawn` children so legacy rows still render and deleted profiles stay restorable. New profiles are always created `active`.
 
 ## Credentials (verified 2026-12-16)
 

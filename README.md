@@ -127,7 +127,6 @@ The HTML entries declared in the active `vite.config.js` are supported:
 | **Community & Safety**| `#/about` (`about.html`) | Origin story and philosophy of Idilewa. |
 | | `#/connect_teachers` (`connect_teachers.html`)| Sample tutor directory requiring parent-approved code (demo-only, no live bookings). |
 | | `#/connect_students` (`connect_students.html`)| Tutor-facing view for sample student assignments with guardian verification. |
-| | `#/consent` (`consent.html`) | Guardian consent demonstration issuing local verification codes with safety disclosures. |
 
 ---
 

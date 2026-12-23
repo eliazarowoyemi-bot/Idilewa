@@ -156,7 +156,7 @@ test('one address can add a whole plan of children', async () => {
 });
 
 test('the profile id comes back so the saved credentials stay linked to it', () => {
-  assert.match(registration, /return sendApiJson\(res, 202, \{[\s\S]{0,400}?childId,/);
+  assert.match(registration, /return sendApiJson\(res, 201, \{[\s\S]{0,400}?childId,/);
 });
 
 test('a taken child email points the guardian at the profile they can restore', () => {

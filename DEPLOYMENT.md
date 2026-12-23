@@ -246,8 +246,8 @@ the secret-safe `vercel env add` workflow below.
 Before switching to live Stripe credentials, verify in Stripe test mode that a
 parent can start checkout, complete payment, see the server-verified result and
 history, and schedule cancellation; verify separately that a child profile
-stays inactive until the single-use consent link is confirmed and becomes
-inactive when consent is withdrawn. Confirm that email delivery works. Stripe
+is active as soon as it is created, becomes inactive when the guardian deletes
+it and active again when they restore it. Confirm that email delivery works. Stripe
 availability for the chosen account and USD pricing must also be confirmed in
 that sandbox. Do not deploy this billing build to production until the
 migration and all required provider settings are ready.

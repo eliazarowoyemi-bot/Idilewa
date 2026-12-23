@@ -7,7 +7,6 @@ Allow: /
 # Account-only and transactional routes (no crawl value, avoid indexing)
 Disallow: /api/
 Disallow: /auth-callback
-Disallow: /consent
 Disallow: /educator-portal
 Disallow: /login
 Disallow: /profile
