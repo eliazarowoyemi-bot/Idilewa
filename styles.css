@@ -14728,6 +14728,14 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
   background: #e9f4eb;
 }
 .family-reference-child-avatar svg { width: 100%; height: 100%; display: block; }
+.family-reference-child-initials {
+  display: grid;
+  place-items: center;
+  color: #1b4332;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
 .family-reference-child-details { min-width: 0; flex: 1; }
 .family-reference-child-details h3 { margin: 0 0 3px; color: #294b3d; font-size: 14px; line-height: 1.35; }
 .family-reference-child-details > small { color: var(--reference-muted); }
