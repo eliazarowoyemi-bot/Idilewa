@@ -33,6 +33,7 @@ All future changes must follow these rules. The design system lives in `design-s
 - Cards: `1px` hairline border, soft multi-layer shadow, `16px`/`20px` radius, no heavy shadows.
 - Icons: single library, stroke `1.75px`-`2px`, `16px` in buttons, `20px` in nav.
 - Badges: subtle, muted, never overpower CTAs.
+- Header menus: the dropdown is a `<nav>` inside `.site-header`, so header-nav rules that trim links or set grid placement must exclude it (`nav:not(.pricing-menu)`) or the panel collapses and its links vanish. `tests/pricingMenuLayout.test.js` enforces it.
 
 ## Motion
 
