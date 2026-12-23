@@ -89,13 +89,12 @@ test('the session remembers which child signed in', () => {
   assert.equal(readLearnerSession().signInName, entry.signInName);
 });
 
-test('the learner page asks for a code, not an email and password', () => {
+test('the old learner code page is gone and hands off to the child sign-in popup', () => {
   const page = readFileSync(path.join(root, 'learner-login.html'), 'utf8');
-  assert.match(page, /id="signInName"/);
-  assert.match(page, /id="code"[\s\S]{0,200}inputmode="numeric"/);
-  assert.match(page, /autocomplete="one-time-code"/);
-  assert.match(page, /Six-Digit Code/);
-  assert.match(page, /src\/childCredentials\.js/);
+  assert.match(page, /\/journey\?role=child(?:&amp;|&)mode=signin/);
+  assert.doesNotMatch(page, /id="signInName"/);
+  assert.doesNotMatch(page, /Six-Digit Code/);
+  assert.doesNotMatch(page, /src\/childCredentials\.js/);
   assert.doesNotMatch(page, /<style[\s>]/);
   assert.doesNotMatch(page, /style="/);
 });

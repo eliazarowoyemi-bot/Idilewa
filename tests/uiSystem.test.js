@@ -85,11 +85,10 @@ test('the UI helpers cover loading, field errors and toasts', () => {
   assert.match(uiSource, /aria-busy/);
 });
 
-test('learner sign in is rebuilt on the system with no inline styles', () => {
+test('the learner sign-in hand-off uses the system card with no inline styles', () => {
   assert.match(learnerLogin, /href="\/design-system\.css"/);
-  assert.match(learnerLogin, /src="\/src\/uiSystem\.js"/);
+  assert.match(learnerLogin, /class="id-card id-card--lg"/);
   assert.match(learnerLogin, /class="id-btn id-btn--primary id-btn--block"/);
-  assert.match(learnerLogin, /class="id-field"/);
   assert.doesNotMatch(learnerLogin, /<style[\s>]/);
   assert.doesNotMatch(learnerLogin, /style="/);
 });

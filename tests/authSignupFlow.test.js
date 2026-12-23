@@ -24,11 +24,14 @@ test('the child signs in with the family code their email received', () => {
   assert.match(authDialogSource, /codeCheck\?\.required && !codeCheck\.valid/);
 });
 
-test('the learner sign-in page asks for the same family code', async () => {
+test('the learner sign-in route hands off to the child sign-in popup', async () => {
   const learnerLogin = await readFile(new URL('../learner-login.html', import.meta.url), 'utf8');
-  assert.match(learnerLogin, /id="familyCode"/);
-  assert.match(learnerLogin, /\/api\/guardian\/child-code/);
-  assert.match(learnerLogin, /codeCheck\?\.required && !codeCheck\.valid/);
+  assert.match(learnerLogin, /\/journey\?role=child(?:&amp;|&)mode=signin/);
+  assert.doesNotMatch(learnerLogin, /Sign In To Your Learning Space/);
+  assert.doesNotMatch(learnerLogin, /id="signInName"/);
+  assert.match(authDialogSource, /name="familyCode"/);
+  assert.match(authDialogSource, /\/api\/guardian\/child-code/);
+  assert.match(authDialogSource, /codeCheck\?\.required && !codeCheck\.valid/);
 });
 
 test('parent, tutor, and child flows share the popup while child profiles remain guardian-managed', () => {

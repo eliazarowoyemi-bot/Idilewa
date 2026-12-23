@@ -4,6 +4,7 @@ import test from 'node:test';
 
 const portalSource = await readFile(new URL('../learner-portal.html', import.meta.url), 'utf8');
 const loginSource = await readFile(new URL('../learner-login.html', import.meta.url), 'utf8');
+const authDialogSource = await readFile(new URL('../src/authDialog.js', import.meta.url), 'utf8');
 const workspaceSource = await readFile(new URL('../src/learnerWorkspace.js', import.meta.url), 'utf8');
 const routesSource = await readFile(new URL('../src/standaloneAppRoutes.js', import.meta.url), 'utf8');
 const viteSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
@@ -46,11 +47,10 @@ test('messaging is a real surface now, still gated by the guardian', () => {
   assert.match(workspaceSource, /Your guardian reads every message before your tutor does/);
 });
 
-test('learner sign in page authenticates with Supabase and honours the next path', () => {
-  assert.match(loginSource, /supabase\.auth\.signInWithPassword/);
-  assert.match(loginSource, /normalizeAuthError/);
-  assert.match(loginSource, /next\.startsWith\('\/'\) && !next\.startsWith\('\/\/'\)/);
-  assert.match(loginSource, /'\/learner-portal\.html'/);
+test('learner sign in runs through the shared child sign-in popup', () => {
+  assert.match(loginSource, /\/journey\?role=child(?:&amp;|&)mode=signin/);
+  assert.match(authDialogSource, /expectedRole: 'child'/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
 });
 
 test('learner pages are registered for the build and as native app routes', () => {
