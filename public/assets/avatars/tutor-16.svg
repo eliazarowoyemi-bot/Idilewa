@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Illustrated tutor avatar">
+  <defs>
+    <clipPath id="frame"><circle cx="80" cy="80" r="80"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="160" height="160" fill="#d9e8c8"/>
+    <path d="M14 160c4-30 26-44 66-44s62 14 66 44Z" fill="#3f5a3a"/>
+
+    <path d="M66 112h28v18H66z" fill="#7a4a25"/>
+    <path d="M66 116c6 8 14 12 14 12s8-4 14-12Z" fill="#7a4a25" opacity=".65"/>
+    <ellipse cx="80" cy="74" rx="27" ry="31" fill="#7a4a25"/>
+    <ellipse cx="53" cy="78" rx="4" ry="6" fill="#7a4a25"/>
+    <ellipse cx="107" cy="78" rx="4" ry="6" fill="#7a4a25"/><path d="M46 44c12-7 56-7 68 0" stroke="#22150f" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M46 53c12-7 56-7 68 0" stroke="#22150f" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M46 62c12-7 56-7 68 0" stroke="#22150f" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M34 62c-2-24 16-38 46-38s48 14 46 38c-8-12-24-18-46-18s-38 6-46 18Z" fill="#22150f"/>
+    <g fill="#20201f"><circle cx="70" cy="74" r="2.9"/><circle cx="90" cy="74" r="2.9"/></g>
+    <g stroke="#3a2a20" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M65 66c3-2 7-2 9 0"/><path d="M86 66c2-2 6-2 9 0"/></g>
+    <path d="M71 88c4 4 14 4 18 0" stroke="#7a3b2e" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    
+  </g>
+</svg>

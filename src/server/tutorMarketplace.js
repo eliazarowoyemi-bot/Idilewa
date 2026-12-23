@@ -2,7 +2,7 @@
  * Public tutor marketplace.
  *
  * Two rungs: verified means the paperwork is done, badged means verified and
- * paid the £5 fee. Badged tutors come first, then the rest of the verified
+ * paid the £5 fee. Tutors who did both come first, then the rest of the verified
  * tutors, so the raised top section always reads strongest first. Only a
  * badged tutor carries a badge string, so the badge always means something.
  */
@@ -27,8 +27,8 @@ export function buildMarketplace(tutors = [], statuses = new Map()) {
       avatarUrl: tutor.avatarUrl || null,
       verified,
       badged,
-      badge: badged ? 'Badged tutor' : '',
-      statusLabel: badged ? 'Badged tutor' : verified ? 'Verified tutor' : '',
+      badge: badged ? 'Blue tick' : '',
+      statusLabel: badged ? 'Documents approved and fee paid' : verified ? 'Documents approved' : '',
       permission: {
         child: verified && status?.permission?.child === true,
         adult: verified && status?.permission?.adult === true,

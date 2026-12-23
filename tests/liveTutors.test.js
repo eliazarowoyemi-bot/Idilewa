@@ -6,6 +6,7 @@ import {
   matchesLanguage,
   orderTutors,
   tutorCardMarkup,
+  tutorPillMarkup,
   tutorSubtitle,
 } from '../src/liveTutors.js';
 import { languageLabel, tutorInitials } from '../src/tutorLabels.js';
@@ -16,6 +17,7 @@ const home = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const directory = await readFile(new URL('../tutors.html', import.meta.url), 'utf8');
 const client = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
 const dialog = await readFile(new URL('../src/authDialog.js', import.meta.url), 'utf8');
+const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261220120000_tutor_gender.sql', import.meta.url), 'utf8');
 
 const payload = {
@@ -93,10 +95,11 @@ test('the tutor directory keeps one list with no category labels', () => {
 });
 
 test('preset avatars exist and are the only plain avatar_url a tutor may save', async () => {
-  assert.equal(TUTOR_AVATAR_PRESETS.length, 12);
-  assert.equal(new Set(TUTOR_AVATAR_PRESETS).size, 12);
+  assert.equal(TUTOR_AVATAR_PRESETS.length, 24);
+  assert.equal(new Set(TUTOR_AVATAR_PRESETS).size, 24);
   assert.equal(isTutorAvatarPreset('/assets/avatars/tutor-01.svg'), true);
-  assert.equal(isTutorAvatarPreset('/assets/avatars/tutor-13.svg'), false);
+  assert.equal(isTutorAvatarPreset('/assets/avatars/tutor-24.svg'), true);
+  assert.equal(isTutorAvatarPreset('/assets/avatars/tutor-25.svg'), false);
   assert.equal(isTutorAvatarPreset('https://example.test/me.jpg'), false);
   assert.equal(isTutorAvatarPreset(null), false);
 
@@ -109,6 +112,26 @@ test('preset avatars exist and are the only plain avatar_url a tutor may save', 
   assert.match(client, /'avatar_url'/);
   assert.match(client, /isTutorAvatarPreset\(avatarUrl\)/);
   assert.match(client, /payload\.profile_avatar_path = null/);
+});
+
+test('the side rail pills come from the marketplace, never from sample names', async () => {
+  const pill = tutorPillMarkup({ id: 'z 1', name: 'Aisha <Bello>', teachingLanguage: 'hausa' });
+  assert.match(pill, /href="\/tutors#tutor-z%201"/);
+  assert.match(pill, /Aisha &lt;Bello&gt;/);
+  assert.match(pill, /<small>HA<\/small>/);
+
+  const shell = await readFile(new URL('../src/homeAppShell.js', import.meta.url), 'utf8');
+  assert.match(shell, /data-live-tutor-pills/);
+  assert.match(shell, /data-live-tutor-languages/);
+  assert.doesNotMatch(shell, /Adé, Nneka, Sani/, 'sample tutor names are gone');
+  assert.doesNotMatch(shell, /class="p1-tutor-pill"/, 'pills are drawn from the marketplace, not hard-coded');
+});
+
+test('the avatar picker offers the whole set plus the tutor own photo', () => {
+  assert.match(app, /TUTOR_AVATAR_PRESETS\.map\(/);
+  assert.match(app, /data-action="tutor-avatar-upload"/, 'a tile that opens the file picker');
+  assert.match(app, /getElementById\('tutor-avatar-input'\)\?\.click\(\)/);
+  assert.match(app, /data-tutor-image="avatar"/, 'the upload input still exists');
 });
 
 test('tutor sign-up asks male or female and stores it on the profile', () => {

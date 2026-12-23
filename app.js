@@ -3929,9 +3929,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           </div>
           <fieldset class="tutor-avatar-picker">
             <legend>Choose an avatar</legend>
-            <p>Pick an illustrated avatar that feels like you, or upload your own photo below.</p>
+            <p>Pick one of the illustrated avatars that feels like you, or use your own photo.</p>
             <div class="tutor-avatar-grid">
               ${TUTOR_AVATAR_PRESETS.map((preset, index) => `<button type="button" class="tutor-avatar-choice${preset === currentAvatar ? ' is-selected' : ''}" data-action="tutor-avatar-preset" data-avatar-preset="${preset}" aria-pressed="${preset === currentAvatar}" aria-label="Avatar option ${index + 1}"><img src="${preset}" alt="" aria-hidden="true" loading="lazy" /></button>`).join('')}
+              <button type="button" class="tutor-avatar-choice tutor-avatar-upload" data-action="tutor-avatar-upload" aria-label="Use my own photo">${icon('image', 20)}<span>My photo</span></button>
             </div>
           </fieldset>
           <p id="tutor-profile-media-help" class="tutor-profile-image-help">Choose an illustrated avatar above, or upload a JPG, PNG or WebP image up to 10 MB. Uploads are resized and stored in your private tutor account.</p>
@@ -9394,6 +9395,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       }
       if (actionEl.dataset.action === 'tutor-avatar-preset') {
         void saveTutorAvatarPreset(actionEl.dataset.avatarPreset);
+        return;
+      }
+      if (actionEl.dataset.action === 'tutor-avatar-upload') {
+        document.getElementById('tutor-avatar-input')?.click();
         return;
       }
       if (actionEl.dataset.action === 'parent-profile-media-retry') {

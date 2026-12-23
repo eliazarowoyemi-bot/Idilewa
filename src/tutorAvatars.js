@@ -7,7 +7,7 @@
  */
 
 export const TUTOR_AVATAR_PRESETS = Object.freeze(
-  Array.from({ length: 12 }, (_, index) => `/assets/avatars/tutor-${String(index + 1).padStart(2, '0')}.svg`),
+  Array.from({ length: 24 }, (_, index) => `/assets/avatars/tutor-${String(index + 1).padStart(2, '0')}.svg`),
 );
 
 export function isTutorAvatarPreset(value) {

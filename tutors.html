@@ -42,6 +42,8 @@
     .search{position:relative;flex:1 1 260px;min-width:0}
     .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#64748b;pointer-events:none}
     .search input{width:100%;min-height:48px;padding:0 14px 0 46px;border-radius:12px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font-size:16px}
+    /* the global form-control reset outranks the class rule above, so the icon gutter needs an id */
+    #tutor-search{padding:0 14px 0 46px}
     .search input:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(27,67,50,.2);border-color:var(--forest)}
     .chips{display:flex;gap:8px;flex-wrap:wrap}
     .chip{min-height:44px;padding:0 14px;border-radius:9999px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background 150ms var(--ease),transform 150ms var(--ease)}

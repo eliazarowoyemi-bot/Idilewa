@@ -23,15 +23,15 @@ test('badged tutors lead the verified list and are the only ones with a badge', 
   assert.equal(result.verifiedCount, 2);
   assert.equal(result.badgedCount, 1);
 
-  assert.equal(result.verified[0].badge, 'Badged tutor');
+  assert.equal(result.verified[0].badge, 'Blue tick');
   assert.equal(result.verified[0].badged, true);
-  assert.equal(result.verified[0].statusLabel, 'Badged tutor');
+  assert.equal(result.verified[0].statusLabel, 'Documents approved and fee paid');
   assert.deepEqual(result.verified[0].permission, { child: true, adult: false });
 
   assert.equal(result.verified[1].verified, true, 'an unpaid tutor is still verified');
   assert.equal(result.verified[1].badged, false);
   assert.equal(result.verified[1].badge, '', 'only a paid tutor carries the badge');
-  assert.equal(result.verified[1].statusLabel, 'Verified tutor');
+  assert.equal(result.verified[1].statusLabel, 'Documents approved');
 
   const unverified = result.tutors[0];
   assert.equal(unverified.verified, false);

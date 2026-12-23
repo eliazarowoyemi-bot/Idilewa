@@ -152,8 +152,8 @@ export function publicVerification(record, now = Date.now()) {
   return {
     verified,
     badged,
-    badge: badged ? 'Badged tutor' : '',
-    statusLabel: badged ? 'Badged tutor' : verified ? 'Verified tutor' : '',
+    badge: badged ? 'Blue tick' : '',
+    statusLabel: badged ? 'Documents approved and fee paid' : verified ? 'Documents approved' : '',
     permission: {
       child: teachingPermission(record, 'child', now),
       adult: teachingPermission(record, 'adult', now),

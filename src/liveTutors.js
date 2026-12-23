@@ -49,6 +49,12 @@ export function tutorCardMarkup(tutor) {
       </article>`;
 }
 
+export function tutorPillMarkup(tutor) {
+  const name = String(tutor?.name || 'Tutor').trim() || 'Tutor';
+  const code = (languageSlug(tutor?.teachingLanguage) || '').slice(0, 2).toUpperCase();
+  return `<a class="p1-tutor-pill" href="/tutors#tutor-${encodeURIComponent(String(tutor.id))}">${esc(name)}${code ? ` <small>${esc(code)}</small>` : ''}</a>`;
+}
+
 const SKELETON_CARD = '<div class="tutorCard tutorCardSkeleton" aria-hidden="true"></div>';
 
 export function matchesLanguage(tutor, filter) {
@@ -60,6 +66,17 @@ function renderInto(grid, tutors) {
   grid.innerHTML = tutors.length
     ? tutors.map(tutorCardMarkup).join('')
     : '<p class="tutorEmpty"><strong>No tutors have joined yet.</strong>New tutors appear here as soon as they create an account.</p>';
+}
+
+function paintSidePills(tutors) {
+  const row = document.querySelector('[data-live-tutor-pills]');
+  if (!row) return;
+  row.innerHTML = tutors.slice(0, 4).map(tutorPillMarkup).join('');
+  const chip = document.querySelector('[data-live-tutor-languages]');
+  if (chip) {
+    const languages = new Set(tutors.map((tutor) => languageSlug(tutor?.teachingLanguage)).filter(Boolean));
+    chip.textContent = languages.size ? `${languages.size} language${languages.size === 1 ? '' : 's'}` : 'Live';
+  }
 }
 
 function boot() {
@@ -91,6 +108,7 @@ function boot() {
     .then((payload) => {
       tutors = orderTutors(payload);
       paint();
+      paintSidePills(tutors);
     })
     .catch(() => {
       grid.innerHTML = '<p class="tutorEmpty"><strong>Tutors could not be loaded right now.</strong>Refresh the page, or <a href="/tutors">open the tutor directory</a>.</p>';

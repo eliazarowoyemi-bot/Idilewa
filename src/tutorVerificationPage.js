@@ -95,7 +95,7 @@ function statusPill() {
   const verification = state.verification;
   if (!verification) return '';
   const copy = STATUS_COPY[verification.status] || STATUS_COPY.draft;
-  if (verification.verified) return '<span class="status-pill">Verified tutor · badge live</span>';
+  if (verification.verified) return '<span class="status-pill">Documents approved · blue tick live</span>';
   return `<span class="status-pill ${copy.tone}">${esc(copy.label)}</span>`;
 }
 
