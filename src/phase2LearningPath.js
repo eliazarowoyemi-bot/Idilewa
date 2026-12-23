@@ -480,7 +480,23 @@ function drawUnitCurvePaths(curveEl, completedSet, unitStart) {
   if (track) track.setAttribute('d', makeSmoothPath(pts));
   if (progress) {
     const donePts = pts.slice(0, Math.min(pts.length, Math.max(0, doneCount + 1)));
-    progress.setAttribute('d', doneCount > 0 && donePts.length >= 2 ? makeSmoothPath(donePts) : '');
+    const hasProgress = doneCount > 0 && donePts.length >= 2;
+    progress.setAttribute('d', hasProgress ? makeSmoothPath(donePts) : '');
+    progress.setAttribute('pathLength', '1');
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (hasProgress && !still && typeof progress.animate === 'function') {
+      try {
+        progress.animate(
+          [
+            { strokeDasharray: '1', strokeDashoffset: 1 },
+            { strokeDasharray: '1', strokeDashoffset: 0 },
+          ],
+          { duration: 900, easing: 'cubic-bezier(0.22, 1, 0.2, 1)' },
+        );
+      } catch {
+        /* the drawn line is decorative */
+      }
+    }
   }
 }
 

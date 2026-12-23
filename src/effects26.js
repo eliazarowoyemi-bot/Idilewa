@@ -672,6 +672,49 @@ function setupGameCards() {
   }
 }
 
+function setupVocabDrawerFx() {
+  const drawer = byId('p3VocabDrawer');
+  if (!drawer) return;
+  const staggerItems = () => {
+    if (!drawer.classList.contains('is-open')) return;
+    applyStagger($$('.p3-vocab-item', drawer), { delay: 45, base: 300 });
+  };
+  new MutationObserver(staggerItems).observe(drawer, {
+    attributes: true,
+    attributeFilter: ['class'],
+    childList: true,
+  });
+}
+
+/* Bounce completed nodes on the redesigned 20-stage path and keep their
+   stage percentage rolling like the older step list. */
+function setupP2PathFx() {
+  const mount = byId('p2PathMount');
+  if (!mount) return;
+  let seen = mount.querySelectorAll('.p2-node--completed').length;
+  const scan = () => {
+    const done = $$('.p2-node--completed', mount);
+    if (done.length > seen) {
+      done.slice(seen).forEach((node) => {
+        if (reduce) return;
+        node.classList.remove('fx-milestone');
+        void node.offsetWidth;
+        node.classList.add('fx-milestone');
+        window.setTimeout(() => node.classList.remove('fx-milestone'), 1700);
+      });
+    }
+    seen = done.length;
+    setupTickers();
+  };
+  new MutationObserver(scan).observe(mount, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+  setupTickers();
+}
+
 /* ------------------------------------------------------------------ */
 /* 22 & 15. Swap morph, retry spin and record pulse                    */
 /* ------------------------------------------------------------------ */
@@ -1036,6 +1079,10 @@ const TICKER_SELECTOR = [
   '#stageCounter',
   '#journeyAge',
   '.app-focus-percent',
+  '.p2-path-pct',
+  '#p3ArenaPoints',
+  '#p3ArenaStreak',
+  '#p3ArenaTimer',
 ].join(', ');
 
 function rollValue(el, newText) {
@@ -1226,6 +1273,8 @@ function initEffects26() {
   run(setupTutorDrawer);
   run(setupAccordions);
   run(setupGameCards);
+  run(setupVocabDrawerFx);
+  run(setupP2PathFx);
   run(setupSwapButton);
   run(setupRetryButtons);
   run(setupFruitEmoji);
