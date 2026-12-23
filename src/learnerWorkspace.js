@@ -27,8 +27,43 @@ const state = {
   requestTutorId: null,
   sending: false,
   saving: false,
+  chatSending: false,
+  chatDraft: '',
+  deleting: false,
+  preferenceSaving: false,
   profileErrors: {},
 };
+
+const DEFAULT_PREFERENCES = {
+  lessonReminders: true,
+  tutorMessages: true,
+  parentMessages: true,
+  weeklySummary: false,
+};
+
+function getPreferences() {
+  const stored = state.data?.preferences;
+  return { ...DEFAULT_PREFERENCES, ...(stored && typeof stored === 'object' ? stored : {}) };
+}
+
+const PROFILE_ICONS = {
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8Z"/>',
+  flame: '<path d="M12 3c1.5 3 4.5 4.3 4.5 8.5a4.5 4.5 0 0 1-9 0c0-1.7.7-2.8 1.5-3.7.2 1.2 1 1.7 1.5 2.2C10.5 7.5 11 5.2 12 3Z"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c.8-3.2 3-5 6-5s5.2 1.8 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17.5 15.3c1.9.6 3.1 2.1 3.7 4.7"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7"/>',
+  shield: '<path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6Z"/><path d="m9 12 2 2 4-4"/>',
+};
+
+function profileIcon(name, size = 18) {
+  return `<svg class="profile-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PROFILE_ICONS[name] || ''}</svg>`;
+}
+
+function profileInitials(name) {
+  const parts = String(name || 'Learner').trim().split(/\s+/).slice(0, 2);
+  return (parts.map((part) => part.charAt(0)).join('') || 'L').toUpperCase();
+}
 
 const LANGUAGES = [
   ['yoruba', 'Yorùbá'], ['igbo', 'Igbo'], ['hausa', 'Hausa'],
@@ -653,17 +688,269 @@ function unsupportedPage(title, copy) {
     ${emptyState(`${title} is not open yet`, 'This area needs new storage and tutor tools before it can show real information. It stays switched off so nothing here is invented.', btn('Back to overview', 'go', 'overview'))}`;
 }
 
+function familyChatMessages() {
+  return Array.isArray(state.data?.familyChat?.messages) ? state.data.familyChat.messages : [];
+}
+
+function registeredTutors() {
+  const seen = new Set();
+  const approved = (state.data?.tutors || []).map((tutor) => ({ ...tutor, connected: true }));
+  const listed = (state.data?.directory || []).map((tutor) => ({ ...tutor, connected: false }));
+  return [...approved, ...listed].filter((tutor) => {
+    if (!tutor?.id || seen.has(tutor.id)) return false;
+    seen.add(tutor.id);
+    return true;
+  });
+}
+
+function earnedBadges() {
+  const learner = state.data?.learner || {};
+  const progress = state.data?.progress || {};
+  const tutors = state.data?.tutors || [];
+  const voiceScore = Number(progress.averageVoiceScore);
+  return [
+    { icon: 'star', title: 'First step', copy: 'Earn your first practice points', earned: (Number(learner.points) || 0) > 0 },
+    { icon: 'flame', title: 'On a roll', copy: 'Keep a 3-day learning streak', earned: (Number(learner.streak) || 0) >= 3 },
+    { icon: 'book', title: 'Lesson starter', copy: 'Complete your first lesson', earned: (Number(progress.completedLessons) || 0) >= 1 },
+    { icon: 'mic', title: 'Clear voice', copy: 'Reach a voice score of 70% or more', earned: Number.isFinite(voiceScore) && voiceScore >= 70 },
+    { icon: 'shield', title: 'Tutor team', copy: 'Connect with a verified tutor', earned: tutors.some((tutor) => tutor.verified === true) },
+    { icon: 'check', title: 'Steady learner', copy: 'Complete 10 lessons', earned: (Number(progress.completedLessons) || 0) >= 10 },
+  ];
+}
+
 function profilePage() {
   const learner = state.data?.learner || {};
-  return `${hero('My profile', learner.name || 'My Profile', 'Your account details and learning record.')}
-    ${card('Account', `
-      <div class="row"><span>Name</span><strong>${esc(learner.name || '—')}</strong></div>
-      <div class="row"><span>Email</span><strong>${esc(learner.email || '—')}</strong></div>
-      <div class="row"><span>Joined</span><strong>${esc(dayLabel(learner.joinedAt))}</strong></div>
-      <div class="row"><span>Practice points</span><strong>${esc(learner.points || 0)}</strong></div>
-      <div class="row"><span>Day streak</span><strong>${esc(learner.streak || 0)}</strong></div>
-      <div class="row"><span>Guardian</span><strong>${learner.guardianManaged ? 'Parent or guardian managed' : 'Not linked'}</strong></div>`)}
-    ${learner.guardianManaged ? card('Safety', '<p class="muted">A parent or guardian approves tutor connections and lessons for this account. They can withdraw consent at any time from the family dashboard.</p>') : ''}`;
+  const progress = state.data?.progress || {};
+  const guardian = state.data?.guardian || {};
+  const familyChat = state.data?.familyChat || { available: true, messages: [] };
+  const messages = familyChatMessages();
+  const chatAvailable = familyChat.available !== false;
+  const guardianLinked = Boolean(guardian.linked || learner.guardianManaged);
+  const isAdult = state.data?.category === 'adult';
+  const category = isAdult ? 'Adult account' : 'Child account';
+  const deletionRequestedAt = learner.accountDeletionRequestedAt || '';
+  const preferences = getPreferences();
+  const profileSummary = state.data?.learnerProfile || {};
+  const languageLabel = (LANGUAGES.find(([value]) => value === profileSummary.language) || [])[1] || 'Not set yet';
+  const levelLabel = (LEVELS.find(([value]) => value === profileSummary.level) || [])[1] || 'Not set yet';
+  const tutorsAll = registeredTutors();
+  const verifiedCount = tutorsAll.filter((tutor) => tutor.verified === true).length;
+  const badges = earnedBadges();
+  const earnedCount = badges.filter((badge) => badge.earned).length;
+  const guardianName = guardian.name || 'Your parent or guardian';
+
+  const stat = (iconName, value, label) => `<div class="profile-stat"><span class="profile-stat-icon">${profileIcon(iconName, 18)}</span><strong>${esc(value)}</strong><small>${esc(label)}</small></div>`;
+
+  const chatThread = messages.length
+    ? messages.map((message) => `<div class="profile-chat-bubble${message.from === 'me' ? ' is-mine' : ''}"><p>${esc(message.body)}</p><small>${message.from === 'me' ? 'You' : esc(guardianName)} · ${esc(dayLabel(message.createdAt))}</small></div>`).join('')
+    : `<p class="profile-chat-empty">${guardianLinked ? 'No messages yet. Say hello to your parent or guardian.' : 'Link a parent or guardian to start a family chat.'}</p>`;
+  const chatBody = !guardianLinked
+    ? '<p class="muted">Family chat opens once a parent or guardian is linked to this account.</p>'
+    : !chatAvailable
+      ? '<p class="muted">Family chat is not switched on yet. Your guardian can still see your progress in the family dashboard.</p>'
+      : `<div class="profile-chat-thread" role="log" aria-label="Messages with your parent or guardian">${chatThread}</div>
+        <label class="field profile-chat-field"><span>Write a message</span>
+          <textarea id="family-chat-body" rows="3" maxlength="500" placeholder="Tell your parent what you are learning or ask for help.">${esc(state.chatDraft || '')}</textarea></label>
+        <div class="actions">
+          ${btn(state.chatSending ? 'Sending…' : 'Send to my parent', 'send-family-message', '', 'primary', state.chatSending ? ' disabled' : '')}
+          <small class="muted">Messages stay between you and your parent or guardian.</small>
+        </div>`;
+
+  const tutorCards = tutorsAll.length
+    ? `<div class="profile-tutor-grid">${tutorsAll.map((tutor) => `<article class="profile-tutor-card">
+        <div class="tutor-card-head">${tutorAvatar(tutor)}<h3>${esc(tutor.name)}</h3>${verifiedBadge(tutor)}</div>
+        <p class="muted">${esc(tutor.teachingFocus || 'Tutor')}${tutor.teachingLanguage ? ` · ${esc(tutor.teachingLanguage)}` : ''}</p>
+        ${tutor.bio ? `<p class="profile-tutor-bio">${esc(tutor.bio)}</p>` : ''}
+        <div class="profile-tutor-foot">${tutor.connected ? '<span class="pill">Connected</span>' : `<button type="button" class="profile-link-button" data-action="profile-connect-tutor" data-id="${esc(tutor.id)}">Ask to connect</button>`}</div>
+      </article>`).join('')}</div>`
+    : '<p class="muted">No tutors are listed yet. New tutors appear here as they join.</p>';
+
+  const badgeTiles = badges.map((badge) => `<div class="profile-badge${badge.earned ? ' is-earned' : ''}"><span class="profile-badge-icon">${profileIcon(badge.icon, 18)}</span><strong>${esc(badge.title)}</strong><small>${esc(badge.copy)}</small></div>`).join('');
+
+  const prefToggle = (key, title, description) => `<div class="profile-pref-row"><div><strong>${esc(title)}</strong><p>${esc(description)}</p></div><button type="button" class="family-toggle profile-toggle${preferences[key] ? ' is-on' : ''}" role="switch" aria-checked="${preferences[key] ? 'true' : 'false'}" aria-label="${esc(title)}" data-action="toggle-learner-preference" data-setting="${key}"><span></span></button></div>`;
+
+  const deletionNote = deletionRequestedAt
+    ? `<p class="profile-danger-note" role="status">${profileIcon('check', 15)} Your deletion request was sent on ${esc(dayLabel(deletionRequestedAt))}. Your parent or guardian can delete the profile from the family dashboard.</p>`
+    : '';
+  const deleteBody = isAdult
+    ? `<p class="muted">Adult accounts delete from the account deletion page. You will be asked to sign in again.</p><div class="actions"><a class="profile-link-button profile-danger-link" href="/delete-account.html">Go to account deletion</a></div>`
+    : `${deletionNote}<p class="muted">A child account is never deleted without a parent or guardian. Send a deletion request and your guardian can delete or pause this profile from the family dashboard.</p><div class="actions"><button type="button" class="primary profile-danger" data-action="request-account-deletion"${state.deleting ? ' disabled' : ''}>${state.deleting ? 'Sending request…' : deletionRequestedAt ? 'Send another request' : 'Request account deletion'}</button></div>`;
+
+  return `<section class="profile-banner">
+      <div class="profile-banner-main">
+        <span class="profile-avatar-lg" aria-hidden="true">${esc(profileInitials(learner.name))}</span>
+        <div class="profile-banner-copy">
+          <p class="eyebrow">My profile</p>
+          <h1>${esc(learner.name || 'My Profile')}</h1>
+          <p>Your account, your learning and the people who help you.</p>
+          <div class="profile-tags">
+            <span class="profile-tag">${esc(category)}</span>
+            ${guardianLinked ? '<span class="profile-tag">Parent linked</span>' : ''}
+            ${earnedCount ? `<span class="profile-tag">${earnedCount} badge${earnedCount === 1 ? '' : 's'}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="profile-stats">
+        ${stat('star', learner.points || 0, 'Practice points')}
+        ${stat('flame', `${Number(learner.streak) || 0} day${Number(learner.streak) === 1 ? '' : 's'}`, 'Learning streak')}
+        ${stat('book', progress.completedLessons || 0, 'Lessons completed')}
+        ${stat('shield', verifiedCount, 'Verified tutors')}
+      </div>
+    </section>
+    <div class="profile-columns">
+      <section class="card">
+        <h2>Account</h2>
+        <div class="row"><span>Name</span><strong>${esc(learner.name || '—')}</strong></div>
+        <div class="row"><span>Email</span><strong>${esc(learner.email || '—')}</strong></div>
+        <div class="row"><span>Joined</span><strong>${esc(dayLabel(learner.joinedAt))}</strong></div>
+        <div class="row"><span>Account type</span><strong>${esc(category)}</strong></div>
+        <div class="row"><span>Guardian</span><strong>${guardianLinked ? 'Parent or guardian managed' : 'Not linked'}</strong></div>
+      </section>
+      <section class="card">
+        <h2>My parent or guardian</h2>
+        ${guardianLinked ? `<div class="profile-guardian">
+            <span class="profile-guardian-avatar">${guardian.avatarUrl ? `<img src="${esc(guardian.avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : esc(profileInitials(guardianName).slice(0, 1))}</span>
+            <div><strong>${esc(guardianName)}</strong><small>${esc(guardian.email || 'Linked to your account')}</small></div>
+          </div>
+          <p class="muted">Your guardian sees your progress, approves tutor connections and can help with lessons and bookings.</p>
+          <p class="profile-safety-note">${profileIcon('shield', 15)} Safety: a parent or guardian approves tutor connections and lessons for this account.</p>`
+          : '<p class="muted">No parent or guardian is linked yet. Ask your parent to link your account from the family portal.</p>'}
+      </section>
+      <section class="card">
+        <h2>Chat with my parent</h2>
+        ${chatBody}
+      </section>
+      <section class="card">
+        <h2>Settings</h2>
+        <div class="profile-summary">
+          <div><span class="eyebrow">Learning profile</span><strong>${esc(profileSummary.subject || 'Not set yet')}</strong><small>${esc(languageLabel)} · ${esc(levelLabel)}${(profileSummary.objectives || []).length ? ` · ${esc((profileSummary.objectives || []).join(', '))}` : ''}</small></div>
+          <button type="button" class="profile-link-button" data-page="setup">Edit learning profile</button>
+        </div>
+        <div class="profile-prefs">
+          ${prefToggle('lessonReminders', 'Lesson reminders', 'Remember upcoming lessons on this device.')}
+          ${prefToggle('tutorMessages', 'Tutor message alerts', 'Show a note when a tutor replies.')}
+          ${prefToggle('parentMessages', 'Parent message alerts', 'Show a note when your parent replies.')}
+          ${prefToggle('weeklySummary', 'Weekly progress summary', 'Remind you to check your weekly progress.')}
+        </div>
+        <div class="actions">
+          <a class="profile-link" href="/privacy">Privacy notice</a>
+          <a class="profile-link" href="/child-safety">Safety centre</a>
+          ${btn('Sign out', 'signout')}
+        </div>
+        <p class="profile-section-note">Preferences are saved to your Idilewa account.</p>
+      </section>
+      <section class="card">
+        <h2>Badges and achievements</h2>
+        <p class="muted">${earnedCount} of ${badges.length} badges earned from your real learning activity.</p>
+        <div class="profile-badges">${badgeTiles}</div>
+      </section>
+      <section class="card profile-danger-card">
+        <h2>Delete my account</h2>
+        ${deleteBody}
+      </section>
+    </div>
+    <section class="card profile-tutors-card">
+      <div class="profile-card-head"><div><h2>Registered and badged tutors</h2><p class="muted">${tutorsAll.length} registered tutor${tutorsAll.length === 1 ? '' : 's'} · ${verifiedCount} verified and badged by Ìdíléwa.</p></div><button type="button" class="profile-link-button" data-page="directory">Find a tutor</button></div>
+      ${tutorCards}
+    </section>`;
+}
+
+async function sendFamilyMessage() {
+  if (state.chatSending) return;
+  const text = (el('family-chat-body')?.value || '').trim();
+  if (!text) {
+    toast('Write a short message first.');
+    return;
+  }
+  state.chatDraft = text;
+  state.chatSending = true;
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const response = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'send-family-message', body: text }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    if (!response.ok) throw new Error(payload.error || 'Your message could not be sent.');
+    if (!state.data.familyChat || !Array.isArray(state.data.familyChat.messages)) {
+      state.data.familyChat = { available: true, messages: [] };
+    }
+    if (payload.message) state.data.familyChat.messages.push(payload.message);
+    state.chatDraft = '';
+    toast(payload.notice || 'Message sent to your parent.');
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'Your message could not be sent.');
+  } finally {
+    state.chatSending = false;
+    render();
+  }
+}
+
+async function savePreference(key) {
+  if (!key || !Object.hasOwn(DEFAULT_PREFERENCES, key) || state.preferenceSaving) return;
+  const preferences = getPreferences();
+  preferences[key] = !preferences[key];
+  state.preferenceSaving = true;
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const response = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'save-preferences', preferences }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || 'Your preferences could not be saved.');
+    state.data.preferences = payload.preferences || preferences;
+    toast(payload.message || 'Your preferences were saved.');
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'Your preferences could not be saved.');
+  } finally {
+    state.preferenceSaving = false;
+    render();
+  }
+}
+
+async function requestAccountDeletion() {
+  if (state.deleting) return;
+  if (!window.confirm('Ask your parent or guardian to delete your Idilewa account? Your parent will decide.')) return;
+  state.deleting = true;
+  render();
+  try {
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const response = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'request-account-deletion' }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || 'Your request could not be sent.');
+    state.data.learner.accountDeletionRequestedAt = payload.requestedAt || new Date().toISOString();
+    toast(payload.message || 'Your request was sent to your parent or guardian.');
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'Your request could not be sent.');
+  } finally {
+    state.deleting = false;
+    render();
+  }
 }
 
 const PAGES = {
@@ -684,7 +971,7 @@ const PAGES = {
 
 function renderNav() {
   const counts = state.data?.requests?.filter((row) => row.status === 'pending').length || 0;
-  el('side').innerHTML = `<button type="button" class="side-close" aria-label="Close navigation">✕ Close</button><p class="eyebrow">Learner navigation</p>${NAV.map((item) => {
+  el('side').innerHTML = `<button type="button" class="side-close" aria-label="Close navigation">✕ Close</button><a class="side-home" href="/"><span class="ico" aria-hidden="true">⌂</span><span class="lbl">Home</span></a><p class="eyebrow">Learner navigation</p>${NAV.map((item) => {
     const badge = item.id === 'requests' && counts ? ` · ${counts}` : '';
     return `<button type="button" data-page="${item.id}" class="${state.page === item.id ? 'active' : ''}"><span class="ico" aria-hidden="true">${item.icon}</span><span>${esc(item.label)}${esc(badge)}</span></button>`;
   }).join('')}`;
@@ -841,6 +1128,13 @@ document.addEventListener('click', (event) => {
     case 'book-lesson': void saveBooking(); break;
     case 'send-message': void saveMessage(); break;
     case 'use-template': useTemplate(target.dataset.template); break;
+    case 'send-family-message': void sendFamilyMessage(); break;
+    case 'request-account-deletion': void requestAccountDeletion(); break;
+    case 'toggle-learner-preference': void savePreference(target.dataset.setting || ''); break;
+    case 'profile-connect-tutor':
+      state.requestTutorId = target.dataset.id || null;
+      go('directory');
+      break;
     case 'refresh': void load(); break;
     case 'unsupported':
       toast(target.dataset.feature === 'booking'

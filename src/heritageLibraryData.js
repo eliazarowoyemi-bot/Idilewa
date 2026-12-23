@@ -32,7 +32,7 @@ export const HERITAGE_LIBRARY_DATA = {
       ],
       "correct": 0,
       "activity": "Draw yourself helping a friend, or practise saying “Màá ràn ẹ́ lọ́wọ́.”",
-      "src": "/assets/heritage-library/age-3-5.webp",
+      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
       "alt": "Two children reading together",
       "width": 1000,
       "height": 500
@@ -77,7 +77,7 @@ export const HERITAGE_LIBRARY_DATA = {
       ],
       "correct": 1,
       "activity": "Make a paper kite and describe a time you chose honesty over winning.",
-      "src": "/assets/heritage-library/age-6-8.webp",
+      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
       "alt": "A child flying a colourful kite",
       "width": 1000,
       "height": 500
@@ -138,7 +138,7 @@ export const HERITAGE_LIBRARY_DATA = {
       ],
       "correct": 0,
       "activity": "Create a three-step checklist for checking a rumour before sharing it.",
-      "src": "/assets/heritage-library/age-9-12.webp",
+      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
       "alt": "A young investigator at a market",
       "width": 1000,
       "height": 500
@@ -179,7 +179,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "correct": 1,
       "activity": "Draft a five-point ethical agreement for a community festival committee.",
       "translationStatus": "Yorùbá manuscript pending — English available",
-      "src": "/assets/heritage-library/age-13-15.webp",
+      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
       "alt": "A young festival organiser",
       "width": 1000,
       "height": 500
@@ -220,7 +220,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "correct": 1,
       "activity": "Write a 400-word analysis of consent, cultural stewardship and ethical leadership.",
       "translationStatus": "Yorùbá manuscript pending — English available",
-      "src": "/assets/heritage-library/age-16-plus.webp",
+      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
       "alt": "A thoughtful adult in a library",
       "width": 1000,
       "height": 500
@@ -236,37 +236,37 @@ export const HERITAGE_LIBRARY_DATA = {
   ],
   "collectionArt": {
     "Folktales": {
-      "src": "/assets/heritage-library/collection-folktales.jpg",
+      "src": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "alt": "Illustration for the Folktales collection",
       "height": 88,
       "width": 300
     },
     "History": {
-      "src": "/assets/heritage-library/collection-history.jpg",
+      "src": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "alt": "Illustration for the History collection",
       "height": 88,
       "width": 300
     },
     "Lullabies": {
-      "src": "/assets/heritage-library/collection-lullabies.jpg",
+      "src": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "alt": "Illustration for the Lullabies collection",
       "height": 88,
       "width": 285
     },
     "Proverbs": {
-      "src": "/assets/heritage-library/collection-proverbs.jpg",
+      "src": "/assets/aistudio/v5-m-conversation-800_f3de3dd1.webp",
       "alt": "Illustration for the Proverbs collection",
       "height": 89,
       "width": 300
     },
     "Riddles": {
-      "src": "/assets/heritage-library/collection-riddles.jpg",
+      "src": "/assets/aistudio/v5-m-discover-800_0911f85c.webp",
       "alt": "Illustration for the Riddles collection",
       "height": 89,
       "width": 300
     },
     "Poetry": {
-      "src": "/assets/heritage-library/collection-poetry.jpg",
+      "src": "/assets/aistudio/v5-m-presentation-800_14ea2b55.webp",
       "alt": "Illustration for the Poetry collection",
       "height": 89,
       "width": 285
@@ -285,7 +285,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-01.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Ìjàpá àti Àwọn Ẹyẹ",
       "imageWidth": 600,
       "imageHeight": 350
@@ -302,7 +302,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-02.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for The Wrestling Contest Between the Cat and the Tortoise",
       "imageWidth": 600,
       "imageHeight": 350
@@ -319,7 +319,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-03.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Ìtàn Ilé-Ifẹ̀",
       "imageWidth": 600,
       "imageHeight": 350
@@ -336,7 +336,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-04.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Ìtàn Ìlú Ìbàdàn",
       "imageWidth": 600,
       "imageHeight": 350
@@ -353,7 +353,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-05.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Orin Ìrẹ̀lẹ̀ fún Ọmọ",
       "imageWidth": 600,
       "imageHeight": 350
@@ -370,7 +370,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-06.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Àlọ́ Àpamọ́: Ohun Ìnílé",
       "imageWidth": 600,
       "imageHeight": 350
@@ -387,7 +387,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-07.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Àlọ́ Àpamọ́: Àwọn Ẹranko",
       "imageWidth": 600,
       "imageHeight": 350
@@ -404,7 +404,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-08.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Ìwà l'ẹwà",
       "imageWidth": 600,
       "imageHeight": 350
@@ -421,7 +421,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-09.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Ọwọ́ kan kò gbé ẹrù dórí",
       "imageWidth": 600,
       "imageHeight": 350
@@ -438,7 +438,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-yo-10.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Thematic illustration for Oríkì Ìbejì",
       "imageWidth": 600,
       "imageHeight": 350
@@ -455,7 +455,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-01.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Mbe na Enyi",
       "imageWidth": 600,
       "imageHeight": 350
@@ -472,7 +472,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-02.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Mbe's Greed",
       "imageWidth": 600,
       "imageHeight": 350
@@ -489,7 +489,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-03.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Ọdịnala Nri",
       "imageWidth": 600,
       "imageHeight": 350
@@ -506,7 +506,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-04.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Akụkọ Ọnịcha",
       "imageWidth": 600,
       "imageHeight": 350
@@ -523,7 +523,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-05.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Abụ Nkwụnye Ụra",
       "imageWidth": 600,
       "imageHeight": 350
@@ -540,7 +540,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-06.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Ilu Nkọwa: Anụmanụ",
       "imageWidth": 600,
       "imageHeight": 350
@@ -557,7 +557,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-07.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Ilu Nkọwa: Ihe Ụlọ",
       "imageWidth": 600,
       "imageHeight": 350
@@ -574,7 +574,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-08.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Egbe bere, ugo bere",
       "imageWidth": 600,
       "imageHeight": 350
@@ -591,7 +591,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-09.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Gidi gidi bụ ugwu eze",
       "imageWidth": 600,
       "imageHeight": 350
@@ -608,7 +608,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ig-10.jpg",
+      "image": "/assets/aistudio/v5-dest-language-800_8eb31546.webp",
       "imageAlt": "Thematic illustration for Abụ Otuto na Uri",
       "imageWidth": 600,
       "imageHeight": 350
@@ -625,7 +625,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-01.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Tatsuniyar Gizo",
       "imageWidth": 600,
       "imageHeight": 350
@@ -642,7 +642,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-02.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Zomo da Zaki",
       "imageWidth": 600,
       "imageHeight": 350
@@ -659,7 +659,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-03.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Tarihin Kano",
       "imageWidth": 600,
       "imageHeight": 350
@@ -676,7 +676,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-04.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Tarihin Daular Sokoto",
       "imageWidth": 600,
       "imageHeight": 350
@@ -693,7 +693,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-05.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Waƙar Rarrashi",
       "imageWidth": 600,
       "imageHeight": 350
@@ -710,7 +710,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-06.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Kacici-kacici: Tsintsiya",
       "imageWidth": 600,
       "imageHeight": 350
@@ -727,7 +727,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-07.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Kacici-kacici: Kunama",
       "imageWidth": 600,
       "imageHeight": 350
@@ -744,7 +744,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-08.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Komi da nashi rana",
       "imageWidth": 600,
       "imageHeight": 350
@@ -761,7 +761,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-09.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Hannu ɗaya ba ya ɗaukar jinka",
       "imageWidth": 600,
       "imageHeight": 350
@@ -778,7 +778,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-ha-10.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Thematic illustration for Kirari na Gargajiya",
       "imageWidth": 600,
       "imageHeight": 350
@@ -795,7 +795,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-01.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Sungura na Simba",
       "imageWidth": 600,
       "imageHeight": 350
@@ -812,7 +812,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-02.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Kisa cha Punda wa Dobi",
       "imageWidth": 600,
       "imageHeight": 350
@@ -829,7 +829,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-03.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Historia ya Kilwa Kisiwani",
       "imageWidth": 600,
       "imageHeight": 350
@@ -846,7 +846,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-04.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Historia ya Zanzibar",
       "imageWidth": 600,
       "imageHeight": 350
@@ -863,7 +863,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-05.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Wimbo wa Kubembeleza Mtoto",
       "imageWidth": 600,
       "imageHeight": 350
@@ -880,7 +880,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-06.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Kitendawili: Vitu vya Nyumbani",
       "imageWidth": 600,
       "imageHeight": 350
@@ -897,7 +897,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-07.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Kitendawili: Wanyama",
       "imageWidth": 600,
       "imageHeight": 350
@@ -914,7 +914,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-08.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Haraka haraka haina baraka",
       "imageWidth": 600,
       "imageHeight": 350
@@ -931,7 +931,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-09.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Haba na haba hujaza kibaba",
       "imageWidth": 600,
       "imageHeight": 350
@@ -948,7 +948,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "reflection": "How could you apply this lesson in your family, school or community?",
       "activity": "Create a short drawing, dialogue or journal entry inspired by this cultural topic.",
       "status": "Educational draft · review pending",
-      "image": "/assets/heritage-library/entry-sw-10.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Thematic illustration for Mashairi ya Liongo",
       "imageWidth": 600,
       "imageHeight": 350
@@ -978,7 +978,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "moral": "Original short-form cultural learning lesson",
       "question": "Why could Bísí not finish her banner?",
       "status": "Editorial lesson",
-      "image": "/assets/heritage-library/collection-folktales.jpg",
+      "image": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
       "imageAlt": "Illustration for the Folktales collection",
       "imageWidth": 300,
       "imageHeight": 88
@@ -1006,7 +1006,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "moral": "Original short-form cultural learning lesson",
       "question": "Why does an object's location matter?",
       "status": "Editorial lesson",
-      "image": "/assets/heritage-library/collection-history.jpg",
+      "image": "/assets/aistudio/v5-m-about-800_d709fba7.webp",
       "imageAlt": "Illustration for the History collection",
       "imageWidth": 300,
       "imageHeight": 88
@@ -1030,7 +1030,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "moral": "Original short-form cultural learning lesson",
       "question": "Who is speaking in the song? What natural things appear in the lyrics? Which repeated words make it soothing?",
       "status": "Editorial lesson",
-      "image": "/assets/heritage-library/collection-lullabies.jpg",
+      "image": "/assets/aistudio/v5-m-family-800_e9df5c13.webp",
       "imageAlt": "Illustration for the Lullabies collection",
       "imageWidth": 285,
       "imageHeight": 88
@@ -1058,7 +1058,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "moral": "Original short-form cultural learning lesson",
       "question": "What did Kẹ́hìndé promise?",
       "status": "Editorial lesson",
-      "image": "/assets/heritage-library/collection-proverbs.jpg",
+      "image": "/assets/aistudio/v5-m-conversation-800_f3de3dd1.webp",
       "imageAlt": "Illustration for the Proverbs collection",
       "imageWidth": 300,
       "imageHeight": 89
@@ -1082,7 +1082,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "moral": "Original short-form cultural learning lesson",
       "question": "Which word in the riddle made the puzzle misleading?",
       "status": "Editorial lesson",
-      "image": "/assets/heritage-library/collection-riddles.jpg",
+      "image": "/assets/aistudio/v5-m-discover-800_0911f85c.webp",
       "imageAlt": "Illustration for the Riddles collection",
       "imageWidth": 300,
       "imageHeight": 89
@@ -1109,7 +1109,7 @@ export const HERITAGE_LIBRARY_DATA = {
       "moral": "Original short-form cultural learning lesson",
       "question": "What does the rain sound like?",
       "status": "Editorial lesson",
-      "image": "/assets/heritage-library/collection-poetry.jpg",
+      "image": "/assets/aistudio/v5-m-presentation-800_14ea2b55.webp",
       "imageAlt": "Illustration for the Poetry collection",
       "imageWidth": 285,
       "imageHeight": 89

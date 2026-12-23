@@ -1,0 +1,300 @@
+/*
+ * Glass controls and the small motions that make a tap feel answered.
+ * Everything is additive: new elements (.id-keybar, .id-pill) plus classes the
+ * module adds, so a page that never loads the module looks exactly as before.
+ */
+
+/* ---- sliding segmented pill ---- */
+.id-segmented {
+  position: relative;
+  isolation: isolate;
+}
+
+.id-segmented > button,
+.id-segmented > a {
+  position: relative;
+  z-index: 1;
+  background-clip: padding-box;
+}
+
+.id-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+  width: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 4px 12px rgba(15, 23, 42, 0.06);
+  transition:
+    transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+
+/* ---- buttons with a lip that depresses ---- */
+[data-lip] {
+  position: relative;
+  transition:
+    transform 140ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 140ms cubic-bezier(0.2, 0, 0, 1),
+    filter 140ms cubic-bezier(0.2, 0, 0, 1);
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.18);
+}
+
+[data-lip]:hover {
+  filter: brightness(1.03);
+}
+
+[data-lip]:active,
+[data-lip].is-pressed {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 rgba(15, 23, 42, 0.18);
+}
+
+/* ---- frosted diacritic keybar ---- */
+.id-keybar {
+  position: fixed;
+  z-index: 9000;
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 14px 34px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  overflow-x: auto;
+  scrollbar-width: none;
+  transform-origin: 50% 100%;
+  animation: id-keybar-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.id-keybar::-webkit-scrollbar {
+  display: none;
+}
+
+.id-keybar[hidden],
+.id-key-preview[hidden] {
+  display: none;
+}
+
+@keyframes id-keybar-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.id-key {
+  flex: 0 0 auto;
+  min-width: 40px;
+  height: 40px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 150ms ease;
+}
+
+.id-key::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.85) 48%, transparent 66%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.id-key.is-pressed {
+  transform: scale(0.92) translateY(2px);
+  background: rgba(27, 67, 50, 0.1);
+}
+
+.id-key.is-pressed::after {
+  animation: id-shimmer 420ms ease-out;
+}
+
+@keyframes id-shimmer {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
+.id-key-preview {
+  position: fixed;
+  z-index: 9001;
+  transform: translate(-50%, -100%) scale(0.8);
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #1b4332;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.id-key-preview.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -100%) scale(1);
+}
+
+@media (max-width: 720px) {
+  .id-keybar {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    justify-content: flex-start;
+  }
+}
+
+/* ---- inputs that light up ---- */
+.id-input-glass,
+:where(.id-field) input:focus,
+:where(.id-field) textarea:focus {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(27, 67, 50, 0.14),
+    0 6px 18px rgba(27, 67, 50, 0.10);
+  border-color: rgba(27, 67, 50, 0.45);
+  transform: scale(1.01);
+  transition:
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease;
+}
+
+/* ---- accordions ---- */
+.id-accordion > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.id-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.id-accordion > summary svg,
+.id-accordion > summary .plus {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.id-accordion[open] > summary svg,
+.id-accordion[open] > summary .plus {
+  transform: rotate(45deg);
+}
+
+.id-accordion > *:not(summary).is-opening {
+  animation: id-accordion-open 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes id-accordion-open {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- dialogs ---- */
+:where(.modal-backdrop, dialog)::backdrop {
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  background: rgba(9, 18, 14, 0.42);
+}
+
+:where(.modal-card, .dialogInner, dialog[open]) {
+  animation: id-modal-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes id-modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- feedback ---- */
+.id-wiggle {
+  animation: id-wiggle 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  box-shadow: 0 0 0 3px rgba(190, 38, 51, 0.22) !important;
+}
+
+@keyframes id-wiggle {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); }
+  40%, 60% { transform: translateX(7px); }
+}
+
+.id-confirm {
+  animation: id-confirm 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes id-confirm {
+  0% { box-shadow: 0 0 0 0 rgba(27, 103, 70, 0.45); }
+  60% { box-shadow: 0 0 0 10px rgba(27, 103, 70, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(27, 103, 70, 0); }
+}
+
+/* ---- chat bubbles ---- */
+.id-bubble-in {
+  animation: id-bubble-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--bubble-delay, 0ms);
+}
+
+@keyframes id-bubble-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- keyboard halos ---- */
+:where(button, a, [role='button'], summary, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(27, 67, 50, 0.6);
+  outline-offset: 3px;
+  border-radius: 10px;
+  transition: outline-offset 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-pill,
+  [data-lip],
+  .id-key,
+  .id-key-preview,
+  .id-input-glass,
+  .id-accordion > summary svg,
+  .id-accordion > summary .plus {
+    transition: none;
+  }
+
+  .id-keybar,
+  .id-accordion > *:not(summary).is-opening,
+  :where(.modal-card, .dialogInner, dialog[open]),
+  .id-bubble-in,
+  .id-confirm,
+  .id-wiggle,
+  .id-key.is-pressed::after {
+    animation: none;
+  }
+
+  [data-lip]:active,
+  [data-lip].is-pressed,
+  .id-input-glass,
+  :where(.id-field) input:focus {
+    transform: none;
+  }
+}

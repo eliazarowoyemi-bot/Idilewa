@@ -30,6 +30,7 @@
     "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.3",

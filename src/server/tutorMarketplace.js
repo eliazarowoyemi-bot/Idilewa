@@ -1,9 +1,10 @@
 /**
  * Public tutor marketplace.
  *
- * Verified tutors are returned first so the page can place them in the raised
- * top section. Only a verified tutor carries a badge string; every other card
- * comes back without one, so the badge always means something.
+ * Two rungs: verified means the paperwork is done, badged means verified and
+ * paid the £5 fee. Badged tutors come first, then the rest of the verified
+ * tutors, so the raised top section always reads strongest first. Only a
+ * badged tutor carries a badge string, so the badge always means something.
  */
 import { listRegisteredTutors } from './profileDirectory.js';
 import { verificationStatusMap } from './verificationStore.js';
@@ -16,6 +17,7 @@ export function buildMarketplace(tutors = [], statuses = new Map()) {
   const cards = (Array.isArray(tutors) ? tutors : []).map((tutor) => {
     const status = statuses?.get?.(tutor.id) || null;
     const verified = status?.verified === true;
+    const badged = verified && status?.badged === true;
     return {
       id: tutor.id,
       name: tutor.name || 'Tutor',
@@ -24,7 +26,9 @@ export function buildMarketplace(tutors = [], statuses = new Map()) {
       teachingLanguage: tutor.teachingLanguage || '',
       avatarUrl: tutor.avatarUrl || null,
       verified,
-      badge: verified ? 'Verified tutor' : '',
+      badged,
+      badge: badged ? 'Badged tutor' : '',
+      statusLabel: badged ? 'Badged tutor' : verified ? 'Verified tutor' : '',
       permission: {
         child: verified && status?.permission?.child === true,
         adult: verified && status?.permission?.adult === true,
@@ -32,13 +36,15 @@ export function buildMarketplace(tutors = [], statuses = new Map()) {
     };
   });
 
-  const verifiedTutors = cards.filter((card) => card.verified).sort(byName);
+  const verifiedTutors = cards.filter((card) => card.verified)
+    .sort((a, b) => (Number(b.badged) - Number(a.badged)) || byName(a, b));
   const otherTutors = cards.filter((card) => !card.verified).sort(byName);
   return {
     verified: verifiedTutors,
     tutors: otherTutors,
     total: cards.length,
     verifiedCount: verifiedTutors.length,
+    badgedCount: verifiedTutors.filter((card) => card.badged).length,
   };
 }
 

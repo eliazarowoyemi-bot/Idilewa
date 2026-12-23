@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" id="themeColor">
+    <meta name="description" content="Ìdíléwa teaches Yorùbá, Igbo, Hausa and Kiswahili through bite-sized daily lessons, heritage stories and creative code. Built for African families.">
+    <title>Ìdíléwa — Our Language. Our Future.</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Ìdíléwa — Our Language. Our Future.">
+    <meta property="og:description" content="Bite-sized daily lessons, heritage stories and creative code in Yorùbá, Igbo, Hausa and Kiswahili.">
+    <meta property="og:image" content="/assets/african-kids-friends.jpg">
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/design-system.css">
+    <link rel="stylesheet" href="./src/ui-polish.css" />
+    <link rel="stylesheet" href="./src/brand.css" />
+    <link rel="stylesheet" href="./src/ui-motion.css" />
+    <link rel="stylesheet" href="./src/dashboardSkin.css" />
+    <link rel="stylesheet" href="/styles/welcome.css">
+    <script>
+      (function () {
+        var meta = document.getElementById('themeColor');
+        var value = getComputedStyle(document.documentElement).getPropertyValue('--id-brand-primary').trim();
+        if (meta && value) meta.setAttribute('content', value);
+      })();
+    </script>
+  </head>
+  <body class="welcome">
+    <a class="welcome__skip" href="#main">Skip To Content</a>
+
+    <header class="welcome__bar">
+      <a class="welcome__brand" href="/welcome" aria-label="Ìdíléwa home">
+        <img class="welcome__mark" src="/assets/idilewa-mark.png" alt="" width="34" height="34" decoding="async">
+        <span class="welcome__word">Ìdíléwa</span>
+      </a>
+
+      <div class="welcome__lang" id="langPicker" data-open="false">
+        <span class="welcome__lang-label" id="langPickerLabel">I Want To Learn</span>
+        <button type="button" class="welcome__lang-trigger" id="langTrigger"
+                aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu"
+                aria-labelledby="langPickerLabel langValue">
+          <svg class="welcome__lang-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>
+          <span class="welcome__lang-value" id="langValue">Yorùbá</span>
+          <svg class="welcome__lang-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <ul class="welcome__lang-menu" id="langMenu" role="listbox" aria-labelledby="langPickerLabel">
+          <li class="welcome__lang-caption" aria-hidden="true">I Want To Learn</li>
+          <li class="welcome__lang-option" role="option" id="langOpt0" data-value="Yorùbá" data-label="Yorùbá" aria-selected="true" style="--i:0">
+            <span class="welcome__lang-badge" aria-hidden="true">Y</span>
+            <span class="welcome__lang-copy"><strong>Yorùbá</strong><small>Ẹ Káàbọ̀</small></span>
+            <svg class="welcome__lang-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          </li>
+          <li class="welcome__lang-option" role="option" id="langOpt1" data-value="Igbo" data-label="Igbo" aria-selected="false" style="--i:1">
+            <span class="welcome__lang-badge" aria-hidden="true">I</span>
+            <span class="welcome__lang-copy"><strong>Igbo</strong><small>Nnọọ</small></span>
+            <svg class="welcome__lang-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          </li>
+          <li class="welcome__lang-option" role="option" id="langOpt2" data-value="Hausa" data-label="Hausa" aria-selected="false" style="--i:2">
+            <span class="welcome__lang-badge" aria-hidden="true">H</span>
+            <span class="welcome__lang-copy"><strong>Hausa</strong><small>Barka Da Zuwa</small></span>
+            <svg class="welcome__lang-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          </li>
+          <li class="welcome__lang-option" role="option" id="langOpt3" data-value="Swahili" data-label="Kiswahili" aria-selected="false" style="--i:3">
+            <span class="welcome__lang-badge" aria-hidden="true">K</span>
+            <span class="welcome__lang-copy"><strong>Kiswahili</strong><small>Karibu</small></span>
+            <svg class="welcome__lang-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          </li>
+        </ul>
+      </div>
+    </header>
+
+    <main id="main" class="welcome__main">
+      <section class="whero" aria-labelledby="heroTitle">
+        <div class="whero__art">
+          <img
+            class="whero__photo"
+            src="/assets/african-kids-friends.jpg"
+            alt="Three children reading a storybook together"
+            width="1200" height="900"
+            fetchpriority="high" decoding="async">
+          <p class="whero__greet">
+            <span class="whero__greet-mark" aria-hidden="true">
+              <img src="/assets/idilewa-mark.png" alt="" width="22" height="22" decoding="async">
+            </span>
+            <span class="whero__greet-copy"><strong lang="yo">Ẹ Káàbọ̀!</strong> Ready to speak with confidence?</span>
+          </p>
+        </div>
+
+        <div class="whero__copy">
+          <p class="whero__eyebrow"><span lang="yo">Yorùbá</span> · <span lang="ig">Igbo</span> · <span lang="ha">Hausa</span> · <span lang="sw">Kiswahili</span></p>
+          <h1 class="whero__title" id="heroTitle">Our Language.<br><span>Our Future.</span></h1>
+          <p class="whero__lede">Learn <span lang="yo">Yorùbá</span>, <span lang="ig">Igbo</span>, <span lang="ha">Hausa</span> and <span lang="sw">Kiswahili</span> through bite-sized daily lessons, heritage stories and interactive code.</p>
+
+          <div class="whero__actions">
+            <a class="wbtn wbtn--primary" href="/journey">Get started</a>
+            <a class="wbtn wbtn--secondary" href="/login">I already have an account</a>
+          </div>
+
+          <p class="whero__alt"><a href="/journey">Create a family or tutor account</a></p>
+
+          <ul class="whero__proof">
+            <li>Works offline</li>
+            <li>No ads, ever</li>
+            <li>Made for families</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="wlangs" aria-labelledby="langsTitle">
+        <h2 class="wlangs__title" id="langsTitle">Pick a language to begin</h2>
+        <ul class="wlangs__grid">
+          <li>
+            <a class="wlang" href="/journey" data-language="Yorùbá">
+              <span class="wlang__badge" aria-hidden="true">Y</span>
+              <span class="wlang__text"><strong lang="yo">Yorùbá</strong><small lang="yo">Ẹ Káàbọ̀</small></span>
+              <svg class="wlang__arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="wlang" href="/journey" data-language="Igbo">
+              <span class="wlang__badge" aria-hidden="true">I</span>
+              <span class="wlang__text"><strong lang="ig">Igbo</strong><small lang="ig">Nnọọ</small></span>
+              <svg class="wlang__arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="wlang" href="/journey" data-language="Hausa">
+              <span class="wlang__badge" aria-hidden="true">H</span>
+              <span class="wlang__text"><strong lang="ha">Hausa</strong><small lang="ha">Barka da zuwa</small></span>
+              <svg class="wlang__arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="wlang" href="/journey" data-language="Swahili">
+              <span class="wlang__badge" aria-hidden="true">K</span>
+              <span class="wlang__text"><strong lang="sw">Kiswahili</strong><small lang="sw">Karibu</small></span>
+              <svg class="wlang__arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="welcome__foot">
+      <p class="welcome__foot-note">A little every day makes a language feel closer.</p>
+      <nav class="welcome__foot-links" aria-label="Footer">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/faq">Help</a>
+      </nav>
+    </footer>
+
+    <script type="module" src="/src/welcomePage.js"></script>
+  </body>
+</html>

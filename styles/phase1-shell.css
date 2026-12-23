@@ -1,0 +1,727 @@
+/* ==========================================================================
+   Idilewa — Exact Duolingo Mobile App Shell (<768px) & Desktop Web Shell (>1024px)
+   Mobile (<768px):  56px sticky top stats bar + 64px sticky bottom 5-tab bar
+   Tablet (768–1024): 96px compact left rail + 640px centered canvas
+   Desktop (>1024px): 256px pill rail | 640px center | 340px sticky widget rail
+   ==========================================================================
+   ZERO-HARDCODED COLOR POLICY:
+   Zero hex codes, rgb/rgba, hsl literals, or named CSS colors.
+   All values derive from /styles/phase1-system.css tokens.
+   ========================================================================== */
+
+html:has(body.id-app),
+html body.id-app.app-ready {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  background: var(--p1-surface) !important;
+  color: var(--p1-ink);
+  font-family: var(--p1-font-sans);
+  line-height: 1.4;
+}
+
+html body.id-app.app-ready {
+  --app-green: var(--p1-primary);
+  --app-green-edge: var(--p1-primary-ledge);
+  --app-leaf: var(--p1-primary-bright);
+  --app-leaf-edge: var(--p1-primary-ledge);
+  --app-ink: var(--p1-ink);
+  --app-ink-soft: var(--p1-ink-soft);
+  --app-muted: var(--p1-ink-subtle);
+  --app-line: var(--p1-border);
+  --app-line-strong: var(--p1-border-strong);
+  --app-card: var(--p1-surface);
+  --app-soft: var(--p1-surface-muted);
+  --app-tint: var(--p1-primary-tint);
+  --app-warn: var(--p1-streak);
+  --app-danger: var(--p1-danger);
+  --app-topbar-h: 56px;
+  --app-tabbar-h: 64px;
+  min-height: 100dvh;
+}
+
+/* Enforce crisp Nunito + 1.4 line-height for diacritics everywhere */
+html body.id-app.app-ready :is(.app-topbar, .app-tabbar, .app-rail, .app-sidebar, .p1-more-view) :is(button, a, span, strong, small, label, select, h1, h2, h3, p) {
+  line-height: 1.4;
+  font-family: var(--p1-font-sans);
+}
+
+/* True state-driven views: never stack multiple sections on one long page */
+html body.id-app.app-ready main#main > section.hidden,
+html body.id-app.app-ready main#main > section[hidden] {
+  display: none !important;
+}
+
+/* ---------- Mobile (< 768px): 56px Sticky Top Bar + 64px Bottom 5-Tab Bar ---------- */
+html body.id-app.app-ready .app-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 800;
+  height: calc(var(--p1-topbar-h) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  background: color-mix(in srgb, var(--p1-surface) 96%, var(--p1-clear));
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid var(--p1-border);
+}
+
+html body.id-app.app-ready .app-topbar__inner {
+  max-width: 100%;
+  height: var(--p1-topbar-h);
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+html body.id-app.app-ready .app-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+html body.id-app.app-ready .app-lang__label {
+  display: none;
+}
+
+html body.id-app.app-ready .app-lang__flag {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+html body.id-app.app-ready .app-lang select {
+  height: 36px;
+  min-height: 36px;
+  max-width: 98px;
+  padding: 0 4px;
+  border-radius: var(--p1-radius-sm);
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+html body.id-app.app-ready .app-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+html body.id-app.app-ready .app-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  padding: 0 5px;
+  border: 0;
+  background: var(--p1-clear);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html body.id-app.app-ready .app-stat__emoji {
+  font-size: 15px;
+  line-height: 1;
+}
+
+html body.id-app.app-ready .app-stat[aria-label*="streak"] .app-stat__value {
+  color: var(--p1-streak);
+}
+
+html body.id-app.app-ready .app-stat[aria-label*="Points"] .app-stat__value {
+  color: var(--p1-points);
+}
+
+html body.id-app.app-ready .app-stat--heart .app-stat__value {
+  color: var(--p1-heart);
+}
+
+.p1-sfx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: var(--p1-radius-pill);
+  border: 2px solid var(--p1-border);
+  border-bottom-width: 3px;
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(0);
+  transition: transform var(--p1-press-timing), border-bottom-width var(--p1-press-timing), background-color 140ms ease;
+}
+
+.p1-sfx-btn:active,
+.p1-sfx-btn.is-pressed {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+.p1-sfx-btn[aria-pressed="true"] {
+  background: var(--p1-surface-muted);
+  color: var(--p1-ink-subtle);
+}
+
+html body.id-app.app-ready .app-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 800;
+  height: calc(var(--p1-tabbar-h) + env(safe-area-inset-bottom));
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--p1-surface) 97%, var(--p1-clear));
+  backdrop-filter: blur(8px);
+  border-top: 2px solid var(--p1-border);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+}
+
+html body.id-app.app-ready .app-tabbar .app-tab {
+  height: 54px;
+  min-height: 54px;
+  padding: 4px 2px;
+  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--p1-radius-sm);
+  border: 2px solid var(--p1-clear);
+  color: var(--p1-ink-subtle);
+  background: var(--p1-clear);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+html body.id-app.app-ready .app-tabbar .app-tab__label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+html body.id-app.app-ready .app-tabbar .app-tab.is-active {
+  color: var(--p1-primary);
+  background: var(--p1-primary-tint);
+  border-color: var(--p1-primary-border);
+}
+
+html body.id-app.app-ready .app-tabbar .app-tab[data-app-tab="code"].is-active {
+  color: var(--p1-code-teal);
+  background: var(--p1-code-teal-tint);
+  border-color: var(--p1-code-teal);
+}
+
+/* Subnav pill strip (Practice: Translate & Listen / Tutor; Stories: Heritage / Learner Stories) */
+html body.id-app.app-ready .app-subnav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+html body.id-app.app-ready .app-subtab {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: var(--p1-radius-pill);
+  border: 2px solid var(--p1-border);
+  border-bottom-width: 4px;
+  background: var(--p1-surface);
+  color: var(--p1-ink-muted);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateY(0);
+  transition: transform var(--p1-press-timing), border-bottom-width var(--p1-press-timing);
+}
+
+html body.id-app.app-ready .app-subtab:active {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+}
+
+html body.id-app.app-ready .app-subtab.is-active {
+  background: var(--p1-primary-tint);
+  border-color: var(--p1-primary-border);
+  color: var(--p1-primary);
+}
+
+/* Main canvas spacing on mobile */
+html body.id-app.app-ready main#main {
+  width: 100%;
+  max-width: 100vw;
+  min-height: 100dvh;
+  overflow-x: clip;
+  padding: calc(var(--p1-topbar-h) + env(safe-area-inset-top) + 14px) 16px calc(var(--p1-tabbar-h) + env(safe-area-inset-bottom) + 32px);
+  box-sizing: border-box;
+}
+
+/* ---------- 3D Tactile Physics (border-b-4 collapsing to 1px in 60ms) ---------- */
+html body.id-app.app-ready .app-btn,
+html body.id-app.app-ready .p1-btn {
+  min-height: 46px;
+  border-radius: var(--p1-radius-md);
+  border: 2px solid var(--p1-border-strong);
+  border-bottom-width: 4px;
+  box-shadow: none;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  transform: translateY(0);
+  transition: transform var(--p1-press-timing), border-bottom-width var(--p1-press-timing), background-color 140ms ease;
+}
+
+html body.id-app.app-ready .app-btn--primary {
+  background: var(--p1-primary-bright);
+  border-color: var(--p1-primary-ledge);
+  color: var(--p1-on-primary);
+}
+
+html body.id-app.app-ready .app-btn--teal {
+  background: var(--p1-code-teal);
+  border-color: var(--p1-code-teal-ledge);
+  color: var(--p1-on-primary);
+}
+
+html body.id-app.app-ready .app-btn--soft,
+html body.id-app.app-ready .app-btn--ghost {
+  background: var(--p1-surface);
+  border-color: var(--p1-border-strong);
+  color: var(--p1-primary);
+}
+
+html body.id-app.app-ready .app-btn:active,
+html body.id-app.app-ready .app-btn.is-pressed,
+html body.id-app.app-ready .p1-btn:active:not(:disabled),
+html body.id-app.app-ready .p1-btn.is-pressed:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+}
+
+/* ---------- More Hub View (#appMoreView) ---------- */
+.p1-more-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+
+.p1-more-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.p1-more-head h1 {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--p1-ink);
+  line-height: 1.4;
+}
+
+.p1-more-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.p1-more-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border-radius: var(--p1-radius-lg);
+  border: 2px solid var(--p1-border);
+  border-bottom-width: 4px;
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transform: translateY(0);
+  transition: transform var(--p1-press-timing), border-bottom-width var(--p1-press-timing), border-color 140ms ease;
+}
+
+.p1-more-card:hover {
+  border-color: var(--p1-primary-border);
+}
+
+.p1-more-card:active,
+.p1-more-card.is-pressed {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+}
+
+.p1-more-card__icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.p1-more-card strong {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--p1-ink);
+}
+
+.p1-more-card span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+}
+
+/* ---------- Right Rail Cards (Desktop > 1024px) ---------- */
+html body.id-app.app-ready .app-side-card {
+  background: var(--p1-surface);
+  border: 2px solid var(--p1-border);
+  border-bottom-width: 4px;
+  border-radius: var(--p1-radius-lg);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+html body.id-app.app-ready .app-side-stats-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+html body.id-app.app-ready .app-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+html body.id-app.app-ready .app-side-head h2 {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: 17px;
+  font-weight: 800;
+  text-transform: none;
+  color: var(--p1-ink);
+}
+
+html body.id-app.app-ready .app-side-chip {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--p1-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html body.id-app.app-ready .p1-quest-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+html body.id-app.app-ready .p1-quest-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--p1-ink);
+}
+
+html body.id-app.app-ready .p1-quest-meta span {
+  color: var(--p1-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+html body.id-app.app-ready .p1-tutor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--p1-primary-tint);
+  border-color: var(--p1-primary-border);
+}
+
+html body.id-app.app-ready .p1-tutor-card .p1-mascot__bubble {
+  font-size: 13px;
+  padding: 9px 12px;
+  border-color: var(--p1-primary-border);
+  box-shadow: 0 3px 0 var(--p1-primary-border);
+}
+
+.p1-tutors-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.p1-tutor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--p1-radius-pill);
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface-muted);
+  color: var(--p1-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.p1-tutor-pill small {
+  color: var(--p1-ink-muted);
+  font-weight: 700;
+}
+
+/* ---------- Tablet (768px–1024px): Compact Left Rail + 640px Canvas ---------- */
+@media (min-width: 768px) and (max-width: 1024px) {
+  html body.id-app.app-ready {
+    display: grid !important;
+    grid-template-columns: 92px minmax(0, 1fr) !important;
+    column-gap: 0;
+  }
+
+  html body.id-app.app-ready :is(.app-topbar, .app-tabbar, .app-sidebar) {
+    display: none !important;
+  }
+
+  html body.id-app.app-ready .app-rail {
+    display: flex !important;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    width: 92px !important;
+    padding: 16px 8px !important;
+    border-right: 2px solid var(--p1-border);
+    background: var(--p1-surface);
+    overflow-y: auto;
+  }
+
+  html body.id-app.app-ready .app-rail__brand {
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+
+  html body.id-app.app-ready .app-rail__brand .idilewa-brand-word,
+  html body.id-app.app-ready .app-rail__foot {
+    display: none;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab {
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 3px !important;
+    min-height: 54px !important;
+    padding: 6px 4px !important;
+    border-radius: var(--p1-radius-md) !important;
+    border: 2px solid var(--p1-clear);
+    background: var(--p1-clear);
+    color: var(--p1-ink-muted);
+    cursor: pointer;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab.is-active {
+    background: var(--p1-primary-tint);
+    border-color: var(--p1-primary-border);
+    color: var(--p1-primary);
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab__label {
+    font-size: 9px !important;
+    font-weight: 800;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  html body.id-app.app-ready main#main {
+    grid-column: 2;
+    max-width: 640px !important;
+    padding: 20px 24px 48px !important;
+    margin: 0 auto;
+  }
+
+  html body.id-app.app-ready .app-tablet-stats {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    margin-bottom: 16px;
+    border-radius: var(--p1-radius-md);
+    border: 2px solid var(--p1-border);
+    border-bottom-width: 4px;
+    background: var(--p1-surface);
+  }
+}
+
+/* ---------- Desktop (> 1024px): 256px Pill Rail | 640px Center | 340px Sticky Right Rail ---------- */
+@media (min-width: 1025px) {
+  html body.id-app.app-ready {
+    display: grid !important;
+    grid-template-columns: 256px minmax(0, 1fr) 340px !important;
+    align-items: start;
+    column-gap: 0;
+  }
+
+  html body.id-app.app-ready :is(.app-topbar, .app-tabbar, .app-tablet-stats) {
+    display: none !important;
+  }
+
+  html body.id-app.app-ready .app-rail {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+    width: 256px !important;
+    height: 100dvh;
+    padding: 22px 14px !important;
+    box-sizing: border-box;
+    border-right: 2px solid var(--p1-border);
+    background: var(--p1-surface);
+    overflow-y: auto;
+  }
+
+  html body.id-app.app-ready .app-rail__brand {
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    text-decoration: none;
+  }
+
+  html body.id-app.app-ready .app-rail__brand .idilewa-brand-word {
+    font-family: var(--p1-font-display);
+    color: var(--p1-primary);
+    font-size: 25px;
+    font-weight: 900;
+  }
+
+  html body.id-app.app-ready .app-rail__nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100%;
+    height: 48px !important;
+    padding: 0 14px !important;
+    border: 2px solid var(--p1-clear) !important;
+    border-radius: var(--p1-radius-md) !important;
+    background: var(--p1-clear);
+    color: var(--p1-ink-muted);
+    font-size: 13px !important;
+    font-weight: 800;
+    letter-spacing: 0.01em !important;
+    text-transform: none;
+    cursor: pointer;
+    transform: translateY(0);
+    transition: background-color 120ms ease, border-color 120ms ease, transform var(--p1-press-timing);
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab:hover {
+    background: var(--p1-surface-muted) !important;
+    color: var(--p1-ink);
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab.is-active {
+    background: var(--p1-primary-tint) !important;
+    color: var(--p1-primary) !important;
+    border: 2px solid var(--p1-primary-border) !important;
+    border-bottom-width: 4px !important;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab[data-app-nav="codeLab"].is-active {
+    background: var(--p1-code-teal-tint) !important;
+    color: var(--p1-code-teal) !important;
+    border-color: var(--p1-code-teal) !important;
+  }
+
+  html body.id-app.app-ready .app-rail .app-tab.is-active:active,
+  html body.id-app.app-ready .app-rail .app-tab.is-active.is-pressed {
+    transform: translateY(3px);
+    border-bottom-width: 1px !important;
+  }
+
+  html body.id-app.app-ready .app-rail__foot {
+    margin-top: auto;
+    display: grid;
+    gap: 8px;
+    padding-top: 12px;
+  }
+
+  html body.id-app.app-ready main#main {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100% !important;
+    max-width: 640px !important;
+    margin: 0 auto !important;
+    padding: 26px 24px 64px !important;
+    box-sizing: border-box;
+  }
+
+  html body.id-app.app-ready .app-sidebar {
+    display: block !important;
+    grid-column: 3;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+    width: 340px !important;
+    height: 100dvh;
+    padding: 22px 20px 24px 8px !important;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: var(--p1-surface);
+  }
+
+  html body.id-app.app-ready.app-focus-mode :is(.app-rail, .app-sidebar),
+  html body.id-app.app-ready.app-game-mode :is(.app-rail, .app-sidebar) {
+    display: none !important;
+  }
+
+  html body.id-app.app-ready.app-focus-mode,
+  html body.id-app.app-ready.app-game-mode {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+html body.id-app.app-ready .app-focus-progress span {
+  background: var(--p1-primary-bright);
+}

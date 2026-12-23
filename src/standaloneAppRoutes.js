@@ -65,6 +65,8 @@ const nativeAppPages = new Set([
 
 export const standalonePages = new Set([
   'family-tasks',
+  'journey',
+  'welcome',
   'lesson-recordings',
   'lesson-room',
   'mathematics-champions',
@@ -211,7 +213,7 @@ function transformAboutHtml(html) {
   }
   let transformed = html.replace(
     heroPattern,
-    '<div class="hero-art"><img src="/assets/page-about-1.jpg" alt="A grandparent and child sharing an African language learning book" width="1264" height="848" fetchpriority="high"></div>',
+    '<div class="hero-art"><img src="/assets/aistudio/v5-m-about_2ff618e3.webp" alt="A mother and children sharing an African heritage storybook" width="1600" height="900" fetchpriority="high" decoding="async"></div>',
   );
   const closingHeadIndex = transformed.toLowerCase().lastIndexOf('</head>');
   if (closingHeadIndex === -1) throw new Error('About page is missing its closing head tag.');
@@ -521,7 +523,7 @@ const homepagePrimaryNavigation = `<nav aria-label="Main navigation" class="id-n
 </nav>`;
 
 function replaceHomepagePrimaryNavigation(html) {
-  const navigationPattern = /<nav aria-label="Main navigation" class="id-nav__links">[\s\S]*?<\/nav>/;
+  const navigationPattern = /<nav aria-label="Main [Nn]avigation" class="id-nav__links">[\s\S]*?<\/nav>/;
   if (!navigationPattern.test(html)) {
     throw new Error('Standalone app is missing the expected primary navigation.');
   }

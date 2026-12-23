@@ -50,6 +50,13 @@ All future changes must follow these rules. The design system lives in `design-s
 
 - Warm, parent-friendly language. No cold technical jargon.
 
+## Casing (owner rule, applies to every page and interface)
+
+- Every visible word starts with a capital and continues in lower case, header to footer: headings, body copy, buttons, nav, badges, labels, table headers, alt text and aria labels.
+- Write the casing into the copy. Never rely on `text-transform: uppercase` or `lowercase`; both are removed from `styles/typography.css` and `src/dashboardSkin.css`.
+- Keep proper nouns, brand (`Ìdíléwa`) and acronyms that only work in caps (AI, API, PNG, WEBM, SVG, USD) in their natural form.
+- The "Why Ìdíléwa" splash states the curriculum as "Unlimited Stages". In-app progress counters still track the 20 real stages, so do not relabel them until the path model changes.
+
 ## UI System (Phase A, live)
 
 `design-system.css` is the single source of truth. New work extends it; it does not add a parallel stylesheet.
@@ -117,6 +124,87 @@ These are load-bearing. Do not remove them to make a change easier.
 - `nativeAppPages` in `src/standaloneAppRoutes.js` decides which HTML files build as real pages. A route missing from that set is replaced with a redirect stub, so add new pages there as well as in `vite.config.js`.
 
 
+## Child Profile Emails
+
+- Creating a child profile always sends **two** emails to the guardian address used in the form: `createFamilyWelcomeEmail` and `createFamilyVerificationEmail`, both from `src/server/welcomeEmail.js`.
+- `sendFamilyOnboardingEmails` in `src/server/childRegistration.js` is the only sender. It retries each message once and throws if either still fails; the handler then deletes the pending consent row, the child row and the learner sign-in, so a guardian never ends up with a profile that cannot be verified.
+- The verification link is the existing single-use `/api/guardian/consent?token=` route. Do not add a second verification mechanism.
+
+## Tutor Workspace: Registered Families
+
+- `educator-portal.html` is the live tutor dashboard; `src/tutorLiveData.js` (injected by `vite.config.js`) fills its `state` from `/api/dashboard/educator`, including `state.families`.
+- Family cards must stay openable: the card carries `data-action="family"`, the heading is a `.family-open` button, learner chips are `data-action="family-learner"`, and a "View family →" button closes the card. Styles come from `src/tutorFamilyLinks.css`.
+- `familyPage()` (page name `Family`) shows the guardian card and one row per learner with their approval state. Approved learners match by folded name against `state.learners` and open Learner Progress or Booking; unapproved ones explain that the guardian must approve the connection first.
+- Keep the side nav lit on "Registered Families" while a family is open, and never leave a dead button: the page's `refresh` action reloads so live data is fetched again.
+
+## Homepage Entry and Role Separation
+
+- The splash is followed by the sign-in popup (`openAuthDialog({ role: 'parent', mode: 'signin' })` from `src/splashReveal.js`). No module may send a visitor straight to a dashboard or to the login page.
+- `src/homepageProgressSync.js` must never redirect on `/`. It used to push parents, tutors and learners to their dashboards; that behaviour is gone on purpose.
+- `src/homeRoleGate.js` shows a short hand-off card to any signed-in visitor on the homepage, addressed as "Signed In As <Name>" in title case (`displayName` title-cases all-lowercase names, leaves mixed casing alone). It names the page that belongs to the account and opens it on its own after `HANDOFF_DELAY_MS` (5s, with a progress bar); the button goes straight away. Parent → `/parents.html#/parent-dashboard`, tutor/educator → `/educator-portal.html#/tutor-dashboard`, child/adult → the learning space (`#learning` is scrolled into view and the card steps aside). It never signs anyone out. `#main` and `#site-header` are `inert` while the card is up.
+- The learning space belongs to `child` and `adult` accounts. Parents and tutors reach lessons only through a child's credentials.
+- `homeRoleGate.css` is linked from `index.html` (not imported by the module) so the module stays importable in Node tests.
+
+## Child Profile Access (delete and restore)
+
+- **Delete** (`DELETE /api/guardian/children` with `{ childId }`) is reversible: the RPC sets `children.status` and `parent_consents.status` to `withdrawn`, and `setChildSignInBlocked` bans the learner auth user (`ban_duration`) so the password stops working. The child row and sign-in stay so the profile can come back.
+- **Restore** (`POST /api/guardian/children` with `{ action: 'restore', childId }`) sets the child back to `active`, the consent back to `verified`, clears `withdrawn_at` and unbans the learner.
+- **Permanent delete** stays `DELETE` with `{ delete: true }`; it removes the consent, the child row and the learner sign-in.
+- `assertChildProfileActive` (`src/server/childAccess.js`) re-checks `children.status` on every `/api/dashboard/child` request, because a session opened before the delete keeps its token until it expires.
+- The parent dashboard lists `pending_consent`, `active` **and** `withdrawn` children so deleted profiles stay restorable.
+
+## Credentials (verified 2026-12-16)
+
+The owner already stores every provider credential in OpenHands Secrets. Do not ask for new tokens; use these names.
+
+- `GITHUB_OPENHANDS_TOKEN` — classic PAT, scopes `admin:org`, `repo`, `workflow`, `write:packages`, expires **2027-03-16**. Use it for every git write and for `gh` (`GH_TOKEN="$GITHUB_OPENHANDS_TOKEN" gh ...`).
+- `GITHUB_TOKEN` — short-lived read-only broker token (no scopes, expires 2026-12-19). Reads only; a push with it returns 403.
+- `VERCEL_OPENHANDS_TOKEN` — team-scoped Vercel token. Project `prj_5fqiqzVLmDyVhIiieubEKiJJ7Tj7`, team `team_jzWxJAvAEblhtwFiugbn6pYA`. Reads project, deployments and env var names. There is no `VERCEL_TOKEN`.
+- `SUPABASE_ACCESS_TOKEN` — Management API and SQL for project `jimiykxrjetomvpeoaeu` (`https://api.supabase.com/v1/projects/.../database/query`).
+- `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — legacy `service_role` JWT for PostgREST. Server-side only; never a `VITE_` variable.
+
+`~/.gitconfig` runs a credential broker that answers first with the read-only token, so a plain `git push` fails. `.git/config` therefore resets the helper list and answers from `$GITHUB_OPENHANDS_TOKEN`:
+
+```
+git config --local --add credential.helper ""
+git config --local --add credential.helper '!f() { test "$1" = get || return 0; echo username=x-access-token; echo "password=${GITHUB_OPENHANDS_TOKEN}"; }; f'
+```
+
+Re-apply that in a fresh workspace before pushing.
+
+## Support Messaging
+
+- `src/supportComposer.js` is the only support form. It posts to `/api/guardian/contact`, which sends through Brevo to `SUPPORT_EMAIL`. Never add a second contact form, and never route a support CTA through `mailto:` alone.
+- Any link or button carrying `data-support-message` opens the composer. Keep the `mailto:` href as the no-JS fallback, and use `data-support-topic` / `data-support-prefill` to carry context.
+- `supportAssistant.js` imports the composer, so every page that gets the help bubble also gets the composer. Policy pages whose HTML is replaced by an SPA stub are rendered from `app.js`; put triggers there, not in the stub file.
+- Tutor-to-family direct messages stay off. Families message the Idilewa team; tutors reach them only through a parent-approved connection request.
+
 ## Homepage Splash
 
 The splash in `index.html` is a welcome, never a gate. It may hold the page for one bounce of the wordmark (about 2 seconds) and must end on a tap, a key or a touch. Do not raise the hold time and do not ship it without a skip.
+
+## Reference Material
+
+`design-systems/duolingo/DESIGN.md` is a third-party reference kept for motion timing, layout rhythm and typographic scale only. Its palette is never adopted: Idilewa's colours come from the tokens in `design-system.css` and nowhere else.
+
+Motion runs on the `--id-dur-*` and `--id-ease-*` scale. A control does not invent its own duration; if a new step is genuinely needed, add it to the scale rather than hardcoding a number.
+
+## The Front Door
+
+`journey.html` (`/journey`) is what a visitor meets after the splash: four cards — learn, parent, teach, explore. The splash in `index.html` sends anyone without a stored session there and keeps the splash opaque until the page paints, so nothing flashes. Two exceptions stay on the app: a stored session, and any `?view=` in the query string, which is someone asking for a specific page.
+
+It is a standalone page, so it is listed in `standalonePages` (`src/standaloneAppRoutes.js`) and in the native-page list in `tests/standaloneAppRoutes.test.js`. It loads `design-system.css` plus the shared layers, never `styles.css` — so it may only use tokens those files define.
+
+## Copy Casing
+
+Write interface copy and prose in natural sentence case: "Our language. Our future.", "Pick a language to begin", "Get started", "I already have an account". Do not title-case every word, because it makes headings and paragraphs hard to read.
+
+Write the casing into the copy. Do not shout it with `text-transform: uppercase` and do not whisper it with `lowercase`. When a global rule forces a transform (for example `html body h1` in `styles/typography.css`), override it on the surface you are working on rather than leaving mixed casing behind.
+
+Three exceptions keep their own form: the Ìdíléwa wordmark stays as drawn, proper nouns keep their diacritics (`Yorùbá`, `Kiswahili`), and a localised sentence in Yorùbá, Igbo, Hausa or Kiswahili keeps native orthography instead of being sentence-cased word by word.
+
+## The Welcome Language Picker
+
+The pill in the welcome header is a custom listbox, not a native `<select>`: a native one drops the operating system's menu, which cannot be styled, so it always looked plain beside the rest of the page. The markup lives in `welcome.html` (`#langPicker`), the glass and motion in `styles/welcome.css`, and the open/close, keyboard and storage behaviour in `src/welcomePage.js`.
+
+Keep the three parts together. The panel is glass — `backdrop-filter` over a translucent sheet — so it needs something behind it to read as glass; do not replace it with a solid dropdown. The app-wide `html body :is(button, ...)` rule sets `text-transform: uppercase`, so the trigger carries an explicit `text-transform: none !important`; the copy is written, not shouted.

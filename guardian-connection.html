@@ -7,24 +7,19 @@
 <meta name="robots" content="noindex">
 <meta name="description" content="Approve or decline a tutor request from your learner.">
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-<title>Guardian approval | Idilewa</title>
+<title>Guardian Approval | Idilewa</title>
 <link rel="stylesheet" href="/design-system.css">
 <script type="module" src="/src/uiSystem.js"></script>
-  <link rel="stylesheet" href="./src/ui-polish.css" />
-<link rel="stylesheet" href="./src/ui-motion.css" /></head>
+  <link rel="stylesheet" href="./src/ui-polish.css" /><link rel="stylesheet" href="./src/brand.css" />
+<link rel="stylesheet" href="./src/ui-motion.css" /><link rel="stylesheet" href="./src/dashboardSkin.css" /></head>
 <body class="id-page id-page--center">
 <main id="main" class="id-shell">
-  <a class="id-brand" href="/" aria-label="Idilewa home">
-    <span class="id-brand__mark" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11m0 4.5L6 10m6 3.5 6-5M5.5 10C2 6 7.5 2.5 12 5.5 16.5 2.5 22 6 18.5 10c0 3.5-4.5 4.5-6.5 3.5-2 1-6.5 0-6.5-3.5Z"/></svg>
-    </span>
-    Ìdíléwa
-  </a>
+  <a class="id-brand" href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
 
   <section class="id-card id-card--lg" data-stagger>
-    <p class="id-eyebrow">Guardian approval</p>
-    <h1 id="title">Checking this request…</h1>
-    <p class="id-lede" id="lead">One moment while we look up the tutor request.</p>
+    <p class="id-eyebrow">Guardian Approval</p>
+    <h1 id="title">Checking This Request…</h1>
+    <p class="id-lede" id="lead">One Moment While We Look Up The Tutor Request.</p>
 
     <div id="status" class="id-alert" role="alert" hidden></div>
 
@@ -43,11 +38,11 @@
     </div>
 
     <div id="actions" class="id-stack" hidden>
-      <button id="approve" class="id-btn id-btn--primary id-btn--block" type="button" data-press>Approve this tutor</button>
+      <button id="approve" class="id-btn id-btn--primary id-btn--block" type="button" data-press>Approve This Tutor</button>
       <button id="decline" class="id-btn id-btn--secondary id-btn--block" type="button" data-press>Decline</button>
     </div>
 
-    <p class="id-note" id="safety">No tutor can see this request until you approve it. You can change your mind later from your family dashboard.</p>
+    <p class="id-note" id="safety">No Tutor Can See This Request Until You Approve It. You Can Change Your Mind Later From Your Family Dashboard.</p>
   </section>
 </main>
 
@@ -146,7 +141,7 @@ el('decline').addEventListener('click', () => decide('decline'));
       el('lead').textContent = 'Nothing else is needed from you.';
       return;
     }
-    el('title').textContent = 'Approve this tutor request?';
+    el('title').textContent = 'Approve This Tutor request?';
     el('lead').textContent = 'Your learner asked to connect with this tutor on Idilewa.';
     el('actions').hidden = false;
   } catch (error) {

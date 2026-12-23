@@ -7,6 +7,7 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
+import { assertChildProfileActive } from './childAccess.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { verificationStatusMap } from './verificationStore.js';
 import {
@@ -356,6 +357,172 @@ async function sendMessage(admin, profile, res, body) {
   });
 }
 
+async function findParentProfile(admin, guardianEmail) {
+  if (!guardianEmail) return null;
+  try {
+    const { data } = await admin
+      .from('profiles')
+      .select('id,name,email,avatar_url,profile_avatar_path,role')
+      .ilike('email', guardianEmail)
+      .eq('role', 'parent')
+      .limit(1)
+      .maybeSingle();
+    return data && data.role === 'parent' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readFamilyChat(admin, profile, parentProfile) {
+  let messages = [];
+  let available = true;
+  try {
+    const sentQuery = admin
+      .from('tutor_messages')
+      .select('id,body,created_at')
+      .eq('learner_id', profile.id)
+      .is('connection_request_id', null)
+      .eq('topic', 'other')
+      .order('created_at', { ascending: true })
+      .limit(50);
+    if (parentProfile) sentQuery.eq('educator_id', parentProfile.id);
+    const queries = [sentQuery];
+    if (parentProfile) {
+      queries.push(admin
+        .from('tutor_messages')
+        .select('id,body,created_at')
+        .eq('learner_id', parentProfile.id)
+        .eq('educator_id', profile.id)
+        .is('connection_request_id', null)
+        .eq('topic', 'other')
+        .order('created_at', { ascending: true })
+        .limit(50));
+    }
+    const results = await Promise.all(queries);
+    if (results.some((result) => result.error)) {
+      available = false;
+    } else {
+      const sentRows = results[0]?.data || [];
+      const receivedRows = results[1]?.data || [];
+      messages = [
+        ...sentRows.map((row) => ({ id: row.id, from: 'me', body: row.body, createdAt: row.created_at })),
+        ...receivedRows.map((row) => ({ id: row.id, from: 'guardian', body: row.body, createdAt: row.created_at })),
+      ].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    }
+  } catch {
+    available = false;
+  }
+  return { available, messages };
+}
+
+async function sendFamilyMessage(admin, profile, res, body) {
+  const text = typeof body.body === 'string'
+    ? body.body.trim()
+    : typeof body.message === 'string' ? body.message.trim() : '';
+  if (!text || text.length > 500) {
+    throw new GuardianConsentError(422, 'Write a short message between 1 and 500 characters.');
+  }
+  const guardianEmail = await guardianEmailFor(admin, profile);
+  if (!guardianEmail) {
+    throw new GuardianConsentError(409, 'A parent or guardian must be linked before you can chat.');
+  }
+  await enforceGuardianRateLimit(admin, normalizeEmail(profile.email || profile.id), 'family_message', 30, 900);
+  const parentProfile = await findParentProfile(admin, guardianEmail);
+  if (!parentProfile) {
+    throw new GuardianConsentError(409, 'Your parent’s account could not be found. Ask your guardian to check it.');
+  }
+  const { data: created, error } = await admin
+    .from('tutor_messages')
+    .insert({
+      learner_id: profile.id,
+      educator_id: parentProfile.id,
+      connection_request_id: null,
+      topic: 'other',
+      body: text,
+      status: 'sent',
+      guardian_email: null,
+      guardian_token_hash: null,
+    })
+    .select('id,body,created_at')
+    .maybeSingle();
+  if (error) {
+    if (isMissingTable(error)) {
+      throw new GuardianConsentError(503, 'Family chat is not switched on yet. Please try again later.');
+    }
+    throw new GuardianConsentError(503, 'Your message could not be sent.');
+  }
+  return sendApiJson(res, 201, {
+    message: {
+      id: created?.id || null,
+      from: 'me',
+      body: created?.body || text,
+      createdAt: created?.created_at || new Date().toISOString(),
+    },
+    notice: 'Message sent to your parent.',
+  });
+}
+
+async function requestAccountDeletion(admin, profile, res) {
+  const category = categoryForRole(profile.role);
+  if (category !== 'child') {
+    throw new GuardianConsentError(400, 'Use the account deletion page for an adult account.');
+  }
+  const guardianEmail = await guardianEmailFor(admin, profile);
+  if (!guardianEmail) {
+    throw new GuardianConsentError(409, 'A parent or guardian must be linked to delete this account. Contact Idilewa support.');
+  }
+  await enforceGuardianRateLimit(admin, normalizeEmail(profile.email || profile.id), 'account_deletion_request', 3, 3600);
+  const metadata = await readLearnerMetadata(admin, profile.id);
+  const requestedAt = new Date().toISOString();
+  try {
+    await sendGuardianEmail({
+      to: guardianEmail,
+      subject: `${profile.name || 'Your learner'} asked to delete their Idilewa account`,
+      text: `${profile.name || 'Your learner'} asked for their Idilewa account to be deleted. Open your family dashboard to delete or withdraw this child profile, or contact Idilewa support if you need help.`,
+      html: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Idilewa account deletion request</title><body style="margin:0;background:#f3f6f1;color:#20372b;font:16px/1.6 'Nunito',sans-serif"><main style="max-width:600px;margin:32px auto;background:#fff;padding:32px;border:1px solid #e4ebe2;border-radius:18px"><p style="color:#28734d;font-weight:bold;letter-spacing:1px">IDÍLẸ́WÀ · ACCOUNT DELETION REQUEST</p><h1 style="color:#173f32;font-size:24px">Your learner asked to delete their account</h1><p><strong>${escapeEmailHtml(profile.name || 'Your learner')}</strong> asked for their Idilewa account to be deleted.</p><p>No child account is deleted without a parent or guardian. Open your family dashboard to delete or withdraw this child profile, or contact Idilewa support if you need help.</p><p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p></main></body></html>`,
+    });
+  } catch {
+    throw new GuardianConsentError(503, 'We could not reach your guardian just now. Please try again later.');
+  }
+  const { error } = await admin.auth.admin.updateUserById(profile.id, {
+    user_metadata: { ...metadata, accountDeletionRequestedAt: requestedAt },
+  });
+  if (error) throw new GuardianConsentError(503, 'Your request could not be saved. Please try again later.');
+  return sendApiJson(res, 202, {
+    requestedAt,
+    message: 'Your request was sent to your parent or guardian. They can delete the profile from the family dashboard.',
+  });
+}
+
+const DEFAULT_LEARNER_PREFERENCES = {
+  lessonReminders: true,
+  tutorMessages: true,
+  parentMessages: true,
+  weeklySummary: false,
+};
+
+function normalizeLearnerPreferences(value) {
+  const source = value && typeof value === 'object' ? value : {};
+  const result = {};
+  for (const key of Object.keys(DEFAULT_LEARNER_PREFERENCES)) {
+    result[key] = typeof source[key] === 'boolean' ? source[key] : DEFAULT_LEARNER_PREFERENCES[key];
+  }
+  return result;
+}
+
+async function saveLearnerPreferences(admin, profile, res, body) {
+  const preferences = normalizeLearnerPreferences(body.preferences || body);
+  const metadata = await readLearnerMetadata(admin, profile.id);
+  const { error } = await admin.auth.admin.updateUserById(profile.id, {
+    user_metadata: { ...metadata, learnerPreferences: preferences },
+  });
+  if (error) throw new GuardianConsentError(503, 'Your preferences could not be saved.');
+  return sendApiJson(res, 200, {
+    preferences,
+    message: 'Your preferences were saved to your account.',
+  });
+}
+
 async function readLearnerMetadata(admin, userId) {
   try {
     const { data } = await admin.auth.admin.getUserById(userId);
@@ -429,7 +596,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { admin, profile } = await requireAuthenticatedProfile(req, ['child', 'adult']);
+    const { admin, user, profile } = await requireAuthenticatedProfile(req, ['child', 'adult']);
+    await assertChildProfileActive(admin, user);
 
     if (req.method === 'POST') {
       const body = readJsonBody(req);
@@ -447,6 +615,15 @@ export default async function handler(req, res) {
       }
       if (body.action === 'switch-profile') {
         return await switchLearnerProfile(admin, profile, res, body);
+      }
+      if (body.action === 'send-family-message') {
+        return await sendFamilyMessage(admin, profile, res, body);
+      }
+      if (body.action === 'request-account-deletion') {
+        return await requestAccountDeletion(admin, profile, res);
+      }
+      if (body.action === 'save-preferences') {
+        return await saveLearnerPreferences(admin, profile, res, body);
       }
       throw new GuardianConsentError(400, 'Unknown action.');
     }
@@ -574,7 +751,12 @@ export default async function handler(req, res) {
       educators = (data || []).filter((educator) => TUTOR_ROLES.has(educator.role));
     }
 
-    const signedAvatars = await signProfileAvatars(admin, [...educators, ...(directoryRows || [])]);
+    const guardianManaged = Boolean(guardianRow?.parent_email);
+    const guardianEmail = guardianManaged ? normalizeEmail(guardianRow.parent_email || '') : '';
+    const parentProfile = await findParentProfile(admin, guardianEmail);
+    const familyChat = await readFamilyChat(admin, profile, parentProfile);
+
+    const signedAvatars = await signProfileAvatars(admin, [...educators, ...(directoryRows || []), ...(parentProfile ? [parentProfile] : [])]);
     const educatorById = new Map(educators.map((educator) => [educator.id, educator]));
     const bookings = bookingRows.map((row) => mapBooking(row, educatorById));
     const messages = messageRows.map((row) => mapMessage(row, educatorById));
@@ -630,7 +812,11 @@ export default async function handler(req, res) {
       admin,
       [...tutors, ...directory].map((tutor) => tutor.id),
     );
-    const withBadge = (tutor) => ({ ...tutor, verified: verification.get(tutor.id)?.verified === true });
+    const withBadge = (tutor) => ({
+      ...tutor,
+      verified: verification.get(tutor.id)?.verified === true,
+      badged: verification.get(tutor.id)?.badged === true,
+    });
 
     const category = categoryForRole(profile.role) || 'child';
     const metadata = await readLearnerMetadata(admin, profile.id);
@@ -651,13 +837,22 @@ export default async function handler(req, res) {
         points: analytics.points,
         streak: analytics.streak,
         joinedAt: analytics.joinedAt,
-        guardianManaged: Boolean(guardianRow?.parent_email),
+        guardianManaged,
         guardianAlias: guardianRow?.learner_alias || '',
+        accountDeletionRequestedAt: metadata?.accountDeletionRequestedAt || null,
         category,
       },
+      guardian: {
+        linked: guardianManaged,
+        name: parentProfile?.name || (guardianManaged ? 'Your parent or guardian' : ''),
+        email: guardianEmail,
+        avatarUrl: parentProfile ? avatarUrlFor(parentProfile, signedAvatars) : '',
+      },
+      familyChat,
       category,
       permissions: permissionsFor(category),
       learnerProfile,
+      preferences: normalizeLearnerPreferences(metadata.learnerPreferences),
       bookings,
       bookingAvailable,
       messages,

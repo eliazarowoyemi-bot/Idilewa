@@ -90,16 +90,16 @@ test('each supported language has a dedicated guide and mapped portrait asset', 
   assert.deepEqual(
     portraitPaths,
     [
-      'teacher-guides/yoruba-iya-aduke.png',
-      'teacher-guides/igbo-ngozi-nwosu.png',
-      'teacher-guides/hausa-aisha-muhammad.png',
-      'teacher-guides/swahili-amina-juma.png',
+      '/assets/aistudio/v5-role-tutor-800_e8b802fd.webp',
+      '/assets/aistudio/v5-m-tutor-800_063f6277.webp',
+      '/assets/aistudio/v5-m-verification-800_505686bb.webp',
+      '/assets/aistudio/v5-dest-tutor-800_c3a91f64.webp',
     ],
   );
   assert.equal(AI_CONVERSATION_LANGUAGES[4].teacher.name, 'Aunty Kemi');
   assert.equal(AI_CONVERSATION_LANGUAGES[4].teacher.image, '');
   await Promise.all(portraitPaths.map((image) => (
-    access(new URL(`../public/assets/${image}`, import.meta.url))
+    access(new URL(`../public${image}`, import.meta.url))
   )));
 });
 

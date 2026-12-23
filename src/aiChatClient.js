@@ -1,3 +1,4 @@
+import { reportCreditExhaustion } from './creditsClient.js';
 import { getOptionalSessionAccessToken } from './supabaseClient.js';
 
 const SUPPORTED_LANGUAGES = new Set(['yo', 'ig', 'ha', 'sw', 'pcm']);
@@ -38,6 +39,9 @@ async function requestConversation(url, options = {}) {
     throw new Error('AI Conversation returned an invalid response. Please try again.', { cause: error });
   }
   if (!response.ok) {
+    if (response.status === 402 && result?.code === 'credits_exhausted') {
+      reportCreditExhaustion(result);
+    }
     const error = new Error(typeof result?.error === 'string'
       ? result.error
       : 'AI Conversation could not complete this request. Please try again.');

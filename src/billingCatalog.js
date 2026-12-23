@@ -39,11 +39,22 @@ const PRICES = Object.freeze({
   }),
 });
 
+/**
+ * A paid subscription carries no profile cap. The free plan carries three.
+ * "No cap" is Number.POSITIVE_INFINITY so the comparisons in the handlers stay
+ * plain arithmetic; anything that leaves the server turns it into a label.
+ */
+export const UNLIMITED_CHILD_PROFILES = Number.POSITIVE_INFINITY;
+
+export function profileLimitLabel(limit) {
+  return Number.isFinite(limit) ? String(limit) : 'Unlimited';
+}
+
 export const BILLING_CATALOG = Object.freeze({
   free: Object.freeze({
     id: 'free',
     name: 'Free Plan',
-    profileLimit: 2,
+    profileLimit: UNLIMITED_CHILD_PROFILES,
     zoomLessons: false,
     familyTasks: false,
     pricesUsdCents: Object.freeze({ monthly: 0, yearly: 0 }),
@@ -51,7 +62,7 @@ export const BILLING_CATALOG = Object.freeze({
   premium: Object.freeze({
     id: 'premium',
     name: 'Premium Plan',
-    profileLimit: 2,
+    profileLimit: UNLIMITED_CHILD_PROFILES,
     zoomLessons: false,
     familyTasks: false,
     pricesUsdCents: Object.freeze({ monthly: 4_900, yearly: 49_000 }),
@@ -59,7 +70,7 @@ export const BILLING_CATALOG = Object.freeze({
   family: Object.freeze({
     id: 'family',
     name: 'Family Plan',
-    profileLimit: 5,
+    profileLimit: UNLIMITED_CHILD_PROFILES,
     zoomLessons: true,
     familyTasks: true,
     pricesUsdCents: Object.freeze({ monthly: 2_900, yearly: 29_000 }),
@@ -104,7 +115,9 @@ export function getPlanQuote(planId, billingPeriod, currency = 'USD') {
     currency: meta.code,
     chargeCurrency,
     chargeAmountMinorUnits,
-    profileLimit: plan.profileLimit,
+    // JSON has no way to say "no cap", so the number is null and the label carries it.
+    profileLimit: Number.isFinite(plan.profileLimit) ? plan.profileLimit : null,
+    profileLimitLabel: profileLimitLabel(plan.profileLimit),
   };
 }
 

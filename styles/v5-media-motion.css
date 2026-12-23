@@ -1,0 +1,302 @@
+/* ==========================================================================
+   Ìdíléwa v5 Media Framing — Stable, Clean, Card-Fitted Imagery
+   ZERO-HARDCODED COLOR POLICY:
+   Strictly inherits --p1-* tokens from styles/phase1-system.css and derives
+   overlays/surfaces via color-mix(). No hex, rgb(), hsl(), or named colors.
+   ========================================================================== */
+
+/* Shared crisp 3D art framing — images never leave or shake on their card */
+.v5-art-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--p1-radius-md);
+  overflow: hidden;
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 4px 0 var(--p1-ledge-neutral);
+  background: var(--p1-primary-tint);
+}
+
+.v5-art-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  transform: none;
+  animation: none;
+}
+
+.v5-art-frame--hero {
+  border-radius: var(--p1-radius-lg);
+  box-shadow: 0 6px 0 var(--p1-primary-border);
+  border-color: var(--p1-primary-border);
+}
+
+.v5-art-frame--square {
+  aspect-ratio: 1 / 1;
+}
+
+.v5-art-frame--portrait {
+  aspect-ratio: 4 / 3;
+}
+
+/* Unit header artwork chip in the 20-stage winding path */
+.p2-unit-banner {
+  position: relative;
+  gap: 14px;
+  align-items: center;
+}
+
+.p2-unit-art {
+  display: block;
+  flex: 0 0 112px;
+  width: 112px;
+  height: 80px;
+  border-radius: var(--p1-radius-sm);
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--p1-surface) 70%, var(--p1-clear));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--p1-primary-deep) 55%, var(--p1-clear));
+  background: var(--p1-surface);
+}
+
+.p2-unit-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  transform: none;
+  animation: none;
+}
+
+/* Vignettes & framed mascot portraits — stable & neatly clipped */
+.p2-vignette__card {
+  overflow: hidden;
+}
+
+.p2-vignette__card .p1-anim-mascot__stage {
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid var(--p1-primary-border);
+  box-shadow: 0 4px 0 var(--p1-primary-border);
+  transform: none !important;
+  animation: none !important;
+}
+
+.p1-anim-mascot__stage--portrait {
+  display: block;
+  width: calc(var(--p1-am-size, 84px) * 1.18);
+  height: var(--p1-am-size, 84px);
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 0;
+  transform: none !important;
+  animation: none !important;
+}
+
+.p1-anim-mascot__stage--portrait .p1-anim-mascot__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  transform: none !important;
+  animation: none !important;
+}
+
+.p1-anim-mascot__stage--portrait .p1-anim-mascot__blink,
+.p1-anim-mascot__stage--portrait .p1-anim-mascot__confetti {
+  display: none;
+}
+
+/* Game Quest Cards — full-bleed 16:9 v5 studio art headers (stable) */
+.p3-quest-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--p1-radius-md) - 4px);
+  overflow: hidden;
+  margin-bottom: 10px;
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface-muted);
+  box-shadow: 0 3px 0 var(--p1-ledge-neutral);
+}
+
+.p3-quest-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  transform: none;
+  animation: none;
+}
+
+.game-directory-card:hover .p3-quest-art img {
+  transform: none;
+}
+
+.p3-quest-art .p3-quest-xp {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 10px;
+  border-radius: var(--p1-radius-pill);
+  font-size: 12px;
+  font-weight: 900;
+  background: var(--p1-surface);
+  color: var(--p1-primary);
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 2px 0 var(--p1-ledge-neutral);
+}
+
+/* Heritage Story Cards — stable v5 illustrated banner */
+.p3-story-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--p1-radius-md) - 2px);
+  overflow: hidden;
+  margin-bottom: 14px;
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 4px 0 var(--p1-ledge-neutral);
+  background: var(--p1-surface-muted);
+}
+
+.p3-story-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  transform: none;
+  animation: none;
+}
+
+/* More Hub cards — crisp, rock-solid illustrated thumbnails */
+.p1-more-card {
+  overflow: hidden;
+}
+
+.p1-more-card__art {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--p1-radius-sm);
+  overflow: hidden;
+  margin-bottom: 8px;
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface-muted);
+}
+
+.p1-more-card__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  transform: none;
+  animation: none;
+}
+
+.p1-more-card:hover .p1-more-card__art img {
+  transform: none;
+}
+
+/* Right-rail Live Tutors visual strip */
+.p1-rail-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--p1-radius-sm);
+  overflow: hidden;
+  margin-bottom: 10px;
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 3px 0 var(--p1-ledge-neutral);
+  background: var(--p1-surface-muted);
+}
+
+.p1-rail-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  transform: none;
+  animation: none;
+}
+
+/* Landing / Onboarding Hero, About Pillars, Tutor & Learner Story portraits */
+.p2-hero-illustration,
+.p2-info-hero__art,
+.p2-pillar-card__art,
+.splash-art {
+  display: block;
+  overflow: hidden;
+}
+
+.p2-hero-illustration img,
+.p2-info-hero__art img,
+.p2-pillar-card__art img,
+.splash-art img,
+.splash-logo,
+.tutorCard .tutor-media img,
+.tutorCard > img,
+.testAvatar img,
+.testSlide img,
+.featureTile img {
+  display: block;
+  object-fit: cover;
+  object-position: center 18%;
+  transform: none;
+  animation: none;
+}
+
+.featureTile {
+  overflow: hidden;
+}
+
+.testSlide .testPhoto {
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  border-radius: var(--p1-radius-md);
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+/* Keep all framed card images calm and stable — no shaking, tilting, or escaping */
+[data-v5-motion] {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+
+/* Mobile-first responsive adjustments */
+@media (max-width: 640px) {
+  .p2-unit-art {
+    flex: 0 0 80px;
+    width: 80px;
+    height: 58px;
+  }
+}
+
+/* Reduced motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  [data-v5-motion],
+  .v5-art-frame > img,
+  .p3-quest-art img,
+  .p1-more-card__art img,
+  .p3-story-art img {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}

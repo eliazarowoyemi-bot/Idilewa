@@ -1,0 +1,546 @@
+/* ==========================================================================
+   Idilewa Phase 1 — Minimal Landing & Linear Onboarding Wizard
+   ==========================================================================
+   ZERO-HARDCODED COLOR POLICY:
+   Every color derives from /styles/phase1-system.css tokens.
+   Zero hex codes, rgb/rgba, hsl literals, or named CSS colors.
+   ========================================================================== */
+
+.p1-landing,
+.p1-wizard {
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  background: var(--p1-canvas);
+  color: var(--p1-ink);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Minimal Landing Header ---------- */
+.p1-landing__header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: 100%;
+  height: 68px;
+  padding: 0 clamp(16px, 4vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: color-mix(in srgb, var(--p1-surface) 94%, var(--p1-clear));
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid var(--p1-border);
+}
+
+.p1-landing__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--p1-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.p1-landing__brand img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.p1-landing__brand strong {
+  font-family: var(--p1-font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  color: var(--p1-primary);
+}
+
+.p1-site-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.p1-site-lang__label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--p1-ink-subtle);
+  white-space: nowrap;
+}
+
+.p1-site-lang__select {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--p1-radius-sm);
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 3px 0 var(--p1-border);
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  font-family: var(--p1-font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.p1-site-lang__select:focus-visible {
+  outline: 3px solid var(--p1-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Hero Landing ---------- */
+.p1-landing__hero {
+  flex: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px) clamp(16px, 4vw, 32px) 28px;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: clamp(24px, 4vw, 48px);
+}
+
+.p1-landing__stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.p1-landing__copy {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.p1-landing__title {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: clamp(32px, 5.2vw, 50px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  color: var(--p1-ink);
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.p1-landing__subtitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--p1-ink-muted);
+  max-width: 38ch;
+}
+
+.p1-landing__ctas {
+  width: 100%;
+  max-width: 360px;
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.p1-landing__ctas .p1-btn {
+  width: 100%;
+  min-height: 52px;
+  text-transform: none;
+}
+
+.p1-landing__aux {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--p1-ink-muted);
+}
+
+.p1-landing__aux button,
+.p1-landing__aux a {
+  background: var(--p1-clear);
+  border: 0;
+  padding: 6px 4px;
+  color: var(--p1-primary);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------- Swipeable Language Strip ---------- */
+.p1-lang-strip-wrap {
+  width: 100%;
+  border-top: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  padding: 16px 0 max(20px, env(safe-area-inset-bottom));
+}
+
+.p1-lang-strip {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 4px clamp(16px, 4vw, 32px) 10px;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.p1-lang-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.p1-lang-chip {
+  flex: 0 0 auto;
+  min-width: 156px;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--p1-radius-md);
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 var(--p1-ledge-height) 0 var(--p1-ledge-neutral);
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  cursor: pointer;
+  transition: transform var(--p1-press-timing),
+              box-shadow var(--p1-press-timing),
+              background-color 140ms ease,
+              border-color 140ms ease;
+}
+
+.p1-lang-chip:hover {
+  background: var(--p1-surface-muted);
+  border-color: var(--p1-primary-border);
+}
+
+.p1-lang-chip:active,
+.p1-lang-chip.is-pressed {
+  transform: translateY(var(--p1-press-offset));
+  box-shadow: 0 var(--p1-ledge-active) 0 var(--p1-ledge-neutral);
+}
+
+.p1-lang-chip__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.p1-lang-chip__text strong {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--p1-ink);
+}
+
+.p1-lang-chip__text small {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--p1-ink-muted);
+}
+
+.p1-flag-svg {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  border: 1px solid var(--p1-border);
+}
+
+/* ---------- Linear Onboarding Wizard ---------- */
+.p1-wizard__header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  min-height: 64px;
+  padding: 12px clamp(16px, 4vw, 28px);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  background: var(--p1-canvas);
+}
+
+.p1-wizard__back {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--p1-radius-pill);
+  border: 2px solid var(--p1-border);
+  box-shadow: 0 3px 0 var(--p1-border);
+  background: var(--p1-surface);
+  color: var(--p1-ink-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform var(--p1-press-timing), box-shadow var(--p1-press-timing);
+}
+
+.p1-wizard__back:active,
+.p1-wizard__back.is-pressed {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--p1-border);
+}
+
+.p1-wizard__step-count {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--p1-ink-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.p1-wizard__body {
+  flex: 1;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 12px clamp(16px, 4vw, 28px) calc(112px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: p1-step-enter 340ms var(--p1-ease-settle) both;
+}
+
+.p1-wizard__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.p1-wizard__title {
+  margin: 0;
+  font-family: var(--p1-font-display);
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--p1-ink);
+  text-transform: none;
+}
+
+.p1-wizard__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.p1-wizard__grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.p1-wizard__section-label {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--p1-ink-soft);
+}
+
+.p1-option {
+  width: 100%;
+  min-height: 68px;
+  padding: 14px 16px;
+  gap: 14px;
+}
+
+.p1-option__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p1-option__meta strong {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: inherit;
+}
+
+.p1-option__meta small {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--p1-ink-muted);
+}
+
+.p1-option__right {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--p1-ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.p1-option__listen {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: var(--p1-radius-pill);
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  color: var(--p1-primary);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.p1-level-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  width: 28px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+.p1-level-bars i {
+  display: block;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--p1-border-strong);
+}
+
+.p1-level-bars i.is-filled {
+  background: var(--p1-primary-bright);
+}
+
+.p1-level-bars i:nth-child(1) { height: 7px; }
+.p1-level-bars i:nth-child(2) { height: 12px; }
+.p1-level-bars i:nth-child(3) { height: 17px; }
+.p1-level-bars i:nth-child(4) { height: 22px; }
+
+/* Sticky Thumb-Zone Footer */
+.p1-wizard__footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  border-top: 2px solid var(--p1-border);
+  background: color-mix(in srgb, var(--p1-surface) 96%, var(--p1-clear));
+  backdrop-filter: blur(8px);
+  padding: 14px clamp(16px, 4vw, 32px) max(14px, env(safe-area-inset-bottom));
+}
+
+.p1-wizard__footer-inner {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.p1-wizard__hint {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--p1-ink-muted);
+}
+
+.p1-wizard__cta {
+  min-width: 180px;
+  min-height: 52px;
+}
+
+@keyframes p1-step-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 767px) {
+  .p1-site-lang__label {
+    display: none;
+  }
+
+  .p1-wizard__footer-inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .p1-wizard__hint {
+    display: none;
+  }
+
+  .p1-wizard__cta {
+    width: 100%;
+  }
+
+  .p1-wizard__grid--2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 900px) {
+  .p1-landing__hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .p1-lang-strip {
+    justify-content: center;
+  }
+
+  .p1-wizard__grid--langs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p1-wizard__body {
+    animation: none !important;
+  }
+}
+
+/* Landing casing: every word starts with a capital, so the copy is shown as
+   written instead of being shouted in caps by the app-wide button rules. */
+.p1-landing .p1-btn,
+.p1-landing .p1-landing__aux button,
+.p1-landing .p1-landing__aux a,
+.p1-landing .p1-lang-chip,
+.p1-landing .p1-lang-chip strong,
+.p1-landing .p1-lang-chip small {
+  text-transform: none !important;
+}

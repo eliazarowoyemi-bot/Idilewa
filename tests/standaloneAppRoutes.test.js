@@ -100,8 +100,8 @@ test('homepage drawer keeps unique destinations without repeating the primary na
   assert.match(homepageMarkup, /class="id-menu-btn"[^>]*popovertarget="idDrawer"/);
   assert.match(homepageMarkup, /<nav aria-labelledby="idDrawerTitle" class="id-drawer id-popover"[^>]*id="idDrawer" popover/);
   assert.doesNotMatch(homepageMarkup, /<dialog[^>]*id="idDrawer"/);
-  assert.match(homepageMarkup, /class="id-drawer__foot"><a[^>]*>Sign in<\/a><sakuga-button[^>]*>Get Started<\/sakuga-button><\/div>/);
-  assert.match(transformEntry('index.html', homepageMarkup), /class="id-drawer__foot"><a[^>]*>Sign in<\/a><a class="id-btn id-btn--primary id-nav__cta" href="\/parents\.html#\/parent-signup">Get Started<\/a><\/div>/);
+  assert.match(homepageMarkup, /class="id-drawer__foot"><a[^>]*>Sign In<\/a><sakuga-button[^>]*>Get Started<\/sakuga-button><\/div>/);
+  assert.match(transformEntry('index.html', homepageMarkup), /class="id-drawer__foot"><a[^>]*>Sign In<\/a><a class="id-btn id-btn--primary id-nav__cta" href="\/parents\.html#\/parent-signup">Get Started<\/a><\/div>/);
   for (const destination of [
     "['/profile.html', 'My Progress']",
     "['/heritage-library', 'Heritage Library']",
@@ -192,9 +192,9 @@ test('native entry pages retain their app and return home or voice links to cano
       assert.match(transformed, /href="\/development-center\.html"/);
       assert.match(transformed, /href="\/heritage-library"/);
       assert.doesNotMatch(transformed, /href="\/\?view=heritageLab"/);
-      assert.match(transformed, /<div class="hero-art"><img src="\/assets\/page-about-1\.jpg"/);
+      assert.match(transformed, /<div class="hero-art"><img src="\/assets\/aistudio\/v5-m-about_2ff618e3\.webp"/);
       assert.match(transformed, /fetchpriority="high"/);
-      assert.match(transformed, /alt="A grandparent and child sharing an African language learning book"/);
+      assert.match(transformed, /alt="A mother and children sharing an African heritage storybook"/);
       assert.doesNotMatch(transformed, /href="https:\/\/idilewa\.com/);
       assert.match(transformed, /idilewa-about-header-navigation/);
       assert.match(transformed, /<nav id="nav" class="desktop-nav" aria-label="Main navigation"><a href="\/">Home<\/a><a href="\/voice_lessons\.html">Voice Lessons<\/a><a href="\/development-center\.html">Code<\/a><\/nav>/);
@@ -262,8 +262,9 @@ test('pricing, payment, and child signup use their standalone page scripts', asy
     const page = await readFile(resolve(rootDirectory, filename), 'utf8');
     assert.equal(transformEntry(filename, page), page);
     assert.match(page, new RegExp(`src="${script.replaceAll('/', '\\/')}"`));
-    assert.match(page, /<img class="payment-hero-image" src="\/assets\/payment-hero\.png" alt="Three children with a secure-payment shield">/);
-    assert.match(page, /<h1>Complete your<br><span class="greenText">payment<\/span><\/h1>/);
+    assert.match(page, /<img class="payment-hero-image" src="\/assets\/aistudio\/v5-m-pricing_edcb14cf\.webp"/);
+    assert.match(page, /alt="Comparing Idilewa family learning plans"/);
+    assert.match(page, /<h1>Complete Your<br><span class="greenText">Payment<\/span><\/h1>/);
     assert.match(page, /id="stripePaymentMount"/);
     assert.match(page, /id="parentAuthLinks"/);
     assert.doesNotMatch(page, /id="paymentMethodGuide"/);
@@ -359,6 +360,7 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'faq.html',
     'family-tasks.html',
     'heritage-library.html',
+    'journey.html',
     'login.html',
     'parents.html',
     'kids-signup.html',
@@ -380,6 +382,7 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'trainer.html',
     'voice_lessons.html',
     'voices.html',
+    'welcome.html',
   ]);
 
   assert.ok(pages.length > 0);

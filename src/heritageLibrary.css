@@ -295,8 +295,8 @@
   color: var(--muted-2);
   font-size: .75rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
+  text-transform: none;
+  letter-spacing: 0.01em;
 }
 
 .heritage-muted {

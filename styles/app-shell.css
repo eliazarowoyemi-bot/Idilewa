@@ -78,7 +78,7 @@ html body.id-app.app-ready .hidden {
   display: flex;
   align-items: center;
   background: #ffffff;
-  border-bottom: 2px solid var(--app-line);
+  border-bottom: 1px solid var(--app-line);
 }
 
 .app-topbar__inner {
@@ -123,10 +123,10 @@ html body.id-app.app-ready .hidden {
   letter-spacing: normal;
   text-transform: none;
   color: var(--app-ink);
-  background: #ffffff;
-  border: 2px solid var(--app-line) !important;
-  border-bottom: 4px solid var(--app-line-strong) !important;
-  border-radius: var(--app-radius) !important;
+  background: var(--app-soft);
+  border: 1px solid var(--app-line) !important;
+  border-bottom: 1px solid var(--app-line) !important;
+  border-radius: 12px !important;
   box-shadow: none !important;
   cursor: pointer;
 }
@@ -143,20 +143,19 @@ html body.id-app.app-ready .hidden {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 44px;
+  min-height: 40px;
   margin: 0;
-  padding: 4px 8px;
-  background: #ffffff;
+  padding: 0 10px;
+  background: var(--app-soft);
   color: var(--app-ink);
   font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: normal;
   text-transform: none;
-  border: 2px solid var(--app-line);
-  border-bottom: 4px solid var(--app-line-strong);
-  border-radius: var(--app-radius);
+  border: 1px solid var(--app-line);
+  border-radius: 999px;
   box-sizing: border-box;
   cursor: default;
 }
@@ -227,8 +226,8 @@ button.app-stat {
   font-size: 11px !important;
   font-weight: 700 !important;
   line-height: 1.1 !important;
-  letter-spacing: 0.05em !important;
-  text-transform: uppercase;
+  letter-spacing: 0.01em !important;
+  text-transform: none;
   cursor: pointer;
   min-width: 0;
 }
@@ -541,39 +540,110 @@ html body.id-app.app-ready .is-playing {
 
 /* ==========================================================================
    Home / Learn view
+   One column of intent: greet, offer the next step, let them choose a
+   language, then get out of the way. Everything else lives in the rail or
+   the sidebar, so nothing competes with the one thing to do next.
    ========================================================================== */
 
-html body.id-app.app-ready .hero.id-hero {
+html body.id-app.app-ready #home.home-v2 {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  padding: 16px;
-  background: #ffffff !important;
-  border: 2px solid var(--app-line) !important;
-  border-bottom: 4px solid var(--app-line-strong) !important;
-  border-radius: var(--app-radius) !important;
+  gap: 26px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* The resume strip duplicates the hero CTA; it earns its place on the other
+   views, not here. */
+html body.id-app.app-ready[data-tab="learn"] .id-continue {
+  display: none !important;
+}
+
+/* Greeting ---------------------------------------------------------------- */
+
+html body.id-app.app-ready .home-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  /* Legacy page chrome styles the bare <header> element. */
+  position: static !important;
+  background: none !important;
+  border: 0 !important;
   box-shadow: none !important;
+}
+
+html body.id-app.app-ready .home-head__title {
+  margin: 0;
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  font-size: clamp(23px, 3vw, 28px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready #appSubnav[hidden] {
+  display: none !important;
+}
+
+html body.id-app.app-ready .home-head__sub {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--app-ink-soft);
+}
+
+/* Hero: the statement, the way in, the artwork ---------------------------- */
+
+html body.id-app.app-ready .hero.id-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+  background: var(--app-card) !important;
+  border: 1px solid var(--app-line) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -30px rgba(15, 23, 42, 0.45) !important;
   overflow: hidden;
 }
 
 html body.id-app.app-ready .heroText {
-  order: 1;
-  padding: 4px 0 0 !important;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
+  order: 0;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  padding: clamp(20px, 3vw, 30px) !important;
+  text-align: left !important;
+  width: auto;
+}
+
+html body.id-app.app-ready .hero .heroEyebrow {
+  display: block;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--app-leaf);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-transform: none;
 }
 
 html body.id-app.app-ready .hero h1 {
   margin: 0;
-  font-size: clamp(36px, 10vw, 44px);
-  line-height: 1.08;
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  font-size: clamp(27px, 3.4vw, 38px);
+  font-weight: 700;
+  line-height: 1.05;
   letter-spacing: -0.02em;
-  text-transform: lowercase;
+  text-transform: none;
   color: var(--app-ink);
 }
 
@@ -581,108 +651,142 @@ html body.id-app.app-ready .hero h1 .green {
   color: var(--app-leaf);
 }
 
-html body.id-app.app-ready .hero .heroEyebrow {
-  display: inline-flex;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--app-tint);
-  color: var(--app-green);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.23;
-  letter-spacing: normal;
-  text-transform: uppercase;
+html body.id-app.app-ready .hero .heroLead {
+  margin: 0;
+  text-align: left !important;
+  max-width: 32ch;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--app-ink-soft);
 }
 
+/* Two pills, one of them obviously first. */
 html body.id-app.app-ready .heroActions {
+  display: flex;
   flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  align-items: stretch !important;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 12px;
-  width: 100%;
+  flex-wrap: wrap !important;
+  align-items: center;
+  gap: 9px;
+  width: auto;
+  margin-top: 4px;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
 html body.id-app.app-ready .heroActions sakuga-button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 48px;
-  height: 48px;
-  padding: 0 8px;
-  display: inline-flex !important;
+  flex: 0 0 auto;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  cursor: pointer;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border-radius: 999px;
+  font-family: var(--font-sans, 'Nunito', sans-serif);
+  --sk-r: 999px;
+  --sk-bw: 0px;
+  --sk-btn-sh: none;
+  --sk-alt-sh: none;
+  --sk-btn-font: 800 13.5px/1.1 var(--font-sans, 'Nunito', sans-serif);
+  min-width: 196px;
 }
 
-html body.id-app.app-ready .heroActions sakuga-button .id-btn__icon {
-  display: none;
-}
-
-/* The sakuga custom element renders its own pill button in a shadow root;
-   strip that so the host's 3D shell styling is the only visible button. */
-html body.id-app.app-ready :is(.heroActions, .app-rail__foot, .app-rail__nav) sakuga-button::part(button) {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  padding: 0 !important;
-  margin: 0;
-  background: transparent !important;
-  color: inherit !important;
+html body.id-app.app-ready .heroActions sakuga-button.sakuga-hero-primary {
+  --sk-card: var(--app-green);
+  --sk-ink: #ffffff;
+  --sk-btn-line: var(--app-green-edge);
+  background: var(--app-green) !important;
+  color: #ffffff !important;
   border: 0 !important;
-  border-radius: inherit !important;
   box-shadow: none !important;
-  font: inherit !important;
-  letter-spacing: inherit !important;
-  text-transform: inherit !important;
-  transform: none !important;
 }
 
-html body.id-app.app-ready :is(.heroActions, .app-rail__foot, .app-rail__nav) sakuga-button:active,
-html body.id-app.app-ready :is(.heroActions, .app-rail__foot, .app-rail__nav) sakuga-button.is-pressed {
-  transform: translateY(4px);
+html body.id-app.app-ready .heroActions sakuga-button.sakuga-hero-secondary {
+  --sk-card: var(--app-tint);
+  --sk-ink: var(--app-green);
+  --sk-btn-line: #cfe4d8;
+  --sk-bw: 1px;
+  background: var(--app-tint) !important;
+  color: var(--app-green) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html body.id-app.app-ready .heroActions sakuga-button:hover {
+  filter: brightness(1.03);
+}
+
+html body.id-app.app-ready .heroActions sakuga-button:active {
+  transform: translateY(1px);
   border-bottom-width: 0 !important;
 }
 
 html body.id-app.app-ready .hero .art {
-  order: 2;
-  padding: 0;
-  margin: 0;
+  order: 1;
+  display: grid;
+  place-items: center;
+  padding: 18px;
   min-height: 0;
-  background: transparent !important;
+  margin: 0;
   border: 0;
+  background: linear-gradient(160deg, #f4fbf6 0%, #e7f5ec 100%) !important;
 }
 
 html body.id-app.app-ready .hero .art .heroIllustration {
   display: block;
   width: 100%;
-  height: 132px;
-  max-height: 132px;
+  height: auto;
+  max-height: 240px;
   object-fit: contain;
+  mix-blend-mode: multiply;
 }
 
 html body.id-app.app-ready .hero .art .artCaption {
   display: none;
 }
 
-html body.id-app.app-ready #home > .sectionTitle {
-  margin: 24px 0 12px;
-  font-size: 24px;
+/* Section rhythm ---------------------------------------------------------- */
+
+html body.id-app.app-ready .home-block {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+html body.id-app.app-ready .home-block__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+html body.id-app.app-ready #home > .sectionTitle,
+html body.id-app.app-ready .home-block__head .sectionTitle {
+  margin: 0;
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  font-size: clamp(19px, 2.3vw, 21px);
+  font-weight: 700;
   line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-transform: none;
   color: var(--app-ink);
 }
 
+html body.id-app.app-ready .home-block__head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--app-muted);
+}
+
+/* Language chooser -------------------------------------------------------- */
+
 html body.id-app.app-ready #homeLanguages.grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
 }
@@ -690,54 +794,58 @@ html body.id-app.app-ready #homeLanguages.grid {
 html body.id-app.app-ready #homeLanguages .card {
   display: flex;
   flex-direction: column;
-  align-items: center !important;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
-  min-height: 0;
-  padding: 16px 12px;
-  text-align: center !important;
+  min-height: 104px;
+  padding: 16px 10px 14px;
+  text-align: center;
   background: #ffffff !important;
-  border: 2px solid var(--app-line) !important;
-  border-bottom: 4px solid var(--app-line-strong) !important;
-  border-radius: var(--app-radius) !important;
+  border: 1px solid var(--app-line) !important;
+  border-radius: 18px !important;
   box-shadow: none !important;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms, box-shadow 150ms;
 }
 
 html body.id-app.app-ready #homeLanguages .card:hover,
 html body.id-app.app-ready #homeLanguages .card:focus-visible {
+  transform: translateY(-2px);
   border-color: var(--app-leaf) !important;
-  background: #ffffff !important;
+  box-shadow: 0 10px 22px -18px rgba(15, 23, 42, 0.6) !important;
 }
 
 html body.id-app.app-ready #homeLanguages .card .emoji {
-  width: 100%;
-  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 46px !important;
   min-height: 0;
   margin: 0 !important;
   font-size: 0;
-  display: flex;
-  justify-content: center;
 }
 
 html body.id-app.app-ready #homeLanguages .card .lang-mark {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  font-size: 24px;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  font-size: 19px;
   font-weight: 700;
 }
 
 html body.id-app.app-ready #homeLanguages .card strong {
   display: block;
   width: 100%;
-  text-align: center !important;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  text-transform: lowercase;
+  margin: 0;
+  font-family: var(--font-sans, 'Nunito', sans-serif);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
   color: var(--app-ink);
 }
 
@@ -745,18 +853,18 @@ html body.id-app.app-ready #homeLanguages .card .muted {
   display: block;
   width: 100%;
   margin: 0 !important;
-  text-align: center !important;
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 700;
-  line-height: 1.23;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-align: center;
   color: var(--app-muted);
 }
 
-/* The old four-tile shortcut grid duplicates the tab bar. Keep Voice Lessons
-   (part of the Learn tab) and remove the duplicate links to other tabs. */
+/* One quiet shortcut. The other tiles only repeated the tab bar. */
 html body.id-app.app-ready .featureGrid {
   display: block !important;
-  margin: 12px 0 0 !important;
+  margin: 0 !important;
   grid-template-columns: none !important;
 }
 
@@ -767,65 +875,233 @@ html body.id-app.app-ready .featureGrid .featureTile.heritage {
 }
 
 html body.id-app.app-ready .featureGrid .featureTile.voice {
-  display: flex !important;
-  flex-direction: row !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 12px;
+  gap: 13px;
   width: 100%;
   min-height: 0 !important;
-  padding: 12px 16px !important;
-  border-radius: var(--app-radius) !important;
-  border: 2px solid var(--app-line) !important;
-  border-bottom: 4px solid var(--app-line-strong) !important;
+  padding: 11px 14px !important;
+  border: 1px solid var(--app-line) !important;
+  border-radius: 16px !important;
   background: #ffffff !important;
   box-shadow: none !important;
   text-align: left !important;
+  transition: border-color 150ms, transform 150ms;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice:hover {
+  transform: translateY(-1px);
+  border-color: var(--app-leaf) !important;
 }
 
 html body.id-app.app-ready .featureGrid .featureTile.voice::after {
   display: none;
 }
 
+html body.id-app.app-ready .featureGrid .featureTile.voice > .featureArtwork {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice > .featureName {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice > .featureSub {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+html body.id-app.app-ready .featureGrid .featureTile.voice > .featureArrow {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
 html body.id-app.app-ready .featureGrid .featureTile.voice .featureArtwork {
-  width: 72px !important;
-  height: 56px !important;
+  width: 52px !important;
+  height: 42px !important;
   margin: 0 !important;
-  flex: 0 0 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: 0 0 52px;
   mix-blend-mode: normal;
 }
 
 html body.id-app.app-ready .featureGrid .featureTile.voice .featureName {
-  font-family: var(--font-sans);
-  font-size: 19px !important;
-  font-weight: 700 !important;
-  line-height: 1.4 !important;
-  letter-spacing: normal !important;
+  font-family: var(--font-sans, 'Nunito', sans-serif);
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
   text-transform: none;
   color: var(--app-ink) !important;
   text-align: left !important;
 }
 
 html body.id-app.app-ready .featureGrid .featureTile.voice .featureSub {
-  font-family: var(--font-sans);
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  line-height: 1.23 !important;
+  display: block;
+  margin: 1px 0 0 !important;
+  padding: 0 !important;
+  font-family: var(--font-sans, 'Nunito', sans-serif);
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  text-transform: none;
   color: var(--app-muted) !important;
   text-align: left !important;
-  margin-top: 2px !important;
-  padding: 0 !important;
 }
 
 html body.id-app.app-ready .featureGrid .featureTile.voice .featureArrow {
   position: static !important;
-  margin-left: auto;
-  width: 36px !important;
-  height: 36px !important;
-  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  width: 30px !important;
+  height: 30px !important;
+  flex: 0 0 30px;
+  border-radius: 999px;
   background: var(--app-tint) !important;
   color: var(--app-green) !important;
-  font-size: 20px !important;
+  font-size: 15px !important;
+  font-weight: 800;
+}
+
+/* Sidebar: three quiet cards, no vocabulary wall -------------------------- */
+
+html body.id-app.app-ready .app-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+html body.id-app.app-ready .app-sidebar .app-side-card {
+  margin: 0;
+  padding: 15px 16px;
+  background: #ffffff;
+  border: 1px solid var(--app-line);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+html body.id-app.app-ready .app-sidebar .app-side-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 14px 10px;
+}
+
+html body.id-app.app-ready .app-sidebar .app-side-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+html body.id-app.app-ready .app-sidebar .app-side-stat strong {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--app-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+html body.id-app.app-ready .app-sidebar .app-side-stat small {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--app-muted);
+}
+
+html body.id-app.app-ready .app-sidebar .app-side-head h2 {
+  margin: 0;
+  text-transform: none;
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready .app-sidebar .app-side-chip {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--app-green);
+  background: var(--app-tint);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+html body.id-app.app-ready .app-side-promo h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--app-ink);
+}
+
+html body.id-app.app-ready .app-side-promo p {
+  margin: 0 0 11px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-muted);
+}
+
+html body.id-app.app-ready .app-side-promo .app-btn {
+  width: 100%;
+}
+
+/* Phones and the narrow tablet column ------------------------------------- */
+
+@media (max-width: 599px) {
+  html body.id-app.app-ready #home.home-v2 {
+    gap: 20px;
+  }
+
+  html body.id-app.app-ready .hero.id-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html body.id-app.app-ready .heroText {
+    padding: 20px 18px 16px !important;
+  }
+
+  html body.id-app.app-ready .hero .art {
+    order: 2;
+    padding: 0 14px 14px;
+    background: transparent !important;
+  }
+
+  html body.id-app.app-ready .hero .art .heroIllustration {
+    max-height: 148px;
+  }
+
+  html body.id-app.app-ready #homeLanguages.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  html body.id-app.app-ready .heroActions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  html body.id-app.app-ready .heroActions sakuga-button {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body.id-app.app-ready #homeLanguages .card,
+  html body.id-app.app-ready .featureGrid .featureTile.voice {
+    transition: none;
+  }
 }
 
 /* ==========================================================================
@@ -1068,7 +1344,7 @@ html body.id-app.app-ready .journeyTitle {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
-  text-transform: lowercase;
+  text-transform: none;
 }
 
 html body.id-app.app-ready .journeyTitle span {
@@ -1667,8 +1943,8 @@ html body.id-app.app-ready .app-profile__card p {
   font-size: 15px !important;
   font-weight: 700;
   line-height: 1.2 !important;
-  letter-spacing: 0.053em !important;
-  text-transform: uppercase;
+  letter-spacing: 0.01em !important;
+  text-transform: none;
   text-decoration: none;
   box-sizing: border-box;
   cursor: pointer;
@@ -1849,8 +2125,8 @@ html body.id-app.app-ready.app-game-mode #gameThumbBar {
   font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.053em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   cursor: pointer;
 }
 
@@ -1955,8 +2231,8 @@ html body.id-app.app-ready.app-focus-mode .panel.lesson #activityTag {
   margin-bottom: 4px;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--app-leaf);
 }
 
@@ -2224,62 +2500,9 @@ html body.id-app.app-ready.app-game-mode #codeLab .game-view-pane.game-active > 
     backdrop-filter: blur(6px);
   }
 
-  /* Slightly roomier breakpoints inside the centered column */
-  html body.id-app.app-ready .hero.id-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    align-items: center;
-    gap: 16px;
-    padding: 24px;
-  }
-
-  html body.id-app.app-ready .heroText {
-    order: 0;
-    align-items: flex-start;
-    text-align: left;
-    padding: 0 !important;
-  }
-
-  html body.id-app.app-ready .hero h1 {
-    font-size: clamp(36px, 5.2vw, 48px);
-  }
-
-  html body.id-app.app-ready .heroActions {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 8px;
-    margin-top: 16px;
-    justify-content: flex-start;
-  }
-
-  html body.id-app.app-ready .heroActions sakuga-button {
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: 240px;
-    height: 48px;
-    padding: 0 16px;
-    font-size: 14px;
-  }
-
-  html body.id-app.app-ready .heroActions sakuga-button .id-btn__icon {
-    display: inline-block;
-  }
-
-  html body.id-app.app-ready .hero .art {
-    order: 1;
-  }
-
-  html body.id-app.app-ready .hero .art .heroIllustration {
-    height: 180px;
-    max-height: 180px;
-  }
-
-  html body.id-app.app-ready #homeLanguages.grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  html body.id-app.app-ready #homeLanguages .card {
-    padding: 14px 8px;
+  /* The home view earns a wider canvas than a single lesson column. */
+  html body.id-app.app-ready main#main:has(#home:not(.hidden)) {
+    max-width: 860px;
   }
 
   html body.id-app.app-ready .steps {
@@ -2476,126 +2699,6 @@ html body.id-app.app-ready .app-side-card .app-btn {
   min-height: 44px;
   font-size: 13px !important;
   padding: 0 10px;
-}
-
-/* The Play + Create guide moves into the sidebar on wide desktops. */
-html body.id-app.app-ready #appSidebarGuide .academy-intro.compact-intro {
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-intro h2 {
-  margin: 4px 0 4px;
-  font-size: 22px !important;
-  line-height: 1.2;
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-intro > p {
-  margin: 0 0 12px;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--app-ink-soft);
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-tools {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-tools select {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 15px;
-  border-radius: 12px !important;
-  border: 2px solid var(--app-line) !important;
-  border-bottom: 4px solid var(--app-line-strong) !important;
-  background: #ffffff;
-  color: var(--app-ink);
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-tools span {
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--app-muted);
-}
-
-html body.id-app.app-ready #appSidebarGuide .id-accordion-rack {
-  margin: 0;
-  gap: 8px;
-}
-
-html body.id-app.app-ready #appSidebarGuide .id-learning-accordion {
-  border: 2px solid var(--app-line) !important;
-  border-radius: 12px !important;
-  background: #ffffff !important;
-}
-
-html body.id-app.app-ready #appSidebarGuide .id-learning-accordion summary {
-  padding: 10px 12px !important;
-}
-
-html body.id-app.app-ready #appSidebarGuide .id-acc-label strong {
-  font-size: 13px;
-}
-
-html body.id-app.app-ready #appSidebarGuide .id-acc-label small {
-  font-size: 12px;
-}
-
-html body.id-app.app-ready #appSidebarGuide .id-acc-icon {
-  font-size: 18px;
-  flex-basis: 22px;
-}
-
-html body.id-app.app-ready #appSidebarGuide .id-acc-plus {
-  font-size: 20px;
-}
-
-html body.id-app.app-ready #appSidebarGuide .id-acc-body {
-  padding: 0 12px 12px;
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-vocab {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 8px;
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-vocab button {
-  padding: 8px;
-  border: 2px solid var(--app-line) !important;
-  border-bottom: 4px solid var(--app-line-strong) !important;
-  border-radius: 10px !important;
-  background: #ffffff;
-  text-align: left;
-  font-family: var(--font-sans);
-  font-size: 12px !important;
-  letter-spacing: normal !important;
-  text-transform: none !important;
-  color: var(--app-ink);
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-vocab button strong {
-  font-size: 12px;
-}
-
-html body.id-app.app-ready #appSidebarGuide .academy-vocab button small {
-  font-size: 11px;
-}
-
-/* On the Code tab, the guide is in the sidebar on wide screens. */
-@media (min-width: 1100px) {
-  html body.id-app.app-ready #codeLab .academy-intro.compact-intro {
-    display: none !important;
-  }
 }
 
 /* ==========================================================================

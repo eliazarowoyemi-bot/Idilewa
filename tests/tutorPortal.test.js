@@ -32,9 +32,9 @@ test('Tutor Portal provides independent routes for every supplied interface', ()
 });
 
 test('tutor landing, authentication, and workspace link back to the main Idilewa home', () => {
-  assert.match(appSource, /function renderTutorHomeLink\(\)[\s\S]*?href="\/" aria-label="Go to Idilewa home"/);
+  assert.match(appSource, /function renderTutorHomeLink\(\)[\s\S]*?href="\/\?visit=home" aria-label="Go to Idilewa home"/);
   assert.doesNotMatch(appSource, /renderAuthRoutePlaceholder/);
-  assert.match(appSource, /tutor-topbar-home[^>]*href="\/"/);
+  assert.match(appSource, /tutor-topbar-home[^>]*href="\/\?visit=home"/);
 });
 
 test('tutor routes hide the empty global header and restore it for other routes', () => {

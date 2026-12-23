@@ -8,10 +8,165 @@ import {
   signUp,
   updateUserProfile,
 } from './supabaseClient.js';
+import {
+  createAnimatedMascotMarkup,
+  createLanguageEmblemSvg,
+  setAnimatedMascotState,
+} from './mascotCompanion.js';
+import { V5_ASSETS, resolveLegacyAsset } from './v5Assets.js';
+import { playCelebrateFanfare, playTapPop } from './uiSoundEffects.js';
 
 const ONBOARDING_KEY = 'idilewa_onboarding_complete';
+const ONBOARDING_PREFS_KEY = 'idilewa-onboarding-preferences';
+const APP_LANG_KEY = 'idilewa-app-language';
+const SITE_LANG_KEY = 'idilewa-site-language';
 const INTRO_SEEN_KEY = 'idilewa_intro_seen';
 const ROLE_KEY = 'idilewa_selected_role';
+
+const WIZARD_LANGUAGES = [
+  { code: 'yo', appName: 'Yorùbá', label: 'Yorùbá', greeting: 'Ẹ Káàbọ̀!', speechLang: 'yo-NG', note: 'Àṣà, oríkì & òwe' },
+  { code: 'ig', appName: 'Igbo', label: 'Igbo', greeting: 'Nnọọ!', speechLang: 'ig-NG', note: 'Asụsụ na omenala' },
+  { code: 'ha', appName: 'Hausa', label: 'Hausa', greeting: 'Barka Da Zuwa!', speechLang: 'ha-NG', note: 'Harshe da al’ada' },
+  { code: 'sw', appName: 'Swahili', label: 'Kiswahili', greeting: 'Karibu!', speechLang: 'sw-KE', note: 'Lugha na utamaduni' },
+];
+
+const SITE_LANG_COPY = {
+  en: {
+    siteLangLabel: 'Site language',
+    heroTitle: 'Our Language. Our Future.',
+    heroSubtitle: 'Master Yorùbá, Igbo, Hausa, And Kiswahili Through Daily Bite-Sized Lessons, Stories, And Interactive Code.',
+    mascotWelcome: 'Ẹ Káàbọ̀! Ready To Speak With Confidence?',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
+    familyLink: 'Create A Family Or Tutor Account',
+  },
+  yo: {
+    siteLangLabel: 'Èdè ojú òpó',
+    heroTitle: 'Our Language. Our Future.',
+    heroSubtitle: 'Kọ́ Yorùbá, Igbo, Hausa, àti Kiswahili pẹ̀lú ẹ̀kọ́ ojoojúmọ́, ìtàn, àti eré kóòdù.',
+    mascotWelcome: 'Ẹ káàbọ̀! Ṣé o ti ṣetán láti bẹ̀rẹ̀?',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
+    familyLink: 'Ṣẹ̀dá àkántì ẹbí tàbí olùkọ́',
+  },
+  ig: {
+    siteLangLabel: 'Asụsụ saịtị',
+    heroTitle: 'Our Language. Our Future.',
+    heroSubtitle: 'Mụta Yorùbá, Igbo, Hausa, na Kiswahili site na nkuzi kwa ụbọchị, akụkọ, na koodu.',
+    mascotWelcome: 'Nnọọ! Ị dịla njikere ịmalite?',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
+    familyLink: 'Mepụta akaụntụ ezinụlọ ma ọ bụ onye nkuzi',
+  },
+  ha: {
+    siteLangLabel: 'Harshen shafi',
+    heroTitle: 'Our Language. Our Future.',
+    heroSubtitle: 'Koyi Yorùbá, Igbo, Hausa, da Kiswahili ta hanyar darussa, labarai, da wasannin lamba.',
+    mascotWelcome: 'Barka da zuwa! Ka shirya farawa?',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
+    familyLink: 'Buɗe asusun iyali ko malami',
+  },
+  sw: {
+    siteLangLabel: 'Lugha ya tovuti',
+    heroTitle: 'Our Language. Our Future.',
+    heroSubtitle: 'Jifunze Yorùbá, Igbo, Hausa, na Kiswahili kupitia masomo mafupi, hadithi, na michezo ya kodi.',
+    mascotWelcome: 'Karibu! Uko tayari kuanza?',
+    getStarted: 'Get Started',
+    haveAccount: 'I Already Have An Account',
+    familyLink: 'Fungua akaunti ya familia au mwalimu',
+  },
+};
+
+const WIZARD_PROFICIENCY = [
+  { id: 'beginner', level: 1, title: "I'm new to the language", detail: 'Start from greetings, sounds, and tone marks' },
+  { id: 'some', level: 2, title: 'I know some common words', detail: 'Build everyday phrases for home and family' },
+  { id: 'conversational', level: 3, title: 'I can have basic conversations', detail: 'Sharpen fluency, proverbs, and storytelling' },
+];
+
+const WIZARD_AGE_GROUPS = [
+  { id: 'kids', label: 'Kids', detail: '4–7 yrs' },
+  { id: 'juniors', label: 'Juniors', detail: '8–12 yrs' },
+  { id: 'teens', label: 'Teens', detail: '13–17 yrs' },
+  { id: 'adults', label: 'Adults', detail: '18+ yrs' },
+];
+
+const WIZARD_GOALS = [
+  { minutes: 5, label: 'Casual', icon: '🌱', detail: '5m · Warm daily habit' },
+  { minutes: 10, label: 'Regular', icon: '🔥', detail: '10m · Steady progress' },
+  { minutes: 15, label: 'Serious', icon: '⚡', detail: '15m · Fast fluency' },
+];
+
+function loadWizardPrefs() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(ONBOARDING_PREFS_KEY) || '{}') || {};
+  } catch {
+    saved = {};
+  }
+  const siteLanguage = (() => {
+    try {
+      const s = localStorage.getItem(SITE_LANG_KEY) || 'en';
+      return SITE_LANG_COPY[s] ? s : 'en';
+    } catch {
+      return 'en';
+    }
+  })();
+  return {
+    language: WIZARD_LANGUAGES.some((l) => l.code === saved.language) ? saved.language : 'yo',
+    siteLanguage,
+    proficiency: WIZARD_PROFICIENCY.some((p) => p.id === saved.proficiency) ? saved.proficiency : '',
+    ageGroup: WIZARD_AGE_GROUPS.some((a) => a.id === saved.ageGroup) ? saved.ageGroup : 'juniors',
+    dailyGoalMinutes: WIZARD_GOALS.some((g) => g.minutes === Number(saved.dailyGoalMinutes)) ? Number(saved.dailyGoalMinutes) : 10,
+  };
+}
+
+let wizardPrefs = loadWizardPrefs();
+
+function saveWizardPrefs() {
+  try {
+    localStorage.setItem(ONBOARDING_PREFS_KEY, JSON.stringify({
+      ...wizardPrefs,
+      updatedAt: new Date().toISOString(),
+    }));
+    localStorage.setItem(SITE_LANG_KEY, wizardPrefs.siteLanguage);
+    const chosenLang = WIZARD_LANGUAGES.find((l) => l.code === wizardPrefs.language);
+    if (chosenLang) localStorage.setItem(APP_LANG_KEY, chosenLang.appName);
+  } catch {
+    /* ignore private mode storage failures */
+  }
+}
+
+function speakSample(text, speechLang) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = speechLang;
+    utterance.rate = 0.85;
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    /* ignore unsupported voices */
+  }
+}
+
+function bindTactilePress() {
+  if (window.__p1PressBound) return;
+  window.__p1PressBound = true;
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const control = target.closest('.p1-btn, .p1-tile, .p1-lang-chip, .p1-wizard__back');
+    if (!control) return;
+    control.classList.add('is-pressed');
+    const clear = () => {
+      control.classList.remove('is-pressed');
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((evt) => control.removeEventListener(evt, clear));
+    };
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((evt) => control.addEventListener(evt, clear));
+  }, { passive: true });
+}
+bindTactilePress();
 const CHILD_AVATAR_ART = {
   'child-avatar-boy': {
     file: 'child-avatar-boy.png',
@@ -38,14 +193,7 @@ const toastRoot = document.querySelector('#toast-root');
 let splashTimeout;
 let activeRender = 0;
 
-const asset = (path, preferSharp = true) => {
-  const imagePath = preferSharp && (window.devicePixelRatio >= 2
-    || window.matchMedia('(min-width: 768px)').matches
-    )
-    ? path.replace(/\.png$/, '-sharp.png')
-    : path;
-  return `/assets/onboarding-reference/${imagePath}`;
-};
+const asset = (path) => resolveLegacyAsset(`onboarding-reference/${path}`);
 
 function childAvatarDetails(id) {
   const avatarId = AVATARS.includes(id)
@@ -123,12 +271,12 @@ function splashScreen() {
   document.title = 'Ìdíléwa';
   main.innerHTML = `<section class="splash" aria-label="Ìdíléwa welcome">
     <div class="splash-inner">
-      <img class="splash-logo" src="${asset('splash-tree.png')}" alt="">
+      <img class="splash-logo" src="${V5_ASSETS.journey.sm}" alt="Ìdíléwa welcome illustration">
       <h1>Ìdílẹ́wà</h1>
       <p>Preserving and Promoting African Voice</p>
       <span class="splash-loader" role="status" aria-label="Loading Idilewa"></span>
       <div class="splash-art">
-        ${childAvatarImage('child-avatar-boy')}
+        <img src="${V5_ASSETS.roleLearn.full}" srcset="${V5_ASSETS.roleLearn.srcset}" sizes="(max-width: 640px) 100vw, 480px" alt="Smiling learner ready to explore African languages" loading="eager" decoding="async" />
       </div>
     </div>
   </section>`;
@@ -147,39 +295,349 @@ function splashScreen() {
 }
 
 function welcomeScreen() {
-  document.title = 'Welcome to Ìdíléwa';
-  main.innerHTML = `<section class="journey"><div class="journey-shell"><div class="phone-stage welcome-stage">
-    ${topbar('', '', '/onboarding/role')}
-    <div class="welcome-copy">
-      <h1>Welcome to <em>Ìdílẹ́wà!</em></h1>
-      <p class="welcome-rotator" id="welcomeRotator">Learn Yorùbá, Igbo, Hausa and Swahili through culture, stories, games and code.</p>
-    </div>
-    <div class="welcome-art">
-      ${childAvatarImage('child-avatar-boy')}
-    </div>
-    <div class="welcome-actions">
-      <div class="welcome-demo" id="welcomeDemo">
-        <div class="demo-screen">
-          <label class="sr-only" for="demoPrompt">Prompt preview</label>
-          <input class="demo-prompt" id="demoPrompt" type="text" readonly placeholder="Ask Ìdíléwa for a story…" aria-label="Prompt preview">
-          <div class="demo-keyboard" id="demoKeyboard" aria-hidden="true">
-            <span>Y</span><span>O</span><span>R</span><span>Ù</span><span>B</span><span>Á</span><span>⏎</span>
-          </div>
-          <div class="demo-preview" id="demoPreview" hidden>
-            <div class="demo-video" id="demoVideo">
-              <img src="${asset('child-avatar-boy.png')}" alt="Story preview featuring a child in traditional clothing">
-              <span class="demo-spinner" aria-hidden="true"></span>
-            </div>
-            <div class="demo-hearts" id="demoHearts" aria-hidden="true"></div>
-          </div>
+  document.title = 'Ìdíléwa — Our Language. Our Future.';
+  const copy = SITE_LANG_COPY[wizardPrefs.siteLanguage] || SITE_LANG_COPY.en;
+  main.innerHTML = `<section class="p1-landing" data-p1-root aria-label="Ìdíléwa welcome">
+    <header class="p1-landing__header">
+      <a class="p1-landing__brand" href="/" aria-label="Ìdíléwa home">
+        <img src="/assets/idilewa-mark.png" alt="" width="34" height="34">
+        <strong>Ìdíléwa</strong>
+      </a>
+      <label class="p1-site-lang" for="p1SiteLanguage">
+        <span class="p1-site-lang__label">${escapeHtml(copy.siteLangLabel)}</span>
+        <select id="p1SiteLanguage" class="p1-site-lang__select" aria-label="Site language">
+          <option value="en"${wizardPrefs.siteLanguage === 'en' ? ' selected' : ''}>English</option>
+          <option value="yo"${wizardPrefs.siteLanguage === 'yo' ? ' selected' : ''}>Yorùbá</option>
+          <option value="ig"${wizardPrefs.siteLanguage === 'ig' ? ' selected' : ''}>Igbo</option>
+          <option value="ha"${wizardPrefs.siteLanguage === 'ha' ? ' selected' : ''}>Hausa</option>
+          <option value="sw"${wizardPrefs.siteLanguage === 'sw' ? ' selected' : ''}>Kiswahili</option>
+        </select>
+      </label>
+    </header>
+
+    <div class="p1-landing__hero">
+      <div class="p2-hero-visual">
+        <div class="p2-hero-illustration">
+          <img src="${V5_ASSETS.roleExplore.full}" srcset="${V5_ASSETS.roleExplore.srcset}" sizes="(max-width: 767px) 92vw, 520px" alt="Two smiling African learners exploring languages together" loading="eager" decoding="async" />
         </div>
-        <button class="secondary-button demo-action" type="button" id="demoActionBtn">Preview a story <span aria-hidden="true">✦</span></button>
+        <div class="p2-hero-mascot-dock">
+          ${createAnimatedMascotMarkup({
+            id: 'p1LandingMascot',
+            state: 'jump',
+            size: 'md',
+            src: V5_ASSETS.journey.sm,
+            message: copy.mascotWelcome,
+            label: 'Ìdíléwa companion welcoming you',
+          })}
+        </div>
       </div>
-      <button class="primary-button" type="button" data-route="/onboarding/role">Get Started <span aria-hidden="true">→</span></button>
-      <div class="dots" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i></div>
+
+      <div class="p1-landing__copy">
+        <h1 class="p1-landing__title">${escapeHtml(copy.heroTitle)}</h1>
+        <p class="p1-landing__subtitle">${escapeHtml(copy.heroSubtitle)}</p>
+        <div class="p1-landing__ctas">
+          <button type="button" class="p1-btn p1-btn--primary" data-route="/onboarding/wizard/language">${escapeHtml(copy.getStarted)}</button>
+          <a class="p1-btn p1-btn--secondary" href="/login">${escapeHtml(copy.haveAccount)}</a>
+        </div>
+        <p class="p1-landing__aux">
+          <button type="button" data-route="/onboarding/role">${escapeHtml(copy.familyLink)}</button>
+        </p>
+      </div>
     </div>
-  </div></div></section>`;
-  bindWelcomeMotion();
+
+    <div class="p1-lang-strip-wrap">
+      <div class="p1-lang-strip" role="list" aria-label="Available languages">
+        ${WIZARD_LANGUAGES.map((lang) => `
+          <button type="button" role="listitem" class="p1-lang-chip" data-pick-lang="${lang.code}" aria-label="Start learning ${escapeHtml(lang.label)}">
+            ${createLanguageEmblemSvg(lang.code)}
+            <span class="p1-lang-chip__text">
+              <strong>${escapeHtml(lang.label)}</strong>
+              <small>${escapeHtml(lang.greeting)}</small>
+            </span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  </section>`;
+
+  const mascot = document.querySelector('#p1LandingMascot');
+  welcomeTimers.push(window.setTimeout(() => {
+    setAnimatedMascotState(mascot, 'idle');
+  }, 900));
+
+  document.querySelector('#p1SiteLanguage')?.addEventListener('change', (event) => {
+    wizardPrefs.siteLanguage = SITE_LANG_COPY[event.currentTarget.value] ? event.currentTarget.value : 'en';
+    saveWizardPrefs();
+    playTapPop();
+    welcomeScreen();
+  });
+
+  document.querySelectorAll('[data-pick-lang]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const code = button.getAttribute('data-pick-lang');
+      if (code) {
+        playTapPop();
+        wizardPrefs.language = code;
+        saveWizardPrefs();
+        navigate('/onboarding/wizard/proficiency');
+      }
+    });
+  });
+}
+
+function wizardHeader(step, backRoute) {
+  const ratio = Math.min(1, Math.max(0.16, step / 3));
+  return `<header class="p2-wizard-header">
+    <button type="button" class="p1-wizard__back" data-route="${escapeHtml(backRoute)}" aria-label="Go back">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="p1-progress-track" role="progressbar" aria-label="Onboarding progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${step}">
+      <span class="p1-progress-fill" style="--p1-progress:${ratio}"></span>
+    </div>
+  </header>`;
+}
+
+function wizardLanguageScreen() {
+  document.title = 'Choose your language — Ìdíléwa';
+  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 1: Choose a language">
+    ${wizardHeader(1, '/onboarding/welcome')}
+    <div class="p1-wizard__body">
+      <div class="p1-wizard__intro">
+        ${createAnimatedMascotMarkup({
+          id: 'p1WizardMascot',
+          state: 'encourage',
+          size: 'sm',
+          src: V5_ASSETS.vocabulary.sm,
+          message: 'Which African language would you like to learn first?',
+        })}
+        <h1 class="p1-wizard__title">I want to learn…</h1>
+      </div>
+      <div class="p1-wizard__grid p1-wizard__grid--langs" role="radiogroup" aria-label="Select language">
+        ${WIZARD_LANGUAGES.map((lang) => {
+          const selected = wizardPrefs.language === lang.code;
+          return `<div class="p1-tile p1-option${selected ? ' is-selected' : ''}" role="radio" tabindex="0" aria-checked="${selected}" data-wizard-lang="${lang.code}">
+            ${createLanguageEmblemSvg(lang.code)}
+            <span class="p1-option__meta">
+              <strong>${escapeHtml(lang.label)}</strong>
+              <small>${escapeHtml(lang.greeting)} · ${escapeHtml(lang.note)}</small>
+            </span>
+            <button type="button" class="p1-option__listen" data-speak-text="${escapeHtml(lang.greeting)}" data-speak-lang="${lang.speechLang}" aria-label="Listen to ${escapeHtml(lang.label)} greeting">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+            </button>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <footer class="p1-wizard__footer">
+      <div class="p1-wizard__footer-inner">
+        <span class="p1-wizard__hint">Tap the speaker icon to hear each greeting.</span>
+        <button type="button" class="p1-btn p1-btn--primary p1-wizard__cta" id="p1LangContinue">CONTINUE</button>
+      </div>
+    </footer>
+  </section>`;
+
+  const mascot = document.querySelector('#p1WizardMascot');
+  const selectLang = (code) => {
+    wizardPrefs.language = code;
+    saveWizardPrefs();
+    playTapPop();
+    document.querySelectorAll('[data-wizard-lang]').forEach((node) => {
+      const isSelected = node.getAttribute('data-wizard-lang') === code;
+      node.classList.toggle('is-selected', isSelected);
+      node.setAttribute('aria-checked', String(isSelected));
+    });
+    const picked = WIZARD_LANGUAGES.find((l) => l.code === code);
+    if (picked) setAnimatedMascotState(mascot, 'celebrate', `${picked.greeting} Wonderful choice!`);
+  };
+
+  document.querySelectorAll('[data-wizard-lang]').forEach((node) => {
+    node.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('[data-speak-text]')) return;
+      selectLang(node.getAttribute('data-wizard-lang'));
+    });
+    node.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectLang(node.getAttribute('data-wizard-lang'));
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-speak-text]').forEach((btn) => {
+    btn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      btn.classList.add('is-speaking');
+      window.setTimeout(() => btn.classList.remove('is-speaking'), 900);
+      speakSample(btn.getAttribute('data-speak-text') || '', btn.getAttribute('data-speak-lang') || 'yo-NG');
+    });
+  });
+
+  document.querySelector('#p1LangContinue')?.addEventListener('click', () => {
+    playTapPop();
+    saveWizardPrefs();
+    navigate('/onboarding/wizard/proficiency');
+  });
+}
+
+function wizardProficiencyScreen() {
+  const chosen = WIZARD_LANGUAGES.find((l) => l.code === wizardPrefs.language) || WIZARD_LANGUAGES[0];
+  document.title = `Your ${chosen.label} level — Ìdíléwa`;
+  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 2: Proficiency level">
+    ${wizardHeader(2, '/onboarding/wizard/language')}
+    <div class="p1-wizard__body">
+      <div class="p1-wizard__intro">
+        <div class="p2-wizard-companion">
+          ${createAnimatedMascotMarkup({
+            id: 'p1WizardMascot',
+            state: 'encourage',
+            size: 'sm',
+            src: V5_ASSETS.academy.sm,
+            message: `How much ${chosen.label} do you already know?`,
+          })}
+        </div>
+        <h1 class="p1-wizard__title">Tell us your starting level</h1>
+      </div>
+      <div class="p1-wizard__grid" role="radiogroup" aria-label="Select proficiency">
+        ${WIZARD_PROFICIENCY.map((opt) => {
+          const selected = wizardPrefs.proficiency === opt.id;
+          return `<button type="button" class="p1-tile p1-option${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-wizard-level="${opt.id}">
+            <span class="p1-level-bars" aria-hidden="true">
+              <i class="${opt.level >= 1 ? 'is-filled' : ''}"></i>
+              <i class="${opt.level >= 2 ? 'is-filled' : ''}"></i>
+              <i class="${opt.level >= 3 ? 'is-filled' : ''}"></i>
+              <i></i>
+            </span>
+            <span class="p1-option__meta">
+              <strong>${escapeHtml(opt.title)}</strong>
+              <small>${escapeHtml(opt.detail)}</small>
+            </span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+    <footer class="p1-wizard__footer">
+      <div class="p1-wizard__footer-inner">
+        <span class="p1-wizard__hint">We’ll match Stage 1 to your comfort zone.</span>
+        <button type="button" class="p1-btn p1-btn--primary p1-wizard__cta" id="p1LevelContinue"${wizardPrefs.proficiency ? '' : ' disabled'}>CONTINUE</button>
+      </div>
+    </footer>
+  </section>`;
+
+  const mascot = document.querySelector('#p1WizardMascot');
+  const continueBtn = document.querySelector('#p1LevelContinue');
+
+  document.querySelectorAll('[data-wizard-level]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-wizard-level');
+      wizardPrefs.proficiency = id;
+      saveWizardPrefs();
+      playTapPop();
+      document.querySelectorAll('[data-wizard-level]').forEach((node) => {
+        const isSelected = node.getAttribute('data-wizard-level') === id;
+        node.classList.toggle('is-selected', isSelected);
+        node.setAttribute('aria-checked', String(isSelected));
+      });
+      if (continueBtn) continueBtn.disabled = false;
+      setAnimatedMascotState(mascot, 'celebrate', 'Awesome! One last quick pick.');
+    });
+  });
+
+  continueBtn?.addEventListener('click', () => {
+    if (!wizardPrefs.proficiency) return;
+    playTapPop();
+    navigate('/onboarding/wizard/goal');
+  });
+}
+
+function wizardGoalScreen() {
+  const chosen = WIZARD_LANGUAGES.find((l) => l.code === wizardPrefs.language) || WIZARD_LANGUAGES[0];
+  document.title = 'Age group & daily goal — Ìdíléwa';
+  main.innerHTML = `<section class="p1-wizard" data-p1-root aria-label="Step 3: Age group and daily goal">
+    ${wizardHeader(3, '/onboarding/wizard/proficiency')}
+    <div class="p1-wizard__body">
+      <div class="p1-wizard__intro">
+        ${createAnimatedMascotMarkup({
+          id: 'p1WizardMascot',
+          state: 'idle',
+          size: 'sm',
+          src: V5_ASSETS.journey.sm,
+          message: 'Pick an age group, then tap a daily goal to jump straight into Stage 1!',
+        })}
+        <h1 class="p1-wizard__title">Age group &amp; daily goal</h1>
+      </div>
+
+      <p class="p1-wizard__section-label">Age group</p>
+      <div class="p2-age-grid" role="radiogroup" aria-label="Select age group">
+        ${WIZARD_AGE_GROUPS.map((group) => {
+          const selected = wizardPrefs.ageGroup === group.id;
+          return `<button type="button" class="p1-tile p2-age-tile${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-wizard-age="${group.id}">
+            <strong>${escapeHtml(group.label)}</strong>
+            <small>${escapeHtml(group.detail)}</small>
+          </button>`;
+        }).join('')}
+      </div>
+
+      <p class="p1-wizard__section-label">Tap your daily goal to start ${escapeHtml(chosen.label)} Stage 1</p>
+      <div class="p2-goal-grid" role="group" aria-label="Choose daily goal">
+        ${WIZARD_GOALS.map((goal) => {
+          const selected = Number(wizardPrefs.dailyGoalMinutes) === goal.minutes;
+          return `<button type="button" class="p1-tile p2-goal-card${selected ? ' is-selected' : ''}" data-wizard-goal="${goal.minutes}">
+            <span class="p2-goal-card__top">
+              <span class="p2-goal-card__icon" aria-hidden="true">${goal.icon}</span>
+              <span class="p2-goal-card__mins">${goal.minutes} min</span>
+            </span>
+            <strong>${escapeHtml(goal.label)}</strong>
+            <small>${escapeHtml(goal.detail)}</small>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  </section>`;
+
+  const mascot = document.querySelector('#p1WizardMascot');
+
+  document.querySelectorAll('[data-wizard-age]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-wizard-age');
+      wizardPrefs.ageGroup = id;
+      saveWizardPrefs();
+      playTapPop();
+      document.querySelectorAll('[data-wizard-age]').forEach((node) => {
+        const isSelected = node.getAttribute('data-wizard-age') === id;
+        node.classList.toggle('is-selected', isSelected);
+        node.setAttribute('aria-checked', String(isSelected));
+      });
+      setAnimatedMascotState(mascot, 'encourage', 'Great! Tap Casual, Regular, or Serious to start Stage 1.');
+    });
+  });
+
+  document.querySelectorAll('[data-wizard-goal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const minutes = Number(btn.getAttribute('data-wizard-goal')) || 10;
+      wizardPrefs.dailyGoalMinutes = minutes;
+      wizardPrefs.completedAt = new Date().toISOString();
+      saveWizardPrefs();
+      try {
+        localStorage.setItem(ONBOARDING_KEY, 'true');
+        localStorage.setItem(INTRO_SEEN_KEY, 'true');
+        localStorage.setItem(APP_LANG_KEY, chosen.appName);
+      } catch {
+        /* ignore */
+      }
+      document.querySelectorAll('[data-wizard-goal]').forEach((node) => {
+        node.classList.toggle('is-selected', node === btn);
+        node.disabled = true;
+      });
+      playCelebrateFanfare();
+      setAnimatedMascotState(mascot, 'jump', `${chosen.greeting} Taking you to Stage 1!`);
+      window.setTimeout(() => {
+        setAnimatedMascotState(mascot, 'celebrate', `${minutes} min/day locked in — off we go!`);
+      }, 280);
+      window.setTimeout(() => {
+        window.location.assign('/?view=learning&startStage=1');
+      }, 880);
+    });
+  });
 }
 
 let welcomeTimers = [];
@@ -792,6 +1250,9 @@ async function render() {
   const path = routeFromLocation();
   if (path === '/onboarding/splash') splashScreen();
   else if (path === '/onboarding/welcome') welcomeScreen();
+  else if (path === '/onboarding/wizard/language') wizardLanguageScreen();
+  else if (path === '/onboarding/wizard/proficiency') wizardProficiencyScreen();
+  else if (path === '/onboarding/wizard/goal') wizardGoalScreen();
   else if (path === '/onboarding/role') roleScreen();
   else if (path === '/onboarding/profile') profileScreen();
   else if (path === '/dashboard/child') await dashboardScreen(renderId);

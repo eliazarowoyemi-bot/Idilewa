@@ -1,0 +1,410 @@
+/* The front door: what brings you to Idilewa. Colours come from the tokens in
+   design-system.css; nothing here introduces a new hue. */
+
+.journey {
+  --j-display: 'Fredoka', system-ui, sans-serif;
+  --j-sans: 'Nunito', system-ui, sans-serif;
+  --journey-gap: 18px;
+  --journey-card-radius: 24px;
+  min-height: 100dvh;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 18px 20px calc(40px + env(safe-area-inset-bottom));
+  background: var(--id-surface-card, #FFFFFF);
+  color: var(--id-ink, #0F172A);
+  font-family: var(--j-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Header ---------------------------------------------------------------- */
+
+.journey__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0 22px;
+}
+
+.journey__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--id-forest, #1b4332);
+}
+
+.journey__mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--id-sand);
+}
+
+.journey__mark img {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+.journey__word {
+  font-family: var(--j-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--id-forest, #1b4332);
+}
+
+.journey__auth {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.journey__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--id-dur-fast) var(--id-ease-spring),
+    background var(--id-dur) var(--id-ease),
+    box-shadow var(--id-dur) var(--id-ease);
+}
+
+.journey__pill--soft {
+  background: var(--id-sand);
+  color: var(--id-forest, #1b4332);
+}
+
+.journey__pill--soft:hover {
+  background: color-mix(in srgb, var(--id-sand) 70%, var(--id-forest, #1b4332) 8%);
+}
+
+.journey__pill--solid {
+  background: var(--id-forest, #1b4332);
+  color: var(--id-surface-card, #FFFFFF);
+  box-shadow: var(--id-shadow-ambient);
+}
+
+.journey__pill--solid:hover {
+  box-shadow: var(--id-shadow-lift);
+}
+
+.journey__pill:active {
+  transform: var(--id-press-transform);
+  transition-duration: var(--id-dur-press);
+}
+
+/* Hero ------------------------------------------------------------------ */
+
+.journey__hero {
+  padding: clamp(26px, 4.8vw, 44px);
+  border-radius: var(--journey-card-radius);
+  background: var(--id-forest, #1b4332);
+  color: var(--id-surface-card, #FFFFFF);
+}
+
+.journey__hero h1 {
+  margin: 0;
+  font-family: var(--j-display);
+  font-size: clamp(31px, 5.9vw, 60px);
+  font-weight: 700;
+  line-height: var(--id-leading-display);
+  letter-spacing: -0.02em;
+  color: var(--id-surface-card, #FFFFFF);
+  text-wrap: balance;
+}
+
+.journey__hero h1 span {
+  color: var(--id-sand);
+}
+
+.journey__hero p {
+  margin: 14px 0 0;
+  font-size: clamp(17px, 2.2vw, 24px);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--id-surface-card, #FFFFFF) 82%, var(--id-forest, #1b4332));
+  text-wrap: pretty;
+}
+
+/* Cards ----------------------------------------------------------------- */
+
+.journey__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--journey-gap);
+  margin-top: var(--journey-gap);
+}
+
+.journey-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--id-sand);
+  border-radius: var(--journey-card-radius);
+  background: var(--id-surface-card);
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--id-shadow-soft);
+  transition: transform var(--id-dur) var(--id-ease),
+    box-shadow var(--id-dur) var(--id-ease),
+    border-color var(--id-dur) var(--id-ease);
+}
+
+.journey-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--id-shadow-ambient);
+  border-color: color-mix(in srgb, var(--id-sand) 60%, var(--id-brand-primary, #1b4332) 22%);
+}
+
+.journey-card:active {
+  transform: var(--id-press-transform);
+  transition-duration: var(--id-dur-press);
+}
+
+.journey-card__media {
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--id-surface-well);
+  overflow: hidden;
+}
+
+.journey-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--id-dur-slow) var(--id-ease);
+}
+
+.journey-card:hover .journey-card__media img {
+  transform: scale(1.02);
+}
+
+.journey-card__label {
+  display: block;
+  align-self: stretch;
+  width: 100%;
+  padding: 18px 22px 22px;
+  text-align: left;
+  font-family: var(--j-display);
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--id-forest, #1b4332);
+}
+
+/* Free to explore ------------------------------------------------------- */
+
+.journey__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: var(--journey-gap);
+  padding: clamp(20px, 3vw, 28px);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--id-sand) 55%, var(--id-surface-card, #FFFFFF));
+}
+
+.journey__check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--id-surface-card, #FFFFFF);
+  color: var(--id-brand-primary, #1b4332);
+}
+
+.journey__check svg {
+  width: 27px;
+  height: 27px;
+  stroke-width: 2.8;
+}
+
+.journey__note strong {
+  display: block;
+  font-family: var(--j-display);
+  font-size: clamp(19px, 2.2vw, 22px);
+  font-weight: 700;
+  color: var(--id-forest, #1b4332);
+}
+
+.journey__note p {
+  margin: 6px 0 0;
+  text-align: left;
+  font-size: clamp(16px, 1.9vw, 18px);
+  line-height: 1.5;
+  color: var(--id-forest, #1b4332);
+}
+
+.journey__note a {
+  color: var(--id-forest, #1b4332);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Footer ---------------------------------------------------------------- */
+
+.journey__foot {
+  margin-top: var(--journey-gap);
+  padding: clamp(20px, 3vw, 28px);
+  border-radius: var(--journey-card-radius);
+  background: var(--id-forest, #1b4332);
+  color: var(--id-surface-card, #FFFFFF);
+}
+
+.journey__foot-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.journey__foot-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--id-sand);
+}
+
+.journey__foot-mark img {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+.journey__foot-brand p {
+  margin: 0;
+  text-align: left;
+  font-family: var(--j-display);
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 700;
+  color: var(--id-surface-card, #FFFFFF);
+}
+
+.journey__foot-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.journey__foot-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--id-surface-card, #FFFFFF) 34%, transparent);
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--id-surface-card, #FFFFFF);
+  text-decoration: none;
+  text-align: center;
+  transition: background var(--id-dur) var(--id-ease),
+    transform var(--id-dur-fast) var(--id-ease-spring);
+}
+
+.journey__foot-links a:hover {
+  background: color-mix(in srgb, var(--id-surface-card, #FFFFFF) 12%, transparent);
+}
+
+.journey__foot-links a:active {
+  transform: var(--id-press-transform);
+  transition-duration: var(--id-dur-press);
+}
+
+/* Focus ----------------------------------------------------------------- */
+
+.journey a:focus-visible {
+  outline: 2px solid var(--id-brand-primary, #1b4332);
+  outline-offset: 3px;
+  border-radius: 16px;
+}
+
+/* Entry: one quiet rise per block, never a bounce on every control. ------ */
+
+.journey__hero,
+.journey__cards,
+.journey__note,
+.journey__foot {
+  animation: journeyRise var(--id-dur-slow) var(--id-ease) both;
+}
+
+.journey__cards { animation-delay: 60ms; }
+.journey__note { animation-delay: 110ms; }
+.journey__foot { animation-delay: 150ms; }
+
+@keyframes journeyRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Mobile ---------------------------------------------------------------- */
+
+@media (max-width: 620px) {
+  .journey__cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journey__bar {
+    gap: 8px;
+  }
+
+  .journey__auth {
+    gap: 8px;
+  }
+
+  .journey__pill {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .journey__word {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+
+  .journey__mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .journey__mark img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .journey__foot-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey__hero,
+  .journey__cards,
+  .journey__note,
+  .journey__foot {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

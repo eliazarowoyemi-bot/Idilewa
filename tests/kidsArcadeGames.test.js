@@ -62,7 +62,7 @@ test('the legacy Kids Arcade route opens the shared Code Playground catalogue', 
 });
 
 test('the academy merges the game-vocabulary accordion into the coding challenges', () => {
-  assert.match(indexHtml, /Game words &amp; translations · Àwọn ọ̀rọ̀ eré/);
+  assert.match(indexHtml, /Game Words &amp; Translations · Àwọn Ọ̀rọ̀ Eré/);
   assert.match(indexHtml, /<details class="id-approved-accordion">/);
 });
 

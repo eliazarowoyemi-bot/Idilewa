@@ -1,15 +1,16 @@
 import './styles/site-footer.css';
-import { codeSecondsLeft, createChildCredentials, currentCode } from './src/childCredentials.js';
 import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterMarkup.js';
 import './src/authDialogLoader.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
-import landingHomeHeroUrl from './assets/landing-home-hero.webp';
-import landingFeatureVoiceUrl from './assets/landing-feature-voice.webp';
-import landingFeatureCodeUrl from './assets/landing-feature-code.webp';
-import landingFeatureAiUrl from './assets/landing-feature-ai.webp';
-import landingFeatureHeritageUrl from './assets/landing-feature-heritage.webp';
-import landingJourneyLearnersUrl from './assets/landing-journey-learners.webp';
+import { V5_ASSETS, resolveLegacyAsset } from './src/v5Assets.js';
+const landingHomeHeroUrl = V5_ASSETS.journey.full;
+const landingFeatureVoiceUrl = V5_ASSETS.vocabulary.sm;
+const landingFeatureCodeUrl = V5_ASSETS.coding.sm;
+const landingFeatureAiUrl = V5_ASSETS.conversation.sm;
+const landingFeatureHeritageUrl = V5_ASSETS.heritage.sm;
+const landingJourneyLearnersUrl = V5_ASSETS.academy.full;
 import './src/convexClient.js';
+import './src/creditsExperience.js';
 import {
   init3DCodeRobotGlyphs,
   init3DAuthCanvas,
@@ -65,6 +66,7 @@ import {
   getAdultLearningSummary,
   submitEducatorConnectionRequest,
   withdrawEducatorConnection,
+  replyToFamilyMessage,
   decideEducatorTeachingRequest,
   acceptEducatorTeachingRequest,
   rejectEducatorTeachingRequest,
@@ -354,29 +356,29 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   const LABELS = Object.fromEntries(ROUTES.map((r) => [r, r === 'index' ? 'Home' : r.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())]));
   Object.assign(LABELS, {
-    'voice-language': 'Choose a voice lesson language',
+    'voice-language': 'Choose A Voice Lesson Language',
     'ai-conversation': 'AI Conversation',
     'heritage-library': 'Heritage Library',
-    'voice-grade': 'Choose a voice lesson grade',
-    'voice-audio': 'Voice audio lessons',
-    'voice-practice': 'Voice lesson practice',
-    'voice-text-to-speech': 'Text to Speech',
+    'voice-grade': 'Choose A Voice Lesson Grade',
+    'voice-audio': 'Voice Audio Lessons',
+    'voice-practice': 'Voice Lesson Practice',
+    'voice-text-to-speech': 'Text To Speech',
     'voice-cloning': 'Voice Cloning',
-    'voice-speech-to-text': 'Speech to Text',
+    'voice-speech-to-text': 'Speech To Text',
     'voice-translation': 'Translation',
   });
-  LABELS.ifa_odu = 'Odu culture note';
+  LABELS.ifa_odu = 'Odu Culture Note';
   LABELS.owe = 'Owe';
-  LABELS.owe_add = 'Share a proverb';
+  LABELS.owe_add = 'Share A Proverb';
   LABELS.owe_detail = 'Owe'; LABELS.owe_story = 'Owe'; LABELS.owe_reflection = 'Owe';
-  LABELS.connect_students = 'Connect with Students'; LABELS.connect_teachers = 'Connect with Teachers';
-  LABELS.consent = 'Parent & guardian consent';
+  LABELS.connect_students = 'Connect With Students'; LABELS.connect_teachers = 'Connect With Teachers';
+  LABELS.consent = 'Parent & Guardian Consent';
   LABELS.contact = 'Contact';
   LABELS.privacy = 'Privacy';
   LABELS.library = 'Library';
-  LABELS.game = 'Tile game';
+  LABELS.game = 'Tile Game';
   LABELS.voice_lessons = 'Voice Lessons';
-  LABELS['voice-progress'] = 'Voice progress';
+  LABELS['voice-progress'] = 'Voice Progress';
   Object.assign(LABELS, {
     families: 'For Parents',
     'parent-login': 'Parent Login',
@@ -387,17 +389,17 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-messages': 'Tutorship',
     'parent-settings': 'Settings',
     tutor: 'Tutor Portal',
-    'tutor-login': 'Tutor sign in',
-    'tutor-signup': 'Create tutor account',
-    'tutor-dashboard': 'Tutor dashboard',
-    'tutor-find-child': 'Find a child',
-    'tutor-students': 'My students',
-    'tutor-consent': 'Parent consent',
-    'tutor-lesson': 'Today’s lesson',
-    'tutor-messages': 'Tutor messages',
-    'tutor-profile': 'Tutor profile',
-    'tutor-availability': 'Tutor availability',
-    'tutor-settings': 'Tutor settings'
+    'tutor-login': 'Tutor Sign In',
+    'tutor-signup': 'Create Tutor Account',
+    'tutor-dashboard': 'Tutor Dashboard',
+    'tutor-find-child': 'Find A Child',
+    'tutor-students': 'My Students',
+    'tutor-consent': 'Parent Consent',
+    'tutor-lesson': 'Today’s Lesson',
+    'tutor-messages': 'Tutor Messages',
+    'tutor-profile': 'Tutor Profile',
+    'tutor-availability': 'Tutor Availability',
+    'tutor-settings': 'Tutor Settings'
   });
 
   const defaults = {
@@ -580,7 +582,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const imageUrl = (filename) => window.__IDILEWA_ASSETS__?.[filename] || `/assets/${filename}`;
+  const imageUrl = (filename) => {
+    if (filename === 'idilewa-mark.png' || filename === 'idilewa-mark.svg' || filename === 'favicon.svg') {
+      return window.__IDILEWA_ASSETS__?.[filename] || `/assets/${filename}`;
+    }
+    return resolveLegacyAsset(filename);
+  };
   const icon = (name, size = 20, extraClass = '') => `<svg class="icon ${extraClass}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.sparkles}</svg>`;
   const getLanguage = (id = state.currentLang) => {
     const active = LANGUAGES.find((l) => l.id === id);
@@ -697,7 +704,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? `<img src="${esc(profilePhoto)}" alt="" />`
       : esc(avatarLabel);
     const accountActions = currentUser
-      ? `<a class="header-profile ${page === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Open profile"${page === 'profile' ? ' aria-current="page"' : ''}><span class="header-avatar">${profileAvatar}</span><span class="header-profile-label">${esc(currentUser.name || 'Profile')}</span></a><button class="header-signout" type="button" data-action="account-sign-out">Sign out</button>`
+      ? `<a class="header-profile ${page === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Open profile"${page === 'profile' ? ' aria-current="page"' : ''}><span class="header-avatar">${profileAvatar}</span><span class="header-profile-label">${esc(currentUser.name || 'Profile')}</span></a><button class="header-signout" type="button" data-action="account-sign-out">Sign Out</button>`
       : `${routeLink('parent-login', 'Log in', 'header-signin')}${routeLink(academyShell ? 'voice_lessons' : 'parent-signup', academyShell ? 'Start Learning' : 'Get started', 'button button-primary header-cta')}`;
     const navigationControls = page === 'voice_lessons'
       ? ''
@@ -733,7 +740,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <div class="mobile-menu-head"><div class="mobile-menu-heading"><span>YOUR NEXT STEP</span><strong id="mobile-menu-title">Explore Ìdíléwa</strong></div><button class="icon-button mobile-menu-close" type="button" data-action="toggle-menu" aria-label="Close navigation" autofocus>${icon('close', 20)}</button></div>
           <div class="mobile-menu-list">${menu}${routeLink('contact', `${icon('send', 19)}<span>Contact</span>${icon('arrow', 16)}`, 'mobile-menu-link')}${routeLink('privacy', `${icon('lock', 19)}<span>Privacy</span>${icon('arrow', 16)}`, 'mobile-menu-link')}</div>
           <div class="mobile-menu-bottom">${currentUser
-            ? `${routeLink('profile', `${icon('user', 15)} Open your profile ${icon('arrow', 14)}`, 'button button-primary')}<button class="button button-outline" type="button" data-action="account-sign-out">Sign out</button>`
+            ? `${routeLink('profile', `${icon('user', 15)} Open your profile ${icon('arrow', 14)}`, 'button button-primary')}<button class="button button-outline" type="button" data-action="account-sign-out">Sign Out</button>`
             : `${routeLink('parent-login', 'Log in', 'button button-outline')}${routeLink('parent-signup', 'Get started', 'button button-primary')}`}</div>
         </div>
       </dialog>`;
@@ -787,7 +794,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const mobileNav = document.getElementById('mobile-nav');
     mobileNav.className = 'mobile-nav mobile-bottom-navigation';
     mobileNav.setAttribute('aria-label', 'Primary navigation');
-    if (page === 'ai-conversation' || page.startsWith('tutor') || currentUser?.role === 'educator') {
+    // Parent dashboards navigate from the slide-in drawer, so they never get a tab bar.
+    if (parentPortal || page === 'ai-conversation' || page.startsWith('tutor') || currentUser?.role === 'educator') {
       mobileNav.replaceChildren();
       mobileNav.hidden = true;
       document.body.classList.remove('has-mobile-bottom-navigation');
@@ -795,28 +803,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     mobileNav.hidden = false;
     document.body.classList.add('has-mobile-bottom-navigation');
-    if (parentPortal) {
-      const items = page === 'parent-dashboard'
-        ? [
-          { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
-          { route: 'parent-children', label: 'Children', ico: 'people' },
-          { route: 'parent-progress', label: 'Progress', ico: 'chart' },
-          { route: 'parent-messages', label: 'Tutorship', ico: 'school' },
-          { route: 'parent-settings', label: 'More', ico: 'settings' },
-        ]
-        : [
-          { route: 'parent-dashboard', label: 'Overview', ico: 'home' },
-          { route: 'parent-children', label: 'Children', ico: 'people' },
-          { route: 'parent-progress', label: 'Progress', ico: 'chart' },
-          { route: 'parent-messages', label: 'Tutorship', ico: 'school' },
-          { route: 'parent-settings', label: 'Settings', ico: 'settings' },
-        ];
-      mobileNav.innerHTML = items.map((item) => {
-        const active = page === item.route;
-        return `<a href="#/${item.route}" data-route="${item.route}" class="mobile-tab mobile-navigation-item ${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${icon(item.ico, 20)}<span>${item.label}</span></a>`;
-      }).join('');
-      return;
-    }
     const items = [
       { route: 'voice_lessons', label: 'Learn', ico: 'book', active: page === 'index' || page === 'voice_lessons' || page.startsWith('voice-') || ['languages', 'course', 'lesson', 'kids'].includes(page) },
       { route: 'heritage-library', label: 'Explore', ico: 'quote', active: ['heritage-library', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'keepers', 'about'].includes(page) },
@@ -910,27 +896,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ${renderAcademyLanguageChoices()}
       </section>
       <nav class="academy-home-feature-grid" aria-label="Explore Idilewa learning experiences">${experienceCards}</nav>
-      <section class="playstore-listing" aria-labelledby="playstore-listing-title">
-        <div class="container">
-          <div class="playstore-listing-card">
-            <div class="playstore-listing-head">
-              <img class="playstore-app-icon" src="./assets/idilewa-mobile-app-template.jpg" alt="Idilewa mobile app preview" loading="lazy" />
-              <div class="playstore-app-meta">
-                <h2 id="playstore-listing-title">Idilewa</h2>
-                <p class="playstore-developer">Idilewa Learning</p>
-                <p class="playstore-rating">${icon('star', 14)} 4.8 · Education · In-app purchases</p>
-              </div>
-              <a class="playstore-install-button" href="#" aria-label="Install Idilewa">${icon('download', 16)} Install</a>
-            </div>
-            <p class="playstore-about">Learn African languages, hear living heritage and practise speaking with a warm, family-first mobile app experience.</p>
-            <div class="playstore-bottom-nav" aria-label="App navigation">
-              <span>${icon('home', 14)} Home</span>
-              <span>${icon('book', 14)} Learn</span>
-              <span>${icon('user', 14)} Profile</span>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>`;
   }
 
@@ -960,7 +925,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             <div class="hero-social-proof"><div class="mini-avatars"><span>A</span><span>Ẹ</span><span>Ụ</span><span>✳</span></div><span>For curious learners, families<br class="desktop-only" /> and the next generation</span></div>
           </div>
           <div class="hero-visual home-hero-art">
-            <img src="./assets/idilewa-family-view.png" alt="Idilewa Living Family View showing a family learning together" />
+            <img src="/assets/aistudio/v5-m-family_c21992c8.webp" alt="Idilewa Living Family View showing a family learning together" />
             <section class="home-voice-promo" aria-labelledby="home-voice-promo-title">
               <div class="home-voice-promo-copy">
                 <span class="home-voice-promo-kicker">${icon('headphones', 14)} Voice lessons · sound &amp; tonal practice</span>
@@ -1204,16 +1169,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
                 </div>
                 <div class="landing-phone-search">${icon('search', 14)}<span>Search stories, topics or children</span></div>
                 <div class="landing-phone-story">
-                  <img src="/assets/stories-culture.jpg" alt="" />
+                  <img src="/assets/aistudio/v5-m-heritage-800_c52efde9.webp" alt="" />
                   <span class="landing-phone-popular">POPULAR TODAY</span>
                   <strong>A steady pace can carry you further.</strong>
                   <span class="landing-phone-read">Read the story ${icon('arrow', 12)}</span>
                 </div>
                 <div class="landing-phone-section-heading"><span><strong>EXPLORE</strong><small>Choose your journey</small></span><strong>Your profile ${icon('arrow', 11)}</strong></div>
                 <div class="landing-phone-tiles">
-                  <div><img src="/assets/child-language-yoruba.jpg" alt="" /><strong>Values<br />&amp; Habits</strong><small>Timeless lessons for everyday life.</small></div>
-                  <div><img src="/assets/home-family-learning.jpg" alt="" /><strong>Our<br />Identity</strong><small>Explore who we are and where we come from.</small></div>
-                  <div><img src="/assets/african-kids-friends.jpg" alt="" /><strong>Think<br />&amp; Grow</strong><small>Solve problems. Make better choices.</small></div>
+                  <div><img src="/assets/aistudio/v5-dest-language-800_8eb31546.webp" alt="" /><strong>Values<br />&amp; Habits</strong><small>Timeless lessons for everyday life.</small></div>
+                  <div><img src="/assets/aistudio/v5-m-family-800_e9df5c13.webp" alt="" /><strong>Our<br />Identity</strong><small>Explore who we are and where we come from.</small></div>
+                  <div><img src="/assets/aistudio/v5-role-explore-800_1768aafa.webp" alt="" /><strong>Think<br />&amp; Grow</strong><small>Solve problems. Make better choices.</small></div>
                 </div>
                 <div class="landing-phone-nav"><span>${icon('home', 13)}Home</span><span>${icon('book', 13)}Stories</span><span>${icon('globe', 13)}Culture</span><span>${icon('sparkles', 13)}Riddles</span><span>${icon('user', 13)}Profile</span></div>
               </div>
@@ -1251,7 +1216,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           </section>
 
           <section class="landing-story-card">
-            <img src="/assets/stories-culture.jpg" alt="A family sharing cultural stories together" loading="lazy" />
+            <img src="/assets/aistudio/v5-m-heritage-800_c52efde9.webp" alt="A family sharing cultural stories together" loading="lazy" />
             <div><span class="section-kicker">Culture that carries us</span><h2>Learn from the voices around you.</h2><p>Explore sayings and traditions passed from one generation to the next.</p>${routeLink('heritage-library', `Explore oral traditions ${icon('arrow', 14)}`, 'text-link')}</div>
           </section>
         </main>
@@ -1291,7 +1256,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const soon = plannedLanguages.map((l) => `<button type="button" class="soon-language" data-action="notify-language" data-lang="${l.id}"><span class="soon-glyph">${l.glyph}</span><span class="soon-copy"><strong>${l.name}</strong><small>${l.region}</small></span><span class="soon-badge">${state.interested.includes(l.id) ? 'Saved' : 'Coming soon'}</span></button>`).join('');
     return `<div class="container route-page language-page">
       <div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><span>Learn</span><span class="breadcrumb-sep" aria-hidden="true"></span><strong>Languages</strong></div>
-      <section class="language-page-hero"><div class="language-page-copy"><span class="section-kicker">The first step is yours</span><h1>Find a language<br /><em>that feels like home.</em></h1><p>Choose an available language path. Each is built to grow with you—from a first greeting to stories, culture and more.</p><div class="language-page-badges"><span>${icon('shield', 16)} Designed to grow</span><span>${icon('volume', 16)} Listen as you learn</span></div></div><div class="language-page-art"><img src="./assets/yoruba-kids-culture.jpg" alt="Children in beautiful Yorùbá attire reading together" /><div class="art-note">Words connect us <span>✦</span></div>
+      <section class="language-page-hero"><div class="language-page-copy"><span class="section-kicker">The first step is yours</span><h1>Find a language<br /><em>that feels like home.</em></h1><p>Choose an available language path. Each is built to grow with you—from a first greeting to stories, culture and more.</p><div class="language-page-badges"><span>${icon('shield', 16)} Designed to grow</span><span>${icon('volume', 16)} Listen as you learn</span></div></div><div class="language-page-art"><img src="/assets/aistudio/v5-dest-language-800_8eb31546.webp" alt="Children in beautiful Yorùbá attire reading together" /><div class="art-note">Words connect us <span>✦</span></div>
       </div>
       <section class="language-alphabet-section scroll-3d-reveal" style="margin: 28px 0; background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px;">
         <div class="section-heading" style="margin-bottom: 16px;">
@@ -2827,6 +2792,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
+        if (response.status === 402 && result?.code === 'credits_exhausted') {
+          const { reportCreditExhaustion } = await import('./src/creditsClient.js');
+          reportCreditExhaustion(result);
+        }
         throw new Error(result?.error || 'The private compiler is not available on this host.');
       }
 
@@ -3046,7 +3015,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <span class="translation-studio-mark">${icon('volume', 19)}</span>
           <div><h1>AI Translate &amp; Listen Studio</h1><p>Type, translate, record and build your vocabulary in Yorùbá, Igbo, Hausa and more.</p></div>
         </div>
-        <img src="./assets/code-kids.jpg" alt="Two children learning together on a laptop" />
+        <img src="/assets/aistudio/v5-m-coding-800_dbf6bafc.webp" alt="Two children learning together on a laptop" />
       </header>
     </div>`;
   }
@@ -3248,7 +3217,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         </header>
         ${renderVoicePracticeLessonNavigation(selectedLanguage, lessonLevel, gradePath, practiceLessons, activeLesson)}
         <div class="voice-practice-card">
-          <img class="voice-practice-child" src="/assets/speaking-practice-child.jpg" alt="A smiling child enjoying speaking practice" />
+          <img class="voice-practice-child" src="/assets/aistudio/v5-m-vocabulary-800_02233b01.webp" alt="A smiling child enjoying speaking practice" />
           <article class="voice-practice-panel">
             <div class="voice-practice-lesson-meta">
               <span>Lesson ${activeIndex + 1}</span>
@@ -3366,7 +3335,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderOriki() {
-    return `<div class="container route-page culture-detail-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span>${routeLink('oral_genre', 'Oral genres')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Oríkì</strong></div><section class="culture-detail-hero"><div><span class="section-kicker">Yorùbá oral tradition · guided introduction</span><h1>Oríkì:<br /><em>praise that remembers.</em></h1><p>Oríkì is often described as praise poetry, but each piece carries the voice, knowledge and context of the people who share it.</p><div class="hero-actions"><button class="button button-primary" data-action="play-audio" data-text="Oriki is a living form of praise and remembrance.">${icon('volume', 17)} Hear a short introduction</button>${aiHelperButton('oriki')}</div></div><div class="culture-detail-art"><img src="./assets/yoruba-educator-woman.jpg" alt="Yorùbá woman educator wearing richly woven aso-oke attire" /><div class="culture-art-caption">Hear the voice.<br />Ask about the meaning.</div>\n    </section>${renderStepper(['Tradition', 'Genre', 'Piece', 'Reflection'], 2)}<div class="detail-content-grid"><article class="detail-reading"><span class="section-kicker">A way to listen</span><h2>Notice more than the words.</h2><p>Listen for rhythm, repetition and the relationship between the speaker and the person being addressed. A phrase may carry family history, place, humour or a quality someone is known for.</p><p>There is no single version that speaks for everyone. Meaning changes with voice and context, so learn from the people who know the story behind the words.</p><div class="detail-prompt"><strong>Try this reflection</strong><p>What do you notice about the speaker’s tone? What would you want to ask before repeating the words?</p></div><div class="detail-actions">${routeLink('voices', 'Explore voices ' + icon('arrow', 14), 'text-link')}${routeLink('keepers', 'Learn from keepers ' + icon('arrow', 14), 'text-link')}</div></article><aside class="detail-side-card"><span class="side-card-icon">${icon('heart', 21)}</span><span class="section-kicker">Learn with care</span><h3>Context makes listening more meaningful.</h3><p>Ask who is sharing, what the words mean to them and whether the story is theirs to pass on.</p>${aiHelperButton('oriki')}${routeLink('oral_genre', 'More oral forms ' + icon('arrow', 14), 'text-link')}</aside></div></div>`;
+    return `<div class="container route-page culture-detail-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span>${routeLink('oral_genre', 'Oral genres')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Oríkì</strong></div><section class="culture-detail-hero"><div><span class="section-kicker">Yorùbá oral tradition · guided introduction</span><h1>Oríkì:<br /><em>praise that remembers.</em></h1><p>Oríkì is often described as praise poetry, but each piece carries the voice, knowledge and context of the people who share it.</p><div class="hero-actions"><button class="button button-primary" data-action="play-audio" data-text="Oriki is a living form of praise and remembrance.">${icon('volume', 17)} Hear a short introduction</button>${aiHelperButton('oriki')}</div></div><div class="culture-detail-art"><img src="/assets/aistudio/v5-role-tutor-800_e8b802fd.webp" alt="Yorùbá woman educator wearing richly woven aso-oke attire" /><div class="culture-art-caption">Hear the voice.<br />Ask about the meaning.</div>\n    </section>${renderStepper(['Tradition', 'Genre', 'Piece', 'Reflection'], 2)}<div class="detail-content-grid"><article class="detail-reading"><span class="section-kicker">A way to listen</span><h2>Notice more than the words.</h2><p>Listen for rhythm, repetition and the relationship between the speaker and the person being addressed. A phrase may carry family history, place, humour or a quality someone is known for.</p><p>There is no single version that speaks for everyone. Meaning changes with voice and context, so learn from the people who know the story behind the words.</p><div class="detail-prompt"><strong>Try this reflection</strong><p>What do you notice about the speaker’s tone? What would you want to ask before repeating the words?</p></div><div class="detail-actions">${routeLink('voices', 'Explore voices ' + icon('arrow', 14), 'text-link')}${routeLink('keepers', 'Learn from keepers ' + icon('arrow', 14), 'text-link')}</div></article><aside class="detail-side-card"><span class="side-card-icon">${icon('heart', 21)}</span><span class="section-kicker">Learn with care</span><h3>Context makes listening more meaningful.</h3><p>Ask who is sharing, what the words mean to them and whether the story is theirs to pass on.</p>${aiHelperButton('oriki')}${routeLink('oral_genre', 'More oral forms ' + icon('arrow', 14), 'text-link')}</aside></div></div>`;
   }
 
   function aiHelperButton(topic = 'general') {
@@ -3454,7 +3423,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         : '';
     return `<div class="container route-page owe-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span>${routeLink('oral_genre', 'Oral genres')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Òwe · Proverbs</strong></div>
       <section class="owe-hero"><div class="owe-hero-copy"><span class="section-kicker">Òwe · Yorùbá proverbs</span><h1>A few words.<br /><em>A world to think about.</em></h1><p>Follow one proverb from its words, to a translation and meaning, into a story and your own reflection. Meaning and use can change with context, speaker and community.</p><div class="hero-actions">${routeLink('owe_detail', `Begin the Owe lesson ${icon('arrow', 15)}`, 'button button-primary')}${aiHelperButton('owe')}</div>${routeLink('owe_add', `Share a proverb ${icon('plus', 15)}`, 'text-link owe-share-link')}</div>
-        <div class="owe-feature-photo"><img src="./assets/yoruba-educator-woman.jpg" alt="Yorùbá woman educator in richly woven aso-oke attire" /><div class="owe-feature-shade"></div><div class="owe-feature-content"><span class="section-kicker">A guided proverb · step one</span><blockquote>Sùúrù ni baba ìwà.</blockquote><p>A common classroom rendering: “Patience is the father of good character.”</p><span class="owe-feature-credit">Translations vary; learn with a fluent speaker.</span></div>\n    </section>
+        <div class="owe-feature-photo"><img src="/assets/aistudio/v5-role-tutor-800_e8b802fd.webp" alt="Yorùbá woman educator in richly woven aso-oke attire" /><div class="owe-feature-shade"></div><div class="owe-feature-content"><span class="section-kicker">A guided proverb · step one</span><blockquote>Sùúrù ni baba ìwà.</blockquote><p>A common classroom rendering: “Patience is the father of good character.”</p><span class="owe-feature-credit">Translations vary; learn with a fluent speaker.</span></div>\n    </section>
       ${renderStepper(['Proverb', 'Translation & meaning', 'Moral story', 'Reflect'], activeStep)}
       <section class="proverb-sequence"><div class="section-heading"><div><span class="section-kicker">A four-part learning journey</span><h2>Read, understand, imagine, reflect.</h2><p>Each step builds on the words without claiming one translation speaks for everyone.</p></div></div><div class="proverb-learning-row">
         ${routeLink('owe_detail', `<span class="sequence-number">02</span><span class="feature-icon tone-mint">${icon('book', 20)}</span><h3>Translation & meaning</h3><p>Read the proverb, meet one translation and unpack the idea.</p><span class="sequence-link">Read this section ${icon('arrow', 14)}</span>`, 'sequence-card sequence-card-active')}
@@ -3494,7 +3463,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const result = state.quizResults['owe-story:comprehension'] || '';
     if (!meaningDone) return `<section class="owe-unified-section owe-story-page" id="owe-story"><section class="owe-sequence-gate"><span class="section-kicker">Step 3 · Moral story · locked</span><h2>Understand the proverb<br /><em>before the story.</em></h2><p>Read the translation and meaning, then answer one quick question. The moral story unlocks after that step.</p>${routeLink('owe_detail', `Return to translation & meaning ${icon('arrow', 15)}`, 'button button-primary')}${aiHelperButton('owe')}</section></section>`;
     return `<section class="owe-unified-section owe-story-page" id="owe-story"><div class="owe-section-heading"><span class="section-kicker">Step 3 · Moral story</span><h2>A story about patience, care and growth.</h2><p>Continue after completing the meaning check.</p></div>
-      <section class="owe-story-layout"><div class="owe-story-image"><img src="./assets/yoruba-kids-culture.jpg" alt="Children in traditional Yorùbá attire reading together" /><span class="image-caption">A story made for this learning activity.</span></div><article class="owe-story-reading"><span class="section-kicker">Step 3 · An original learning story · 3 min</span><h2>Dami and the<br /><em>okra seed.</em></h2><p class="story-subhead">A new classroom story about patience, care and letting things grow.</p><div class="story-credit-note">${icon('info', 16)} This story was written for the Idilewa lesson. It is not presented as a traditional folktale.</div>
+      <section class="owe-story-layout"><div class="owe-story-image"><img src="/assets/aistudio/v5-dest-language-800_8eb31546.webp" alt="Children in traditional Yorùbá attire reading together" /><span class="image-caption">A story made for this learning activity.</span></div><article class="owe-story-reading"><span class="section-kicker">Step 3 · An original learning story · 3 min</span><h2>Dami and the<br /><em>okra seed.</em></h2><p class="story-subhead">A new classroom story about patience, care and letting things grow.</p><div class="story-credit-note">${icon('info', 16)} This story was written for the Idilewa lesson. It is not presented as a traditional folktale.</div>
         <div class="story-text"><p>At the start of the rainy season, Dami planted an okra seed beside her grandmother’s garden. Each day, she watered it and checked the soft earth.</p><p>On the second day, nothing had changed. Dami wondered if the seed had forgotten her. Her grandmother smiled and reminded her that caring for something includes giving it time.</p><p>Dami kept watering the seed and clearing away little weeds. Later, a green shoot appeared. She felt proud: patience had not meant sitting still. It meant caring steadily while something grew.</p></div>
         <section class="owe-story-quiz"><span class="section-kicker">Check what you noticed</span><h2>What did Dami do while she waited?</h2><div class="story-answer-list">${[['She kept caring for the seed.', true], ['She stopped visiting the garden.', false], ['She dug up the seed each morning.', false]].map(([label, correct], i) => `<button class="story-answer ${result === 'correct' && correct ? 'answer-correct' : ''}" data-action="owe-story-answer" data-key="comprehension" data-correct="${correct}" ${result === 'correct' ? 'disabled' : ''}><span>${String.fromCharCode(65 + i)}</span>${label}${result === 'correct' && correct ? icon('check', 17) : icon('arrow', 15)}</button>`).join('')}</div>${result === 'retry' ? `<div class="answer-feedback feedback-retry">Try again: what was Dami doing in the garden each day?</div>` : ''}${result === 'correct' ? `<div class="answer-feedback feedback-correct">Exactly—she kept caring for the seed as she waited.</div>` : ''}</section>
         <div class="owe-lesson-actions">${routeLink('owe_detail', 'Review the meaning', 'text-link')}${result === 'correct' ? routeLink('owe_reflection', `Continue to your reflection ${icon('arrow', 15)}`, 'button button-primary') : '<button class="button button-primary" disabled>Answer the story question to continue</button>'}</div>
@@ -3516,7 +3485,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <fieldset class="feeling-fieldset"><legend>How might you feel when you have to wait?</legend><div class="feeling-picker">${feelings.map((feeling) => `<button type="button" class="feeling-chip ${state.reflectionFeeling === feeling ? 'is-selected' : ''}" data-action="select-feeling" data-feeling="${feeling}" aria-pressed="${state.reflectionFeeling === feeling}">${feeling}</button>`).join('')}</div></fieldset>
         <form class="reflection-form" data-form="owe-reflection"><label for="oweThought">What do you think? What could you do with patience?</label><textarea id="oweThought" name="thought" rows="5" maxlength="600" placeholder="You could write a sentence, a plan or a question…" required></textarea><small>Keep it general—please do not write a full name, address or other private details.</small><button class="button button-primary" type="submit">Save my reflection on this device ${icon('arrow', 15)}</button></form>
         ${latest ? `<div class="reflection-saved"><span class="section-kicker">Saved locally on this browser</span><strong>${esc(latest.feeling || 'A thought')} · ${new Date(latest.createdAt).toLocaleDateString()}</strong><p>${esc(latest.thought)}</p><small>This is visible to people who use this device. Nothing is sent to a server.</small></div>` : ''}
-      </article><aside class="reflection-aside"><div class="detail-side-card"><span class="side-card-icon">${icon('heart', 21)}</span><span class="section-kicker">A gentle reminder</span><h3>Waiting can still include action.</h3><p>Dami cared for her seed. What is one kind or helpful thing you might do while you wait?</p>${aiHelperButton('owe')}</div><img class="reflection-kids-photo" src="./assets/yoruba-kids-culture.jpg" alt="Friends learning together in traditional Yorùbá clothing" /></aside></section>
+      </article><aside class="reflection-aside"><div class="detail-side-card"><span class="side-card-icon">${icon('heart', 21)}</span><span class="section-kicker">A gentle reminder</span><h3>Waiting can still include action.</h3><p>Dami cared for her seed. What is one kind or helpful thing you might do while you wait?</p>${aiHelperButton('owe')}</div><img class="reflection-kids-photo" src="/assets/aistudio/v5-dest-language-800_8eb31546.webp" alt="Friends learning together in traditional Yorùbá clothing" /></aside></section>
       <div class="owe-lesson-actions reflection-back-actions">${routeLink('owe_story', 'Back to the story', 'text-link')}</div></section>`;
   }
 
@@ -3541,7 +3510,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderGeneric(key) {
     const meta = PAGE_META[key];
     if (!meta) return renderHome();
-    const imageSrc = meta.image === 'code' ? './assets/code-kids.jpg' : meta.image === 'kids' ? './assets/yoruba-kids-culture.jpg' : meta.image === 'hero' ? './assets/hero-reader.jpg' : '';
+    const imageSrc = meta.image === 'code' ? '/assets/aistudio/v5-m-coding-800_dbf6bafc.webp' : meta.image === 'kids' ? '/assets/aistudio/v5-dest-language-800_8eb31546.webp' : meta.image === 'hero' ? '/assets/aistudio/v5-m-family-800_e9df5c13.webp' : '';
     const cards = meta.cards.map((card) => `<a class="editorial-card tone-${card.tone || 'mint'}" href="#/${card.route}" data-route="${card.route}"><span class="editorial-card-icon">${icon(card.icon, 20)}</span><span class="editorial-card-overline">Explore</span><h3>${card.title}</h3><p>${card.text}</p><span class="editorial-card-go">Learn more ${icon('arrow', 14)}</span></a>`).join('');
     const interestForm = meta.form ? `<div class="interest-form"><span class="form-label">${meta.form === 'school' ? 'Get school updates' : 'Ask about guided learning'}</span><div><a class="button button-primary" href="mailto:idilewa2026@gmail.com?subject=${meta.form === 'school' ? 'Idilewa%20school%20updates' : 'Idilewa%20guided%20learning'}">${icon('send', 16)}<span>Email the Idilewa team</span></a></div><small>Write to idilewa2026@gmail.com and we will reply.</small></div>` : '';
     return `<div class="container route-page editorial-page page-${key}">
@@ -3643,7 +3612,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <fieldset class="profile-layer"><legend><span>01</span> About you</legend><div class="profile-field-grid"><label>Display name<input name="name" autocomplete="name" maxlength="60" required value="${esc(profile.name)}" placeholder="What should we call you?" /></label><label>Email<input value="${esc(profile.email)}" readonly placeholder="Sign in to connect your account" /></label></div></fieldset>
         <fieldset class="profile-layer"><legend><span>02</span> Your story</legend><label>Short bio<textarea name="bio" rows="3" maxlength="500" placeholder="Share a little about yourself and what you enjoy learning.">${esc(profile.bio)}</textarea></label><label>Learning goal<textarea name="goal" rows="2" maxlength="240" placeholder="What would you like to be able to do?">${esc(profile.goal)}</textarea></label></fieldset>
         <fieldset class="profile-layer"><legend><span>03</span> Learning preferences</legend><div class="profile-field-grid"><label>Primary language<select name="language">${LANGUAGES.map((language) => `<option value="${language.id}" ${profile.language === language.id ? 'selected' : ''}>${language.name}</option>`).join('')}</select></label><label>Experience level<select name="level">${[['beginner','Beginning'],['intermediate','Growing'],['advanced','Confident']].map(([value,label]) => `<option value="${value}" ${profile.level === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div><div class="profile-interest-list"><span>I'm interested in</span>${interests.map(([value,label]) => `<label><input type="checkbox" name="interests" value="${value}" ${profile.interests.includes(value) ? 'checked' : ''} />${label}</label>`).join('')}</div></fieldset>
-        <fieldset class="profile-layer"><legend><span>04</span> Account & privacy</legend><p>${user ? `Signed in as ${esc(user.email || '')}. Your profile details are saved to your Idilewa account.` : 'You are browsing as a guest. Save these details on this device, or sign in to connect them to an account.'}</p><div class="profile-account-actions">${user ? '<button type="button" class="button button-outline" data-action="profile-sign-out">Sign out</button>' : `${routeLink('parent-login', 'Sign in', 'button button-outline')}${routeLink('parent-signup', 'Create account', 'button button-primary')}`}</div></fieldset>
+        <fieldset class="profile-layer"><legend><span>04</span> Account & privacy</legend><p>${user ? `Signed in as ${esc(user.email || '')}. Your profile details are saved to your Idilewa account.` : 'You are browsing as a guest. Save these details on this device, or sign in to connect them to an account.'}</p><div class="profile-account-actions">${user ? '<button type="button" class="button button-outline" data-action="profile-sign-out">Sign Out</button>' : `${routeLink('parent-login', 'Sign in', 'button button-outline')}${routeLink('parent-signup', 'Create account', 'button button-primary')}`}</div></fieldset>
         <div class="profile-editor-submit"><small>Profile photo is managed above and stays on this device.</small><button type="submit" class="button button-primary">Save profile ${icon('check', 15)}</button></div>
       </form>
     </section>`;
@@ -3662,7 +3631,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<div class="container route-page profile-page profile-dashboard">
       <div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>My profile</strong></div>
       <section class="profile-cover" aria-label="Your Idilewa learning space">
-        <img src="./assets/page-profile-1.jpg" alt="" />
+        <img src="/assets/aistudio/v5-m-learner-800_9e71cbc6.webp" alt="" />
         <div class="profile-cover-overlay"></div>
         <div class="profile-cover-copy"><span class="section-kicker">My Idilewa</span><p>A place to learn, grow and celebrate every step.</p></div>
       </section>
@@ -3679,7 +3648,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <div class="profile-identity-tags"><span>${esc(language.name)}</span><span>${esc(profile.level.charAt(0).toUpperCase() + profile.level.slice(1))}</span></div>
           <p class="profile-identity-goal">${profile.goal ? esc(profile.goal) : 'Your learning goals and interests belong here.'}</p>
           <div class="profile-identity-actions">
-            ${getCurrentUser() ? '<button class="button button-outline" data-action="profile-sign-out">Sign out</button>' : routeLink('parent-login', 'Sign in to sync', 'button button-primary')}
+            ${getCurrentUser() ? '<button class="button button-outline" data-action="profile-sign-out">Sign Out</button>' : routeLink('parent-login', 'Sign in to sync', 'button button-primary')}
           </div>
           <small class="profile-photo-note">Your photo stays on this device.</small>
         </aside>
@@ -3873,37 +3842,37 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderTutorHomeLink() {
-    return '<a class="tutor-home-link" href="/" aria-label="Go to Idilewa home">Home</a>';
+    return '<a class="tutor-home-link" href="/?visit=home" aria-label="Go to Idilewa home">Home</a>';
   }
 
 
   function renderTutorAccessGate(page) {
     const user = getCurrentUser();
     if (user && !isTutorAccount()) {
-      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Tutor access only</span><h1>This is a family account.</h1><p>Tutor tools work only with an educator account. Parent and tutor accounts use separate sign-in details.</p><div class="tutor-access-actions"><a class="tutor-button tutor-button-primary" href="/parents.html#/parent-dashboard">Open parent dashboard ${icon('arrow', 15)}</a><button type="button" class="tutor-button tutor-button-outline" data-action="profile-sign-out">Sign out of this account</button></div></section></div>`;
+      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Tutor Access Only</span><h1>This Is A Family Account.</h1><p>Tutor Tools Work Only With An Educator Account. Parent And Tutor Accounts Use Separate Sign-In Details.</p><div class="tutor-access-actions"><a class="tutor-button tutor-button-primary" href="/parents.html#/parent-dashboard">Open Parent Dashboard ${icon('arrow', 15)}</a><button type="button" class="tutor-button tutor-button-outline" data-action="profile-sign-out">Sign Out Of This Account</button></div></section></div>`;
     }
-    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>Sign in to your tutor portal.</h1><p>Only verified educator accounts can view their dashboard and parent-approved student connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>Sign In To Your Tutor Portal.</h1><p>Only Verified Educator Accounts Can View Their Dashboard And Parent-Approved Student Connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
   }
 
   function renderTutorAuthFallback(page) {
     const isSignup = page === 'tutor-signup';
-    const title = isSignup ? 'Create a tutor account.' : 'Sign in to your tutor portal.';
+    const title = isSignup ? 'Create A Tutor Account.' : 'Sign In To Your Tutor Portal.';
     const description = isSignup
-      ? 'Create an educator account to begin your teaching journey with Idilewa.'
-      : 'Your educator workspace is available after you sign in.';
-    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>${title}</h1><p>${description}</p><a class="tutor-button tutor-button-primary" href="#/tutor-login" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
+      ? 'Create An Educator Account To Begin Your Teaching Journey With Ìdíléwa.'
+      : 'Your Educator Workspace Is Available After You Sign In.';
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>${title}</h1><p>${description}</p><a class="tutor-button tutor-button-primary" href="#/tutor-login" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
   }
 
   function renderTutorWorkspace(page, title, content) {
     if (!isTutorAccount()) {
-      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator access</span><h1>Sign in to your tutor portal.</h1><p>Only verified educator accounts can view their dashboard and parent-approved student connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor sign in ${icon('arrow', 15)}</a></section></div>`;
+      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>Sign In To Your Tutor Portal.</h1><p>Only Verified Educator Accounts Can View Their Dashboard And Parent-Approved Student Connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
     }
     const user = getCurrentUser();
     const name = user.name || 'Tutor';
     const initial = name.trim().charAt(0).toUpperCase() || 'T';
     const active = TUTOR_ACTIVE_LINK[page] || 'tutor-dashboard';
     const links = TUTOR_PORTAL_LINKS.map((item) => `<a href="#/${item.route}" data-route="${item.route}" class="tutor-sidebar-link ${item.route === active ? 'is-active' : ''}" ${item.route === active ? 'aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`).join('');
-    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
+    return `<div class="tutor-workspace"><aside class="tutor-sidebar"><a class="tutor-sidebar-brand" href="#/tutor-dashboard" data-route="tutor-dashboard" aria-label="Ìdíléwa home">${brandLogo()}</a><nav class="tutor-sidebar-nav" aria-label="Tutor workspace">${links}<a href="#/tutor-availability" data-route="tutor-availability" class="tutor-sidebar-link ${page === 'tutor-availability' ? 'is-active' : ''}">${icon('calendar', 17)}<span>Availability</span></a></nav><a href="#/tutor-profile" data-route="tutor-profile" class="tutor-sidebar-user"><span class="tutor-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Educator</small></span></a></aside><main class="tutor-workspace-main"><header class="tutor-topbar"><div><a href="#/tutor-dashboard" data-route="tutor-dashboard">Tutor Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(title)}</strong></div><div><a class="tutor-topbar-home" href="/?visit=home" aria-label="Go to Idilewa home">Home</a><span class="tutor-secure-status"><i></i> Secure Workspace</span><a class="tutor-topbar-avatar" href="#/tutor-profile" data-route="tutor-profile" aria-label="Open tutor profile">${esc(initial)}</a><button type="button" class="tutor-topbar-signout" aria-label="Sign out of tutor account" data-action="profile-sign-out">Sign Out</button></div></header><div class="tutor-workspace-content">${content}</div></main></div>`;
   }
 
   function renderTutorHeading(eyebrow, title, description, actions = '') {
@@ -3937,7 +3906,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderTutorLesson() {
     return renderTutorWorkspace('tutor-lesson', 'Today’s Lesson', `${renderTutorHeading('Prepare a learning activity', 'Today’s Lesson', 'A short, beginner-friendly Yorùbá greeting lesson you can use to plan a supportive session.')}
-      <div class="tutor-lesson-layout"><article class="tutor-panel tutor-lesson-card"><div class="tutor-lesson-banner"><img src="/assets/yoruba-educator-woman.jpg" alt="Language educator preparing a learning activity" /><span class="tutor-lesson-label">${icon('book', 14)} BEGINNER · YORÙBÁ</span></div><span class="tutor-eyebrow">Everyday Life · Greetings</span><h2>Start with a warm greeting.</h2><p>Help learners listen to a phrase, notice its meaning and practise it at a pace that feels comfortable.</p><div class="tutor-phrase-card"><small>Phrase to practise</small><strong lang="yo">Ẹ káàárọ̀</strong><span>Good morning</span></div><ol class="tutor-lesson-steps"><li><span>1</span><div><strong>Listen together</strong><p>Say the greeting clearly and invite the learner to listen first.</p></div></li><li><span>2</span><div><strong>Practise gently</strong><p>Give the learner time to repeat or ask a question without pressure.</p></div></li><li><span>3</span><div><strong>Connect the meaning</strong><p>Talk about when this greeting might be used in everyday life.</p></div></li></ol><div class="tutor-lesson-actions"><a class="tutor-button tutor-button-primary" href="#/course?lang=yoruba" data-route="course" data-lang="yoruba">Open Yorùbá course ${icon('arrow', 14)}</a><a class="tutor-button tutor-button-outline" href="#/voice_lessons" data-route="voice_lessons">Explore voice lessons</a></div><p class="tutor-lesson-note">${icon('info', 14)} Use this resource to prepare for a lesson; it is not a scheduled live session or a message to a child.</p></article><aside class="tutor-panel tutor-lesson-aside"><span class="tutor-eyebrow">Lesson outline</span><h2>Today’s flow</h2><div class="tutor-outline-item is-complete"><span>${icon('check', 14)}</span><div><strong>Warm welcome</strong><small>Begin with a friendly hello</small></div></div><div class="tutor-outline-item"><span>2</span><div><strong>Learn the phrase</strong><small>Listen, repeat and explore meaning</small></div></div><div class="tutor-outline-item"><span>3</span><div><strong>Reflect together</strong><small>Connect words to daily life</small></div></div><a href="#/tutor-students" data-route="tutor-students" class="tutor-text-link">Back to my students ${icon('arrow', 14)}</a></aside></div>`);
+      <div class="tutor-lesson-layout"><article class="tutor-panel tutor-lesson-card"><div class="tutor-lesson-banner"><img src="/assets/aistudio/v5-role-tutor-800_e8b802fd.webp" alt="Language educator preparing a learning activity" /><span class="tutor-lesson-label">${icon('book', 14)} BEGINNER · YORÙBÁ</span></div><span class="tutor-eyebrow">Everyday Life · Greetings</span><h2>Start with a warm greeting.</h2><p>Help learners listen to a phrase, notice its meaning and practise it at a pace that feels comfortable.</p><div class="tutor-phrase-card"><small>Phrase to practise</small><strong lang="yo">Ẹ káàárọ̀</strong><span>Good morning</span></div><ol class="tutor-lesson-steps"><li><span>1</span><div><strong>Listen together</strong><p>Say the greeting clearly and invite the learner to listen first.</p></div></li><li><span>2</span><div><strong>Practise gently</strong><p>Give the learner time to repeat or ask a question without pressure.</p></div></li><li><span>3</span><div><strong>Connect the meaning</strong><p>Talk about when this greeting might be used in everyday life.</p></div></li></ol><div class="tutor-lesson-actions"><a class="tutor-button tutor-button-primary" href="#/course?lang=yoruba" data-route="course" data-lang="yoruba">Open Yorùbá course ${icon('arrow', 14)}</a><a class="tutor-button tutor-button-outline" href="#/voice_lessons" data-route="voice_lessons">Explore voice lessons</a></div><p class="tutor-lesson-note">${icon('info', 14)} Use this resource to prepare for a lesson; it is not a scheduled live session or a message to a child.</p></article><aside class="tutor-panel tutor-lesson-aside"><span class="tutor-eyebrow">Lesson outline</span><h2>Today’s flow</h2><div class="tutor-outline-item is-complete"><span>${icon('check', 14)}</span><div><strong>Warm welcome</strong><small>Begin with a friendly hello</small></div></div><div class="tutor-outline-item"><span>2</span><div><strong>Learn the phrase</strong><small>Listen, repeat and explore meaning</small></div></div><div class="tutor-outline-item"><span>3</span><div><strong>Reflect together</strong><small>Connect words to daily life</small></div></div><a href="#/tutor-students" data-route="tutor-students" class="tutor-text-link">Back to my students ${icon('arrow', 14)}</a></aside></div>`);
   }
 
   function renderTutorMessages() {
@@ -4088,7 +4057,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderTutorSettings() {
     const preferences = getTutorPreferences();
     return renderTutorWorkspace('tutor-settings', 'Settings', `${renderTutorHeading('Account preferences', 'Settings', 'Manage your tutor portal preferences and account security.')}
-      <section class="tutor-panel tutor-settings-card"><div class="tutor-section-heading"><div><span class="tutor-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div><div class="tutor-setting-row"><div><strong>Email updates</strong><p>Receive account and connection-request updates through your Idilewa account.</p></div><button type="button" class="tutor-toggle ${preferences.emailUpdates ? 'is-on' : ''}" role="switch" aria-checked="${preferences.emailUpdates}" aria-label="Email updates" data-action="tutor-toggle-preference" data-setting="emailUpdates"><span></span></button></div><div class="tutor-setting-row"><div><strong>Lesson reminders</strong><p>Keep a local preference for reminders about your teaching preparation.</p></div><button type="button" class="tutor-toggle ${preferences.lessonReminders ? 'is-on' : ''}" role="switch" aria-checked="${preferences.lessonReminders}" aria-label="Lesson reminders" data-action="tutor-toggle-preference" data-setting="lessonReminders"><span></span></button></div><div class="tutor-setting-row"><div><strong>Weekly availability</strong><p>Update your teaching availability saved on this browser.</p></div><a class="tutor-button tutor-button-outline tutor-button-small" href="#/tutor-availability" data-route="tutor-availability">Manage</a></div><div class="tutor-setting-row"><div><strong>Account security</strong><p>Sign out of your educator account on this device.</p></div><button type="button" class="tutor-button tutor-button-outline tutor-button-small" data-action="profile-sign-out">Sign out</button></div><p class="tutor-lesson-note">${icon('lock', 14)} Notification switches are saved in this browser; they do not subscribe you to emails or create reminder messages.</p></section>`);
+      <section class="tutor-panel tutor-settings-card"><div class="tutor-section-heading"><div><span class="tutor-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div><div class="tutor-setting-row"><div><strong>Email updates</strong><p>Receive account and connection-request updates through your Idilewa account.</p></div><button type="button" class="tutor-toggle ${preferences.emailUpdates ? 'is-on' : ''}" role="switch" aria-checked="${preferences.emailUpdates}" aria-label="Email updates" data-action="tutor-toggle-preference" data-setting="emailUpdates"><span></span></button></div><div class="tutor-setting-row"><div><strong>Lesson reminders</strong><p>Keep a local preference for reminders about your teaching preparation.</p></div><button type="button" class="tutor-toggle ${preferences.lessonReminders ? 'is-on' : ''}" role="switch" aria-checked="${preferences.lessonReminders}" aria-label="Lesson reminders" data-action="tutor-toggle-preference" data-setting="lessonReminders"><span></span></button></div><div class="tutor-setting-row"><div><strong>Weekly availability</strong><p>Update your teaching availability saved on this browser.</p></div><a class="tutor-button tutor-button-outline tutor-button-small" href="#/tutor-availability" data-route="tutor-availability">Manage</a></div><div class="tutor-setting-row"><div><strong>Account security</strong><p>Sign out of your educator account on this device.</p></div><button type="button" class="tutor-button tutor-button-outline tutor-button-small" data-action="profile-sign-out">Sign Out</button></div><p class="tutor-lesson-note">${icon('lock', 14)} Notification switches are saved in this browser; they do not subscribe you to emails or create reminder messages.</p></section>`);
   }
 
   async function loadTutorPortalData() {
@@ -4901,8 +4870,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
 
-  function renderParentAccess() {
-    return `<div class="family-access-page"><section class="family-access-card"><span class="family-access-icon">${icon('lock', 22)}</span><span class="family-eyebrow">Family portal</span><h1>Sign in to continue</h1><p>Your child’s learning information is only available to their verified parent or guardian.</p><div><a class="family-button family-button-primary" href="#/parent-login" data-route="parent-login">Parent Login</a><a class="family-access-link" href="#/parent-signup" data-route="parent-signup">Create a parent account</a></div></section></div>`;
+  function renderParentAccess(mode = 'signin') {
+    const signingIn = mode !== 'signup';
+    return `<div class="family-access-page"><section class="family-access-card"><span class="family-access-icon">${icon('lock', 22)}</span><span class="family-eyebrow">Family portal</span><h1>${signingIn ? 'Sign in to your family account' : 'Create your family account'}</h1><p>Your child’s learning information is only available to their verified parent or guardian.</p><div><button type="button" class="family-button family-button-primary" data-action="parent-auth-open" data-mode="${signingIn ? 'signin' : 'signup'}">${signingIn ? 'Sign in' : 'Create account'}</button><button type="button" class="family-access-link" data-action="parent-auth-open" data-mode="${signingIn ? 'signup' : 'signin'}">${signingIn ? 'Create a parent account' : 'I already have an account'}</button></div></section></div>`;
   }
 
   const PARENT_PORTAL_LINKS = [
@@ -4913,13 +4883,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
   const PARENT_DASHBOARD_NAV = [
+    { href: '/?visit=home', label: 'Home', icon: 'home' },
     { route: 'parent-dashboard', label: 'Overview', icon: 'home' },
-    { route: 'parent-children', label: 'My Children', icon: 'people' },
-    { route: 'parent-progress', label: 'Learning Progress', icon: 'chart' },
+    { route: 'parent-children', label: 'My children', icon: 'people' },
+    { route: 'parent-progress', label: 'Learning progress', icon: 'chart' },
     { route: 'parent-messages', label: 'Tutorship', icon: 'school' },
-    { href: '/family-tasks.html', label: 'Family Tasks', icon: 'check' },
+    { href: '/family-tasks.html', label: 'Family tasks', icon: 'check' },
     { href: '/milestone-achievement.html', label: 'Rewards', icon: 'star' },
-    { route: 'parent-settings', label: 'Parental Controls', icon: 'shield' },
+    { route: 'parent-settings', label: 'Parental controls', icon: 'shield' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
   const PARENT_DASHBOARD_SAMPLE_CHILDREN = [
@@ -5026,21 +4997,49 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : `<span class="family-tutor-avatar">${esc(tutorInitials(tutor?.name))}</span>`;
   }
 
-  const VERIFIED_BADGE = '<span class="family-tutor-verified"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>Verified</span>';
+  // The blue tick is the badge: every document approved and the £5 fee paid.
+  const TUTOR_TICK = '<span class="family-tutor-tick" aria-hidden="true">\u2713</span>';
+  const TUTOR_BADGED_BADGE = `<span class="family-tutor-verified">${TUTOR_TICK}Badged</span>`;
+  const TUTOR_VERIFIED_TAG = '<span class="family-tutor-tag family-tutor-tag-verified">Verified</span>';
+
+  function tutorStatusBadge(tutor) {
+    if (tutor.badged) return TUTOR_BADGED_BADGE;
+    if (tutor.verified) return TUTOR_VERIFIED_TAG;
+    return '';
+  }
 
   function renderTutorCard(tutor, { connected = false, learner = '' } = {}) {
     const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
-    return `<article class="family-tutor-card">
+    const name = tutor.name || 'Tutor';
+    return `<button type="button" class="family-tutor-card family-tutor-card-open" data-action="family-tutor-profile" data-id="${esc(tutor.id)}" aria-label="Open ${esc(name)}’s profile">
       ${renderTutorAvatar(tutor)}
-      <div class="family-tutor-copy">
-        <strong>${esc(tutor.name || 'Tutor')}</strong>
-        ${tutor.verified ? VERIFIED_BADGE : ''}
+      <span class="family-tutor-copy">
+        <strong>${esc(name)}</strong>
+        ${tutorStatusBadge(tutor)}
         <small>${esc(focus || 'Ìdíléwa tutor')}</small>
-        ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : '<p class="family-tutor-empty">This tutor has not added a short bio yet.</p>'}
+        ${tutor.bio ? `<span class="family-tutor-bio">${esc(tutor.bio)}</span>` : '<span class="family-tutor-bio family-tutor-empty">This tutor has not added a short bio yet.</span>'}
         ${connected && learner ? `<span class="family-tutor-tag">Teaches ${esc(learner)}</span>` : ''}
         ${connected ? '' : '<span class="family-tutor-tag">Not connected yet</span>'}
-      </div>
-    </article>`;
+      </span>
+    </button>`;
+  }
+
+  function openTutorProfile(id) {
+    const pool = [
+      ...(Array.isArray(parentDashboardData?.tutors) ? parentDashboardData.tutors : []),
+      ...(Array.isArray(parentDashboardData?.tutorDirectory) ? parentDashboardData.tutorDirectory : []),
+    ];
+    const tutor = pool.find((item) => item.id === id);
+    if (!tutor) return;
+    const name = tutor.name || 'Tutor';
+    const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
+    const status = tutor.badged
+      ? `<div class="family-tutor-status"><strong>Badged tutor ${TUTOR_TICK}</strong>Every required document is on file, and the one-off £5 fee is paid.</div>`
+      : tutor.verified
+        ? '<div class="family-tutor-status"><strong>Verified tutor</strong>Every required document is on file. The £5 badge fee has not been paid yet.</div>'
+        : '<div class="family-tutor-status"><strong>Verification in progress</strong>This tutor has not sent all six documents yet. You still approve every connection.</div>';
+    document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal family-tutor-modal" role="dialog" aria-modal="true" aria-labelledby="familyTutorTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close tutor profile">${icon('close', 19)}</button><div class="family-tutor-modal-top">${renderTutorAvatar(tutor)}<div><span class="section-kicker">Tutor profile</span><h2 id="familyTutorTitle">${esc(name)}${tutor.badged ? ` ${TUTOR_TICK}` : ''}</h2><p>${esc(focus || 'Ìdíléwa tutor')}</p></div></div>${status}<p class="family-tutor-modal-bio">${esc(tutor.bio || 'This tutor has not added a short bio yet.')}</p><div class="family-tutor-modal-actions"><a class="family-button family-button-primary" href="/tutors#tutor-${encodeURIComponent(tutor.id)}">Open in the marketplace ${icon('arrow', 14)}</a><button class="family-button" type="button" data-action="close-modal">Close</button></div></section></div>`;
+    document.getElementById('familyTutorTitle')?.focus();
   }
 
   function renderParentTutors() {
@@ -5084,23 +5083,87 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const routeAttribute = item.route ? `data-route="${item.route}"` : '';
       return `<a href="${href}" ${routeAttribute} class="family-sidebar-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`;
     }).join('');
+    const drawerLinks = PARENT_DASHBOARD_NAV.map((item) => {
+      const isActive = item.route === active && (active !== 'parent-settings' || item.label === 'Settings');
+      const href = item.href || `#/${item.route}`;
+      const routeAttribute = item.route ? ` data-route="${item.route}"` : '';
+      return `<a href="${href}"${routeAttribute} class="family-drawer-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 18)}<span>${item.label}</span></a>`;
+    }).join('');
     const topbarTitle = page === 'parent-dashboard'
-      ? `<div class="family-dashboard-welcome"><strong>Welcome back, ${esc(firstName)}</strong><small>Your family’s learning, in one place.</small></div>`
+      ? `<div class="family-dashboard-welcome"><span class="family-welcome-line"><span class="family-welcome-greet">Welcome back,</span><strong>${esc(firstName)}</strong><a class="family-welcome-toggle" href="#/parent-settings" data-route="parent-settings" aria-label="Open your parent account settings">${icon('chevronDown', 16)}</a></span><small>Your family’s learning, in one place.</small></div>`
       : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
     const parentMeetingCount = parentZoomMeetings().filter(meetingIsActive).length;
     const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`;
-    const topbarHome = `<a class="family-topbar-home" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa parent dashboard"><span class="family-reference-wordmark">Ìdílé<span>wa</span></span></a>`;
-    const sidebarBrand = `<span class="family-reference-wordmark">Ìdílé<span>wa</span></span><small>Parent Dashboard</small>`;
+    const topbarHome = `<a class="family-topbar-home" href="/?visit=home" aria-label="Ìdíléwa home">${brandLogo()}</a>`;
+    const sidebarBrand = `${brandLogo()}<small>Parent Dashboard</small>`;
+    const drawerToggle = `<button class="family-topbar-menu" type="button" data-action="toggle-parent-drawer" aria-label="Open menu" aria-expanded="false" aria-controls="parent-drawer">${icon('menu', 20)}</button>`;
+    const parentDrawer = `<div class="family-drawer" id="parent-drawer" hidden>
+      <button class="family-drawer-backdrop" type="button" data-action="close-parent-drawer" aria-label="Close menu" tabindex="-1"></button>
+      <aside class="family-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="parent-drawer-title">
+        <div class="family-drawer-head"><span class="family-drawer-brand">${brandLogo()}</span><button class="family-drawer-close" type="button" data-action="close-parent-drawer" aria-label="Close menu">${icon('close', 20)}</button></div>
+        <p class="family-drawer-title" id="parent-drawer-title">Parent navigation</p>
+        <nav class="family-drawer-nav" aria-label="Family portal">${drawerLinks}</nav>
+        <div class="family-drawer-foot"><span class="family-drawer-avatar">${renderParentAvatarContent(name)}</span><span class="family-drawer-user"><strong>${esc(name)}</strong><small>Parent account</small></span><button class="family-drawer-signout" type="button" data-action="profile-sign-out">Sign Out</button></div>
+      </aside>
+    </div>`;
     return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">
       <aside class="family-sidebar"><a class="family-sidebar-brand" href="#/parent-dashboard" data-route="parent-dashboard" aria-label="Ìdíléwa home">${sidebarBrand}</a>
         <nav class="family-sidebar-nav" aria-label="Family portal">${links}</nav>
         <aside class="family-sidebar-note"><span>${icon('shield', 18)}</span><strong>Learning, together</strong><p>A safer, smarter learning journey for every family.</p></aside>
         <button type="button" class="family-sidebar-user" aria-label="Sign out of parent account" data-action="profile-sign-out"><span class="family-avatar">${renderParentAvatarContent(name)}</span><span><strong>${esc(name)}</strong><small>Parent · Sign out</small></span>${icon('arrow', 14)}</button>
       </aside>
-      <div class="family-workspace-main"><header class="family-topbar">${topbarHome}${topbarTitle}${topbarActions}</header>
+      <div class="family-workspace-main"><header class="family-topbar">${drawerToggle}${topbarHome}${topbarTitle}${topbarActions}</header>
         <div class="family-workspace-content">${content}</div>
       </div>
+      ${parentDrawer}
     </div>`;
+  }
+
+  function parentDrawerElements() {
+    const drawer = document.getElementById('parent-drawer');
+    if (!drawer) return null;
+    return {
+      drawer,
+      panel: drawer.querySelector('.family-drawer-panel'),
+      toggle: document.querySelector('[data-action="toggle-parent-drawer"]'),
+    };
+  }
+
+  function parentDrawerIsOpen() {
+    const drawer = document.getElementById('parent-drawer');
+    return Boolean(drawer && !drawer.hidden);
+  }
+
+  function openParentDrawer() {
+    const els = parentDrawerElements();
+    if (!els || !els.drawer.hidden) return;
+    els.drawer.hidden = false;
+    document.body.classList.add('parent-drawer-open');
+    els.toggle?.setAttribute('aria-expanded', 'true');
+    // Paint the closed state once so the slide-in transition actually runs.
+    requestAnimationFrame(() => {
+      els.drawer.classList.add('is-open');
+      els.drawer.querySelector('.family-drawer-close')?.focus({ preventScroll: true });
+    });
+  }
+
+  function closeParentDrawer({ restoreFocus = false } = {}) {
+    const els = parentDrawerElements();
+    if (!els || els.drawer.hidden) return;
+    els.drawer.classList.remove('is-open');
+    document.body.classList.remove('parent-drawer-open');
+    els.toggle?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) els.toggle?.focus({ preventScroll: true });
+    const finish = () => {
+      if (!els.drawer.classList.contains('is-open')) els.drawer.hidden = true;
+    };
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (els.panel && !reduced) {
+      els.panel.addEventListener('transitionend', finish, { once: true });
+      setTimeout(finish, 420);
+    } else {
+      finish();
+    }
   }
 
   function renderParentHeading(kicker, title, description, actions = '') {
@@ -5201,17 +5264,23 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const ageGroup = typeof child.ageGroup === 'string'
       ? ({ under_6: 'Under 6', '6_8': '6–8', '9_12': '9–12', '13_17': '13–17' }[child.ageGroup] || '')
       : '';
-    const profileLabel = child.profileStatus === 'active' ? 'Child profile' : 'Consent pending';
+    const profileStatus = child.profileStatus;
+    const paused = profileStatus === 'withdrawn';
+    const profileLabel = paused ? 'Profile deleted' : profileStatus === 'active' ? 'Child profile' : 'Consent pending';
     const detail = managed
       ? [ageGroup, languages.join(', ')].filter(Boolean).join(' · ')
       : `${Number(child.streak) || 0} day learning streak`;
     const stats = managed
       ? `<span><strong>${esc(ageGroup || '—')}</strong><small>Age group</small></span><span><strong>${languages.length}</strong><small>Languages</small></span><span><strong>${Array.isArray(child.learningInterests) ? child.learningInterests.length : 0}</strong><small>Interests</small></span>`
       : `<span><strong>${Number(child.completedLessons) || 0}</strong><small>Lessons</small></span><span><strong>${Number(child.codingSessions) || 0}</strong><small>Code sessions</small></span><span><strong>${Number(child.voicePractices) || 0}</strong><small>Voice practices</small></span>`;
-    const footer = managed
-      ? `<span>${child.profileStatus === 'active' ? 'Profile active' : 'Awaiting your consent confirmation'}</span><button type="button" class="family-text-link" data-action="withdraw-child-consent" data-id="${esc(childId)}">${child.profileStatus === 'active' ? 'Withdraw consent' : 'Cancel request'}</button>`
-      : `<span>${Number(child.points) || 0} learning points</span><a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`;
-    return `<article class="family-child-card"><div class="family-child-card-head"><span class="family-child-avatar">${esc(initials || 'L')}</span><div><span class="family-child-label">${managed ? profileLabel : 'Approved learner'}</span><h3>${esc(name)}</h3><small>${esc(detail || 'Parent-managed profile')}</small></div></div>
+    const footer = !managed
+      ? `<span>${Number(child.points) || 0} learning points</span><a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`
+      : paused
+        ? `<span class="family-child-status family-child-status-paused">Sign-in paused</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="restore-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Restore profile</button><button type="button" class="family-text-link family-text-link-danger" data-action="delete-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Delete for good</button></span>`
+        : profileStatus === 'active'
+          ? `<span class="family-child-status">Profile active</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`
+          : `<span class="family-child-status">Awaiting your consent confirmation</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="withdraw-child-consent" data-id="${esc(childId)}">Cancel request</button></span>`;
+    return `<article class="family-child-card${paused ? ' is-paused' : ''}"><div class="family-child-card-head"><span class="family-child-avatar">${esc(initials || 'L')}</span><div><span class="family-child-label">${managed ? profileLabel : 'Approved learner'}</span><h3>${esc(name)}</h3><small>${esc(detail || 'Parent-managed profile')}</small></div></div>
       <div class="family-child-stats">${stats}</div>
       <div class="family-child-card-footer">${footer}</div></article>`;
   }
@@ -5322,13 +5391,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       .join('');
     return renderParentWorkspace('parent-dashboard', `<div class="family-reference-dashboard">
       ${renderParentMeetingAlerts()}
-      <section class="family-reference-page-heading">
-        <div><span class="family-reference-eyebrow">Parent dashboard</span><h1>Your family’s learning</h1><p>Monitor progress, support learning and celebrate every step.</p></div>
-        <search class="family-reference-filters" aria-label="Filter dashboard">
-          <select aria-label="Select child" data-parent-dashboard-filter="child">${childOptions}</select>
-          <select aria-label="Date range" data-parent-dashboard-filter="period">${periodOptions}</select>
-        </search>
+      <section class="family-parent-hero" aria-labelledby="family-parent-hero-title">
+        <div class="family-parent-hero-copy">
+          <span class="family-parent-hero-pill">${icon('people', 15)} Parent dashboard</span>
+          <h1 id="family-parent-hero-title">Your family’s <span>learning</span></h1>
+          <svg class="family-parent-hero-swoosh" viewBox="0 0 240 16" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 11C60 4 152 3 236 7" fill="none" stroke="#F5C242" stroke-width="8" stroke-linecap="round" /></svg>
+          <p>Monitor progress, support learning and celebrate every step.</p>
+        </div>
+        <div class="family-parent-hero-art"><img src="/assets/aistudio/v5-role-explore-800_1768aafa.webp" alt="Three Ìdíléwa learners reading together" loading="eager" decoding="async" /></div>
       </section>
+      <search class="family-reference-filters family-parent-hero-filters" aria-label="Filter dashboard">
+        <select aria-label="Select child" data-parent-dashboard-filter="child">${childOptions}</select>
+        <select aria-label="Date range" data-parent-dashboard-filter="period">${periodOptions}</select>
+      </search>
       <section class="family-reference-metrics" aria-label="Family learning summary">
         ${metricCards.map(([symbol, label, value, hint]) => `<article class="family-reference-metric"><span>${icon(symbol, 16)}${label}</span><strong>${value}</strong><small>${hint}</small></article>`).join('')}
       </section>
@@ -5466,9 +5541,21 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests and reach the Ìdíléwa team.', `<button type="button" class="family-button family-button-primary" data-action="contact-idilewa">${icon('send', 14)} Contact Idilewa</button>`)}
-      ${loading}${renderParentTutors()}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
-      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Direct messages aren’t enabled yet.</h2><p>Tutor requests are managed here. Contact Idilewa if you need help with your family account.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Email our team ${icon('arrow', 13)}</button></aside></section>`);
+    const children = Array.isArray(parentDashboardData?.children) ? parentDashboardData.children.filter((child) => child.managedProfile !== true) : [];
+    const chatGroups = Array.isArray(parentDashboardData?.familyChat) ? parentDashboardData.familyChat : [];
+    const chatFor = (childId) => chatGroups.find((group) => String(group.childId) === String(childId))?.messages || [];
+    const familyChatPanel = children.length
+      ? `<section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family chat</span><h2>Chat with your learner</h2></div></div><div class="family-chat-list">${children.map((child) => {
+        const messages = chatFor(child.id);
+        const thread = messages.length
+          ? messages.map((message) => `<div class="family-chat-bubble${message.from === 'parent' ? ' is-mine' : ''}"><p>${esc(message.body)}</p><small>${message.from === 'parent' ? 'You' : esc(child.name || 'Learner')} · ${formatDashboardDate(message.createdAt)}</small></div>`).join('')
+          : '<p class="family-empty-inline">No messages yet. Your learner can start a chat from their profile page.</p>';
+        return `<article class="family-chat-card"><div class="family-section-heading"><h3>${esc(child.name || 'Learner')}</h3></div><div class="family-chat-thread">${thread}</div><form class="family-chat-form" data-form="parent-family-reply"><input type="hidden" name="childId" value="${esc(child.id || '')}"><label class="field"><span>Reply to ${esc(child.name || 'your learner')}</span><textarea name="body" rows="2" maxlength="500" required placeholder="Write a short, warm reply."></textarea></label><div class="actions"><button type="submit" class="family-button family-button-primary">Send reply</button></div></form></article>`;
+      }).join('')}</div></section>`
+      : '';
+    return renderParentWorkspace('parent-messages', `${renderParentHeading('Stay connected', 'Tutorship', 'Review tutor connection requests, chat with your learner and reach the Ìdíléwa team.', `<button type="button" class="family-button family-button-primary" data-action="contact-idilewa">${icon('send', 14)} Contact Idilewa</button>`)}
+      ${loading}${renderParentTutors()}${familyChatPanel}<section class="family-message-layout"><div class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family inbox</span><h2>Tutor connection requests</h2></div></div>${requestList}</div>
+      <aside class="family-message-note"><span class="family-insight-icon">${icon('lock', 19)}</span><span class="family-eyebrow">Your family’s privacy</span><h2>Family chat is on.</h2><p>Messages between you and your learner stay in your family. Tutor messaging stays off; tutors reach you only through approved connection requests.</p><button type="button" class="family-text-link" data-action="contact-idilewa">Email our team ${icon('arrow', 13)}</button></aside></section>`);
   }
 
   function renderParentBilling() {
@@ -5550,14 +5637,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       </section><section class="family-panel family-settings-card"><div class="family-section-heading"><div><span class="family-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div>
         ${toggler('emailUpdates', 'Email updates', 'Receive important account and family connection updates.')}${toggler('learningReminders', 'Learning reminders', 'Keep a local preference for family learning reminders.')}${toggler('weeklySummary', 'Weekly summary', 'Choose whether you would like a weekly learning summary.')}
         <div class="family-settings-subsection"><span class="family-eyebrow">Consent and privacy</span>${connectionRows}<a class="family-text-link" href="#/consent" data-route="consent">Review family approval ${icon('arrow', 13)}</a></div>
-        <div class="family-settings-subsection family-account-security"><div><strong>Account security</strong><p>Sign out of your family account on this device.</p></div><button type="button" class="family-button family-button-outline family-button-small" data-action="profile-sign-out">Sign out</button></div>
+        <div class="family-settings-subsection family-account-security"><div><strong>Account security</strong><p>Sign out of your family account on this device.</p></div><button type="button" class="family-button family-button-outline family-button-small" data-action="profile-sign-out">Sign Out</button></div>
         <p class="family-privacy-note">${icon('lock', 14)} Preferences are saved in this browser. Notification switches do not subscribe you to emails.</p>
       </section>${renderParentBilling()}</div>`);
   }
 
   function renderParentPortal(page, params = {}) {
     if (page === 'families') return renderParentAccess();
-    if (page === 'parent-login' || page === 'parent-signup') return '';
+    if (page === 'parent-login') return renderParentAccess('signin');
+    if (page === 'parent-signup') return renderParentAccess('signup');
     if (getCurrentUser()?.role !== 'parent') return renderParentAccess();
     if (page === 'parent-dashboard') return renderParentDashboard();
     if (page === 'parent-children') return renderParentChildren();
@@ -5767,14 +5855,103 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function withdrawChildProfileConsent(el) {
     const childId = el.dataset.id;
-    if (!childId || !window.confirm('Withdraw consent and deactivate this child profile now? Learning access will stop immediately. Contact Idilewa support if you also want stored profile information erased.')) return;
+    if (!childId || !window.confirm('Cancel this child request? The profile will not be activated and no sign-in is created.')) return;
     el.disabled = true;
     void sendParentPortalAction('/api/guardian/children', 'DELETE', { childId })
-      .then((result) => refreshParentPortalData(result.message || 'Consent was withdrawn and the profile deactivated.'))
+      .then((result) => refreshParentPortalData(result.message || 'The request was cancelled.'))
       .catch((error) => {
-        showToast(error instanceof Error ? error.message : 'Consent could not be withdrawn.', 'error');
+        showToast(error instanceof Error ? error.message : 'The request could not be cancelled.', 'error');
         if (el.isConnected) el.disabled = false;
       });
+  }
+
+  function restoreChildProfile(el) {
+    const childId = el.dataset.id;
+    if (!childId) return;
+    const label = el.textContent;
+    el.disabled = true;
+    el.textContent = 'Restoring…';
+    void sendParentPortalAction('/api/guardian/children', 'POST', { action: 'restore', childId })
+      .then((result) => refreshParentPortalData(result.message || 'The child profile is restored and can sign in again.'))
+      .catch((error) => {
+        showToast(error instanceof Error ? error.message : 'The profile could not be restored.', 'error');
+        if (el.isConnected) {
+          el.disabled = false;
+          el.textContent = label;
+        }
+      });
+  }
+
+  function openDeleteChildAccessDialog({ id, name }) {
+    const root = document.getElementById('modal-root');
+    if (!root || !id) return;
+    const childName = name || 'this child';
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyDeleteAccessTitle">
+      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
+      <span class="family-eyebrow">Delete profile</span>
+      <h2 id="familyDeleteAccessTitle">Delete ${esc(childName)}’s profile?</h2>
+      <p>${esc(childName)} is signed out and cannot sign in with their email, password or sign-in code while the profile is deleted. Learning records stay with your family account, and you can restore the profile from this dashboard at any time.</p>
+      <p class="family-portal-feedback is-error" data-delete-child-feedback role="status" aria-live="polite"></p>
+      <div class="family-delete-actions">
+        <button type="button" class="family-button family-button-outline" data-action="close-modal">Keep profile</button>
+        <button type="button" class="family-button family-button-danger" data-delete-child-access-confirm="${esc(id)}">Delete profile</button>
+      </div>
+    </section></div>`;
+
+    const confirmButton = root.querySelector('[data-delete-child-access-confirm]');
+    const feedback = root.querySelector('[data-delete-child-feedback]');
+    confirmButton?.addEventListener('click', async () => {
+      confirmButton.disabled = true;
+      confirmButton.textContent = 'Deleting…';
+      if (feedback) feedback.textContent = '';
+      try {
+        const result = await sendParentPortalAction('/api/guardian/children', 'DELETE', { childId: id });
+        closeModal();
+        refreshParentPortalData(result.message || `${childName}’s profile is deleted. Restore it whenever you want them to sign in again.`);
+      } catch (error) {
+        if (feedback) feedback.textContent = error instanceof Error ? error.message : 'The profile could not be deleted.';
+        if (confirmButton.isConnected) {
+          confirmButton.disabled = false;
+          confirmButton.textContent = 'Delete profile';
+        }
+      }
+    });
+  }
+
+  function openDeleteChildDialog({ id, name }) {
+    const root = document.getElementById('modal-root');
+    if (!root || !id) return;
+    const childName = name || 'this child';
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyDeleteChildTitle">
+      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
+      <span class="family-eyebrow">Delete profile</span>
+      <h2 id="familyDeleteChildTitle">Delete ${esc(childName)}’s profile?</h2>
+      <p>This removes the child profile, its consent record and ${esc(childName)}’s sign-in from Idilewa. It cannot be undone.</p>
+      <p class="family-portal-feedback is-error" data-delete-child-feedback role="status" aria-live="polite"></p>
+      <div class="family-delete-actions">
+        <button type="button" class="family-button family-button-outline" data-action="close-modal">Keep profile</button>
+        <button type="button" class="family-button family-button-danger" data-delete-child-confirm="${esc(id)}">Delete profile</button>
+      </div>
+    </section></div>`;
+
+    const confirmButton = root.querySelector('[data-delete-child-confirm]');
+    const feedback = root.querySelector('[data-delete-child-feedback]');
+    confirmButton?.addEventListener('click', async () => {
+      confirmButton.disabled = true;
+      confirmButton.textContent = 'Deleting…';
+      if (feedback) feedback.textContent = '';
+      try {
+        const result = await sendParentPortalAction('/api/guardian/children', 'DELETE', { childId: id, delete: true });
+        closeModal();
+        refreshParentPortalData(result.message || `${childName}’s profile was deleted.`);
+      } catch (error) {
+        if (feedback) feedback.textContent = error instanceof Error ? error.message : 'The profile could not be deleted.';
+        if (confirmButton.isConnected) {
+          confirmButton.disabled = false;
+          confirmButton.textContent = 'Delete profile';
+        }
+      }
+    });
   }
 
   function openParentAddChildDialog() {
@@ -5796,7 +5973,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     ];
     root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal" role="dialog" aria-modal="true" aria-labelledby="familyAddChildTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
-      <span class="family-eyebrow">My children</span>
+      <span class="family-eyebrow">My Children</span>
       <h2 id="familyAddChildTitle">Add a child</h2>
       <p>Create the profile here. We email you a consent link. The profile becomes active after you confirm it.</p>
       <form class="family-portal-form" data-add-child-form>
@@ -5804,6 +5981,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <label class="family-form-field" for="familyAddChildName">Child’s name
           <input id="familyAddChildName" name="childName" type="text" maxlength="80" autocomplete="off" required>
         </label>
+        <div class="family-form-row">
+          <label class="family-form-field" for="familyAddChildEmail">Child’s email
+            <input id="familyAddChildEmail" name="childEmail" type="email" maxlength="120" autocomplete="off" inputmode="email" spellcheck="false" required>
+          </label>
+          <label class="family-form-field" for="familyAddChildPassword">Child’s password
+            <span class="family-password-field">
+              <input id="familyAddChildPassword" name="childPassword" type="password" minlength="10" maxlength="72" autocomplete="new-password" required aria-describedby="familyAddChildPasswordHelp">
+              <button type="button" class="family-password-toggle" data-password-toggle="familyAddChildPassword" aria-label="Show password">Show</button>
+            </span>
+            <small id="familyAddChildPasswordHelp" class="family-field-hint">At least 10 characters, with a letter and a number.</small>
+          </label>
+        </div>
         <div class="family-form-row">
           <label class="family-form-field" for="familyAddChildAge">Age group
             <select id="familyAddChildAge" name="ageGroup" required>
@@ -5859,6 +6048,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       </form>
     </section></div>`;
     const addChildForm = root.querySelector('[data-add-child-form]');
+    addChildForm?.querySelectorAll('[data-password-toggle]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = addChildForm.querySelector('#' + button.dataset.passwordToggle);
+        if (!input) return;
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        button.textContent = reveal ? 'Hide' : 'Show';
+        button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+      });
+    });
     const allInterests = addChildForm?.querySelector('[data-interest-all]');
     const interestBoxes = [...(addChildForm?.querySelectorAll('input[name="interests"]') || [])];
     const syncAllInterests = () => {
@@ -5896,14 +6095,33 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     const data = new FormData(form);
+    const childEmail = String(data.get('childEmail') || '').trim();
+    const childPassword = String(data.get('childPassword') || '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(childEmail)) {
+      setFeedback('Enter a valid email address for your child.');
+      form.querySelector('input[name="childEmail"]')?.focus();
+      return;
+    }
+    if (childEmail.toLowerCase() === String(parent.email || '').toLowerCase()) {
+      setFeedback('Use a different email address for your child than the one you sign in with.');
+      form.querySelector('input[name="childEmail"]')?.focus();
+      return;
+    }
+    if (childPassword.length < 10 || !/[A-Za-z]/.test(childPassword) || !/[0-9]/.test(childPassword)) {
+      setFeedback('Choose a child password with at least 10 characters, including a letter and a number.');
+      form.querySelector('input[name="childPassword"]')?.focus();
+      return;
+    }
     if (submitButton) {
       submitButton.disabled = true;
-      submitButton.textContent = 'Sending consent email…';
+      submitButton.textContent = 'Sending the verification email…';
     }
     setFeedback('', false);
     try {
       const result = await sendParentPortalAction('/api/guardian/children', 'POST', {
         childName: String(data.get('childName') || '').trim(),
+        childEmail,
+        childPassword,
         ageGroup: String(data.get('ageGroup') || ''),
         gender: String(data.get('gender') || '') || null,
         avatar: String(data.get('avatar') || 'a1'),
@@ -5916,12 +6134,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         marketingOptIn: data.get('updates') === 'on',
       });
       closeModal();
-      const credentials = createChildCredentials({
-        childId: result.childId || result.child?.id || '',
-        childName: String(data.get('childName') || '').trim(),
+      const childName = String(data.get('childName') || '').trim();
+      const dialogOpened = openChildCreatedDialog({
+        childName,
+        childEmail: result.childEmail || childEmail,
+        parentEmail: result.parentEmail || parent?.email || '',
       });
-      openChildCredentialsDialog(credentials);
-      showToast(result.message || 'Check your email to confirm consent for the new child profile.', 'success');
+      if (!dialogOpened) {
+        showToast(result.message || 'Child profile created. The sign-in codes are on their way by email.', 'success');
+      }
       parentDashboardData = null;
       parentDashboardError = '';
       parentDashboardRequest += 1;
@@ -5935,75 +6156,23 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
-  function openChildCredentialsDialog(credentials) {
+  function openChildCreatedDialog({ childName, childEmail, parentEmail } = {}) {
     const root = document.getElementById('modal-root');
-    if (!root || !credentials) return;
-    const secretGroups = credentials.secret.match(/.{1,4}/g)?.join(' ') || credentials.secret;
-    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-credentials-card" role="dialog" aria-modal="true" aria-labelledby="childCredentialsTitle">
+    if (!root) return false;
+    const name = String(childName || '').trim() || 'Your child';
+    const email = String(childEmail || '').trim();
+    const guardianEmail = String(parentEmail || '').trim();
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-created-card" role="dialog" aria-modal="true" aria-labelledby="childCreatedTitle">
       <button class="modal-close icon-button" data-action="close-modal" aria-label="Close">${icon('close', 19)}</button>
-      <span class="family-eyebrow">Child sign-in</span>
-      <h2 id="childCredentialsTitle">Give these to ${esc(credentials.childName)}</h2>
-      <p>Your child does not use an email or a password. They type the sign-in name below, then the six digits their authenticator app shows.</p>
-
-      <div class="child-credentials-block">
-        <span class="child-credentials-label">Sign-in name</span>
-        <div class="child-credentials-row">
-          <code id="childSignInName">${esc(credentials.signInName)}</code>
-          <button type="button" class="family-button family-button-ghost" data-copy="${esc(credentials.signInName)}">Copy</button>
-        </div>
-      </div>
-
-      <div class="child-credentials-block">
-        <span class="child-credentials-label">Secret for the authenticator app</span>
-        <div class="child-credentials-row">
-          <code id="childSecret">${esc(secretGroups)}</code>
-          <button type="button" class="family-button family-button-ghost" data-copy="${esc(credentials.secret)}">Copy</button>
-        </div>
-        <a class="child-credentials-link" href="${esc(credentials.otpauthUri)}">Open in an authenticator app</a>
-        <p class="child-credentials-help">In Google Authenticator, Authy or Microsoft Authenticator choose “Enter a setup key”, paste this secret, and the app starts showing six digits.</p>
-      </div>
-
-      <div class="child-credentials-block child-credentials-code">
-        <span class="child-credentials-label">Code right now</span>
-        <strong id="childLiveCode" class="child-live-code">······</strong>
-        <span class="child-code-timer"><i id="childCodeTimer"></i></span>
-        <p class="child-credentials-help">This is what the app shows. It changes every 30 seconds.</p>
-      </div>
-
-      <p class="child-credentials-warning">Keep this card somewhere safe. Anyone with the sign-in name and the secret can sign in as this child.</p>
-      <button type="button" class="family-button family-button-primary" data-action="close-modal">Done</button>
+      <span class="child-created-badge" aria-hidden="true">🎉</span>
+      <h2 id="childCreatedTitle">Child profile created successfully</h2>
+      <p class="child-created-lead">${esc(name)} — credentials created and sent!!!</p>
+      <p class="child-created-body">Tell ${esc(name)} to check ${email ? `the inbox at <strong>${esc(email)}</strong>` : 'their email'} — the permanent family code and a one-time sign-in code are waiting there.</p>
+      ${guardianEmail ? `<p class="child-created-note">A verification link also went to <strong>${esc(guardianEmail)}</strong>. Lessons start as soon as it is opened.</p>` : ''}
+      <button type="button" class="family-button family-button-primary child-created-done" data-action="close-modal">Done</button>
     </section></div>`;
-
-    let tick = 0;
-    const paint = async () => {
-      const codeEl = document.getElementById('childLiveCode');
-      const timerEl = document.getElementById('childCodeTimer');
-      if (!codeEl) return;
-      codeEl.textContent = await currentCode(credentials.secret);
-      if (timerEl) timerEl.style.width = `${Math.round((codeSecondsLeft() / 30) * 100)}%`;
-    };
-    void paint();
-    const interval = setInterval(() => {
-      tick += 1;
-      if (!document.getElementById('childLiveCode') || tick > 900) {
-        clearInterval(interval);
-        return;
-      }
-      void paint();
-    }, 1000);
-
-    root.querySelectorAll('[data-copy]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const value = button.getAttribute('data-copy') || '';
-        try {
-          await navigator.clipboard.writeText(value);
-          button.textContent = 'Copied';
-          setTimeout(() => { button.textContent = 'Copy'; }, 1600);
-        } catch {
-          button.textContent = 'Select and copy';
-        }
-      });
-    });
+    requestAnimationFrame(() => root.querySelector('.child-created-done')?.focus());
+    return true;
   }
 
   function openContactFormDialog() {
@@ -6186,7 +6355,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const childVerified = false;
     const banner = `<div class="consent-gate-card is-pending">${icon('shield', 20)}<div><strong>Every introduction starts with a guardian.</strong><p>Profiles shown are examples. A guardian must approve the exact educator by email before an introduction is requested.</p></div>${routeLink('consent', 'Review family safeguards ' + icon('arrow', 14), 'button button-primary')}</div>`;
     return `<div class="container route-page connection-page connect-teachers-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Connect with Teachers</strong></div>
-      <section class="connection-hero"><div class="connection-hero-copy"><span class="section-kicker">For learners & families</span><h1>Find a teacher<br /><em>who helps you grow.</em></h1><p>Explore educator profiles, teaching times and learning experience. A guardian-approved code must match the specific tutor before an introduction can be requested.</p><div class="connection-hero-points"><span>${icon('shield', 16)} Parent-approved introductions</span><span>${icon('clock', 16)} Times shown in WAT</span></div></div><div class="connection-hero-image"><img src="./assets/yoruba-educator-man.jpg" alt="Yorùbá educator in traditional agbada holding a language book" /><span>Portraits and schedules are examples for this preview.</span></div></section>
+      <section class="connection-hero"><div class="connection-hero-copy"><span class="section-kicker">For learners & families</span><h1>Find a teacher<br /><em>who helps you grow.</em></h1><p>Explore educator profiles, teaching times and learning experience. A guardian-approved code must match the specific tutor before an introduction can be requested.</p><div class="connection-hero-points"><span>${icon('shield', 16)} Parent-approved introductions</span><span>${icon('clock', 16)} Times shown in WAT</span></div></div><div class="connection-hero-image"><img src="/assets/aistudio/v5-m-tutor-signup-800_9eabccda.webp" alt="Yorùbá educator in traditional agbada holding a language book" /><span>Portraits and schedules are examples for this preview.</span></div></section>
       ${renderStepper(['Choose a tutor', 'Parent signs consent', 'Child verifies code', 'Connect safely'], 0)}
       ${banner}
       <div class="connection-notice">${icon('info', 17)} <div><strong>Every introduction starts with a guardian.</strong><span>Profiles, schedules and learner counts shown here are examples. A guardian approves the exact educator by email before an introduction is requested.</span></div></div>
@@ -6200,7 +6369,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const samplePreview = `<details class="locked-sample-preview"><summary>Preview learner cards (read-only)</summary><div class="learner-request-grid">${LEARNER_REQUESTS.map((learner) => `<article class="learner-request-card sample-locked"><div class="learner-card-head"><span class="learner-avatar">${icon('user', 21)}</span><span class="guardian-managed-tag">${icon('lock', 13)} Read-only</span></div><span class="teacher-language-tag">${esc(learner.language)} · ${esc(learner.level)}</span><h3>${esc(learner.label)}</h3><div class="learner-goal"><small>Example learning goal</small><p>${esc(learner.goal)}</p></div><div class="learner-request-meta"><span>${icon('sparkles', 14)} ${esc(learner.interest)}</span><span>${icon('calendar', 14)} Schedule</span></div><button class="button button-soft" type="button" disabled>Parent code required before assignment</button></article>`).join('')}</div></details>`;
     const assignment = `<article class="tutor-consent-verify-card"><span class="section-kicker">Connections unavailable</span><h2>No learner assignments are shared here.</h2><p>The directory and learner cards are fictional. Real educator identity checks, a server-side pairing service and tutor-scoped guardian approval must be deployed before any code can authorize a connection.</p></article>`;
     return `<div class="container route-page connection-page connect-students-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Connect with Students</strong></div>
-      <section class="connection-teacher-hero"><div><span class="section-kicker">For educators · safeguarding first</span><h1>Teach only after<br /><em>guardian approval.</em></h1><p>Every child–tutor pairing needs a signed parent consent form and a code that matches the assigned tutor before a learner can be accepted.</p><div class="hero-actions">${routeLink('connect_teachers', `Open family tutor directory ${icon('arrow', 15)}`, 'button button-outline')}${routeLink('consent', 'How consent works', 'text-link')}</div></div><div class="connection-kids-image"><img src="./assets/yoruba-kids-culture.jpg" alt="Children in traditional Yorùbá attire sharing a language book" /><span>Safety and family permission come first.</span></div></section>
+      <section class="connection-teacher-hero"><div><span class="section-kicker">For educators · safeguarding first</span><h1>Teach only after<br /><em>guardian approval.</em></h1><p>Every child–tutor pairing needs a signed parent consent form and a code that matches the assigned tutor before a learner can be accepted.</p><div class="hero-actions">${routeLink('connect_teachers', `Open family tutor directory ${icon('arrow', 15)}`, 'button button-outline')}${routeLink('consent', 'How consent works', 'text-link')}</div></div><div class="connection-kids-image"><img src="/assets/aistudio/v5-dest-language-800_8eb31546.webp" alt="Children in traditional Yorùbá attire sharing a language book" /><span>Safety and family permission come first.</span></div></section>
       ${renderStepper(['Review request', 'Parent signs form', 'Validate tutor code', 'Accept assignment'], verified ? 3 : 0)}
       <div class="connection-notice">${icon('shield', 17)} <div><strong>Teacher connections are disabled.</strong><span>No parent code is accepted here and no learner data, message, booking or lesson is exposed.</span></div></div>
       <section class="tutor-approval-workspace">${assignment}</section>
@@ -6227,7 +6396,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ? `<section class="consent-step-card"><span class="section-kicker">Approval expired</span><h2>Generate a fresh parent request.</h2><p>This approval code has expired or is no longer active. A guardian must complete a fresh form before a child account or tutor pairing can proceed.</p><button class="button button-primary" data-action="start-consent-request">Create a new request ${icon('arrow', 15)}</button></section>`
         : `<section class="consent-approved-card"><div class="consent-approved-icon">${icon('check', 25)}</div><span class="section-kicker">Step 3 · parent approved</span><h2>Guardian approval is ready.</h2><p>The parent-signed form has approved a supervised account${grant.tutorApproved ? ` and one named tutor: <strong>${esc(assignedTutor?.name || 'Approved tutor')}</strong>` : ' only; tutor access is not approved yet'}.</p><div class="approved-code-display"><small>Child consent code · share only with the learner and approved tutor</small><strong>${esc(grant.approvedCode)}</strong><span>Expires in 7 days · guardian-approved</span></div><div class="consent-scope-list"><span>${icon('check', 15)} Child account approval: active</span><span>${grant.tutorApproved ? icon('check', 15) : icon('lock', 15)} Tutor approval: ${grant.tutorApproved ? esc(assignedTutor?.name || 'one assigned tutor') : 'not included'}</span></div><div class="consent-action-row"><button class="button button-primary" data-action="consent-signup">Continue to child sign-up ${icon('arrow', 14)}</button>${routeLink('connect_students', 'Tutor code validation ' + icon('arrow', 14), 'button button-outline')}</div><p class="consent-demo-warning">Guardian approval is issued by email, expires after seven days, and must be entered by the parent or guardian alone — never by the learner or a tutor.</p></section>`;
     }
-    return `<div class="container route-page consent-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Parent & guardian consent</strong></div><section class="consent-hero"><div><span class="section-kicker">A clear, family-first safeguard</span><h1>Permission before<br /><em>connection.</em></h1><p>A short guardian-signed form comes first. Only then can the child receive a code—and a tutor must validate that same code before a learner assignment opens.</p><div class="consent-hero-tags"><span>${icon('lock', 15)} No child contact details</span><span>${icon('shield', 15)} Tutor-specific approval</span></div></div><div class="consent-hero-image"><img src="./assets/hero-reader.jpg" alt="A parent and child reviewing a learning activity together" /><span>A family learning together.</span></div></section>${renderStepper(['Request code', 'Guardian form', 'Approved code', 'Use & validate'], activeStep)}${body}<div class="consent-four-rules"><article><strong>1. Request</strong><span>A reference is created for the parent to review.</span></article><article><strong>2. Sign</strong><span>Guardian role, permissions and typed signature are required.</span></article><article><strong>3. Issue</strong><span>A child code appears only after the form passes its checks.</span></article><article><strong>4. Validate</strong><span>Signup and a named tutor must validate the approved code.</span></article></div><div class="consent-security-note">${icon('info', 16)} Browser storage is not secure verification. A production service needs a protected backend, guardian identity/authority checks, expiring one-time tokens, audit records, secure account controls and a reviewed child-safeguarding/legal process.</div></div>`;
+    return `<div class="container route-page consent-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Parent & guardian consent</strong></div><section class="consent-hero"><div><span class="section-kicker">A clear, family-first safeguard</span><h1>Permission before<br /><em>connection.</em></h1><p>A short guardian-signed form comes first. Only then can the child receive a code—and a tutor must validate that same code before a learner assignment opens.</p><div class="consent-hero-tags"><span>${icon('lock', 15)} No child contact details</span><span>${icon('shield', 15)} Tutor-specific approval</span></div></div><div class="consent-hero-image"><img src="/assets/aistudio/v5-m-family-800_e9df5c13.webp" alt="A parent and child reviewing a learning activity together" /><span>A family learning together.</span></div></section>${renderStepper(['Request code', 'Guardian form', 'Approved code', 'Use & validate'], activeStep)}${body}<div class="consent-four-rules"><article><strong>1. Request</strong><span>A reference is created for the parent to review.</span></article><article><strong>2. Sign</strong><span>Guardian role, permissions and typed signature are required.</span></article><article><strong>3. Issue</strong><span>A child code appears only after the form passes its checks.</span></article><article><strong>4. Validate</strong><span>Signup and a named tutor must validate the approved code.</span></article></div><div class="consent-security-note">${icon('info', 16)} Browser storage is not secure verification. A production service needs a protected backend, guardian identity/authority checks, expiring one-time tokens, audit records, secure account controls and a reviewed child-safeguarding/legal process.</div></div>`;
   }
 
   function renderConsent() {
@@ -6239,7 +6408,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <div class="consent-hero-tags"><span>${icon('lock', 15)} Approval is server-verified</span><span>${icon('shield', 15)} One-time sign-up code</span></div>
           <button class="button button-primary" data-action="consent-signup">Start child sign-up ${icon('arrow', 15)}</button>
         </div>
-        <div class="consent-hero-image"><img src="./assets/hero-reader.jpg" alt="A parent and child reviewing a learning activity together" /><span>A family learning together.</span></div>
+        <div class="consent-hero-image"><img src="/assets/aistudio/v5-m-family-800_e9df5c13.webp" alt="A parent and child reviewing a learning activity together" /><span>A family learning together.</span></div>
       </section>
       ${renderStepper(['Learner request', 'Guardian email', 'One-time code', 'Create account'], 0)}
       <section class="consent-step-card">
@@ -6833,7 +7002,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
           <div class="trainer-hero-visual">
             <div class="trainer-interactive-disc">
-                <img src="./assets/listening-reader.jpg" alt="Child practicing African-language voice lessons" class="trainer-hero-img" />
+                <img src="/assets/aistudio/v5-m-vocabulary-800_02233b01.webp" alt="Child practicing African-language voice lessons" class="trainer-hero-img" />
               <div class="trainer-orbit-ring" aria-hidden="true">
                 <span class="orbit-tone tone-high">High (Mí) ↗</span>
                 <span class="orbit-tone tone-mid">Mid (Re) →</span>
@@ -7281,7 +7450,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       if (breadcrumb) output = output.replace(breadcrumb[0], `${breadcrumb[0]}${banner}`);
       else output = output.replace(/(<div class="container route-page[^"]*">)/, `$1${banner}`);
     }
-    return output.replace(/(\bsrc=["'])\.\/assets\//gi, '$1/assets/');
+    return output
+      .replace(/(\bsrc=["'])(?:\.\/|\/)?assets\/(?!aistudio\/|idilewa-mark\.|favicon\.svg)([^"']+)(["'])/gi, (_m, pre, file, post) => `${pre}${resolveLegacyAsset(file)}${post}`);
   }
 
   const PAGE_LAYER_CATEGORIES = ['Orient', 'Understand', 'Information object', 'Context / example', 'Practice / decision', 'Reflect / continue'];
@@ -7636,6 +7806,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       activeCodeRobotScene.destroy();
       activeCodeRobotScene = null;
     }
+    // A route change rebuilds the parent drawer, so its scroll lock must not outlive it.
+    document.body.classList.remove('parent-drawer-open');
     const location = parseLocation();
     if (location.removedRoute) {
       navigate('index', {}, true);
@@ -7686,6 +7858,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       void mainElement.offsetWidth;
       mainElement.classList.add('route-enter');
     }
+    // #main carries a perspective transform, which would trap a fixed drawer inside it.
+    document.querySelectorAll('body > #parent-drawer').forEach((node) => node.remove());
+    const parentDrawerNode = mainElement.querySelector('#parent-drawer');
+    if (parentDrawerNode) document.body.appendChild(parentDrawerNode);
     ensureSingleSharedFooter();
     if (page.startsWith('tutor')) applyTutorProfileMedia();
     syncBreadcrumbScroll();
@@ -8208,6 +8384,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     switch (action) {
+      case 'toggle-parent-drawer':
+        if (parentDrawerIsOpen()) closeParentDrawer({ restoreFocus: true });
+        else openParentDrawer();
+        break;
+      case 'close-parent-drawer':
+        closeParentDrawer({ restoreFocus: true });
+        break;
       case 'tutor-toggle-preference': {
         const key = el.dataset.setting;
         if (!['emailUpdates', 'lessonReminders'].includes(key)) break;
@@ -8364,6 +8547,28 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         break;
       case 'withdraw-child-consent':
         withdrawChildProfileConsent(el);
+        break;
+      case 'parent-auth-open': {
+        const authMode = el.dataset.mode === 'signup' ? 'signup' : 'signin';
+        void import('./src/authDialog.js').then(({ openAuthDialog }) => {
+          openAuthDialog({ role: 'parent', mode: authMode });
+        });
+        break;
+      }
+      case 'delete-child-profile':
+        openDeleteChildDialog({
+          id: decodeURIComponent(el.dataset.id || ''),
+          name: el.dataset.name || '',
+        });
+        break;
+      case 'delete-child-access':
+        openDeleteChildAccessDialog({
+          id: decodeURIComponent(el.dataset.id || ''),
+          name: el.dataset.name || '',
+        });
+        break;
+      case 'restore-child-profile':
+        restoreChildProfile(el);
         break;
       case 'toggle-menu': toggleMobileMenu(); break;
       case 'open-search': openSearch(); break;
@@ -8873,6 +9078,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         state.consent.assignmentAccepted = true; saveState(); render();
         showToast('Approved tutor assignment saved for this learner.'); break;
       case 'teacher-profile': openTeacherProfile(el.dataset.id); break;
+      case 'family-tutor-profile': openTutorProfile(el.dataset.id); break;
       case 'request-teacher-intro': {
         document.getElementById('modal-root').innerHTML = '';
         showToast('Teacher connections are unavailable until real educators and server-side guardian authorization are configured.', 'error');
@@ -9153,6 +9359,36 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
+  document.addEventListener('keydown', (event) => {
+    if (!parentDrawerIsOpen()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeParentDrawer({ restoreFocus: true });
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const panel = document.querySelector('#parent-drawer .family-drawer-panel');
+    const focusables = panel ? [...panel.querySelectorAll('a[href], button:not([disabled])')] : [];
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!panel.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    // The drawer only exists below the desktop breakpoint; drop it when the sidebar returns.
+    if (parentDrawerIsOpen() && window.innerWidth > 959) closeParentDrawer();
+  });
+
   document.addEventListener('click', (event) => {
     const tutorMenu = document.getElementById('id-tutor-navigation');
     if (tutorMenu && event.target === tutorMenu) {
@@ -9163,6 +9399,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const routeEl = event.target.closest('[data-route]');
     if (routeEl) {
       if (routeEl.tagName.toLowerCase() === 'a') event.preventDefault();
+      if (parentDrawerIsOpen()) closeParentDrawer();
       const modalRoot = document.getElementById('modal-root');
       if (modalRoot) modalRoot.innerHTML = '';
       const route = routeEl.dataset.route;
@@ -9427,6 +9664,38 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     const data = new FormData(form);
+    if (type === 'parent-family-reply') {
+      const childId = String(data.get('childId') || '').trim();
+      const body = String(data.get('body') || '').trim();
+      const submitButton = form.querySelector('button[type="submit"]');
+      if (!childId) return;
+      if (!body) {
+        showToast('Write a short reply first.', 'error');
+        return;
+      }
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Sending…';
+      }
+      try {
+        const result = await replyToFamilyMessage(childId, body);
+        form.reset();
+        showToast(result.notice || 'Reply sent to your learner.', 'success');
+        parentDashboardData = null;
+        parentDashboardError = '';
+        parentDashboardLoading = false;
+        parentDashboardRequest += 1;
+        await loadParentPortalData();
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Your reply could not be sent.', 'error');
+      } finally {
+        if (submitButton?.isConnected) {
+          submitButton.disabled = false;
+          submitButton.textContent = 'Send reply';
+        }
+      }
+      return;
+    }
     if (type === 'parent-profile') {
       if (!form.reportValidity()) return;
       const errorElement = form.querySelector('.family-auth-error');
@@ -9775,12 +10044,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     syncBreadcrumbScroll();
   }, { passive: true });
   syncHeaderScroll();
+  render();
   if (isSupabaseConfigured) {
     try {
       await restoreAuthSession();
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Your saved sign-in session could not be restored.', 'error');
     }
+    render();
   }
   async function refreshParentMeetingsLive() {
     const user = getCurrentUser();

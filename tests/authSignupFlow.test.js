@@ -9,6 +9,28 @@ const authDialogStylesSource = await readFile(new URL('../src/authDialog.css', i
 const authDialogLoaderSource = await readFile(new URL('../src/authDialogLoader.js', import.meta.url), 'utf8');
 const childSignupSource = await readFile(new URL('../kids-signup.html', import.meta.url), 'utf8');
 
+test('the popup lets a child sign in only, never sign up', () => {
+  assert.match(authDialogSource, /state\.mode = role === 'child' \? 'signin' : mode;/);
+  assert.match(authDialogSource, /nextRole === 'child' \|\| mode === 'signin' \? 'signin' : 'signup'/);
+  assert.match(authDialogSource, /childRoleButton\.hidden = state\.mode === 'signup'/);
+  assert.match(authDialogSource, /signupButton\.hidden = state\.role === 'child'/);
+  assert.match(authDialogStylesSource, /\.id-auth-role\[hidden\],[\s\S]*?display: none;/);
+});
+
+test('the child signs in with the family code their email received', () => {
+  assert.match(authDialogSource, /name="familyCode"/);
+  assert.match(authDialogSource, /Family code/);
+  assert.match(authDialogSource, /\/api\/guardian\/child-code/);
+  assert.match(authDialogSource, /codeCheck\?\.required && !codeCheck\.valid/);
+});
+
+test('the learner sign-in page asks for the same family code', async () => {
+  const learnerLogin = await readFile(new URL('../learner-login.html', import.meta.url), 'utf8');
+  assert.match(learnerLogin, /id="familyCode"/);
+  assert.match(learnerLogin, /\/api\/guardian\/child-code/);
+  assert.match(learnerLogin, /codeCheck\?\.required && !codeCheck\.valid/);
+});
+
 test('parent, tutor, and child flows share the popup while child profiles remain guardian-managed', () => {
   assert.match(authDialogSource, /<dialog class="id-auth-dialog"/);
   assert.match(authDialogSource, /closedby="any"/);
@@ -68,7 +90,7 @@ test('successful sign-ups send each role to its intended destination', async () 
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /beginMfaCheck\('parent', user, message, 'parent-dashboard'\)/);
   assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
-  assert.match(authDialogSource, /beginMfaCheck\('child', user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
   assert.match(callbackSource, /destination === 'tutor-profile'[\s\S]*?\/educator-portal\.html#\/tutor-profile/);
   assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
@@ -108,7 +130,7 @@ test('tutor sign-in keeps the submit button outside its field grid', () => {
 });
 
 test('successful role sign-ins route to the matching profile or dashboard', () => {
-  assert.match(authDialogSource, /beginMfaCheck\('child', user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
   assert.match(authDialogSource, /beginMfaCheck\(role, user,[\s\S]*?'parent-dashboard'\)/);
   assert.match(authDialogSource, /span: !signup/);
 });
@@ -132,19 +154,21 @@ test('homepage remains public when account progress cannot be verified', async (
   assert.match(homepageSyncSource, /Your lesson remains saved on this device/);
 });
 
-test('homepage hero and language cards use their supplied images in language order', async () => {
-  assert.match(appSource, /src="\/assets\/home-family-learning\.jpg"/);
-  assert.match(appSource, /src="\/assets\/\$\{language\.image\}"/);
+test('homepage hero and language cards use the v5 artwork in language order', async () => {
+  assert.match(appSource, /const landingHomeHeroUrl = V5_ASSETS\.journey\.full;/);
+  assert.match(appSource, /<img src="\$\{landingHomeHeroUrl\}" alt="Illustrated African children exploring language learning with a phone"/);
+  assert.match(appSource, /renderAcademyLanguageChoices\(\)/);
   assert.doesNotMatch(appSource, /home-hero-illustration\.svg|home-hero-art-label/);
-  assert.match(appSource, /id: 'yoruba', name: 'Yorùbá'[^\\n]*image: 'child-language-yoruba\.jpg'/);
-  assert.match(appSource, /id: 'igbo', name: 'Igbo'[^\\n]*image: 'child-language-igbo\.jpg'/);
-  assert.match(appSource, /id: 'hausa', name: 'Hausa'[^\\n]*image: 'child-language-hausa\.jpg'/);
-  assert.match(appSource, /id: 'swahili', name: 'Kiswahili'[^\\n]*image: 'child-language-swahili\.jpg'/);
-  const photo = await readFile(new URL('../public/assets/home-family-learning.jpg', import.meta.url));
-  assert.deepEqual([...photo.subarray(0, 2)], [0xff, 0xd8]);
-  for (const name of ['yoruba', 'igbo', 'hausa', 'swahili']) {
-    const languageImage = await readFile(new URL(`../public/assets/child-language-${name}.jpg`, import.meta.url));
-    assert.deepEqual([...languageImage.subarray(0, 2)], [0xff, 0xd8]);
+  assert.match(appSource, /const supportedLanguages = LANGUAGES\.filter\(\(language\) => \['yoruba', 'igbo', 'hausa', 'swahili'\]\.includes\(language\.id\)\);/);
+  assert.match(appSource, /class="academy-language-card" data-route="voice-grade" data-lang="\$\{language\.id\}"/);
+  assert.match(appSource, /id: 'yoruba', name: 'Yorùbá'[^\n]*glyph: 'È'/);
+  assert.match(appSource, /id: 'igbo', name: 'Igbo'[^\n]*glyph: 'Ị'/);
+  assert.match(appSource, /id: 'hausa', name: 'Hausa'[^\n]*glyph: 'H'/);
+  assert.match(appSource, /id: 'swahili', name: 'Swahili'[^\n]*glyph: 'S'/);
+  for (const file of ['v5-m-journey_5862f440.webp', 'v5-m-journey-800_994f92af.webp']) {
+    const photo = await readFile(new URL(`../public/assets/aistudio/${file}`, import.meta.url));
+    assert.equal(photo.subarray(0, 4).toString(), 'RIFF');
+    assert.equal(photo.subarray(8, 12).toString(), 'WEBP');
   }
 });
 
@@ -172,7 +196,7 @@ test('legacy login routes redirect to the family auth screens', () => {
   assert.match(appSource, /page = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /if \(route === 'login'\) route = params\.mode === 'signup' \? 'parent-signup' : 'parent-login';/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
+  assert.match(appSource, /if \(page === 'parent-login'\) return renderParentAccess\('signin'\);/);
   assert.match(appSource, /if \(page === 'tutor-login' \|\| page === 'tutor-signup'\) return renderTutorAuthFallback\(page\);/);
   assert.doesNotMatch(appSource, /renderAuthRoutePlaceholder/);
   assert.doesNotMatch(appSource, /case 'login':/);
@@ -212,4 +236,11 @@ test('sign-out clears pending verification and recovery steps before returning t
 
 test('sign-out clears the current device session without relying on global logout', () => {
   assert.match(supabaseClientSource, /supabase\.auth\.signOut\(\{ scope: 'local' \}\)/);
+});
+
+test('the dialog title is announced without painting a focus ring around static text', () => {
+  assert.match(authDialogSource, /<h2 id="id-auth-dialog-title" tabindex="-1">/);
+  assert.match(authDialogSource, /querySelector\('#id-auth-dialog-title'\)\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(authDialogStylesSource, /\.id-auth-dialog :focus-visible,\s*\.id-auth-route-placeholder a:focus-visible \{\s*outline: 3px solid #2d8a4e;/);
+  assert.match(authDialogStylesSource, /\.id-auth-dialog \[tabindex="-1"\]:focus,\s*\.id-auth-dialog \[tabindex="-1"\]:focus-visible \{\s*outline: none;/);
 });

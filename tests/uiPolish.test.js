@@ -28,6 +28,16 @@ test('every page loads the polish layer exactly once, before </head>', () => {
   }
 });
 
+test('the brand lockup layer is on every page and keeps the polish budget', () => {
+  const pages = readdirSync(root).filter((f) => f.endsWith('.html'));
+  for (const page of pages) {
+    const html = readFileSync(path.join(root, page), 'utf8');
+    assert.equal(html.split('brand.css').length - 1, 1, `${page} should link brand.css once`);
+  }
+  const brand = readFileSync(path.join(root, 'src/brand.css'), 'utf8');
+  assert.match(brand, /\.idilewa-brand-lockup > \.idilewa-brand-word/);
+});
+
 test('text inputs are 16px so iOS never zooms on focus', () => {
   assert.match(polish, /input:not\(\[type="checkbox"\]\)[\s\S]*?\{[\s\S]*?font-size: 16px;/);
   assert.match(polish, /select,\s*textarea \{[\s\S]*?font-size: 16px;/);
@@ -117,11 +127,13 @@ test('the motion layer is on every page, after the polish layer', () => {
   }
 });
 
-test('the motion layer lifts cards, zooms photos in frame and guards reduced motion', () => {
+test('the motion layer lifts cards, keeps photos still and guards reduced motion', () => {
   const css = readFileSync(path.join(root, 'src/ui-motion.css'), 'utf8');
   assert.match(css, /translateY\(var\(--id-lift\)\)/);
   assert.match(css, /--id-lift: -2px/);
-  assert.match(css, /transform: scale\(1\.03\)/);
+  assert.match(css, /:where\(\.card, \.tile, \.featureTile, \.photo, \.thumb\) img \{\s*transform: none;\s*transition: none;\s*\}/);
+  assert.match(css, /:where\(a\.card, button\.card, \.card, \.tile, \.featureTile\):hover img \{\s*transform: none;\s*\}/);
+  assert.doesNotMatch(css, /scale\(1\.03\)/);
   assert.match(css, /overflow: clip/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   // :where() keeps specificity at zero so pages keep their own hover styles

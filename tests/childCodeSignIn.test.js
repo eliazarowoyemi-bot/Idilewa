@@ -94,7 +94,7 @@ test('the learner page asks for a code, not an email and password', () => {
   assert.match(page, /id="signInName"/);
   assert.match(page, /id="code"[\s\S]{0,200}inputmode="numeric"/);
   assert.match(page, /autocomplete="one-time-code"/);
-  assert.match(page, /Six-digit code/);
+  assert.match(page, /Six-Digit Code/);
   assert.match(page, /src\/childCredentials\.js/);
   assert.doesNotMatch(page, /<style[\s>]/);
   assert.doesNotMatch(page, /style="/);

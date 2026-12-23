@@ -9,6 +9,7 @@ export function planEntitlement(planId) {
   const plan = BILLING_CATALOG[planId] || BILLING_CATALOG.free;
   return {
     plan: plan.id,
+    // No plan caps profiles: the family size a parent chooses is their own.
     profileLimit: plan.profileLimit,
     zoomLessons: Boolean(plan.zoomLessons),
     familyTasks: Boolean(plan.familyTasks),
@@ -60,9 +61,6 @@ export async function countChildProfiles(admin, parentUserId, parentEmail) {
   return Number(count || 0) + claimed;
 }
 
-export function childProfileLimitMessage(entitlement) {
-  if (entitlement.plan === 'family') {
-    return `Your Family plan already has ${entitlement.profileLimit} child profiles. Contact support if you need more.`;
-  }
-  return `Your current plan includes ${entitlement.profileLimit} child profiles. Choose the Family plan to add up to ${BILLING_CATALOG.family.profileLimit}.`;
+export function childProfileLimitMessage() {
+  return 'No plan limits child profiles. If one will not save, contact support and we will look at it with you.';
 }

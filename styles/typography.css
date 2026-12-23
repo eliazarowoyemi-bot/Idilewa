@@ -40,7 +40,7 @@ html body blockquote {
   letter-spacing: normal;
 }
 
-/* Display Headline — Fredoka 700, 64px desktop / 36px mobile, 1.1, -0.02em. Case stays as written. */
+/* Display Headline — Fredoka 700, 64px desktop / 36px mobile, 1.1, -0.02em */
 html body h1,
 html body .type-display,
 html body .display-heading,
@@ -52,11 +52,10 @@ html body .about-hero h1 {
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  text-transform: none;
   overflow-wrap: anywhere;
 }
 
-/* Section Heading — Fredoka 700, 48px desktop / 36px mobile, 1.2. Case stays as written. */
+/* Section Heading — Fredoka 700, 48px desktop / 36px mobile, 1.2 */
 html body h2,
 html body .type-section,
 html body .section-heading,
@@ -79,7 +78,6 @@ html body .about-closing h2 {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  text-transform: none;
   overflow-wrap: anywhere;
 }
 
@@ -111,7 +109,7 @@ html body .home-section-heading p {
   letter-spacing: normal;
 }
 
-/* Buttons & Navigation Labels — Nunito 700, 15px, 1.2, +0.053em, ALL CAPS */
+/* Buttons & Navigation Labels — Nunito 700, 15px, 1.2, +0.01em */
 html body :is(
   button,
   .button,
@@ -142,8 +140,8 @@ html body :is(
   font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.053em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 html body :is(
@@ -234,12 +232,6 @@ html body :is(p, li, dd, dt, blockquote) {
   text-transform: none;
 }
 
-/* Decorative lowercase stays only on the About closing panels. */
-html body .about-languages h2,
-html body .about-closing h2 {
-  text-transform: lowercase;
-}
-
 /* Brand wordmark keeps the rounded display face */
 html body .id-brand__copy strong,
 html body .about-brand strong,
@@ -258,7 +250,6 @@ html.id-night body .id-hero h1 {
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  text-transform: none;
 }
 
 html.id-night body h2,
@@ -272,7 +263,6 @@ html.id-night body .storyCopy h2 {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  text-transform: none;
 }
 
 html.id-night body .heroEyebrow,
@@ -302,11 +292,11 @@ html.id-night body :is(
   font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.053em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
-/* Uppercase nav labels are wider; keep the brand whole on small phones. */
+/* Wide button labels; keep the brand whole on small phones. */
 @media (max-width: 560px) {
   html body .id-nav__auth { gap: 8px; min-width: 0; }
   html body .id-nav__auth .id-btn--ghost { display: none; }

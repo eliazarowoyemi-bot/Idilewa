@@ -1,0 +1,1897 @@
+/* ==========================================================================
+   Ìdíléwa dashboard skin
+   Brings the homepage surface language — warm canvas, hairline cards, forest
+   accents, 3D controls — to the parent, tutor and learner interfaces without
+   touching the homepage shell (body.id-app is excluded).
+   ========================================================================== */
+
+:root {
+  --id-forest: #1b4332;
+  --id-forest-deep: #0e261c;
+  --id-leaf: #2d8a4e;
+  --id-clay: #b08968;
+  --id-canvas: #fafaf9;
+  --id-card: #ffffff;
+  --id-well: #f3f4f6;
+  --id-ink: #0f172a;
+  --id-ink-soft: #475569;
+  --id-muted: #64748b;
+  --id-line: rgba(15, 23, 42, 0.08);
+  --id-line-strong: rgba(15, 23, 42, 0.14);
+  --id-radius-lg: 20px;
+  --id-radius: 16px;
+  --id-radius-sm: 12px;
+  --id-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --id-shadow-lift: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+  --id-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body:not(.id-app) {
+  background: var(--id-canvas);
+  color: var(--id-ink);
+  font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- surfaces ---- */
+body:not(.id-app) :is(.card, .panel, .stat, .family-panel, .family-child-card,
+.family-reference-panel, .family-empty-card, .family-settings-subsection) {
+  background: var(--id-card);
+  border: 1px solid var(--id-line);
+  border-radius: var(--id-radius);
+  box-shadow: var(--id-shadow);
+  color: var(--id-ink);
+}
+
+body:not(.id-app) :is(.card, .family-panel, .family-child-card) :is(h2, h3) {
+  letter-spacing: -0.02em;
+  color: var(--id-ink);
+}
+
+body:not(.id-app) :is(.family-empty-inline, .family-data-state, .empty, .notice) {
+  background: var(--id-well);
+  border: 1px dashed var(--id-line-strong);
+  border-radius: var(--id-radius-sm);
+  color: var(--id-ink-soft);
+  padding: 14px 16px;
+}
+
+body:not(.id-app) .muted {
+  color: var(--id-ink-soft);
+}
+
+/* ---- hero ---- */
+body:not(.id-app) .hero {
+  background: linear-gradient(140deg, var(--id-forest) 0%, #22624a 62%, #2d8a4e 100%);
+  border-radius: var(--id-radius-lg);
+  box-shadow: var(--id-shadow-lift);
+  color: #ffffff;
+  padding: clamp(22px, 4vw, 34px);
+}
+
+body:not(.id-app) .hero h1 {
+  color: #ffffff;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+body:not(.id-app) .hero .greenText {
+  color: #b9f2c9;
+}
+
+body:not(.id-app) .hero p {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+body:not(.id-app) .eyebrow {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--id-leaf);
+}
+
+/* Family labels read as written: "My Children", "Delete profile", not shouted. */
+body:not(.id-app) .family-eyebrow {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--id-leaf);
+}
+
+body:not(.id-app) .hero :is(.eyebrow, .family-eyebrow) {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* ---- badges ---- */
+body:not(.id-app) .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #e8f6ee;
+  border: 1px solid rgba(45, 138, 78, 0.24);
+  color: #14603c;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+body:not(.id-app) .pill.pending {
+  background: #fdf3e3;
+  border-color: rgba(180, 83, 9, 0.28);
+  color: #92400e;
+}
+
+body:not(.id-app) .pill.neutral {
+  background: var(--id-well);
+  border-color: var(--id-line-strong);
+  color: var(--id-ink-soft);
+}
+
+/* ---- buttons ---- */
+body:not(.id-app) :is(.family-button, .actions button, .card > button, .modal-card button, .field button) {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 2px solid var(--id-line-strong);
+  background: var(--id-card);
+  color: var(--id-forest);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 140ms var(--id-ease), box-shadow 140ms var(--id-ease), background 140ms var(--id-ease);
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.06);
+}
+
+body:not(.id-app) :is(.family-button, .actions button, .card > button, .modal-card button, .field button):hover {
+  background: #f6faf7;
+}
+
+body:not(.id-app) :is(.family-button, .actions button, .card > button, .modal-card button, .field button):active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+body:not(.id-app) :is(.family-button-primary, button.primary, .actions button.primary) {
+  background: var(--id-forest);
+  border-color: var(--id-forest-deep);
+  color: #ffffff;
+  box-shadow: 0 4px 0 var(--id-forest-deep);
+}
+
+body:not(.id-app) :is(.family-button-primary, button.primary, .actions button.primary):hover {
+  background: #22503c;
+}
+
+body:not(.id-app) :is(.family-button-primary, button.primary, .actions button.primary):active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--id-forest-deep);
+}
+
+body:not(.id-app) :is(.family-button-outline, .family-button-ghost) {
+  background: transparent;
+  color: var(--id-forest);
+  border-color: var(--id-line-strong);
+  box-shadow: none;
+}
+
+body:not(.id-app) .family-button-danger {
+  background: #b42318;
+  border-color: #8f1c13;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #8f1c13;
+}
+
+body:not(.id-app) button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+  transform: none;
+}
+
+body:not(.id-app) .family-text-link {
+  color: var(--id-forest);
+  font-weight: 700;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+body:not(.id-app) .family-text-link:hover {
+  text-decoration: underline;
+}
+
+/* ---- fields ---- */
+body:not(.id-app) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  min-height: 46px;
+  border-radius: var(--id-radius-sm);
+  border: 1px solid var(--id-line-strong);
+  background: var(--id-card);
+  color: var(--id-ink);
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+  transition: border-color 140ms var(--id-ease), box-shadow 140ms var(--id-ease);
+}
+
+body:not(.id-app) :is(input, select, textarea):focus {
+  outline: none;
+  border-color: rgba(27, 67, 50, 0.5);
+  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.14);
+}
+
+body:not(.id-app) :is(.family-form-field, .field) > label,
+body:not(.id-app) :is(.family-form-field, .field) > span {
+  font-weight: 700;
+  color: var(--id-ink);
+}
+
+body:not(.id-app) :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--id-forest);
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- avatars ---- */
+body:not(.id-app) .avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e8f6ee;
+  color: var(--id-forest);
+  font-weight: 800;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+body:not(.id-app) .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* ---- modals ---- */
+body:not(.id-app) .modal-backdrop {
+  background: rgba(9, 18, 14, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+body:not(.id-app) .modal-card {
+  border-radius: var(--id-radius-lg);
+  border: 1px solid var(--id-line);
+  box-shadow: 0 30px 70px rgba(9, 18, 14, 0.32);
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+}
+
+body:not(.id-app) .modal-close {
+  border-radius: 9999px;
+}
+
+/* ---- tables and lists ---- */
+body:not(.id-app) table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.id-app) th {
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--id-muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--id-line);
+}
+
+body:not(.id-app) td {
+  padding: 12px;
+  border-bottom: 1px solid var(--id-line);
+}
+
+/* ---- loading ---- */
+body:not(.id-app) .skeleton {
+  border-radius: var(--id-radius);
+  background: linear-gradient(100deg, #f1f3f5 20%, #f8fafb 40%, #f1f3f5 60%);
+  background-size: 220% 100%;
+  animation: id-skin-shimmer 1.4s linear infinite;
+}
+
+@keyframes id-skin-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* ---- focus ---- */
+body:not(.id-app) :is(a, button, [role="button"], summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--id-forest);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ---- mobile ---- */
+@media (max-width: 640px) {
+  body:not(.id-app) :is(.card, .family-panel, .family-child-card) {
+    border-radius: var(--id-radius);
+  }
+
+  body:not(.id-app) .hero {
+    border-radius: var(--id-radius);
+    padding: 22px 18px;
+  }
+
+  body:not(.id-app) :is(.family-button, .actions button) {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.id-app) *,
+  body:not(.id-app) *::before,
+  body:not(.id-app) *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Keep the floating helper from covering footer copy on small screens. */
+@media (max-width: 640px) {
+  body:not(.id-app) footer {
+    padding-bottom: 96px;
+  }
+}
+
+/* Family access card (parent sign-in / sign-up). */
+body:not(.id-app) .family-access-page {
+  display: grid;
+  place-items: center;
+  min-height: min(70dvh, 640px);
+  padding: 24px 16px;
+}
+
+body:not(.id-app) .family-access-card {
+  width: min(460px, 100%);
+  padding: clamp(22px, 5vw, 34px);
+  text-align: center;
+}
+
+body:not(.id-app) .family-access-card h1 {
+  letter-spacing: -0.02em;
+  margin: 6px 0 8px;
+}
+
+body:not(.id-app) .family-access-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+body:not(.id-app) .family-access-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--id-forest);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+body:not(.id-app) .family-access-link:hover {
+  background: #eef5f0;
+}
+
+/* ---- parent dashboard header + hero ---- */
+body:not(.id-app) .family-workspace-parent-dashboard .family-topbar {
+  gap: 10px;
+  padding: 10px clamp(12px, 3vw, 26px);
+  background: #ffffff;
+  border-bottom: 1px solid var(--id-line);
+}
+
+body:not(.id-app) .family-topbar-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-topbar-home .idilewa-brand-lockup > img {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+body:not(.id-app) .family-topbar-home .idilewa-brand-lockup > .idilewa-brand-word,
+body:not(.id-app) .family-sidebar-brand .idilewa-brand-lockup > .idilewa-brand-word {
+  font-size: 21px;
+  color: #0f172a;
+}
+
+body:not(.id-app) .family-dashboard-welcome {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-welcome-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #14532d;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-welcome-greet {
+  font-weight: 600;
+  color: #3f5b4f;
+}
+
+body:not(.id-app) .family-welcome-line strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #14532d;
+  font-size: 16px;
+}
+
+body:not(.id-app) .family-welcome-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  color: #14532d;
+  background: #eef5f0;
+  flex: 0 0 auto;
+}
+
+body:not(.id-app) .family-welcome-toggle:hover {
+  background: #e2efe6;
+}
+
+body:not(.id-app) .family-dashboard-welcome small {
+  color: var(--id-ink-soft);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+body:not(.id-app) .family-reference-notifications {
+  position: relative;
+  color: #14532d;
+}
+
+body:not(.id-app) .family-reference-notifications > span {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: #dc2626;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+body:not(.id-app) .family-topbar-avatar {
+  width: 34px;
+  height: 34px;
+  border: 2px solid #2f9e44;
+  box-shadow: 0 0 0 3px rgba(47, 158, 68, 0.16);
+  font-size: 14px;
+}
+
+body:not(.id-app) .family-topbar-profile > span:last-child {
+  display: none;
+}
+
+/* hero */
+body:not(.id-app) .family-parent-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46%;
+  align-items: stretch;
+  padding: 0;
+  border-radius: 22px;
+  border: 1px solid rgba(20, 83, 45, 0.1);
+  background: radial-gradient(120% 130% at 20% 10%, #f2fbe8 0%, #dff3d2 55%, #cdeec0 100%);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px rgba(20, 83, 45, 0.08);
+}
+
+body:not(.id-app) .family-parent-hero-copy {
+  align-self: center;
+  padding: 20px 4px 20px 18px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-parent-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 9999px;
+  background: #14532d;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: 0 3px 0 #0c3a1f;
+}
+
+body:not(.id-app) .family-parent-hero-pill .icon {
+  stroke-width: 2.2;
+}
+
+body:not(.id-app) .family-parent-hero h1 {
+  margin: 14px 0 0;
+  color: #0f3d24;
+  font-size: clamp(26px, 7.6vw, 38px);
+  line-height: 1.03;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  max-width: 13ch;
+}
+
+body:not(.id-app) .family-parent-hero-swoosh {
+  display: block;
+  width: min(190px, 78%);
+  height: 10px;
+  margin: 2px 0 10px;
+  overflow: visible;
+}
+
+body:not(.id-app) .family-parent-hero p {
+  margin: 0;
+  max-width: 24ch;
+  color: rgba(15, 61, 36, 0.86);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.42;
+}
+
+body:not(.id-app) .family-parent-hero-art {
+  position: relative;
+  align-self: stretch;
+  margin: 0;
+  min-height: 190px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-parent-hero-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% 32%;
+  border-radius: 0 21px 21px 0;
+}
+
+body:not(.id-app) .family-parent-hero-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+body:not(.id-app) .family-parent-hero-filters select {
+  min-height: 42px;
+  font-size: 15px;
+}
+
+@media (max-width: 560px) {
+  body:not(.id-app) .family-workspace-parent-dashboard .family-topbar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'home . actions'
+      'welcome welcome welcome';
+    row-gap: 8px;
+    padding: 12px 14px 10px;
+  }
+
+  body:not(.id-app) .family-topbar-home { grid-area: home; }
+
+  body:not(.id-app) .family-dashboard-welcome {
+    grid-area: welcome;
+    padding-top: 2px;
+    border-top: 1px solid var(--id-line);
+  }
+
+  body:not(.id-app) .family-welcome-line { font-size: 14px; }
+
+  body:not(.id-app) .family-welcome-line strong { font-size: 15.5px; }
+
+  body:not(.id-app) .family-topbar-actions { grid-area: actions; justify-self: end; gap: 8px; }
+
+  body:not(.id-app) .family-parent-hero {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 18px;
+  }
+
+  body:not(.id-app) .family-parent-hero-copy { padding: 16px 16px 14px; }
+
+  body:not(.id-app) .family-parent-hero h1 { font-size: clamp(26px, 9vw, 33px); max-width: 14ch; }
+
+  body:not(.id-app) .family-parent-hero p { font-size: 13.5px; max-width: 30ch; }
+
+  body:not(.id-app) .family-parent-hero-art { min-height: 0; height: 142px; }
+
+  body:not(.id-app) .family-parent-hero-art img { object-position: 50% 34%; border-radius: 0 0 17px 17px; }
+}
+
+/* An empty site header should not hold a blank band above the workspace. */
+body:not(.id-app) #site-header:empty {
+  display: none;
+}
+
+@media (min-width: 561px) {
+  body:not(.id-app) .family-workspace-parent-dashboard .family-topbar {
+    justify-content: flex-start;
+    gap: 16px;
+  }
+
+  body:not(.id-app) .family-workspace-parent-dashboard .family-topbar-home {
+    padding-right: 16px;
+    border-right: 1px solid var(--id-line);
+  }
+
+  body:not(.id-app) .family-workspace-parent-dashboard .family-topbar-actions {
+    margin-left: auto;
+  }
+}
+
+/* ---- settings rows: keep copy readable, actions content-sized ---- */
+body:not(.id-app) .family-account-security {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+body:not(.id-app) .family-account-security > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+body:not(.id-app) .family-account-security > .family-button {
+  width: auto;
+  margin-left: auto;
+}
+
+body:not(.id-app) .family-profile-media {
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: start;
+}
+
+body:not(.id-app) .family-profile-media-controls {
+  justify-items: start;
+  gap: 8px;
+}
+
+body:not(.id-app) .family-profile-media-controls .family-profile-image-label,
+body:not(.id-app) .family-profile-media-controls .family-text-link {
+  width: auto;
+  max-width: 100%;
+}
+
+body:not(.id-app) .family-profile-media-controls .family-text-link {
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+  font-size: 13.5px;
+  padding: 2px 0;
+}
+
+body:not(.id-app) .family-toggle {
+  width: 46px;
+  height: 26px;
+  min-height: 26px;
+  padding: 3px;
+  border: 0;
+  border-radius: 9999px;
+  justify-content: flex-start;
+}
+
+body:not(.id-app) .family-toggle > span {
+  width: 20px;
+  height: 20px;
+}
+
+body:not(.id-app) .family-toggle.is-on > span {
+  transform: translateX(20px);
+}
+
+@media (max-width: 640px) {
+  body:not(.id-app) :is(.family-account-security, .family-profile-media-controls, .family-setting-row, .family-heading-actions, .family-reference-panel-heading, .family-child-card, .family-tutor-row, .family-topbar-actions) :is(.family-button, button, .family-text-link) {
+    width: auto;
+  }
+}
+
+/* ==========================================================================
+   Parent dashboard cards — sleek wrapper and card polish
+   Softer elevation, hairline borders, nested well cards and gentle lift on
+   hover. Scoped to the reference dashboard only.
+   ========================================================================== */
+
+body:not(.id-app) .family-parent-hero {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px rgba(20, 83, 45, 0.10);
+}
+
+body:not(.id-app) .family-reference-panel {
+  padding: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfc 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px rgba(15, 23, 42, 0.05);
+}
+
+body:not(.id-app) .family-reference-panel-heading {
+  margin-bottom: 16px;
+  gap: 14px;
+}
+
+body:not(.id-app) .family-reference-panel-heading h2 {
+  color: #14352a;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+body:not(.id-app) .family-reference-panel-heading > a,
+body:not(.id-app) .family-reference-guidance > a {
+  padding: 6px 4px;
+  border-radius: 8px;
+  color: #1b6b4a;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+body:not(.id-app) .family-reference-count {
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid rgba(27, 67, 50, 0.14);
+  color: #17684b;
+  background: #e6f4ea;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+/* Filters */
+body:not(.id-app) .family-reference-filters select {
+  min-height: 44px;
+  padding: 8px 34px 8px 13px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 12px;
+  color: #234d36;
+  background-color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 150ms var(--id-ease), box-shadow 150ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-filters select:focus {
+  border-color: rgba(27, 67, 50, 0.5);
+  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.12);
+}
+
+/* Summary metric cards */
+body:not(.id-app) .family-reference-metric {
+  position: relative;
+  min-height: 128px;
+  padding: 18px 20px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-metric:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .family-reference-metric > span {
+  gap: 9px;
+  color: #4b5f55;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+body:not(.id-app) .family-reference-metric > span .icon {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 6px;
+  border-radius: 10px;
+  color: #1b6b4a;
+  background: #e8f5ec;
+}
+
+body:not(.id-app) .family-reference-metric > strong {
+  color: #14352a;
+  letter-spacing: -0.03em;
+}
+
+body:not(.id-app) .family-reference-metric > small {
+  color: #61746a;
+  font-size: 12px;
+}
+
+/* Nested learner cards */
+body:not(.id-app) .family-reference-children {
+  gap: 10px;
+}
+
+body:not(.id-app) .family-reference-child {
+  padding: 12px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-child:first-child,
+body:not(.id-app) .family-reference-child:last-child {
+  padding: 12px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .family-reference-child:hover {
+  transform: translateY(-1px);
+  border-color: rgba(27, 67, 50, 0.18);
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+body:not(.id-app) .family-reference-progress > span {
+  background: #e8f0ea;
+}
+
+body:not(.id-app) .family-reference-progress i {
+  background: linear-gradient(90deg, #2d8a4e, #1b4332);
+}
+
+body:not(.id-app) .family-reference-icon-link {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  border-radius: 12px;
+  color: #17684b;
+  background: #e8f5ec;
+  transition: transform 150ms var(--id-ease), background 150ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-icon-link:hover {
+  background: #dcf0e3;
+  transform: translateX(2px);
+}
+
+/* Activity chart */
+body:not(.id-app) .family-reference-chart-day > span {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .family-reference-chart-day i {
+  width: min(26px, 80%);
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, #3fae77, #17684b);
+}
+
+/* Action rows and upcoming lesson */
+body:not(.id-app) .family-reference-action-row {
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+  transition: border-color 180ms var(--id-ease), background 180ms var(--id-ease), box-shadow 180ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-action-row:hover {
+  border-color: rgba(27, 67, 50, 0.18);
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+body:not(.id-app) .family-reference-action-icon {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  border-radius: 11px;
+  color: #17684b;
+  background: #e8f5ec;
+}
+
+body:not(.id-app) .family-reference-action-row > a {
+  color: #1b6b4a;
+  font-weight: 750;
+}
+
+body:not(.id-app) .family-reference-upcoming {
+  margin-top: 2px;
+  padding: 14px 15px;
+  gap: 6px;
+  border: 1px solid rgba(27, 67, 50, 0.10);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f1faf4 0%, #e8f5ec 100%);
+}
+
+body:not(.id-app) .family-reference-upcoming strong { color: #14352a; font-size: 13px; }
+body:not(.id-app) .family-reference-upcoming a { color: #1b6b4a; font-weight: 750; }
+
+/* Explore module tiles */
+body:not(.id-app) .family-reference-modules {
+  gap: 10px;
+}
+
+body:not(.id-app) .family-reference-module {
+  min-height: 98px;
+  padding: 12px 8px;
+  gap: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  color: #234d36;
+  background: #ffffff;
+  font-size: 12.5px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .family-reference-module:hover {
+  background: #ffffff;
+  border-color: rgba(27, 67, 50, 0.20);
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 12px 24px rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .family-reference-module > span {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  color: #1b6b4a;
+  background: linear-gradient(180deg, #edf8f0 0%, #e0f2e6 100%);
+}
+
+body:not(.id-app) .family-reference-module strong {
+  font-weight: 650;
+}
+
+/* Guidance and achievements */
+body:not(.id-app) .family-reference-guidance p {
+  color: #4b5f55;
+  font-size: 13px;
+}
+
+body:not(.id-app) .family-reference-achievement {
+  margin-bottom: 8px;
+  padding: 11px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .family-reference-achievement:first-of-type {
+  padding-top: 11px;
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .family-reference-achievement:last-child {
+  margin-bottom: 0;
+  padding-bottom: 11px;
+}
+
+body:not(.id-app) .family-reference-achievement .family-reference-child-avatar {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px rgba(27, 67, 50, 0.12);
+}
+
+body:not(.id-app) .family-reference-achievement h3 {
+  color: #14352a;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 760px) {
+  body:not(.id-app) .family-reference-panel { padding: 16px; border-radius: 16px; }
+  body:not(.id-app) .family-reference-panel-heading { margin-bottom: 14px; }
+}
+
+@media (max-width: 520px) {
+  body:not(.id-app) .family-reference-metric { min-height: 118px; padding: 14px; }
+  body:not(.id-app) .family-reference-metric > span { font-size: 12px; gap: 7px; }
+  body:not(.id-app) .family-reference-child:first-child,
+  body:not(.id-app) .family-reference-child:last-child,
+  body:not(.id-app) .family-reference-child { padding: 11px 12px; }
+  body:not(.id-app) .family-reference-module { min-height: 88px; padding: 10px 5px; }
+  body:not(.id-app) .family-reference-module > span { width: 38px; height: 38px; }
+  body:not(.id-app) .family-reference-action-row { padding: 11px; }
+}
+
+
+/* ==========================================================================
+   Tutor and learner workspaces — same sleek card language
+   Applies to the tutor workspace (.tutor-workspace) and the tutor and learner
+   portals that share the .shell > .main layout. Softer elevation, hairline
+   borders, nested tiles and gentle lift on hover.
+   ========================================================================== */
+
+/* ---- shared shell: primary cards ---- */
+body:not(.id-app) .shell > .main .hero {
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px rgba(20, 83, 45, 0.12);
+}
+
+body:not(.id-app) .shell > .main .card {
+  padding: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfc 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px rgba(15, 23, 42, 0.05);
+}
+
+body:not(.id-app) .shell > .main .card > h2,
+body:not(.id-app) .shell > .main .card > h3,
+body:not(.id-app) .shell > .main .tutor-card-head h2 {
+  color: #14352a;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+body:not(.id-app) .shell > .main .grid > .card {
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .grid > .card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+/* ---- summary tiles ---- */
+body:not(.id-app) .shell > .main .summary-tile {
+  position: relative;
+  min-height: 122px;
+  padding: 18px 20px;
+  gap: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease), background 180ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .summary-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .shell > .main .summary-tile > strong {
+  color: #14352a;
+  letter-spacing: -0.03em;
+}
+
+body:not(.id-app) .shell > .main .summary-tile > small {
+  color: #61746a;
+  font-weight: 650;
+}
+
+body:not(.id-app) .shell > .main .summary-tile .indicator {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: #17684b;
+  background: #e8f5ec;
+  font-size: 14px;
+  line-height: 1;
+}
+
+body:not(.id-app) .shell > .main .summary-tile[aria-expanded="true"] {
+  border: 1px solid rgba(27, 67, 50, 0.35);
+  background: linear-gradient(180deg, #f4fbf6 0%, #e8f6ec 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 24px rgba(27, 67, 50, 0.12);
+}
+
+body:not(.id-app) .shell > .main .summary-tile[aria-expanded="true"] .indicator {
+  color: #ffffff;
+  background: #1b4332;
+}
+
+/* ---- nested rows and learning tiles ---- */
+body:not(.id-app) .shell > .main .card .row,
+body:not(.id-app) .shell > .main .learner-row,
+body:not(.id-app) .shell > .main .history-row {
+  margin-bottom: 8px;
+  padding: 11px 13px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .shell > .main .card .row:last-child,
+body:not(.id-app) .shell > .main .learner-row:last-child,
+body:not(.id-app) .shell > .main .history-row:last-child {
+  margin-bottom: 0;
+}
+
+body:not(.id-app) .shell > .main .learner-row:first-of-type {
+  padding-top: 11px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .shell > .main .card .row {
+  transition: border-color 180ms var(--id-ease), background 180ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .card .row:hover {
+  border-color: rgba(27, 67, 50, 0.16);
+  background: #ffffff;
+}
+
+body:not(.id-app) .shell > .main .skill .row,
+body:not(.id-app) .shell > .main .skill .row:hover {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+body:not(.id-app) .shell > .main .skill {
+  padding: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .shell > .main .bar {
+  background: #e8f0ea;
+}
+
+body:not(.id-app) .shell > .main .bar span {
+  background: linear-gradient(90deg, #2d8a4e, #1b4332);
+}
+
+body:not(.id-app) .shell > .main .report-stats .card {
+  padding: 18px 20px;
+  border-radius: 16px;
+}
+
+body:not(.id-app) .shell > .main .report-stats strong {
+  color: #14352a;
+  letter-spacing: -0.03em;
+}
+
+body:not(.id-app) .shell > .main .tutor-card-head .tutor-photo {
+  border-color: rgba(27, 67, 50, 0.14);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 4px rgba(27, 67, 50, 0.10);
+}
+
+body:not(.id-app) .shell > .main .card.empty {
+  border-style: dashed;
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #f7faf8;
+  box-shadow: none;
+}
+
+/* ---- tutor workspace (app shell) ---- */
+body:not(.id-app) .tutor-workspace .tutor-panel {
+  padding: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfc 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px rgba(15, 23, 42, 0.05);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-today-panel {
+  background: linear-gradient(150deg, #f1faf4 0%, #e8f5ec 100%);
+  border-color: rgba(27, 67, 50, 0.10);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-safeguarding-panel {
+  background: linear-gradient(150deg, #f6fbf7 0%, #f0f7f3 100%);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-section-heading h2,
+body:not(.id-app) .tutor-workspace .tutor-panel h2 {
+  color: #14352a;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article {
+  min-height: 122px;
+  padding: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article > span {
+  gap: 9px;
+  color: #4b5f55;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article > span .icon {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 6px;
+  border-radius: 10px;
+  color: #1b6b4a;
+  background: #e8f5ec;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article > strong {
+  color: #14352a;
+  letter-spacing: -0.03em;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-stat-grid article > small {
+  color: #61746a;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-recent-row,
+body:not(.id-app) .tutor-workspace .tutor-request-row {
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+  transition: border-color 180ms var(--id-ease), background 180ms var(--id-ease), box-shadow 180ms var(--id-ease);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-recent-row:last-child,
+body:not(.id-app) .tutor-workspace .tutor-request-row:last-child {
+  margin-bottom: 0;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-recent-row:hover,
+body:not(.id-app) .tutor-workspace .tutor-request-row:hover {
+  border-color: rgba(27, 67, 50, 0.18);
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-student-card {
+  padding: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-student-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .tutor-workspace :is(.tutor-student-avatar, .tutor-panel-icon, .tutor-today-icon) {
+  color: #17684b;
+  background: linear-gradient(180deg, #edf8f0 0%, #e0f2e6 100%);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-status {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-weight: 750;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-status-approved {
+  border-color: rgba(27, 67, 50, 0.18);
+  color: #17684b;
+  background: #e6f4ea;
+}
+
+body:not(.id-app) .tutor-workspace .tutor-lesson-progress {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .tutor-workspace .tutor-phrase-card {
+  border-color: rgba(27, 67, 50, 0.10);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f1faf4 0%, #e8f5ec 100%);
+}
+
+@media (max-width: 760px) {
+  body:not(.id-app) .shell > .main .card { padding: 16px; border-radius: 16px; }
+  body:not(.id-app) .tutor-workspace .tutor-panel { padding: 16px; border-radius: 16px; }
+}
+
+@media (max-width: 600px) {
+  body:not(.id-app) .shell > .main .summary-tile { min-height: 108px; padding: 14px; }
+  body:not(.id-app) .shell > .main .summary-tile > strong { font-size: 26px; }
+  body:not(.id-app) .shell > .main .card .row,
+  body:not(.id-app) .shell > .main .learner-row,
+  body:not(.id-app) .shell > .main .history-row { padding: 10px 12px; }
+  body:not(.id-app) .tutor-workspace .tutor-stat-grid article { min-height: 108px; padding: 14px; }
+  body:not(.id-app) .tutor-workspace .tutor-student-card { padding: 15px; }
+}
+
+/* ==========================================================================
+   Learner profile page — sleek wrappers for the profile dashboard
+   ========================================================================== */
+
+body:not(.id-app) .shell > .main .profile-banner {
+  display: grid;
+  gap: 20px;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #14382a 0%, #1b4332 45%, #2d8a4e 100%);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 20px 44px rgba(20, 56, 42, 0.22);
+}
+
+body:not(.id-app) .shell > .main .profile-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+body:not(.id-app) .shell > .main .profile-avatar-lg {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  flex: 0 0 78px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+body:not(.id-app) .shell > .main .profile-banner-copy { min-width: 0; display: grid; gap: 4px; }
+
+body:not(.id-app) .shell > .main .profile-banner .eyebrow {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+}
+
+body:not(.id-app) .shell > .main .profile-banner h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(24px, 3.4vw, 32px);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+body:not(.id-app) .shell > .main .profile-banner-copy > p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 14px;
+}
+
+body:not(.id-app) .shell > .main .profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+body:not(.id-app) .shell > .main .profile-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+
+body:not(.id-app) .shell > .main .profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body:not(.id-app) .shell > .main .profile-stat {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+body:not(.id-app) .shell > .main .profile-stat-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #e9f8ee;
+}
+
+body:not(.id-app) .shell > .main .profile-stat strong {
+  color: #ffffff;
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.id-app) .shell > .main .profile-stat small {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+body:not(.id-app) .shell > .main .profile-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+
+body:not(.id-app) .shell > .main .profile-columns > .card {
+  margin: 0;
+}
+
+body:not(.id-app) .shell > .main .profile-tutors-card { margin-top: 16px; }
+
+body:not(.id-app) .shell > .main .profile-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+body:not(.id-app) .shell > .main .profile-card-head h2 { margin: 0 0 4px; }
+body:not(.id-app) .shell > .main .profile-card-head p { margin: 0; font-size: 13px; }
+
+body:not(.id-app) .shell > .main .profile-guardian {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .shell > .main .profile-guardian-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: linear-gradient(180deg, #edf8f0 0%, #dff2e6 100%);
+  color: #17684b;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px rgba(27, 67, 50, 0.10);
+}
+
+body:not(.id-app) .shell > .main .profile-guardian-avatar img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+body:not(.id-app) .shell > .main .profile-guardian > div { min-width: 0; display: grid; gap: 2px; }
+body:not(.id-app) .shell > .main .profile-guardian strong { color: #14352a; font-size: 15px; overflow-wrap: anywhere; }
+body:not(.id-app) .shell > .main .profile-guardian small { color: #61746a; font-size: 12.5px; overflow-wrap: anywhere; }
+
+body:not(.id-app) .shell > .main .profile-safety-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(27, 67, 50, 0.10);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f1faf4 0%, #e8f5ec 100%);
+  color: #315345;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+body:not(.id-app) .shell > .main .profile-safety-note .profile-icon { flex: 0 0 auto; margin-top: 2px; color: #17684b; }
+
+/* Family chat on the profile page */
+body:not(.id-app) .shell > .main .profile-chat-thread {
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #f7faf8;
+}
+
+body:not(.id-app) .shell > .main .profile-chat-bubble {
+  justify-self: start;
+  max-width: 88%;
+  padding: 9px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px 14px 14px 4px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+body:not(.id-app) .shell > .main .profile-chat-bubble p {
+  margin: 0 0 3px;
+  color: #14352a;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+body:not(.id-app) .shell > .main .profile-chat-bubble small { color: #61746a; font-size: 11.5px; }
+
+body:not(.id-app) .shell > .main .profile-chat-bubble.is-mine {
+  justify-self: end;
+  border-color: transparent;
+  border-radius: 14px 14px 4px 14px;
+  background: linear-gradient(135deg, #1b4332 0%, #256b4c 100%);
+}
+
+body:not(.id-app) .shell > .main .profile-chat-bubble.is-mine p { color: #ffffff; }
+body:not(.id-app) .shell > .main .profile-chat-bubble.is-mine small { color: rgba(255, 255, 255, 0.72); }
+
+body:not(.id-app) .shell > .main .profile-chat-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed rgba(15, 23, 42, 0.14);
+  border-radius: 12px;
+  background: #f7faf8;
+  color: #61746a;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+body:not(.id-app) .shell > .main .profile-chat-field { display: grid; gap: 6px; }
+body:not(.id-app) .shell > .main .profile-chat-field > span { font-weight: 700; color: #14352a; font-size: 13.5px; }
+body:not(.id-app) .shell > .main .profile-chat-field textarea { width: 100%; min-height: 84px; resize: vertical; }
+body:not(.id-app) .shell > .main .profile-chat-thread .profile-chat-empty { border: 0; padding: 4px; background: transparent; }
+
+/* Settings */
+body:not(.id-app) .shell > .main .profile-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+body:not(.id-app) .shell > .main .profile-summary > div { min-width: 0; display: grid; gap: 2px; }
+body:not(.id-app) .shell > .main .profile-summary .eyebrow { margin: 0; color: #17684b; font-size: 11px; letter-spacing: 0.01em; text-transform: none; }
+body:not(.id-app) .shell > .main .profile-summary strong { color: #14352a; font-size: 15px; overflow-wrap: anywhere; }
+body:not(.id-app) .shell > .main .profile-summary small { color: #61746a; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+
+body:not(.id-app) .shell > .main .profile-prefs { display: grid; margin-bottom: 12px; }
+
+body:not(.id-app) .shell > .main .profile-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 2px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+body:not(.id-app) .shell > .main .profile-pref-row:last-child { border-bottom: 0; }
+body:not(.id-app) .shell > .main .profile-pref-row > div { min-width: 0; }
+body:not(.id-app) .shell > .main .profile-pref-row strong { display: block; color: #14352a; font-size: 14px; }
+body:not(.id-app) .shell > .main .profile-pref-row p { margin: 2px 0 0; color: #61746a; font-size: 12.5px; line-height: 1.45; }
+
+body:not(.id-app) .shell > .main .profile-link,
+body:not(.id-app) .shell > .main .profile-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 12px;
+  background: #ffffff;
+  color: #17684b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background 150ms var(--id-ease), border-color 150ms var(--id-ease), transform 150ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .profile-link:hover,
+body:not(.id-app) .shell > .main .profile-link-button:hover {
+  border-color: rgba(27, 67, 50, 0.22);
+  background: #f3faf5;
+}
+
+body:not(.id-app) .shell > .main .profile-link:active,
+body:not(.id-app) .shell > .main .profile-link-button:active { transform: scale(0.98); }
+
+body:not(.id-app) .shell > .main .profile-section-note { margin: 10px 0 0; color: #61746a; font-size: 12px; }
+
+/* Badges */
+body:not(.id-app) .shell > .main .profile-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+body:not(.id-app) .shell > .main .profile-badge {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 14px;
+  background: #fbfdfb;
+  opacity: 0.66;
+}
+
+body:not(.id-app) .shell > .main .profile-badge.is-earned {
+  border-color: rgba(27, 67, 50, 0.16);
+  background: linear-gradient(180deg, #ffffff 0%, #f3faf5 100%);
+  opacity: 1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(27, 67, 50, 0.07);
+}
+
+body:not(.id-app) .shell > .main .profile-badge-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  border-radius: 11px;
+  color: #61746a;
+  background: #eef2ef;
+}
+
+body:not(.id-app) .shell > .main .profile-badge.is-earned .profile-badge-icon {
+  color: #17684b;
+  background: linear-gradient(180deg, #e4f5ea 0%, #d6eedf 100%);
+}
+
+body:not(.id-app) .shell > .main .profile-badge strong { color: #14352a; font-size: 13px; }
+body:not(.id-app) .shell > .main .profile-badge small { color: #61746a; font-size: 12px; line-height: 1.4; }
+
+/* Badged tutors on the profile page */
+body:not(.id-app) .shell > .main .profile-tutor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+}
+
+body:not(.id-app) .shell > .main .profile-tutor-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms var(--id-ease), box-shadow 180ms var(--id-ease), border-color 180ms var(--id-ease);
+}
+
+body:not(.id-app) .shell > .main .profile-tutor-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(27, 67, 50, 0.18);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 28px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.id-app) .shell > .main .profile-tutor-card .tutor-card-head { margin: 0 0 2px; gap: 9px; flex-wrap: wrap; }
+body:not(.id-app) .shell > .main .profile-tutor-card .tutor-card-head h3 { margin: 0; color: #14352a; font-size: 15px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+body:not(.id-app) .shell > .main .profile-tutor-card .tutor-photo { width: 40px; height: 40px; font-size: 12px; }
+body:not(.id-app) .shell > .main .profile-tutor-card p { margin: 0; font-size: 13px; line-height: 1.45; }
+body:not(.id-app) .shell > .main .profile-tutor-bio { color: #315345; overflow-wrap: anywhere; }
+
+body:not(.id-app) .shell > .main .profile-tutor-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+body:not(.id-app) .shell > .main .profile-link-button { min-height: 44px; }
+body:not(.id-app) .shell > .main .profile-tutor-foot .profile-link-button { min-height: 44px; font-size: 12.5px; }
+
+/* Delete account */
+body:not(.id-app) .shell > .main .profile-danger-card {
+  border-color: rgba(180, 35, 24, 0.22);
+  background: linear-gradient(180deg, #ffffff 0%, #fffbfa 100%);
+}
+
+body:not(.id-app) .shell > .main .profile-danger-card > h2 { color: #8f1c13; }
+
+body:not(.id-app) .shell > .main .profile-danger-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 11px 12px;
+  border: 1px solid rgba(27, 67, 50, 0.12);
+  border-radius: 12px;
+  background: #f1faf4;
+  color: #315345;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+body:not(.id-app) .shell > .main .profile-danger-note .profile-icon { flex: 0 0 auto; margin-top: 2px; color: #17684b; }
+
+body:not(.id-app) .shell > .main .profile-danger,
+body:not(.id-app) .shell > .main .profile-danger-link {
+  border: 1px solid #8f1c13;
+  border-radius: 12px;
+  background: #b42318;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #8f1c13;
+}
+
+body:not(.id-app) .shell > .main .profile-danger:hover,
+body:not(.id-app) .shell > .main .profile-danger-link:hover {
+  border-color: #8f1c13;
+  background: #9c1e14;
+  color: #ffffff;
+}
+
+body:not(.id-app) .shell > .main .profile-danger:active,
+body:not(.id-app) .shell > .main .profile-danger-link:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  body:not(.id-app) .shell > .main .profile-banner { border-radius: 18px; padding: 18px 16px; gap: 16px; }
+  body:not(.id-app) .shell > .main .profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:not(.id-app) .shell > .main .profile-avatar-lg { width: 62px; height: 62px; flex-basis: 62px; font-size: 21px; }
+  body:not(.id-app) .shell > .main .profile-banner-main { gap: 13px; }
+  body:not(.id-app) .shell > .main .profile-card-head { flex-wrap: wrap; }
+  body:not(.id-app) .shell > .main .profile-summary { flex-wrap: wrap; }
+}
+
+@media (max-width: 420px) {
+  body:not(.id-app) .shell > .main .profile-banner-main { align-items: flex-start; }
+  body:not(.id-app) .shell > .main .profile-stat { padding: 11px 12px; }
+}
+
+/* Parent family chat */
+body:not(.id-app) .family-chat-list { display: grid; gap: 14px; }
+
+body:not(.id-app) .family-chat-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--id-line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdfb 100%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px rgba(15, 23, 42, 0.045);
+}
+
+body:not(.id-app) .family-chat-card .family-section-heading { margin-bottom: 10px; }
+body:not(.id-app) .family-chat-card .family-section-heading h3 { margin: 0; color: #14352a; font-size: 16px; letter-spacing: -0.02em; }
+body:not(.id-app) .family-chat-card .field { display: grid; gap: 6px; margin-bottom: 10px; }
+body:not(.id-app) .family-chat-card .field > span { font-weight: 700; color: var(--id-ink); font-size: 13.5px; }
+
+body:not(.id-app) .family-chat-thread {
+  display: grid;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--id-line);
+  border-radius: 14px;
+  background: #f7faf8;
+}
+
+body:not(.id-app) .family-chat-bubble {
+  justify-self: start;
+  max-width: 88%;
+  padding: 9px 12px;
+  border: 1px solid var(--id-line);
+  border-radius: 14px 14px 14px 4px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+body:not(.id-app) .family-chat-bubble p { margin: 0 0 3px; color: var(--id-ink); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+body:not(.id-app) .family-chat-bubble small { color: var(--id-ink-soft); font-size: 11.5px; }
+
+body:not(.id-app) .family-chat-bubble.is-mine {
+  justify-self: end;
+  border-color: transparent;
+  border-radius: 14px 14px 4px 14px;
+  background: linear-gradient(135deg, #1b4332 0%, #256b4c 100%);
+}
+
+body:not(.id-app) .family-chat-bubble.is-mine p { color: #ffffff; }
+body:not(.id-app) .family-chat-bubble.is-mine small { color: rgba(255, 255, 255, 0.72); }
+
+body:not(.id-app) .family-chat-form { display: grid; gap: 8px; }
+body:not(.id-app) .family-chat-form textarea { width: 100%; min-height: 84px; resize: vertical; }
+
+@media (max-width: 640px) {
+  body:not(.id-app) .family-chat-form .family-button { width: 100%; }
+}

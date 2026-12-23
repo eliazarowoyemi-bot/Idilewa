@@ -6,9 +6,14 @@
  * bucket. Only the server touches the bucket: the browser receives the derived
  * badge, never a document path, a reviewer note or an identity value.
  *
- * A tutor counts as verified only when all three promises are true:
- * an administrator approved the application, the £5 fee is paid, and every
- * required document is on file. Any missing piece keeps the badge off.
+ * Two rungs, in this order:
+ *   verified — the tutor submitted the application and every required document
+ *              is on file, with nothing sent back for changes. No fee, and no
+ *              reviewer approval needed: submitting everything is the bar.
+ *   badged   — a verified tutor who has also paid the one-off £5 fee. Only a
+ *              badged tutor carries the badge (the blue tick).
+ * Teaching is stricter than both: it still needs the reviewer's per-audience
+ * approval, so neither rung on its own lets anyone near a child's lessons.
  */
 
 export const VERIFICATION_BUCKET = 'tutor-verification';
@@ -103,19 +108,38 @@ export function reviewIsCurrent(record, now = Date.now()) {
 }
 
 /**
- * The single definition of "verified" used by the marketplace, the badge and
- * the dashboards. Keep every other check reading through this function.
+ * Statuses where the tutor has submitted and nothing has been sent back.
+ * A draft never counts, and changes_requested, rejected or suspended mean the
+ * documents are not compliant however many files are sitting in the bucket.
+ */
+const SUBMITTED_STATUSES = new Set(['submitted', 'in_review', 'approved']);
+
+/** Paperwork done: submitted, every document on file, nothing sent back. */
+export function documentsCleared(record, now = Date.now()) {
+  if (!record) return false;
+  if (!SUBMITTED_STATUSES.has(record.status)) return false;
+  if (missingDocuments(record).length > 0) return false;
+  // An approved review carries a renewal window (safeguarding training ages
+  // out), so a lapsed one drops back until the tutor renews it.
+  if (record.status === 'approved') return reviewIsCurrent(record, now);
+  return true;
+}
+
+/**
+ * The single definition of "verified" used by the marketplace and the
+ * dashboards. Keep every other check reading through this function.
  */
 export function isVerified(record, now = Date.now()) {
-  if (!record) return false;
-  return record.status === 'approved'
-    && feeIsPaid(record)
-    && missingDocuments(record).length === 0
-    && reviewIsCurrent(record, now);
+  return documentsCleared(record, now);
+}
+
+/** Verified and paid: the only tutors who carry the badge. */
+export function isBadged(record, now = Date.now()) {
+  return documentsCleared(record, now) && feeIsPaid(record);
 }
 
 export function teachingPermission(record, audience, now = Date.now()) {
-  if (!isVerified(record, now)) return false;
+  if (!isBadged(record, now)) return false;
   if (audience === 'child') return record.childApproved === true;
   if (audience === 'adult') return record.adultApproved === true;
   return false;
@@ -124,9 +148,12 @@ export function teachingPermission(record, audience, now = Date.now()) {
 /** What the browser is allowed to know about a tutor's verification. */
 export function publicVerification(record, now = Date.now()) {
   const verified = isVerified(record, now);
+  const badged = isBadged(record, now);
   return {
     verified,
-    badge: verified ? 'Verified tutor' : '',
+    badged,
+    badge: badged ? 'Badged tutor' : '',
+    statusLabel: badged ? 'Badged tutor' : verified ? 'Verified tutor' : '',
     permission: {
       child: teachingPermission(record, 'child', now),
       adult: teachingPermission(record, 'adult', now),

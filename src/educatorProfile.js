@@ -25,7 +25,7 @@ export function normalizeEducatorProfile(value) {
   if (!EDUCATOR_COUNTRIES.has(country)) throw new Error('Choose a country from the list.');
   if (!EDUCATOR_TIME_ZONES.has(timeZone)) throw new Error('Choose a time zone from the list.');
   if (!EDUCATOR_SUBJECTS.has(teachingSubject)) throw new Error('Choose your main teaching subject.');
-  if (!EDUCATOR_EXPERIENCE.has(teachingExperience)) throw new Error('Choose your teaching experience.');
+  if (![...EDUCATOR_EXPERIENCE].some((item) => item.toLowerCase() === teachingExperience.toLowerCase())) throw new Error('Choose your teaching experience.');
   if (qualifications.length > 600) throw new Error('Qualifications and experience must be 600 characters or fewer.');
 
   return { country, timeZone, teachingSubject, teachingExperience, qualifications };

@@ -103,6 +103,8 @@ test('checkout reports why the stripe secret key is unusable', () => {
 test('child registration requires matching parent identity and valid consent choices', () => {
   const input = {
     childName: 'Ayo',
+    childEmail: 'ayo.learner@example.com',
+    childPassword: 'Talkingdrum7',
     ageGroup: '6_8',
     gender: null,
     avatar: 'a1',

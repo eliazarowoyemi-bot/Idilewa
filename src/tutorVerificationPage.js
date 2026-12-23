@@ -19,7 +19,6 @@ const COUNTRIES = [
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const ACCEPTED = '.pdf,.jpg,.jpeg,.png,.webp';
-const REVIEWER_STORAGE = 'idilewa_verification_reviewer';
 
 const STATUS_COPY = {
   draft: { label: 'Not submitted yet', tone: 'is-waiting' },
@@ -39,7 +38,6 @@ const state = {
   pending: new Map(),
   uploading: '',
   submitting: false,
-  reviewerKey: sessionStorage.getItem(REVIEWER_STORAGE) || '',
 };
 
 const el = (id) => document.getElementById(id);
@@ -124,10 +122,10 @@ function pipelineSteps(verification) {
   const permission = Boolean(verification?.permission?.child || verification?.permission?.adult);
   return [
     { label: 'Register', detail: 'Your tutor account is active.', done: true },
-    { label: 'Verification application', detail: 'Country, permission and documents sent.', done: status !== 'draft' },
+    { label: 'Verify application', detail: 'Country, permission and documents sent.', done: status !== 'draft' },
     { label: 'Admin review', detail: 'A reviewer checks every document.', done: reviewed },
     { label: 'Teaching permission', detail: 'Child or adult teaching approved.', done: permission },
-    { label: 'Badge displayed', detail: 'The badge shows on your marketplace card.', done: Boolean(verification?.verified) },
+    { label: 'Badge displayed', detail: 'The blue tick shows on your marketplace profile once the £5 fee is paid.', done: Boolean(verification?.badged) },
     { label: 'Parent approval', detail: 'A family approves the connection first.', after: true },
     { label: 'Lesson booking', detail: 'Bookings open after that approval.', after: true },
     { label: 'Classroom access', detail: 'The live classroom opens for confirmed lessons.', after: true },
@@ -246,7 +244,7 @@ function renderSignedOut() {
   el('application-card').innerHTML = `<h2>Sign in as a tutor</h2>
     <p>This page is for tutors. Sign in to start or track your verification.</p>
     <div class="actions">
-      <a class="tv-btn tv-primary" href="/tutor-login">Tutor sign in</a>
+      <a class="tv-btn tv-primary" href="/tutor-login">Tutor Sign In</a>
       <a class="tv-btn tv-ghost" href="/tutor-signup">Create a tutor account</a>
       <a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a>
     </div>`;
@@ -376,100 +374,15 @@ async function confirmFeeIfReturning() {
   render();
 }
 
-function checkPills(application) {
-  return state.requirements.map((document) => {
-    const status = application.checks?.[document.id]?.status;
-    const approved = status === 'approved';
-    return `<span class="check-pill ${approved ? 'is-approved' : ''}">${esc(document.label)}${approved ? ' ✓' : ''}</span>`;
-  }).join('');
-}
-
-function renderReviewerQueue(applications) {
-  const host = el('reviewer-queue');
-  if (!applications.length) {
-    host.innerHTML = '<p class="note">No applications waiting. Tutors appear here after they send an application.</p>';
-    return;
-  }
-  host.innerHTML = applications.map((application) => {
-    const openChecks = state.requirements
-      .filter((document) => application.checks?.[document.id]?.status !== 'approved')
-      .map((document) => `<button class="tv-btn" type="button" data-review="approve-check" data-tutor="${esc(application.tutorId)}" data-check="${esc(document.id)}">Approve ${esc(document.label)}</button>`)
-      .join('');
-    return `<article>
-      <h3>${esc(application.name)} · ${esc(application.status)}</h3>
-      <small class="muted">${esc(application.country || 'Country not set')} · ${esc(application.scope || 'scope not set')} · ${application.documentsOnFile} documents · ${application.feePaid ? 'fee paid' : 'fee due'}</small>
-      <div class="checks">${checkPills(application)}</div>
-      <div class="actions">
-        ${openChecks}
-        <button class="tv-btn tv-primary" type="button" data-review="approve-teaching" data-audience="child" data-tutor="${esc(application.tutorId)}">Approve child teaching</button>
-        <button class="tv-btn tv-primary" type="button" data-review="approve-teaching" data-audience="adult" data-tutor="${esc(application.tutorId)}">Approve adult teaching</button>
-        <button class="tv-btn" type="button" data-review="request-changes" data-tutor="${esc(application.tutorId)}">Request changes</button>
-        <button class="tv-btn" type="button" data-review="suspend" data-tutor="${esc(application.tutorId)}">Suspend</button>
-      </div>
-    </article>`;
-  }).join('');
-}
-
-async function openReviewerQueue() {
-  const key = el('reviewer-key').value.trim() || state.reviewerKey;
-  hideNote(el('reviewer-error'));
-  if (!key) return showNote(el('reviewer-error'), 'Paste the reviewer key first.');
-  state.reviewerKey = key;
-  sessionStorage.setItem(REVIEWER_STORAGE, key);
-  try {
-    const payload = await api('/api/verification/queue', { headers: { 'x-verification-admin': key } });
-    renderReviewerQueue(payload.applications || []);
-  } catch (error) {
-    showNote(el('reviewer-error'), error.status === 503
-      ? 'Reviewer access is not configured on this deployment yet.'
-      : error.message);
-  }
-}
-
-async function reviewAction(button) {
-  const action = button.dataset.review;
-  const tutorId = button.dataset.tutor;
-  let note = '';
-  if (action === 'request-changes' || action === 'suspend' || action === 'reject') {
-    note = window.prompt('Reason for this decision (shown to the tutor)') || '';
-    if (!note.trim()) return;
-  }
-  try {
-    await api('/api/verification/review', {
-      method: 'POST',
-      headers: { 'x-verification-admin': state.reviewerKey },
-      body: {
-        tutorId,
-        action,
-        note,
-        check: button.dataset.check || '',
-        audience: button.dataset.audience || '',
-      },
-    });
-    await openReviewerQueue();
-    showNote(el('reviewer-error'), 'Decision saved.', 'ok');
-  } catch (error) {
-    showNote(el('reviewer-error'), error.message);
-  }
-}
-
 function bind() {
   el('application-form').addEventListener('submit', submitApplication);
   el('pay-fee').addEventListener('click', payFee);
   el('refresh-status').addEventListener('click', () => loadStatus().catch((error) => showNote(el('application-error'), error.message)));
-  el('reviewer-open').addEventListener('click', openReviewerQueue);
-  if (state.reviewerKey) el('reviewer-key').value = state.reviewerKey;
 
   document.addEventListener('change', (event) => {
     const input = event.target.closest('[data-upload]');
     if (!input) return;
     uploadDocument(input.dataset.upload, input.files?.[0]);
-  });
-
-  document.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-review]');
-    if (!button) return;
-    reviewAction(button);
   });
 }
 

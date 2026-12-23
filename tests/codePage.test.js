@@ -29,7 +29,7 @@ test('the Creative Studio replaces the removed standalone page and retains the i
   assert.match(appModuleSource, /title: 'Code', description: 'Build & Create'.*href: '.\/creative-studio\.html'/);
   assert.match(appModuleSource, /href="\.\/creative-studio\.html"/);
   assert.match(appSource, /id="codeLab"/);
-  assert.match(creativeStudioSource, /CREATIVE STUDIO/);
+  assert.match(creativeStudioSource, /Creative Studio/);
   assert.match(creativeStudioSource, /projects stay on this device/i);
   assert.doesNotMatch(creativeStudioSource, /\bfetch\s*\(/);
 });

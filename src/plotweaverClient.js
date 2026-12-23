@@ -30,6 +30,10 @@ async function responseError(response) {
   } catch {
     result = null;
   }
+  if (response.status === 402 && result?.code === 'credits_exhausted') {
+    const { reportCreditExhaustion } = await import('./creditsClient.js');
+    reportCreditExhaustion(result);
+  }
   return new Error(result?.error || `Idilewa voice service request failed (${response.status}).`);
 }
 

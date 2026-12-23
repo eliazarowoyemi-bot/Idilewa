@@ -83,7 +83,6 @@
     font-size: 26px;
     font-weight: 700;
     letter-spacing: -0.02em;
-    text-transform: lowercase;
     color: var(--about-forest);
   }
   .why-splash__skip {
@@ -96,8 +95,7 @@
     font-family: var(--font-sans);
     font-size: 15px;
     font-weight: 700;
-    letter-spacing: 0.053em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     transition: background-color 150ms ease, color 150ms ease;
   }
   .why-splash__skip:hover { background: #eef4ef; color: var(--about-forest); }
@@ -109,7 +107,6 @@
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.02em;
-    text-transform: lowercase;
   }
   .why-splash__progress { display: flex; align-items: center; gap: 12px; }
   .why-splash__track {
@@ -206,9 +203,9 @@
     font-weight: 700;
     line-height: 1.02;
     letter-spacing: -0.02em;
-    text-transform: lowercase;
     color: var(--about-forest);
   }
+  .why-splash__metric[data-word="true"] { font-size: clamp(30px, 8vw, 44px); }
   .why-splash__metric span { margin-left: 8px; font-size: 0.5em; color: var(--about-leaf); }
   .why-splash__heading {
     margin: 0;
@@ -240,8 +237,7 @@
     font-size: 15px;
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: 0.053em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     box-shadow: 0 5px 0 var(--about-forest-deep);
     transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
   }
@@ -274,7 +270,7 @@
     color: #fff;
   }
   .about-brand__mark svg { width: 26px; height: 26px; }
-  .about-brand strong { display: block; font-size: 22px; line-height: 1; color: var(--about-forest); text-transform: lowercase; }
+  .about-brand strong { display: block; font-size: 22px; line-height: 1; color: var(--about-forest); }
   .about-brand small { display: block; margin-top: 3px; color: var(--about-ink-soft); font-size: 13px; font-weight: 700; line-height: 1.23; }
   .desktop-nav { display: flex; align-items: center; gap: 6px; }
   .desktop-nav a {
@@ -289,7 +285,6 @@
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: 0.053em;
-    text-transform: uppercase;
     transition: background-color 150ms ease, color 150ms ease;
   }
   .desktop-nav a:hover, .desktop-nav a[aria-current="page"] { background: var(--about-leaf-soft); color: var(--about-forest); }
@@ -317,7 +312,6 @@
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: 0.053em;
-    text-transform: uppercase;
   }
   .nav-drawer { display: none; }
   .nav-drawer.is-open { display: block; }
@@ -340,7 +334,7 @@
     box-shadow: 0 24px 70px rgba(7, 22, 15, 0.3);
   }
   .drawer-nav-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--about-line); }
-  .drawer-nav-header strong { color: var(--about-forest); font-size: 13px; font-weight: 700; letter-spacing: 0.053em; text-transform: uppercase; }
+  .drawer-nav-header strong { color: var(--about-forest); font-size: 13px; font-weight: 700; letter-spacing: 0.053em; }
   .drawer-close {
     min-height: 44px;
     padding: 0 14px;
@@ -351,7 +345,6 @@
     font-size: 15px;
     font-weight: 700;
     letter-spacing: 0.053em;
-    text-transform: uppercase;
   }
   .drawer-nav a {
     display: flex;
@@ -364,10 +357,9 @@
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: 0.053em;
-    text-transform: uppercase;
   }
   .drawer-nav a:hover, .drawer-nav a[aria-current="page"] { background: var(--about-leaf-soft); color: var(--about-forest); }
-  .drawer-nav-group h2 { margin: 12px 6px 2px; color: var(--about-ink-soft); font-family: var(--font-sans); font-size: 13px; font-weight: 700; line-height: 1.23; letter-spacing: 0.053em; text-transform: uppercase; }
+  .drawer-nav-group h2 { margin: 12px 6px 2px; color: var(--about-ink-soft); font-family: var(--font-sans); font-size: 13px; font-weight: 700; line-height: 1.23; letter-spacing: 0.053em; }
 
   main#about { max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 32px) 40px; outline: none; }
 
@@ -390,7 +382,6 @@
     font-weight: 700;
     line-height: 1.23;
     letter-spacing: 0.053em;
-    text-transform: uppercase;
   }
   .about-hero h1 {
     margin: 18px 0 16px;
@@ -400,7 +391,6 @@
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.02em;
-    text-transform: lowercase;
   }
   .about-hero h1 span { color: var(--about-leaf); }
   .about-hero p {
@@ -435,7 +425,6 @@
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: 0.053em;
-    text-transform: uppercase;
     box-shadow: 0 4px 0 var(--about-forest-deep);
     transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
   }
@@ -510,7 +499,6 @@
     font-weight: 700;
     line-height: 1.23;
     letter-spacing: 0.053em;
-    text-transform: uppercase;
   }
   .about-intro h2, .about-section h2 {
     margin: 14px 0 12px;
@@ -520,7 +508,6 @@
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
-    text-transform: lowercase;
   }
   .about-intro p { margin: 0 auto; max-width: 60ch; color: var(--about-ink-soft); font-size: 19px; font-weight: 500; line-height: 1.45; }
 
@@ -567,7 +554,6 @@
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
-    text-transform: lowercase;
   }
   .about-panel p { margin: 0; color: var(--about-ink-soft); font-size: 17px; font-weight: 400; line-height: 1.5; }
 
@@ -586,7 +572,7 @@
     color: #fff;
     text-align: center;
   }
-  .about-languages h2 { margin: 0 0 12px; color: #fff; font-family: var(--font-display); font-size: clamp(36px, 4vw, 48px); line-height: 1.2; letter-spacing: -0.02em; text-transform: lowercase; }
+  .about-languages h2 { margin: 0 0 12px; color: #fff; font-family: var(--font-display); font-size: clamp(36px, 4vw, 48px); line-height: 1.2; letter-spacing: -0.02em; }
   .about-languages p { margin: 0 auto 8px; max-width: 60ch; color: rgba(255, 255, 255, 0.82); font-size: 17px; line-height: 1.5; }
   .about-languages strong {
     display: inline-block;
@@ -611,7 +597,7 @@
     color: #fff;
     text-align: center;
   }
-  .about-closing h2 { margin: 0 0 10px; color: #fff; font-family: var(--font-display); font-size: clamp(36px, 4vw, 48px); line-height: 1.2; letter-spacing: -0.02em; text-transform: lowercase; }
+  .about-closing h2 { margin: 0 0 10px; color: #fff; font-family: var(--font-display); font-size: clamp(36px, 4vw, 48px); line-height: 1.2; letter-spacing: -0.02em; }
   .about-closing p { margin: 0 auto 22px; max-width: 52ch; color: rgba(255, 255, 255, 0.86); font-size: 19px; font-weight: 500; line-height: 1.45; }
   .about-closing .about-actions { justify-content: center; }
   .about-closing .about-actions .btn { background: #fff; color: var(--about-forest); box-shadow: 0 4px 0 rgba(7, 22, 15, 0.35); }
@@ -647,44 +633,41 @@
   }
 </style>
 <link rel="stylesheet" href="/design-system.css">
-<link rel="stylesheet" href="./src/ui-polish.css" />
+<link rel="stylesheet" href="./src/ui-polish.css" /><link rel="stylesheet" href="./src/brand.css" />
 <link rel="stylesheet" href="./src/ui-motion.css" />
-</head>
+<link rel="stylesheet" href="./src/dashboardSkin.css" /></head>
 <body>
 <div class="why-splash" id="whySplash" role="dialog" aria-modal="true" aria-labelledby="whySplashTitle" aria-describedby="whySplashCopy" aria-hidden="false">
   <section class="why-splash__sheet" tabindex="-1">
     <div class="why-splash__top">
-      <span class="why-splash__brand">ìdíléwa</span>
-      <button type="button" class="why-splash__skip" id="whySplashSkip">skip</button>
+      <span class="why-splash__brand">Ìdíléwa</span>
+      <button type="button" class="why-splash__skip" id="whySplashSkip">Skip</button>
     </div>
     <div class="why-splash__progress">
       <span class="why-splash__track" aria-hidden="true"><i class="why-splash__bar" id="whySplashBar"></i></span>
-      <span class="why-splash__dots" role="group" aria-label="Why Idilewa steps">
-        <button type="button" data-why-dot="0" aria-label="Show step 1"><span></span></button>
-        <button type="button" data-why-dot="1" aria-label="Show step 2"><span></span></button>
-        <button type="button" data-why-dot="2" aria-label="Show step 3"><span></span></button>
+      <span class="why-splash__dots" role="group" aria-label="Why Ìdíléwa Steps">
+        <button type="button" data-why-dot="0" aria-label="Show Step 1"><span></span></button>
+        <button type="button" data-why-dot="1" aria-label="Show Step 2"><span></span></button>
+        <button type="button" data-why-dot="2" aria-label="Show Step 3"><span></span></button>
       </span>
-      <span class="why-splash__count" id="whySplashCount">Step 1 of 3</span>
+      <span class="why-splash__count" id="whySplashCount">Step 1 Of 3</span>
     </div>
-    <h2 class="why-splash__title" id="whySplashTitle">why ìdíléwa?</h2>
+    <h2 class="why-splash__title" id="whySplashTitle">Why Ìdíléwa?</h2>
     <div class="why-splash__stage" id="whySplashStage">
-      <span class="why-splash__chip" id="whySplashLabel">step by step</span>
+      <span class="why-splash__chip" id="whySplashLabel">Step By Step</span>
       <span class="why-splash__icon" id="whySplashIcon" aria-hidden="true"></span>
-      <p class="why-splash__metric" aria-hidden="true"><span id="whySplashMetric">20</span><span id="whySplashUnit">stages</span></p>
-      <h3 class="why-splash__heading" id="whySplashHeading">why ìdíléwa?</h3>
-      <p class="why-splash__copy" id="whySplashCopy">A path that meets you where you are.</p>
+      <p class="why-splash__metric" id="whySplashMetricRow" aria-hidden="true"><span id="whySplashMetric">Unlimited</span><span id="whySplashUnit">Stages</span></p>
+      <h3 class="why-splash__heading" id="whySplashHeading">A Path That Meets You Where You Are</h3>
+      <p class="why-splash__copy" id="whySplashCopy">Every Language Path Has Unlimited Stages Across Four Modules. Choose Your Level And Move One Step At A Time.</p>
     </div>
-    <button type="button" class="why-splash__next" id="whySplashNext">next</button>
+    <button type="button" class="why-splash__next" id="whySplashNext">Next</button>
   </section>
 </div>
 <noscript><style>.why-splash{display:none!important}html.why-splash-open body{overflow:auto!important}html.why-splash-open .about-shell{opacity:1!important}</style></noscript>
 
 <div class="about-shell">
 <header class="about-header">
-  <a class="about-brand" href="https://idilewa.com" aria-label="Ìdíléwa home">
-    <span class="about-brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-7"/><path d="M12 14c0-3.5 2.8-6.5 6.5-6.5C18.5 11 15.5 14 12 14Z"/><path d="M12 14c0-2.8-2.2-5.5-5.5-5.5C6.5 11.3 8.8 14 12 14Z"/></svg></span>
-    <span><strong>ìdíléwa</strong><small>Èdè wa, àṣà wa, ìdílé wa.</small></span>
-  </a>
+  <a class="about-brand" href="https://idilewa.com" aria-label="Ìdíléwa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
   <button class="menu" id="menu" type="button" aria-label="Open navigation" aria-controls="navDrawer" aria-expanded="false">Menu</button>
   <nav id="nav" class="desktop-nav" aria-label="Main navigation">
     <a href="https://idilewa.com">Home</a>
@@ -714,16 +697,16 @@
   <section class="about-hero">
     <div>
       <span class="about-hero__eyebrow">About Ìdíléwa</span>
-      <h1>Rooted in heritage. <span>Powered by innovation.</span></h1>
-      <p>At Ìdíléwa, learning goes beyond the classroom. Every game, story, coding challenge and creative lesson helps a child discover something new, grow strong values and build real confidence.</p>
+      <h1>Rooted In Heritage. <span>Powered By Innovation.</span></h1>
+      <p>At Ìdíléwa, Learning Goes Beyond The Classroom. Every Game, Story, Coding Challenge And Creative Lesson Helps A Child Discover Something New, Grow Strong Values And Build Real Confidence.</p>
       <strong>Our Heritage. Our Technology. Our Future.</strong>
       <div class="about-actions">
-        <a class="btn" href="https://idilewa.com/academy">Explore the Academy</a>
+        <a class="btn" href="https://idilewa.com/academy">Explore The Academy</a>
         <a class="btn alt" href="https://idilewa.com/heritage">Discover Our Heritage</a>
       </div>
     </div>
     <div class="hero-art" role="img" aria-label="A grandparent and child sharing an African language learning book">
-      <img src="/assets/page-about-1.jpg" alt="A grandparent and child sharing an African language learning book" width="1264" height="848" fetchpriority="high">
+      <img src="/assets/aistudio/v5-m-about_2ff618e3.webp" srcset="/assets/aistudio/v5-m-about-800_d709fba7.webp 800w, /assets/aistudio/v5-m-about_2ff618e3.webp 1600w" sizes="(max-width: 800px) 100vw, 680px" alt="A mother and children sharing an African heritage storybook" width="1600" height="900" fetchpriority="high" decoding="async">
     </div>
   </section>
 
@@ -739,60 +722,60 @@
   <section class="about-section">
     <div class="about-intro">
       <span class="about-eyebrow">Our Difference</span>
-      <h2>Every experience is a learning opportunity.</h2>
-      <p>Language, technology, creativity and character grow together in one connected experience. Children learn through the activities they already love.</p>
+      <h2>Every Experience Is A Learning Opportunity.</h2>
+      <p>Language, Technology, Creativity And Character Grow Together In One Connected Experience. Children Learn Through The Activities They Already Love.</p>
     </div>
     <div class="about-features">
       <article class="about-feature">
         <span class="about-feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 6-3 12"/></svg></span>
-        <div><h3>Code in your language</h3><p>Children explore coding and digital creativity through familiar African languages. They build problem-solving skills while staying close to their roots.</p></div>
+        <div><h3>Code In Your Language</h3><p>Children Explore Coding And Digital Creativity Through Familiar African Languages. They Build Problem-Solving Skills While Staying Close To Their Roots.</p></div>
       </article>
       <article class="about-feature">
         <span class="about-feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15.5 11.5h.01M18 13.5h.01"/></svg></span>
-        <div><h3>Play. Think. Learn.</h3><p>Puzzles and interactive adventures turn play into real learning. Children practise mathematics, language, logic and good decisions while having fun.</p></div>
+        <div><h3>Play. Think. Learn.</h3><p>Puzzles And Interactive Adventures Turn Play Into Real Learning. Children Practise Mathematics, Language, Logic And Good Decisions While Having Fun.</p></div>
       </article>
       <article class="about-feature">
         <span class="about-feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 7a4 4 0 0 1 7 3.5C19 15.6 12 20 12 20Z"/></svg></span>
-        <div><h3>Learning that builds character</h3><p>Stories and daily activities weave in kindness, honesty, respect, responsibility and teamwork. Children see these values in action and reflect on their choices.</p></div>
+        <div><h3>Learning That Builds Character</h3><p>Stories And Daily Activities Weave In Kindness, Honesty, Respect, Responsibility And Teamwork. Children See These Values In Action And Reflect On Their Choices.</p></div>
       </article>
       <article class="about-feature">
         <span class="about-feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="10" rx="4"/><path d="M12 8V5M9 18v2M15 18v2M9.5 12.5h.01M14.5 12.5h.01"/></svg></span>
-        <div><h3>Technology with purpose</h3><p>From AI conversations to interactive lessons and creative projects, we use technology to make learning personal, engaging and useful for every child.</p></div>
+        <div><h3>Technology With Purpose</h3><p>From AI Conversations To Interactive Lessons And Creative Projects, We Use Technology To Make Learning Personal, Engaging And Useful For Every Child.</p></div>
       </article>
     </div>
   </section>
 
   <section class="about-section about-two">
-    <div class="about-panel"><h3>Our mission</h3><p>To empower children through African languages, technology-driven education and meaningful learning experiences. We help them build knowledge, creativity, cultural confidence and positive values.</p></div>
-    <div class="about-panel"><h3>Our vision</h3><p>To inspire a generation of culturally grounded, technologically confident and responsible young people. They learn, create and contribute to a better world.</p></div>
+    <div class="about-panel"><h3>Our Mission</h3><p>To Empower Children Through African Languages, Technology-Driven Education And Meaningful Learning Experiences. We Help Them Build Knowledge, Creativity, Cultural Confidence And Positive Values.</p></div>
+    <div class="about-panel"><h3>Our Vision</h3><p>To Inspire A Generation Of Culturally Grounded, Technologically Confident And Responsible Young People. They Learn, Create And Contribute To A Better World.</p></div>
   </section>
 
   <section class="about-section about-story">
     <span class="about-eyebrow">Our Story</span>
-    <h2>Why Ìdíléwa exists</h2>
-    <p>Every generation inherits something precious: its language, traditions, stories and values. These foundations help us understand who we are and how we relate to others.</p>
-    <p>But the world is changing, and the ways children learn are changing too. Ìdíléwa was born from the belief that African heritage and modern technology should grow together.</p>
-    <p>We are creating a learning space where children explore their languages, develop digital skills, enjoy educational games and discover important life lessons. Meaningful education does more than teach children what to know. <strong>It helps them understand how to think, how to act and who they can become.</strong></p>
+    <h2>Why Ìdíléwa Exists</h2>
+    <p>Every Generation Inherits Something Precious: Its Language, Traditions, Stories And Values. These Foundations Help Us Understand Who We Are And How We Relate To Others.</p>
+    <p>But The World Is Changing, And The Ways Children Learn Are Changing Too. Ìdíléwa Was Born From The Belief That African Heritage And Modern Technology Should Grow Together.</p>
+    <p>We Are Creating A Learning Space Where Children Explore Their Languages, Develop Digital Skills, Enjoy Educational Games And Discover Important Life Lessons. Meaningful Education Does More Than Teach Children What To Know. <strong>It Helps Them Understand How To Think, How To Act And Who They Can Become.</strong></p>
   </section>
 
   <section class="about-languages">
-    <h2>Languages on Ìdíléwa</h2>
+    <h2>Languages On Ìdíléwa</h2>
     <strong>Yorùbá · Igbo · Hausa · Kiswahili · Nigerian Pidgin</strong>
-    <p>We keep working to bring more African languages into our learning experiences.</p>
+    <p>We Keep Working To Bring More African Languages Into Our Learning Experiences.</p>
   </section>
 
   <section class="about-section about-story">
     <span class="about-eyebrow">Founder's Vision</span>
-    <h2>Technology that honours our roots</h2>
-    <p>Our ambition is to make African languages part of the technologies children use, the games they play and the skills they build. A child's language belongs in coding, artificial intelligence, creativity and the innovations of tomorrow.</p>
-    <p>Above all, we want learning to inspire good character, curiosity and a lasting sense of belonging.</p>
+    <h2>Technology That Honours Our Roots</h2>
+    <p>Our Ambition Is To Make African Languages Part Of The Technologies Children Use, The Games They Play And The Skills They Build. A Child's Language Belongs In Coding, Artificial Intelligence, Creativity And The Innovations Of Tomorrow.</p>
+    <p>Above All, We Want Learning To Inspire Good Character, Curiosity And A Lasting Sense Of Belonging.</p>
   </section>
 
   <section class="about-closing">
-    <h2>Rooted in culture. Ready for tomorrow.</h2>
-    <p>Discover learning experiences where heritage, innovation and character grow together.</p>
+    <h2>Rooted In Culture. Ready For Tomorrow.</h2>
+    <p>Discover Learning Experiences Where Heritage, Innovation And Character Grow Together.</p>
     <div class="about-actions">
-      <a class="btn" href="https://idilewa.com/academy">Explore the Academy</a>
+      <a class="btn" href="https://idilewa.com/academy">Explore The Academy</a>
       <a class="btn alt" href="https://idilewa.com/heritage">Discover Our Heritage</a>
     </div>
   </section>

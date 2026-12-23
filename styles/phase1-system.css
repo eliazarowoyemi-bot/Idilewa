@@ -1,0 +1,701 @@
+/* ==========================================================================
+   Idilewa Phase 1 — Design System Tokens, Diacritics, 3D Tactile Physics
+   & Mascot Motion Primitives
+   ==========================================================================
+   ZERO-HARDCODED COLOR POLICY:
+   No hex codes, rgb()/rgba(), hsl() literals, or named CSS colors appear
+   anywhere in this stylesheet. All colors inherit from Idilewa's existing
+   brand tokens (--id-brand-primary, --id-forest, --id-forest-600,
+   --id-forest-700, --id-brand-secondary, --id-surface-canvas,
+   --id-surface-card, --id-surface-well, --id-ink-primary,
+   --id-ink-secondary, --forest-950, --forest-900, --forest-700,
+   --leaf, --gold, --blue, --cream, --surface, --ink, --muted)
+   and are derived via color-mix() and hsl(from ...).
+   ========================================================================== */
+
+:root {
+  /* Inherited anchor tokens (never redefined as literals) */
+  --p1-primary: var(--id-brand-primary, var(--forest-900));
+  --p1-primary-bright: var(--id-forest-600, var(--leaf));
+  --p1-primary-deep: var(--id-forest-700, var(--forest-950));
+  --p1-secondary: var(--id-brand-secondary, var(--gold));
+  --p1-accent-warm: var(--gold, var(--id-brand-secondary));
+  --p1-accent-cool: var(--blue, var(--id-brand-primary));
+
+  --p1-canvas: var(--id-surface-canvas, var(--cream));
+  --p1-surface: var(--id-surface-card, var(--surface));
+  --p1-well: var(--id-surface-well, var(--stone-100));
+  --p1-ink: var(--id-ink-primary, var(--ink));
+  --p1-ink-muted: var(--id-ink-secondary, var(--muted));
+
+  /* Zero-alpha helper using relative color syntax (no named "transparent") */
+  --p1-clear: hsl(from var(--p1-surface) h s l / 0);
+
+  /* Programmatically derived surfaces & tints */
+  --p1-primary-hover: color-mix(in srgb, var(--p1-primary-bright) 88%, var(--p1-surface));
+  --p1-primary-ledge: color-mix(in srgb, var(--p1-primary-deep) 82%, var(--p1-ink));
+  --p1-primary-tint: color-mix(in srgb, var(--p1-primary-bright) 12%, var(--p1-surface));
+  --p1-primary-tint-strong: color-mix(in srgb, var(--p1-primary-bright) 20%, var(--p1-surface));
+  --p1-primary-border: color-mix(in srgb, var(--p1-primary-bright) 42%, var(--p1-surface));
+
+  --p1-surface-elevated: color-mix(in srgb, var(--p1-surface) 96%, var(--p1-canvas));
+  --p1-surface-muted: color-mix(in srgb, var(--p1-ink) 4%, var(--p1-surface));
+  --p1-surface-hover: color-mix(in srgb, var(--p1-ink) 7%, var(--p1-surface));
+  --p1-border: color-mix(in srgb, var(--p1-ink) 13%, var(--p1-surface));
+  --p1-border-strong: color-mix(in srgb, var(--p1-ink) 22%, var(--p1-surface));
+  --p1-ledge-neutral: color-mix(in srgb, var(--p1-ink) 18%, var(--p1-surface));
+
+  --p1-on-primary: color-mix(in srgb, var(--p1-surface) 100%, var(--p1-primary));
+  --p1-ink-soft: color-mix(in srgb, var(--p1-ink) 74%, var(--p1-surface));
+  --p1-ink-subtle: color-mix(in srgb, var(--p1-ink) 56%, var(--p1-surface));
+
+  /* Channel keywords cannot be used inside min()/max()/clamp() in relative
+     colours: engines reject the whole value, which left danger and info
+     surfaces transparent with white text on top. Saturations are pinned to
+     the clamp floor, the value these brand colours already resolved to. */
+  /* Derived feedback & stat accents via relative hue shifts */
+  --p1-streak: hsl(from var(--p1-accent-warm) calc(h - 14) 78% 46%);
+  --p1-streak-ledge: color-mix(in srgb, var(--p1-streak) 72%, var(--p1-ink));
+  --p1-streak-tint: color-mix(in srgb, var(--p1-streak) 14%, var(--p1-surface));
+
+  --p1-points: hsl(from var(--p1-accent-warm) h 78% 42%);
+  --p1-points-fill: hsl(from var(--p1-accent-warm) h 82% 54%);
+  --p1-points-tint: color-mix(in srgb, var(--p1-points-fill) 16%, var(--p1-surface));
+
+  --p1-heart: hsl(from var(--p1-accent-warm) calc(h - 40) 70% 48%);
+  --p1-heart-tint: color-mix(in srgb, var(--p1-heart) 13%, var(--p1-surface));
+
+  --p1-info: hsl(from var(--p1-accent-cool) h 58% 34%);
+  --p1-info-ledge: color-mix(in srgb, var(--p1-info) 72%, var(--p1-ink));
+  --p1-info-tint: color-mix(in srgb, var(--p1-info) 12%, var(--p1-surface));
+
+  /* Code Lab teal derived from primary green shifted toward cool hue */
+  --p1-code-teal: hsl(from var(--p1-primary-bright) calc(h + 38) 52% 39%);
+  --p1-code-teal-ledge: color-mix(in srgb, var(--p1-code-teal) 72%, var(--p1-ink));
+  --p1-code-teal-tint: color-mix(in srgb, var(--p1-code-teal) 13%, var(--p1-surface));
+
+  --p1-success: var(--p1-primary-bright);
+  --p1-success-text: var(--p1-primary);
+  --p1-success-tint: var(--p1-primary-tint);
+
+  --p1-danger: hsl(from var(--p1-accent-warm) calc(h - 40) 68% 42%);
+  --p1-danger-tint: color-mix(in srgb, var(--p1-danger) 11%, var(--p1-surface));
+
+  --p1-scrim: hsl(from var(--p1-ink) h s l / 0.14);
+  --p1-focus-ring: color-mix(in srgb, var(--p1-primary-bright) 34%, var(--p1-clear));
+
+  /* Mascot tokens derived purely from inherited brand colors */
+  --p1-mascot-body: var(--p1-primary-bright);
+  --p1-mascot-body-shade: color-mix(in srgb, var(--p1-primary-deep) 70%, var(--p1-primary-bright));
+  --p1-mascot-belly: color-mix(in srgb, var(--p1-surface) 88%, var(--p1-primary-bright));
+  --p1-mascot-wing: color-mix(in srgb, var(--p1-primary) 78%, var(--p1-primary-bright));
+  --p1-mascot-beak: var(--p1-accent-warm);
+  --p1-mascot-cheek: color-mix(in srgb, var(--p1-heart) 38%, var(--p1-surface));
+  --p1-mascot-eye: var(--p1-ink);
+  --p1-mascot-glint: var(--p1-surface);
+  --p1-mascot-leaf: hsl(from var(--p1-primary-bright) calc(h - 10) 58% 48%);
+
+  /* Language emblem tokens derived via relative hues */
+  --p1-flag-yo-a: var(--p1-primary-bright);
+  --p1-flag-yo-b: var(--p1-surface);
+  --p1-flag-ig-a: hsl(from var(--p1-primary-bright) h 56% 38%);
+  --p1-flag-ig-b: var(--p1-accent-warm);
+  --p1-flag-ig-c: var(--p1-heart);
+  --p1-flag-ha-a: var(--p1-info);
+  --p1-flag-ha-b: var(--p1-surface);
+  --p1-flag-sw-a: hsl(from var(--p1-info) calc(h - 28) 62% 42%);
+  --p1-flag-sw-b: var(--p1-accent-warm);
+  --p1-flag-sw-c: var(--p1-primary-bright);
+
+  /* Typography — Nunito (600–900) + JetBrains Mono for Code Lab */
+  --p1-font-display: "Nunito", var(--font-display, "Fredoka"), ui-rounded, system-ui, sans-serif;
+  --p1-font-sans: "Nunito", var(--font-sans, "Nunito"), ui-rounded, system-ui, sans-serif;
+  --p1-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+  /* Geometry & Motion */
+  --p1-radius-sm: 12px;
+  --p1-radius-md: 16px;
+  --p1-radius-lg: 20px;
+  --p1-radius-pill: 9999px;
+  --p1-ledge-height: 4px;
+  --p1-ledge-active: 1px;
+  --p1-press-offset: 3px;
+  --p1-press-timing: 60ms ease-out;
+  --p1-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --p1-ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --p1-topbar-h: 56px;
+  --p1-tabbar-h: 64px;
+}
+
+/* ==========================================================================
+   Diacritic-Safe Typography Defaults (Yoruba, Igbo, Hausa, Kiswahili)
+   ========================================================================== */
+
+.p1-text-diacritic,
+[data-p1-root] :is(h1, h2, h3, h4, p, span, button, a, label, option, select, li) {
+  font-family: var(--p1-font-sans);
+  line-height: 1.4;
+}
+
+[data-p1-root] :is(h1, h2, .p1-display) {
+  font-family: var(--p1-font-display);
+  line-height: 1.4;
+  text-transform: none;
+  text-wrap: balance;
+  overflow: visible;
+}
+
+[data-p1-root] code,
+[data-p1-root] pre,
+.p1-mono {
+  font-family: var(--p1-font-mono);
+}
+
+.p1-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   3D Tactile Physics — 4px solid bottom ledge, 3px press on :active
+   ========================================================================== */
+
+.p1-btn,
+.p1-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: var(--p1-radius-md);
+  border: 2px solid var(--p1-clear);
+  font-family: var(--p1-font-sans);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: var(--p1-clear);
+  transform: translateY(0);
+  transition: transform var(--p1-press-timing),
+              box-shadow var(--p1-press-timing),
+              background-color 140ms ease,
+              border-color 140ms ease;
+}
+
+.p1-btn:focus-visible,
+.p1-tile:focus-visible {
+  outline: 3px solid var(--p1-focus-ring);
+  outline-offset: 2px;
+}
+
+.p1-btn--primary {
+  background: var(--p1-primary-bright);
+  color: var(--p1-on-primary);
+  border-color: var(--p1-primary-ledge);
+  box-shadow: 0 var(--p1-ledge-height) 0 var(--p1-primary-ledge);
+  text-transform: none;
+}
+
+.p1-btn--primary:hover:not(:disabled) {
+  background: var(--p1-primary-hover);
+}
+
+.p1-btn--primary:active:not(:disabled),
+.p1-btn--primary.is-pressed:not(:disabled) {
+  transform: translateY(var(--p1-press-offset));
+  box-shadow: 0 var(--p1-ledge-active) 0 var(--p1-primary-ledge);
+}
+
+.p1-btn--primary:disabled {
+  background: var(--p1-surface-hover);
+  border-color: var(--p1-border);
+  color: var(--p1-ink-subtle);
+  box-shadow: 0 var(--p1-ledge-height) 0 var(--p1-border);
+  cursor: not-allowed;
+}
+
+.p1-btn--secondary {
+  background: var(--p1-surface);
+  color: var(--p1-primary);
+  border-color: var(--p1-border-strong);
+  box-shadow: 0 var(--p1-ledge-height) 0 var(--p1-ledge-neutral);
+  text-transform: none;
+}
+
+.p1-btn--secondary:hover:not(:disabled) {
+  background: var(--p1-surface-muted);
+}
+
+.p1-btn--secondary:active:not(:disabled),
+.p1-btn--secondary.is-pressed:not(:disabled) {
+  transform: translateY(var(--p1-press-offset));
+  box-shadow: 0 var(--p1-ledge-active) 0 var(--p1-ledge-neutral);
+}
+
+.p1-tile {
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  border-color: var(--p1-border);
+  box-shadow: 0 var(--p1-ledge-height) 0 var(--p1-ledge-neutral);
+  text-align: left;
+  justify-content: flex-start;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 700;
+}
+
+.p1-tile:hover:not(:disabled) {
+  background: var(--p1-surface-muted);
+  border-color: var(--p1-border-strong);
+}
+
+.p1-tile:active:not(:disabled),
+.p1-tile.is-pressed:not(:disabled) {
+  transform: translateY(var(--p1-press-offset));
+  box-shadow: 0 var(--p1-ledge-active) 0 var(--p1-ledge-neutral);
+}
+
+.p1-tile.is-selected,
+.p1-tile[aria-pressed="true"],
+.p1-tile[aria-checked="true"] {
+  background: var(--p1-primary-tint);
+  border-color: var(--p1-primary-bright);
+  color: var(--p1-primary);
+  box-shadow: 0 var(--p1-ledge-height) 0 var(--p1-primary-border);
+}
+
+.p1-tile.is-selected:active,
+.p1-tile.is-selected.is-pressed,
+.p1-tile[aria-pressed="true"]:active,
+.p1-tile[aria-checked="true"]:active {
+  transform: translateY(var(--p1-press-offset));
+  box-shadow: 0 var(--p1-ledge-active) 0 var(--p1-primary-border);
+}
+
+/* ==========================================================================
+   Spring Progress Bar (GPU-accelerated scaleX)
+   ========================================================================== */
+
+.p1-progress-track {
+  position: relative;
+  width: 100%;
+  height: 16px;
+  border-radius: var(--p1-radius-pill);
+  background: var(--p1-surface-hover);
+  overflow: hidden;
+  border: 1px solid var(--p1-border);
+}
+
+.p1-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--p1-radius-pill);
+  background: var(--p1-primary-bright);
+  transform-origin: left center;
+  transform: scaleX(var(--p1-progress, 0.08));
+  transition: transform 520ms var(--p1-ease-spring);
+  will-change: transform;
+}
+
+.p1-progress-fill::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 10px;
+  right: 10px;
+  height: 4px;
+  border-radius: var(--p1-radius-pill);
+  background: color-mix(in srgb, var(--p1-surface) 38%, var(--p1-clear));
+}
+
+/* ==========================================================================
+   MascotCompanion — GPU-accelerated states (flyIn, idle, celebrate, encourage)
+   ========================================================================== */
+
+mascot-companion,
+.p1-mascot {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+}
+
+.p1-mascot--stack {
+  flex-direction: column;
+  text-align: center;
+  gap: 10px;
+}
+
+.p1-mascot__actor {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--p1-mascot-size, 112px);
+  height: var(--p1-mascot-size, 112px);
+  display: grid;
+  place-items: center;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+}
+
+.p1-mascot--sm {
+  --p1-mascot-size: 64px;
+}
+
+.p1-mascot--md {
+  --p1-mascot-size: 104px;
+}
+
+.p1-mascot--lg {
+  --p1-mascot-size: 168px;
+}
+
+.p1-mascot__svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.p1-mascot__wing-l,
+.p1-mascot__wing-r,
+.p1-mascot__sprout {
+  transform-box: fill-box;
+  will-change: transform;
+}
+
+.p1-mascot__wing-l {
+  transform-origin: right center;
+}
+
+.p1-mascot__wing-r {
+  transform-origin: left center;
+}
+
+.p1-mascot__sprout {
+  transform-origin: center bottom;
+}
+
+.p1-mascot__bubble {
+  position: relative;
+  padding: 12px 16px;
+  border-radius: var(--p1-radius-md);
+  border: 2px solid var(--p1-border);
+  background: var(--p1-surface);
+  color: var(--p1-ink);
+  font-family: var(--p1-font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 3px 0 var(--p1-border);
+  max-width: 30ch;
+}
+
+/* State: flyIn */
+.p1-mascot[data-state="flyIn"] .p1-mascot__actor {
+  animation: p1-mascot-fly-in 680ms var(--p1-ease-spring) both;
+}
+
+.p1-mascot[data-state="flyIn"] .p1-mascot__bubble {
+  animation: p1-bubble-pop 420ms var(--p1-ease-spring) 220ms both;
+}
+
+/* State: idle */
+.p1-mascot[data-state="idle"] .p1-mascot__actor {
+  animation: p1-mascot-idle 3200ms ease-in-out infinite;
+}
+
+.p1-mascot[data-state="idle"] .p1-mascot__sprout {
+  animation: p1-sprout-sway 2600ms ease-in-out infinite;
+}
+
+/* State: celebrate */
+.p1-mascot[data-state="celebrate"] .p1-mascot__actor {
+  animation: p1-mascot-celebrate 760ms var(--p1-ease-spring) both;
+}
+
+.p1-mascot[data-state="celebrate"] .p1-mascot__wing-l {
+  animation: p1-wing-flap-l 380ms ease-in-out 2;
+}
+
+.p1-mascot[data-state="celebrate"] .p1-mascot__wing-r {
+  animation: p1-wing-flap-r 380ms ease-in-out 2;
+}
+
+/* State: encourage */
+.p1-mascot[data-state="encourage"] .p1-mascot__actor {
+  animation: p1-mascot-encourage 620ms var(--p1-ease-settle) both;
+}
+
+.p1-mascot[data-state="encourage"] .p1-mascot__wing-r {
+  animation: p1-wing-wave 520ms ease-in-out 2;
+}
+
+@keyframes p1-mascot-fly-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(-44px, -28px, 0) scale(0.76) rotate(-10deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(4px, 4px, 0) scale(1.04) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes p1-mascot-idle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.02);
+  }
+}
+
+@keyframes p1-mascot-celebrate {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  28% {
+    transform: translate3d(0, -18px, 0) scale(1.08) rotate(-6deg);
+  }
+  55% {
+    transform: translate3d(0, -10px, 0) scale(1.06) rotate(6deg);
+  }
+  80% {
+    transform: translate3d(0, -4px, 0) scale(1.02) rotate(-2deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes p1-mascot-encourage {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate3d(0, -4px, 0) rotate(-6deg);
+  }
+  65% {
+    transform: translate3d(0, -2px, 0) rotate(5deg);
+  }
+}
+
+@keyframes p1-sprout-sway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes p1-wing-flap-l {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+
+@keyframes p1-wing-flap-r {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(28deg);
+  }
+}
+
+@keyframes p1-wing-wave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(34deg);
+  }
+}
+
+@keyframes p1-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   <AnimatedMascot /> — idilewa-mark.png + GPU-accelerated states:
+   idle | walk | jump | celebrate (+ confetti burst) | encourage
+   ========================================================================== */
+
+animated-mascot,
+.p1-anim-mascot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.p1-anim-mascot--stack {
+  flex-direction: column;
+  text-align: center;
+  gap: 8px;
+}
+
+.p1-anim-mascot__stage {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--p1-am-size, 84px);
+  height: var(--p1-am-size, 84px);
+  display: grid;
+  place-items: center;
+  border-radius: 22%;
+  background: var(--p1-primary-tint);
+  border: 2px solid var(--p1-primary-border);
+  box-shadow: 0 4px 0 var(--p1-primary-border);
+  overflow: hidden;
+  transform: none;
+  will-change: auto;
+}
+
+.p1-anim-mascot--sm {
+  --p1-am-size: 56px;
+}
+
+.p1-anim-mascot--md {
+  --p1-am-size: 84px;
+}
+
+.p1-anim-mascot--lg {
+  --p1-am-size: 128px;
+}
+
+.p1-anim-mascot__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+  transform: none;
+  will-change: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.p1-anim-mascot__blink {
+  display: none;
+}
+
+.p1-anim-mascot__confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.p1-anim-mascot__piece {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  opacity: 0;
+  background: var(--p1-points-fill);
+}
+
+.p1-anim-mascot__piece--1 { background: var(--p1-primary-bright); --cx: -30px; --cy: -24px; --cr: -160deg; }
+.p1-anim-mascot__piece--2 { background: var(--p1-points-fill); --cx: 28px; --cy: -26px; --cr: 140deg; }
+.p1-anim-mascot__piece--3 { background: var(--p1-streak); --cx: -34px; --cy: 6px; --cr: -210deg; }
+.p1-anim-mascot__piece--4 { background: var(--p1-code-teal); --cx: 34px; --cy: 4px; --cr: 190deg; }
+.p1-anim-mascot__piece--5 { background: var(--p1-heart); --cx: -14px; --cy: -30px; --cr: 120deg; }
+.p1-anim-mascot__piece--6 { background: var(--p1-info); --cx: 16px; --cy: -28px; --cr: -145deg; }
+
+.p1-anim-mascot[data-state="idle"] .p1-anim-mascot__stage,
+.p1-anim-mascot[data-state="walk"] .p1-anim-mascot__stage,
+.p1-anim-mascot[data-state="jump"] .p1-anim-mascot__stage,
+.p1-anim-mascot[data-state="celebrate"] .p1-anim-mascot__stage,
+.p1-anim-mascot[data-state="encourage"] .p1-anim-mascot__stage {
+  animation: none;
+  transform: none;
+}
+
+.p1-anim-mascot[data-state="celebrate"] .p1-anim-mascot__piece {
+  animation: p1-am-confetti 880ms var(--p1-ease-settle) both;
+}
+
+@keyframes p1-am-idle {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  50% { transform: translate3d(0, -4px, 0) scale(1.03, 0.98); }
+}
+
+@keyframes p1-am-blink {
+  0%, 84%, 100% { opacity: 0; transform: scale(0.4); }
+  90% { opacity: 1; transform: scale(1.1); }
+  95% { opacity: 0.2; transform: scale(0.7); }
+}
+
+@keyframes p1-am-walk {
+  0%, 100% { transform: translate3d(-4px, 0, 0) rotate(-5deg); }
+  25% { transform: translate3d(0, -7px, 0) rotate(0deg); }
+  50% { transform: translate3d(4px, 0, 0) rotate(5deg); }
+  75% { transform: translate3d(0, -7px, 0) rotate(0deg); }
+}
+
+@keyframes p1-am-jump {
+  0% { transform: translate3d(0, 0, 0) scale(1.08, 0.9); }
+  38% { transform: translate3d(0, -22px, 0) scale(0.92, 1.12); }
+  72% { transform: translate3d(0, 2px, 0) scale(1.06, 0.93); }
+  100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+}
+
+@keyframes p1-am-celebrate {
+  0% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+  22% { transform: translate3d(0, -20px, 0) scale(0.94, 1.1) rotate(-7deg); }
+  45% { transform: translate3d(0, 0, 0) scale(1.06, 0.93) rotate(0deg); }
+  68% { transform: translate3d(0, -16px, 0) scale(0.96, 1.08) rotate(7deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+}
+
+@keyframes p1-am-confetti {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) scale(0.5) rotate(0deg); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--cx, 24px), var(--cy, -30px), 0) scale(1.05) rotate(var(--cr, 120deg)); }
+}
+
+@keyframes p1-am-encourage {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  30% { transform: translate3d(0, -2px, 0) rotate(-11deg); }
+  65% { transform: translate3d(0, -1px, 0) rotate(8deg); }
+}
+
+/* Reduced motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  .p1-btn,
+  .p1-tile,
+  .p1-progress-fill,
+  .p1-mascot__actor,
+  .p1-mascot__bubble,
+  .p1-mascot__wing-l,
+  .p1-mascot__wing-r,
+  .p1-mascot__sprout,
+  .p1-anim-mascot__stage,
+  .p1-anim-mascot__img,
+  .p1-anim-mascot__blink,
+  .p1-anim-mascot__piece {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

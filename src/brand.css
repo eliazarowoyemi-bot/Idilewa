@@ -1,0 +1,67 @@
+/* Brand lockup: the green tile mark plus the lowercase wordmark.
+   Shared by every page header, footer and sidebar. */
+/* ---- brand lockup: green tile mark + lowercase wordmark ---- */
+.idilewa-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.idilewa-brand-lockup > img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.idilewa-brand-lockup > .idilewa-brand-word {
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.idilewa-site-footer .idilewa-brand-lockup > .idilewa-brand-word {
+  color: #0f172a;
+}
+
+.tutor-sidebar-brand .idilewa-brand-lockup > .idilewa-brand-word,
+.family-sidebar-brand .idilewa-brand-lockup > .idilewa-brand-word {
+  font-size: 20px;
+}
+
+.tutor-sidebar-brand .idilewa-brand-lockup > img,
+.family-sidebar-brand .idilewa-brand-lockup > img {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+/* pages that wrap the lockup in their own header brand element */
+.ft-brand > .idilewa-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ft-brand .idilewa-brand-lockup > img {
+  width: 34px;
+  height: 34px;
+}
+
+.ft-footer .idilewa-brand-lockup > img {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.ft-footer .idilewa-brand-lockup > .idilewa-brand-word {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}

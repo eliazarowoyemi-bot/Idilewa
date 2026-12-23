@@ -357,12 +357,12 @@ export async function signUp({
     ? normalizeEducatorProfile(educatorProfile)
     : null;
   if (!['index', 'profile', 'tutor-login', 'tutor-dashboard', 'tutor-profile', 'parent-dashboard'].includes(redirectRoute)) {
-    throw new Error('Choose a supported destination for the account confirmation link.');
+    throw new Error('Choose A Supported Destination For The Account Confirmation Link.');
   }
   const normalizedEmail = email.toLowerCase().trim();
   const duplicateEmailMessage = role === 'educator'
-    ? 'This email already has an Idilewa account. To keep family and tutor accounts separate, use a different email address for tutor registration. If you already created a tutor account with this email, choose Tutor sign in.'
-    : 'Could not create an account with this email. If you already registered, sign in or use Forgot password.';
+    ? 'This Email Already Has An Ìdíléwa Account. To Keep Family And Tutor Accounts Separate, Use A Different Email Address For Tutor Registration. If You Already Created A Tutor Account With This Email, Choose Tutor Sign In.'
+    : 'Could Not Create An Account With This Email. If You Already Registered, Sign In Or Use Forgot Password.';
   const userName = (typeof name === 'string' ? name.trim().slice(0, 80) : '')
     || normalizedEmail.split('@')[0];
   const { data, error } = await client.auth.signUp({
@@ -1012,6 +1012,29 @@ export async function withdrawEducatorConnection(connectionRequestId) {
   }
   if (!response.ok) {
     throw new Error(typeof result?.error === 'string' ? result.error : 'Consent could not be withdrawn.');
+  }
+  return result;
+}
+
+export async function replyToFamilyMessage(childId, body) {
+  const token = await getSessionAccessToken();
+  const response = await fetch('/api/dashboard/parent', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ action: 'reply-family-message', childId, body }),
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('The family chat returned an invalid response.', { cause: error });
+  }
+  if (!response.ok) {
+    throw new Error(typeof result?.error === 'string' ? result.error : 'Your message could not be sent.');
   }
   return result;
 }

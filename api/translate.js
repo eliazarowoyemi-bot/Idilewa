@@ -1,5 +1,6 @@
 import { handleCanvaRequest } from '../lib/canva/handler.js';
 import { guardApiRequest } from '../src/server/requestGuard.js';
+import { chargeAndRespond } from '../src/server/learningCredits.js';
 import { translateText as translateWithGemini } from '../src/server/voiceService.js';
 
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
@@ -174,6 +175,12 @@ export default async function handler(req, res) {
   if (!['GET', 'POST'].includes(req.method)) {
     res.setHeader('Allow', 'GET, POST');
     return sendJson(res, 405, { error: 'Method not allowed.' });
+  }
+
+  // Translating a line is part of a voice lesson, so it draws on the same
+  // daily credits. The language list above stays free.
+  if (req.method === 'POST') {
+    if (await chargeAndRespond(req, res, 'voice', sendJson)) return undefined;
   }
 
   const apiKey = getApiKey();

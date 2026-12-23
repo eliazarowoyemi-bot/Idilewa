@@ -68,8 +68,8 @@ test('tutor pages stay behind the sign-in gate and the Zoom actions recover a de
 
 test('a family account never sees tutor tools', () => {
   assert.match(appSource, /if \(user && !isTutorAccount\(\)\) \{/);
-  assert.match(appSource, /This is a family account\./);
-  assert.match(appSource, /Parent and tutor accounts use separate sign-in details\./);
+  assert.match(appSource, /This Is A Family Account\./);
+  assert.match(appSource, /Parent And Tutor Accounts Use Separate Sign-In Details\./);
   assert.match(appSource, /href="\/parents\.html#\/parent-dashboard"/);
 });
 

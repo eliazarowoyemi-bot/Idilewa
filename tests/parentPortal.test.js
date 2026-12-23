@@ -22,7 +22,7 @@ test('Family portal exposes landing, account, dashboard, learning and settings r
   }
   assert.match(appSource, /label: 'For Parents', route: 'families'/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
-  assert.match(appSource, /if \(page === 'parent-login' \|\| page === 'parent-signup'\) return '';/);
+  assert.match(appSource, /if \(page === 'parent-login'\) return renderParentAccess\('signin'\);/);
   assert.match(appSource, /case 'parent-settings': return renderParentPortal\(page, params\);/);
   assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.match(appSource, /data-form="parent-profile"/);
@@ -38,7 +38,7 @@ test('Parent account registration and email confirmation return to the protected
   assert.match(authDialogSource, /redirectRoute: 'parent-dashboard'/);
   assert.match(authDialogSource, /expectedRole = role === 'tutor' \? 'educator' : 'parent'/);
   assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-dashboard'\)/);
-  assert.match(authDialogSource, /beginMfaCheck\('child', user,[\s\S]*?'child-dashboard'\)/);
+  assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user,[\s\S]*?'child-dashboard'\)/);
   assert.match(authDialogSource, /if \(!session\) \{\s*setConfirmation\(/);
   assert.match(clientSource, /role === 'parent' && phone/);
   assert.match(clientSource, /\['index', 'profile', 'tutor-login', 'tutor-dashboard', 'tutor-profile', 'parent-dashboard'\]\.includes\(redirectRoute\)/);
@@ -63,7 +63,7 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /function synchronizeParentDashboardCache\(userId\)/);
   assert.match(appSource, /parentDashboardDataUserId !== user\.id/);
   assert.match(appSource, /return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference">/);
-  assert.match(appSource, /const sidebarBrand = `<span class="family-reference-wordmark">Ìdílé<span>wa<\/span><\/span><small>Parent Dashboard<\/small>`/);
+  assert.match(appSource, /const sidebarBrand = `\$\{brandLogo\(\)\}<small>Parent Dashboard<\/small>`/);
   assert.match(appSource, /\$\{sidebarBrand\}<\/a>\s*<nav class="family-sidebar-nav"/);
   assert.match(appSource, /<div class="family-workspace-main">/);
   assert.match(appSource, /aria-labelledby="family-reference-children-heading"/);
@@ -78,14 +78,25 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-sidebar \{[^}]*background: #FFFFFF;/i);
   assert.match(styleSource, /\.family-reference-metrics \{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-sidebar-nav \{ display: none; \}/);
-  assert.match(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
-  assert.match(styleSource, /body\[data-page\^="parent-"\] \.mobile-nav\.mobile-bottom-navigation \{[\s\S]*?inset-inline: 10px;[\s\S]*?width: auto;[\s\S]*?transform: none;/);
-  assert.match(styleSource, /body\[data-page\^="parent-"\] \.mobile-navigation-item \{ font-size: 13px; padding-inline: 2px; \}/);
-  assert.match(styleSource, /body\[data-page\^="parent-"\] #idilewa-support-assistant \.id-support-launcher[\s\S]*?bottom: calc\(88px \+ env\(safe-area-inset-bottom, 0px\)\);/);
+  assert.doesNotMatch(styleSource, /body\[data-page\^="parent-"\] #mobile-nav \{ grid-template-columns/);
+  assert.match(styleSource, /\.family-drawer\.is-open \.family-drawer-backdrop \{ opacity: 1; \}/);
+  assert.match(styleSource, /\.family-drawer\.is-open \.family-drawer-panel \{ transform: translate3d\(0, 0, 0\); \}/);
+  assert.match(styleSource, /body\.parent-drawer-open \{ overflow: hidden; \}/);
+  assert.match(styleSource, /@media \(max-width: 959px\) \{\s*body\[data-page\^="parent-"\] \.family-topbar-menu \{/);
+  assert.match(styleSource, /body\[data-page\^="parent-"\] #idilewa-support-assistant \.id-support-launcher \{\s*bottom: calc\(20px \+ env\(safe-area-inset-bottom, 0px\)\);\s*\}/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-child-card/);
-  for (const label of ['My Children', 'Learning Progress', 'Tutorship', 'Family Tasks', 'Rewards', 'Parental Controls', 'Settings']) {
+  for (const label of ['My children', 'Learning progress', 'Tutorship', 'Family tasks', 'Rewards', 'Parental controls', 'Settings']) {
     assert.match(appSource, new RegExp(`label: '${label}'`));
   }
+  assert.match(appSource, /<button class="family-topbar-menu" type="button" data-action="toggle-parent-drawer" aria-label="Open menu" aria-expanded="false" aria-controls="parent-drawer">/);
+  assert.match(appSource, /<div class="family-drawer" id="parent-drawer" hidden>/);
+  assert.match(appSource, /<nav class="family-drawer-nav" aria-label="Family portal">\$\{drawerLinks\}<\/nav>/);
+  assert.match(appSource, /case 'toggle-parent-drawer':/);
+  assert.match(appSource, /case 'close-parent-drawer':/);
+  assert.match(appSource, /if \(!parentDrawerIsOpen\(\)\) return;/);
+  assert.match(appSource, /if \(event\.key === 'Escape'\) \{\s*event\.preventDefault\(\);\s*closeParentDrawer\(\{ restoreFocus: true \}\);/);
+  assert.match(appSource, /if \(event\.key !== 'Tab'\) return;/);
+  assert.match(appSource, /document\.body\.appendChild\(parentDrawerNode\)/);
 });
 
 test('Parent dashboard matches the selected reference while other parent views keep live data', () => {
@@ -102,7 +113,8 @@ test('Parent dashboard matches the selected reference while other parent views k
   assert.match(dashboardRenderer[1], /Recent achievements/);
   assert.doesNotMatch(appSource, /Rule-based demo/);
   assert.doesNotMatch(appSource, /Local demo/);
-  assert.match(appSource, /class="family-topbar-home" href="#\/parent-dashboard"/);
+  assert.match(appSource, /class="family-topbar-home" href="\/\?visit=home" aria-label="Ìdíléwa home"/);
+  assert.match(appSource, /const PARENT_DASHBOARD_NAV = \[\s*\{ href: '\/\?visit=home', label: 'Home', icon: 'home' \}/);
   assert.match(appSource, /class="family-topbar-actions family-topbar-actions-dashboard"/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] \.family-workspace-parent-dashboard-reference \.family-sidebar \{ display: none; \}/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard-reference \.family-topbar-actions-dashboard \{\s*grid-area: 1 \/ 2;/);
@@ -140,8 +152,8 @@ test('Parent views keep learner data behind guardian-approved authentication and
   assert.match(appSource, /withdraw-child-consent/);
   assert.match(appSource, /renderParentBilling/);
   assert.match(appSource, /\/api\/payments\/cancel/);
-  assert.match(appSource, /href: '\/family-tasks\.html', label: 'Family Tasks'/);
-  assert.match(appSource, /Direct messages aren’t enabled yet/);
+  assert.match(appSource, /href: '\/family-tasks\.html', label: 'Family tasks'/);
+  assert.match(appSource, /Family chat is on\./);
   assert.match(appSource, /PARENT_PORTAL_LINKS/);
 });
 
@@ -181,4 +193,26 @@ test('parent profile picture uploads use private, parent-owned storage', () => {
   assert.match(parentAvatarMigrationSource, /storage\.foldername\(name\)\)\[2\] = 'avatar'/);
   assert.match(parentAvatarMigrationSource, /profiles\.role = 'parent'/);
   assert.match(appSource, /private parent account/);
+});
+
+test('the family labels keep the casing they are written in', async () => {
+  const skinSource = await readFile(new URL('../src/dashboardSkin.css', import.meta.url), 'utf8');
+  for (const [name, css] of [['styles.css', styleSource], ['dashboardSkin.css', skinSource]]) {
+    const rule = css.match(/\.family-eyebrow\s*\{[^}]*\}/);
+    assert.ok(rule, `${name} styles .family-eyebrow`);
+    assert.match(rule[0], /text-transform:\s*none/, `${name} must not shout "My Children" or "Delete profile"`);
+    assert.doesNotMatch(rule[0], /uppercase/);
+  }
+
+  const guard = styleSource.match(/\/\* The family portal keeps its labels as written[\s\S]*?family-text-link\) \{ text-transform: none; \}/);
+  assert.ok(guard, 'the family casing guard is in styles.css');
+  assert.match(guard[0], /\.family-workspace h1/);
+  assert.match(guard[0], /#app \.family-workspace :is\(button, a\.family-button, \.family-text-link\)/);
+  assert.match(guard[0], /#modal-root \.family-portal-modal :is\(button, a\.family-button, \.family-text-link\)/);
+  assert.doesNotMatch(guard[0], /uppercase/);
+
+  for (const label of ['My Children', 'Delete profile']) {
+    assert.equal(appSource.includes(label), true, `missing label ${label}`);
+  }
+  assert.doesNotMatch(appSource, /My children<|DELETE PROFILE/);
 });

@@ -1,4 +1,5 @@
 .id-auth-route-placeholder {
+  box-sizing: border-box;
   width: min(660px, calc(100% - 32px));
   margin: clamp(48px, 12vh, 120px) auto;
   padding: clamp(28px, 5vw, 52px);
@@ -31,6 +32,18 @@
   background: #1b4332;
   font-weight: 700;
   text-decoration: none;
+}
+
+/* Headings and buttons inside the account dialog keep the sentence case they are
+   written in, instead of inheriting the site-wide shouted buttons and lowercased
+   headings. The [open] qualifier outranks the global `html body :is(button, ...)`
+   label rule. */
+html body .id-auth-dialog[open] :is(h2, h3, button) {
+  text-transform: none;
+}
+
+html body .id-auth-dialog[open] button {
+  letter-spacing: normal;
 }
 
 .id-auth-dialog {
@@ -285,9 +298,15 @@
 
 .id-auth-role-picker {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 9px;
   margin-bottom: 16px;
+}
+
+/* A hidden choice must leave the grid, not just lose its paint. */
+.id-auth-role[hidden],
+.id-auth-mode[hidden] {
+  display: none;
 }
 
 .id-auth-role {
@@ -789,6 +808,14 @@
 .id-auth-route-placeholder a:focus-visible {
   outline: 3px solid #2d8a4e;
   outline-offset: 3px;
+}
+
+/* The dialog focuses its title and feedback so screen readers announce each
+   step. Those are not controls, so they get no ring: a 3px outline around
+   static text reads as a broken button, and the dialog opens on page load. */
+.id-auth-dialog [tabindex="-1"]:focus,
+.id-auth-dialog [tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 @media (max-width: 900px) {

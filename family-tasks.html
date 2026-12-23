@@ -8,18 +8,15 @@
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/family-tasks.webmanifest" />
     <title>Family Tasks | Idilewa</title>
-    <link rel="stylesheet" href="./src/ui-polish.css" />
-<link rel="stylesheet" href="./src/ui-motion.css" /></head>
+    <link rel="stylesheet" href="./src/ui-polish.css" /><link rel="stylesheet" href="./src/brand.css" />
+<link rel="stylesheet" href="./src/ui-motion.css" /><link rel="stylesheet" href="./src/dashboardSkin.css" /></head>
   <body>
     <div class="ft-app">
       <header class="ft-site-header">
-        <a class="ft-brand" href="/" aria-label="Idilewa home">
-          <img src="/assets/idilewa-mark.png" alt="" width="42" height="42" />
-          <span><strong>Ìdíléwa</strong><small>Learning grows together</small></span>
-        </a>
+        <a class="ft-brand" href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
         <div class="ft-header-tools">
           <a class="ft-home-link" href="/">Home</a>
-          <span id="familyTaskRole" class="ft-role-label">Checking account</span>
+          <span id="familyTaskRole" class="ft-role-label">Checking Account</span>
           <button class="ft-icon-button ft-notification-button" type="button" data-action="notifications" aria-label="Open notifications" title="Notifications" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4" /></svg>
             <span class="ft-unread-count" aria-hidden="true"></span>
@@ -27,14 +24,14 @@
           <button class="ft-icon-button" type="button" data-action="refresh" aria-label="Refresh family tasks" title="Refresh">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m10-2a7 7 0 0 0-12-4L4 8m16 8-3 2a7 7 0 0 1-12-4" /></svg>
           </button>
-          <button class="ft-button ft-button-small ft-sign-out" type="button" data-action="sign-out" hidden>Sign out</button>
+          <button class="ft-button ft-button-small ft-sign-out" type="button" data-action="sign-out" hidden>Sign Out</button>
         </div>
       </header>
 
       <section class="ft-hero" aria-labelledby="familyTasksTitle">
         <div>
-          <h1 id="familyTasksTitle">Family tasks, made simpler.</h1>
-          <p>Keep learning goals, reminders, and family progress together — wherever you sign in.</p>
+          <h1 id="familyTasksTitle">Family Tasks, Made Simpler.</h1>
+          <p>Keep Learning Goals, Reminders, And Family Progress Together — Wherever You Sign In.</p>
         </div>
         <span class="ft-hero-mark" aria-hidden="true">
           <svg viewBox="0 0 68 68"><path d="M34 54V29m0 8C16 39 13 24 15 13c14 1 22 8 19 24Zm0-1c-1-15 9-24 23-25 1 13-7 25-23 27Zm-18 17h36" /></svg>
@@ -44,17 +41,17 @@
       <div class="ft-workspace">
         <div class="ft-workspace-top">
           <nav id="familyTaskNavigation" class="ft-navigation" aria-label="Family tasks navigation" hidden></nav>
-          <a class="ft-portal-link" href="/parents.html#/parent-login">Parent portal</a>
+          <a class="ft-portal-link" href="/parents.html#/parent-login">Parent Portal</a>
         </div>
         <div id="familyTaskNetworkStatus" class="ft-network-status" role="status" hidden></div>
         <main id="familyTaskMain" class="ft-main" aria-live="polite">
-          <p class="ft-loading" role="status">Connecting to your family account…</p>
+          <p class="ft-loading" role="status">Connecting To Your Family Account…</p>
         </main>
       </div>
 
       <footer class="ft-footer">
-        <a href="/">Ìdíléwa</a>
-        <span>Small steps, shared together.</span>
+        <a href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" width="22" height="22" alt="" /><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
+        <span>Small Steps, Shared Together.</span>
       </footer>
     </div>
     <script type="module" src="/src/familyTasks.js"></script>

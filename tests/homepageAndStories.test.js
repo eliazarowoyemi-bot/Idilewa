@@ -9,7 +9,7 @@ test('homepage follows the supplied language academy design', () => {
   assert.match(appSource, /Our Language\./);
   assert.match(appSource, /Our Future\./);
   assert.doesNotMatch(appSource, /Learn\. Speak\. Connect\./);
-  assert.match(appSource, /Choose your language/);
+  assert.match(appSource, /Choose Your Language/);
   assert.match(appSource, /Voice Lessons/);
   assert.match(appSource, /Heritage Stories/);
 });

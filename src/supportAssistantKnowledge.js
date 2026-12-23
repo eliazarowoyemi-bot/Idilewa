@@ -139,7 +139,7 @@ export const supportPageKnowledge = Object.freeze([
     label: 'Find a Tutor',
     url: '/tutors',
     keywords: 'marketplace tutor directory verified badge find a tutor heritage language connect',
-    content: 'The tutor marketplace lists every tutor who has kept their profile in the directory. Verified tutors appear first and carry a badge: they paid the one-off £5 verification fee, submitted all six required documents and were approved by a reviewer. Tutors without the badge have not finished that review, and no page labels them as unverified. A family still approves every connection before lessons are booked, and the tutor verification page explains each step to tutors.',
+    content: 'The tutor marketplace lists every tutor who has kept their profile in the directory, and every card opens a profile. A verified tutor submitted all six required documents and nothing was sent back, without paying anything. A badged tutor is a verified tutor who also paid the one-off £5 fee, and only a badged tutor carries the blue tick. Tutors still working through the documents are listed without either label. A family approves every connection before lessons are booked, and the tutor verification page explains each step to tutors.',
   },
   {
     title: 'Family Tasks',
