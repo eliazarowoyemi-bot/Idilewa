@@ -1,9 +1,9 @@
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const STEPS = [
-  'Press And Hold Anywhere On Your Home Screen.',
+  'Press and hold anywhere on your home screen.',
   'Tap the "+" button in the top left corner.',
-  'Find "Ìdíléwa" And Tap Add To Home Screen.',
+  'Find "Ìdíléwa" and tap Add to Home Screen.',
 ];
 
 const TILES = [
@@ -397,7 +397,7 @@ function buildLauncher() {
   button.id = 'idWidgetLaunch';
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-controls', 'idWidgetModal');
-  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/><path d="M12 8.5v5M9.5 11h5"/></svg>Add To Phone';
+  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/><path d="M12 8.5v5M9.5 11h5"/></svg>Add to phone';
   return button;
 }
 
@@ -407,7 +407,7 @@ function buildOverlay() {
   overlay.id = 'idWidgetOverlay';
   overlay.innerHTML = `
     <section class="id-widget-modal" id="idWidgetModal" role="dialog" aria-modal="true" aria-labelledby="idWidgetTitle" aria-describedby="idWidgetSub" data-step="0" tabindex="-1">
-      <button class="id-widget-close" type="button" aria-label="Close Tutorial" data-widget-close>
+      <button class="id-widget-close" type="button" aria-label="Close tutorial" data-widget-close>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
       <div class="id-widget-stage" aria-hidden="true">
@@ -429,9 +429,9 @@ function buildOverlay() {
           </div>
         </div>
       </div>
-      <h2 id="idWidgetTitle">Here's How You Can Add Idilewa</h2>
-      <p class="id-widget-modal__sub" id="idWidgetSub">You'll Add The Shortcut From Your Phone's Home Screen. It Takes About Ten Seconds.</p>
-      <ol class="id-widget-steps" aria-label="Steps To Add Idilewa To Your Home Screen">
+      <h2 id="idWidgetTitle">Here's how you can add Idilewa</h2>
+      <p class="id-widget-modal__sub" id="idWidgetSub">You'll add the shortcut from your phone's home screen. It takes about ten seconds.</p>
+      <ol class="id-widget-steps" aria-label="Steps to add Idilewa to your home screen">
         ${STEPS.map(stepRow).join('')}
       </ol>
       <button class="id-widget-done" type="button" data-widget-done>Done</button>

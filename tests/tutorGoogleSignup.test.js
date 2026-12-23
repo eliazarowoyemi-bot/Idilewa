@@ -13,7 +13,7 @@ const callbackHtmlSource = await readFile(new URL('../auth-callback.html', impor
 
 test('tutor signup uses the shared responsive popup and Idilewa visual identity', () => {
   assert.match(authDialogSource, /<dialog class="id-auth-dialog"/);
-  assert.match(authDialogSource, /<h2>Bring Your Language Closer\.<\/h2>/);
+  assert.match(authDialogSource, /<h2>Bring your language closer\.<\/h2>/);
   assert.match(authDialogSource, /A brass desk lamp with a pull cord/);
   assert.match(authDialogSource, /Create your tutor account/);
   assert.doesNotMatch(authDialogSource, /Educator invitation code|one-time invitation/);
@@ -39,7 +39,7 @@ test('Google OAuth callback completes only verified educator accounts', () => {
   assert.match(callbackSource, /getPendingEducatorGoogleSignup\(\)/);
   assert.match(callbackSource, /completeEducatorGoogleSignup\(\{/);
   assert.match(callbackSource, /showTutorSignupForm\(/);
-  assert.match(callbackSource, /Complete Tutor Sign-Up/);
+  assert.match(callbackSource, /Complete tutor sign-up/);
   assert.match(callbackHtmlSource, /id="authTutorSignupForm"/);
   assert.match(callbackHtmlSource, /id="authTutorSignupEmail"/);
   assert.doesNotMatch(callbackHtmlSource.match(/<form id="authTutorSignupForm"[\s\S]*?<\/form>/)?.[0] || '', /type="email"|name="email"/);
@@ -50,7 +50,7 @@ test('Google OAuth callback completes only verified educator accounts', () => {
   assert.match(callbackSource, /returnToHomepage\s*\?\s*'\/'/);
   assert.match(callbackSource, /await completeEducatorGoogleSignup\(\{[\s\S]*?signupCompleted = true;[\s\S]*?window\.location\.replace\('\/educator-portal\.html#\/tutor-dashboard'\)/);
   assert.match(callbackSource, /tutorSignupForm\.addEventListener\('submit'[\s\S]*?window\.location\.replace\('\/educator-portal\.html#\/tutor-dashboard'\)/);
-  assert.match(callbackSource, /Your Google Account Is Ready/);
+  assert.match(callbackSource, /Your Google account is ready/);
   assert.match(apiSource, /user\.app_metadata\?\.providers/);
   assert.match(apiSource, /user\.email_confirmed_at/);
   assert.match(apiSource, /complete_educator_google_signup/);

@@ -8,22 +8,22 @@ export const PROVERBS = [
   {
     language: 'Yorùbá',
     text: 'Ọmọ tí a kò kọ́ ni yóò gbé ilé tí a kọ́ ta.',
-    meaning: 'The Child We Fail To Teach Will Sell The House We Built.',
+    meaning: 'The child we fail to teach will sell the house we built.',
   },
   {
     language: 'Igbo',
     text: 'Ilú bụ mmanụ e ji eri okwu.',
-    meaning: 'A Proverb Is The Palm Oil With Which Words Are Eaten.',
+    meaning: 'A proverb is the palm oil with which words are eaten.',
   },
   {
     language: 'Hausa',
     text: 'Komai nisan jifa, ƙasa zai dawo.',
-    meaning: 'However Far A Stone Is Thrown, It Returns To The Ground.',
+    meaning: 'However far a stone is thrown, it returns to the ground.',
   },
   {
     language: 'Kiswahili',
-    text: 'Haraka Haraka Haina Baraka.',
-    meaning: 'Hurry Has No Blessing.',
+    text: 'Haraka haraka haina baraka.',
+    meaning: 'Hurry has no blessing.',
   },
 ];
 
@@ -149,7 +149,7 @@ function tagHintButtons() {
   document.querySelectorAll('button, [role="button"]').forEach((node) => {
     const label = (node.textContent || '').trim();
     if (/^💡/.test(label) && !node.getAttribute('data-tip')) {
-      node.setAttribute('data-tip', label.replace(/^💡\s*/, '') || 'A Hint For This Question');
+      node.setAttribute('data-tip', label.replace(/^💡\s*/, '') || 'A hint for this question');
     }
   });
 }
@@ -186,7 +186,7 @@ export function playTalkingDrum(context) {
 }
 
 function initEasterEgg() {
-  const targets = [document.querySelector('.idFootBrand'), document.querySelector('.Idfootbrand Span')].filter(Boolean);
+  const targets = [document.querySelector('.idFootBrand'), document.querySelector('.idFootBrand span')].filter(Boolean);
   if (!targets.length) return;
   let taps = 0;
   let last = 0;
@@ -221,7 +221,7 @@ function initEasterEgg() {
     }, 7000);
   };
   targets.forEach((node) => {
-    node.setAttribute('data-tip', 'Tap Five Times…');
+    node.setAttribute('data-tip', 'Tap five times…');
     node.addEventListener('click', onTap);
     node.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -335,12 +335,12 @@ function initContinueWidget() {
   }, 1600);
 
   card.querySelector('.id-continue__cta').addEventListener('click', () => {
-    const target = document.querySelector('#stageBar, .Steps, #steps');
+    const target = document.querySelector('#stageBar, .steps, #steps');
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      toast('Picking Up Where You Left Off.', { tone: 'success' });
+      toast('Picking up where you left off.', { tone: 'success' });
     } else {
-      toast('Open Language Academy To Resume Your Stage.', { tone: 'quiet' });
+      toast('Open Language Academy to resume your stage.', { tone: 'quiet' });
     }
   });
 }
@@ -354,11 +354,11 @@ function initGameSearch() {
   if (cards.length < 2) return;
   const field = document.createElement('label');
   field.className = 'id-search';
-  field.innerHTML = '<span class="id-search__label">Search Games</span><input type="search" placeholder="Try yoruba, maths, chefs…" autocomplete="off" />';
+  field.innerHTML = '<span class="id-search__label">Search games</span><input type="search" placeholder="Try yoruba, maths, chefs…" autocomplete="off" />';
   const input = field.querySelector('input');
   const empty = document.createElement('p');
   empty.className = 'id-search__empty';
-  empty.textContent = 'No Game Matches That Word Yet.';
+  empty.textContent = 'No game matches that word yet.';
   empty.hidden = true;
   grid.parentElement.insertBefore(field, grid);
   grid.parentElement.insertBefore(empty, grid.nextSibling);

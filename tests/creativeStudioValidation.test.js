@@ -74,7 +74,7 @@ test('rejects unsafe IDs, invalid images, oversized files and unsupported settin
   assert.throws(() => validateLearnerProjectBundle(
     projectBundle({ motion: { sceneMotion114: 'explode', sceneSpeed114: 1, sceneAmount114: 1 } }),
     200,
-  ), /Animation Is Unsupported/);
+  ), /animation is unsupported/);
 });
 
 test('validates imported scenes and rejects malformed geometry and object data', () => {
@@ -84,5 +84,5 @@ test('validates imported scenes and rejects malformed geometry and object data',
 
   const invalid = sceneDocument();
   invalid.scene.items[0].x = 50;
-  assert.throws(() => validateSceneDocument(invalid), /X Position/);
+  assert.throws(() => validateSceneDocument(invalid), /X position/);
 });

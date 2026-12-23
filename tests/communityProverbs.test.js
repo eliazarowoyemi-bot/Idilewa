@@ -111,9 +111,9 @@ test('proverb contribution validation rejects invalid fields before database wri
   const repository = createCommunityProverbRepository(client);
 
   await assert.rejects(repository.saveMine({ ...validContribution, language: 'Twi' }), /supported languages/i);
-  await assert.rejects(repository.saveMine({ ...validContribution, text: ' ' }), /1–240 Characters/);
-  await assert.rejects(repository.saveMine({ ...validContribution, meaning: 'x'.repeat(321) }), /1–320 Characters/);
-  await assert.rejects(repository.saveMine({ ...validContribution, context: 'x'.repeat(121) }), /120 Characters Or Fewer/);
+  await assert.rejects(repository.saveMine({ ...validContribution, text: ' ' }), /1–240 characters/);
+  await assert.rejects(repository.saveMine({ ...validContribution, meaning: 'x'.repeat(321) }), /1–320 characters/);
+  await assert.rejects(repository.saveMine({ ...validContribution, context: 'x'.repeat(121) }), /120 characters or fewer/);
   assert.equal(client.calls.some(([operation]) => operation === 'from'), false);
 });
 
@@ -121,14 +121,14 @@ test('proverb contributions require a live account session and surface storage f
   const signedOutClient = createClient({ userId: '' });
   await assert.rejects(
     createCommunityProverbRepository(signedOutClient).saveMine(validContribution),
-    /Sign In Again/,
+    /Sign in again/,
   );
   assert.equal(signedOutClient.calls.some(([operation]) => operation === 'from'), false);
 
   const failedClient = createClient({ insertError: new Error('table unavailable') });
   await assert.rejects(
     createCommunityProverbRepository(failedClient).saveMine(validContribution),
-    /Was Not Saved To Your Account/,
+    /was not saved to your account/,
   );
 });
 

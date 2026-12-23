@@ -26,7 +26,7 @@ test('signup requires email confirmation and the frontend has no signup code ste
   assert.match(config, /^\[auth\.email\]\s*[\s\S]*?^enable_confirmations = true$/m);
   assert.doesNotMatch(`${app}\n${authDialog}`, /signup-otp|verifySignupOtp|resendSignupOtp/);
   assert.match(template, /{{ \.ConfirmationURL }}/);
-  assert.match(authDialog, /Account Created\. Confirm Your Email/);
+  assert.match(authDialog, /Account created\. Confirm your email/);
   assert.match(template, /https:\/\/idilewa\.com\/assets\/idilewa-mark\.png/);
   assert.match(template, /Ìdíléwa[\s\S]*Our Language\. Our Future\./);
   assert.doesNotMatch(template, /Learn · Speak · Grow|African languages, stories, culture/);

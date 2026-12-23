@@ -100,7 +100,7 @@ function setCurrency(code) {
     note.hidden = match.chargeCurrency === match.code;
     note.textContent = match.chargeCurrency === match.code
       ? ''
-      : `Card Payments In Nigerian Naira Are Charged In US Dollars At The Current Plan Price.`;
+      : `Card payments in Nigerian naira are charged in US dollars at the current plan price.`;
   }
 }
 
@@ -117,7 +117,7 @@ function initPricingTheme() {
   const tabs = document.getElementById('pricingTierTabs');
   if (!tabs) return;
   const buttons = Array.from(tabs.querySelectorAll('[data-tier]'));
-  const cards = Array.from(document.querySelectorAll('.Plans .Card'));
+  const cards = Array.from(document.querySelectorAll('.plans .card'));
 
   function applyTier(tier) {
     const selected = tier === 'family' ? 'family' : 'premium';

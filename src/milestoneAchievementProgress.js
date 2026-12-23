@@ -17,7 +17,7 @@ status.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:1000;max-w
 document.body.append(status);
 
 const bridge = window.idilewaMilestoneProgress;
-if (!bridge) throw new Error('Milestone Progress Integration Could Not Connect To The Game.');
+if (!bridge) throw new Error('Milestone progress integration could not connect to the game.');
 
 let activeUserId = null;
 let hydrationVersion = 0;
@@ -34,8 +34,8 @@ function readLocalProgress() {
   try {
     return normalizeMilestoneProgress(bridge.read());
   } catch (error) {
-    console.error('Milestone Progress Could Not Be Read From This Device.', error);
-    report('Local Progress Could Not Be Read. Your Latest Challenge May Not Be Saved.');
+    console.error('Milestone progress could not be read from this device.', error);
+    report('Local progress could not be read. Your latest challenge may not be saved.');
     return normalizeMilestoneProgress(DEFAULT_PROGRESS);
   }
 }
@@ -56,12 +56,12 @@ function writeAccountProgress(userId, value) {
       return save();
     })
     .then(() => {
-      if (activeUserId === userId) report('Milestone Progress Synced To Your Account.');
+      if (activeUserId === userId) report('Milestone progress synced to your account.');
     })
     .catch((error) => {
       if (activeUserId !== userId) return;
-      console.error('Milestone Progress Could Not Sync To The Learner Account.', error);
-      report('Progress Is Saved On This Device, But Account Sync Failed. Check Your Connection And Try Again.');
+      console.error('Milestone progress could not sync to the learner account.', error);
+      report('Progress is saved on this device, but account sync failed. Check your connection and try again.');
     });
 }
 
@@ -104,13 +104,13 @@ async function hydrateAccount(userId, version) {
     if (hasMilestoneProgress(merged) && JSON.stringify(merged) !== JSON.stringify(normalizeMilestoneProgress(remoteProgress))) {
       writeAccountProgress(userId, merged);
     } else {
-      report('Milestone Progress Synced To Your Account.');
+      report('Milestone progress synced to your account.');
     }
   } catch (error) {
     applyingAccountProgress = false;
     if (activeUserId !== userId || hydrationVersion !== version) return;
-    console.error('Milestone Progress Could Not Load From The Learner Account.', error);
-    report('Progress Is Saved On This Device, But Account Sync Failed. Check Your Connection And Try Again.');
+    console.error('Milestone progress could not load from the learner account.', error);
+    report('Progress is saved on this device, but account sync failed. Check your connection and try again.');
   }
 }
 
@@ -120,7 +120,7 @@ window.addEventListener(PROGRESS_EVENT, (event) => {
   scheduleAccountSave(progress);
 });
 
-report('Progress Is Saved On This Device. Sign In To Sync It Across Devices.');
+report('Progress is saved on this device. Sign in to sync it across devices.');
 
 if (isSupabaseConfigured && supabase) {
   const handleSession = (userId) => {
@@ -130,7 +130,7 @@ if (isSupabaseConfigured && supabase) {
     if (userId) {
       void hydrateAccount(userId, version);
     } else {
-      report('Progress Is Saved On This Device. Sign In To Sync It Across Devices.');
+      report('Progress is saved on this device. Sign in to sync it across devices.');
     }
   };
 
@@ -142,8 +142,8 @@ if (isSupabaseConfigured && supabase) {
     if (error) throw error;
     handleSession(data.session?.user?.id || null);
   }).catch((error) => {
-    console.error('Milestone Progress Could Not Check The Account Session.', error);
-    report('Progress Is Saved On This Device, But Sign-In Status Could Not Be Checked.');
+    console.error('Milestone progress could not check the account session.', error);
+    report('Progress is saved on this device, but sign-in status could not be checked.');
   });
 
   window.addEventListener('pagehide', () => subscription.unsubscribe(), { once: true });

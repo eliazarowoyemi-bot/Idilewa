@@ -9,7 +9,7 @@ const LEVELS = new Set(['beginner', 'intermediate', 'advanced']);
 
 export function getVoicePracticeCompletionKey({ language, level, grade = '', lessonId }) {
   if (!LANGUAGE_CODES[language] || !LEVELS.has(level) || !Number.isInteger(Number(lessonId)) || Number(lessonId) < 1) {
-    throw new TypeError('Voice Lesson Completion Requires A Supported Language, Level, And Lesson.');
+    throw new TypeError('Voice lesson completion requires a supported language, level, and lesson.');
   }
   return `voice:${language}:${level}:${grade || 'all'}:${Number(lessonId)}`;
 }

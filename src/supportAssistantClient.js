@@ -16,7 +16,7 @@ function normalizeHistory(messages) {
 
 export async function sendSupportAssistantMessage({ message, messages = [], signal }) {
   if (typeof message !== 'string' || !message.trim()) {
-    throw new Error('Type A Question Before Sending It.');
+    throw new Error('Type a question before sending it.');
   }
   if (message.trim().length > MAX_MESSAGE_LENGTH) {
     throw new Error(`Questions must be ${MAX_MESSAGE_LENGTH.toLocaleString('en-US')} characters or shorter.`);
@@ -46,15 +46,15 @@ export async function sendSupportAssistantMessage({ message, messages = [], sign
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The Idilewa Assistant Returned An Invalid Response. Please Try Again.', { cause: error });
+    throw new Error('The Idilewa assistant returned an invalid response. Please try again.', { cause: error });
   }
   if (!response.ok) {
     throw new Error(typeof result?.error === 'string'
       ? result.error
-      : 'The Idilewa Assistant Could Not Complete This Request. Please Try Again.');
+      : 'The Idilewa assistant could not complete this request. Please try again.');
   }
   if (typeof result.reply !== 'string' || !result.reply.trim() || !Array.isArray(result.sources)) {
-    throw new Error('The Idilewa Assistant Returned An Incomplete Reply. Please Try Again.');
+    throw new Error('The Idilewa assistant returned an incomplete reply. Please try again.');
   }
 
   const sources = result.sources

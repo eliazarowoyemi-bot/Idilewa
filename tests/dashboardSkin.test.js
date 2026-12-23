@@ -53,7 +53,7 @@ test('the skin covers the dashboard vocabulary', () => {
 test('the parent dashboard header matches the reference lockup', () => {
   assert.match(app, /<a class="family-topbar-home"[^>]*>\$\{brandLogo\(\)\}<\/a>/);
   assert.match(app, /class="family-welcome-line"/);
-  assert.match(app, /class="family-welcome-greet">Welcome Back,/);
+  assert.match(app, /class="family-welcome-greet">Welcome back,/);
   assert.match(app, /class="family-welcome-toggle" href="#\/parent-settings"/);
   assert.match(skin, /\.family-topbar-home \.idilewa-brand-lockup > img \{/);
   assert.match(skin, /\.family-welcome-toggle \{/);
@@ -62,10 +62,10 @@ test('the parent dashboard header matches the reference lockup', () => {
 
 test('the parent dashboard hero carries the reference banner', () => {
   assert.match(app, /class="family-parent-hero"/);
-  assert.match(app, /class="family-parent-hero-pill">\$\{icon\('people', 15\)\} Parent Dashboard/);
+  assert.match(app, /class="family-parent-hero-pill">\$\{icon\('people', 15\)\} Parent dashboard/);
   assert.match(app, /class="family-parent-hero-swoosh"/);
   assert.match(app, /stroke="#F5C242"/);
-  assert.match(app, /class="family-parent-hero-art"><img src="\/assets\/aistudio\/v5-role-explore-800_1768aafa\.webp" alt="Three Ìdíléwa Learners Reading Together"/);
+  assert.match(app, /class="family-parent-hero-art"><img src="\/assets\/aistudio\/v5-role-explore-800_1768aafa\.webp" alt="Three Ìdíléwa learners reading together"/);
   assert.match(skin, /\.family-parent-hero \{/);
   assert.match(skin, /grid-template-areas:\s*\n\s*'home \. actions'/);
 });

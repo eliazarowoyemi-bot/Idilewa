@@ -4,8 +4,8 @@ const TIERS = [
   {
     id: 'bronze',
     name: 'Bronze League',
-    tagline: 'The First Step',
-    copy: 'You Showed Up And Started Learning. Every Journey Begins Here.',
+    tagline: 'The first step',
+    copy: 'You showed up and started learning. Every journey begins here.',
     color: '#d9a066',
     colorDeep: '#9a5b2a',
     bg: 'radial-gradient(circle at 50% 34%, #6b4a2e 0%, #2f2116 52%, #17110b 100%)',
@@ -14,8 +14,8 @@ const TIERS = [
   {
     id: 'silver',
     name: 'Silver League',
-    tagline: 'Steady Hands',
-    copy: 'You Kept Going Week After Week. Your Circle Noticed.',
+    tagline: 'Steady hands',
+    copy: 'You kept going week after week. Your circle noticed.',
     color: '#cbd5e1',
     colorDeep: '#7b8798',
     bg: 'radial-gradient(circle at 50% 34%, #46586e 0%, #1e293b 52%, #0d131c 100%)',
@@ -24,8 +24,8 @@ const TIERS = [
   {
     id: 'gold',
     name: 'Gold League',
-    tagline: 'Bright And Bold',
-    copy: 'Your Language And Culture Grew Bright This Year. Keep Shining.',
+    tagline: 'Bright and bold',
+    copy: 'Your language and culture grew bright this year. Keep shining.',
     color: '#f0ad28',
     colorDeep: '#b0770a',
     bg: 'radial-gradient(circle at 50% 34%, #8a5f0e 0%, #4a3306 52%, #1d1403 100%)',
@@ -34,8 +34,8 @@ const TIERS = [
   {
     id: 'pearl',
     name: 'Pearl League',
-    tagline: 'Your Highest League',
-    copy: 'You Reached The Top Of Your Journey This Year. A True Keeper Of Words.',
+    tagline: 'Your highest league',
+    copy: 'You reached the top of your journey this year. A true keeper of words.',
     color: '#f9a8d4',
     colorDeep: '#be4f92',
     bg: 'radial-gradient(circle at 50% 34%, #7c2f6c 0%, #43163c 52%, #1c0a19 100%)',
@@ -297,15 +297,15 @@ function build() {
       <div class="id-trophy__sparkles"></div>
     </div>
     <div class="id-trophy__chrome">
-      <span class="id-trophy__heading" id="idTrophyHeading">Your League Journey</span>
-      <button class="id-trophy__close" type="button" id="idTrophyClose" aria-label="Close League Trophies">✕</button>
+      <span class="id-trophy__heading" id="idTrophyHeading">Your league journey</span>
+      <button class="id-trophy__close" type="button" id="idTrophyClose" aria-label="Close league trophies">✕</button>
     </div>
     <div class="id-trophy__viewport">
       <div class="id-trophy__intro">
-        <h2>Swipe Through Your Leagues</h2>
-        <p>Each Trophy Marks A Step You Climbed This Year.</p>
+        <h2>Swipe through your leagues</h2>
+        <p>Each trophy marks a step you climbed this year.</p>
       </div>
-      <div class="id-trophy__track" id="idTrophyTrack" tabindex="0" aria-label="League Trophies Carousel">
+      <div class="id-trophy__track" id="idTrophyTrack" tabindex="0" aria-label="League trophies carousel">
         ${TIERS.map((tier, i) => `
           <div class="id-trophy__slide" data-index="${i}">
             <div class="id-trophy__holder" style="--tier-glow:${tier.color}66">
@@ -322,13 +322,13 @@ function build() {
           <p id="idTrophyCopy">${TIERS[0].copy}</p>
         </div>
         <div class="id-trophy__controls">
-          <button class="id-trophy__arrow" type="button" id="idTrophyPrev" aria-label="Previous Trophy">←</button>
-          <div class="id-trophy__dots" role="tablist" aria-label="League Trophies">
+          <button class="id-trophy__arrow" type="button" id="idTrophyPrev" aria-label="Previous trophy">←</button>
+          <div class="id-trophy__dots" role="tablist" aria-label="League trophies">
             ${TIERS.map((tier, i) => `<button class="id-trophy__dot${i === 0 ? ' is-active' : ''}" type="button" role="tab" aria-label="${tier.name}" aria-selected="${i === 0}" data-dot="${i}"></button>`).join('')}
           </div>
-          <button class="id-trophy__arrow" type="button" id="idTrophyNext" aria-label="Next Trophy">→</button>
+          <button class="id-trophy__arrow" type="button" id="idTrophyNext" aria-label="Next trophy">→</button>
         </div>
-        <p class="id-trophy__hint">Swipe Left Or Right</p>
+        <p class="id-trophy__hint">Swipe left or right</p>
       </div>
     </div>
   `;
@@ -518,8 +518,8 @@ function setup() {
     button.className = 'id-trophy-launch';
     button.innerHTML = `
       <span>
-        <strong>Your League Trophies</strong>
-        <small>Swipe Through Your Year In Leagues</small>
+        <strong>Your league trophies</strong>
+        <small>Swipe through your year in leagues</small>
       </span>
       <svg viewBox="0 0 46 56" aria-hidden="true" focusable="false">
         <path d="M10 8h26v12c0 9-5 16-13 20-8-4-13-11-13-20V8Z" fill="#f0ad28"/>

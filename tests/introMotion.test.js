@@ -22,16 +22,16 @@ test('brand intro runs for five seconds, supports skip and reduced motion', () =
 });
 
 test('voice lessons unlock sequentially after the previous lesson completes', () => {
-  assert.match(appSource, /This Lesson Is Locked For Now\./);
+  assert.match(appSource, /This lesson is locked for now\./);
   assert.match(appSource, /activeIndex <= 0\s*\|\|\s*practiceLessons\.slice\(0, activeIndex\)\.every/);
   assert.match(appSource, /hasVoicePracticeCompletion\(state\.trainer\.completed/);
   assert.match(appSource, /practiceLessons\[activeIndex \+ 1\] \|\| null/);
   assert.match(appSource, /practiceCompleted[\s\S]*?Complete this lesson to continue/);
-  assert.match(appSource, /The Next Lesson Is Unlocked\./);
+  assert.match(appSource, /The next lesson is unlocked\./);
 });
 
 test('parent tutor and child account surfaces keep visible sign-out actions', () => {
-  assert.match(appSource, /family-account-security[\s\S]*?Sign Out/);
-  assert.match(appSource, /Account Security[\s\S]*?Sign Out/);
+  assert.match(appSource, /family-account-security[\s\S]*?Sign out/);
+  assert.match(appSource, /Account security[\s\S]*?Sign out/);
   assert.match(appSource, /profile-sign-out/);
 });

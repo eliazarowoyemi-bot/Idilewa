@@ -4,12 +4,12 @@ const TIERS = {
   premium: {
     name: 'Premium',
     detail: 'Unlimited learners · 10+ languages',
-    benefits: ['Unlimited Child Profiles', 'All Free Features', 'Access to 10+ languages', 'Advanced Activities', 'Progress Tracking'],
+    benefits: ['Unlimited child profiles', 'All Free features', 'Access to 10+ languages', 'Advanced activities', 'Progress tracking'],
   },
   family: {
     name: 'Family',
-    detail: 'Unlimited Learners · Family Dashboard',
-    benefits: ['Unlimited Child Profiles', 'All Premium Features', 'Family Dashboard', 'Priority Support'],
+    detail: 'Unlimited learners · family dashboard',
+    benefits: ['Unlimited child profiles', 'All Premium features', 'Family dashboard', 'Priority support'],
   },
 };
 

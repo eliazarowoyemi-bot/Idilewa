@@ -5,9 +5,9 @@ const LOGIN = '/learner-login.html';
 const NAV = [
   { id: 'overview', label: 'Overview', icon: '⌂' },
   { id: 'tutors', label: 'My Tutors', icon: '♧' },
-  { id: 'directory', label: 'Find A Tutor', icon: '⚲' },
+  { id: 'directory', label: 'Find a Tutor', icon: '⚲' },
   { id: 'requests', label: 'Connection Requests', icon: '◎' },
-  { id: 'book', label: 'Book A Lesson', icon: '▣' },
+  { id: 'book', label: 'Book a Lesson', icon: '▣' },
   { id: 'lessons', label: 'My Lessons', icon: '▦' },
   { id: 'classroom', label: 'Live Classroom', icon: '◉' },
   { id: 'progress', label: 'Learning Progress', icon: '▥' },
@@ -67,17 +67,17 @@ function profileInitials(name) {
 
 const LANGUAGES = [
   ['yoruba', 'Yorùbá'], ['igbo', 'Igbo'], ['hausa', 'Hausa'],
-  ['pidgin', 'Nigerian Pidgin'], ['kiswahili', 'Kiswahili'], ['other', 'Another Language'],
+  ['pidgin', 'Nigerian Pidgin'], ['kiswahili', 'Kiswahili'], ['other', 'Another language'],
 ];
 const LEVELS = [
-  ['beginner', 'Just Starting'], ['intermediate', 'I Know Some Basics'], ['advanced', 'I Want To Go Deeper'],
+  ['beginner', 'Just starting'], ['intermediate', 'I know some basics'], ['advanced', 'I want to go deeper'],
 ];
 const TIME_SLOTS = [
-  ['weekday_morning', 'Weekday Mornings'], ['weekday_afternoon', 'Weekday Afternoons'],
-  ['weekday_evening', 'Weekday Evenings'], ['weekend_morning', 'Weekend Mornings'],
-  ['weekend_afternoon', 'Weekend Afternoons'],
+  ['weekday_morning', 'Weekday mornings'], ['weekday_afternoon', 'Weekday afternoons'],
+  ['weekday_evening', 'Weekday evenings'], ['weekend_morning', 'Weekend mornings'],
+  ['weekend_afternoon', 'Weekend afternoons'],
 ];
-const OBJECTIVES = ['Speak With Confidence', 'Read And Write', 'Connect With Heritage', 'Prepare For Exams'];
+const OBJECTIVES = ['Speak with confidence', 'Read and write', 'Connect with heritage', 'Prepare for exams'];
 const CATEGORY_LABEL = { child: 'Child (under 18)', adult: 'Adult (18+)' };
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -128,8 +128,8 @@ function upcoming() {
 }
 
 const STATUS_COPY = {
-  pending_guardian: 'Waiting For Your Guardian',
-  pending: 'Waiting For Your Tutor',
+  pending_guardian: 'Waiting for your guardian',
+  pending: 'Waiting for your tutor',
   approved: 'Approved',
   declined: 'Declined',
   withdrawn: 'Withdrawn',
@@ -137,12 +137,12 @@ const STATUS_COPY = {
 };
 
 const STATUS_CLASS = {
-  pending_guardian: 'Pill Pending',
-  pending: 'Pill Pending',
+  pending_guardian: 'pill pending',
+  pending: 'pill pending',
   approved: 'pill',
-  declined: 'Pill Neutral',
-  withdrawn: 'Pill Neutral',
-  expired: 'Pill Neutral',
+  declined: 'pill neutral',
+  withdrawn: 'pill neutral',
+  expired: 'pill neutral',
 };
 
 function card(title, body, actions = '') {
@@ -168,17 +168,17 @@ function overviewPage() {
   const metrics = data?.progress || {};
   const nextBody = next
     ? `<p><strong>${esc(next.topic || 'Lesson')}</strong></p>
-       <p class="muted">${esc(fmt(next.startAt))} · ${esc(next.durationMinutes || 60)} Minutes</p>
+       <p class="muted">${esc(fmt(next.startAt))} · ${esc(next.durationMinutes || 60)} minutes</p>
        ${next.details ? `<p class="muted">${esc(next.details)}</p>` : ''}`
-    : '<p class="muted">No Lessons Scheduled Yet. Your Tutor Sends An Invitation When A Lesson Is Planned.</p>';
+    : '<p class="muted">No lessons scheduled yet. Your tutor sends an invitation when a lesson is planned.</p>';
   const nextAction = next
     ? (canJoin(next)
-      ? btn('Join Live Classroom', 'join', '', 'primary', ` data-id="${esc(next.id)}"`)
-      : btn('View Lesson', 'open-lesson', '', '', ` data-id="${esc(next.id)}"`))
-    : btn('See My Lessons', 'go', 'lessons');
+      ? btn('Join live classroom', 'join', '', 'primary', ` data-id="${esc(next.id)}"`)
+      : btn('View lesson', 'open-lesson', '', '', ` data-id="${esc(next.id)}"`))
+    : btn('See my lessons', 'go', 'lessons');
   const tutorList = tutors.length
     ? tutors.slice(0, 3).map((tutor) => `<div class="row"><span><strong>${esc(tutor.name)}</strong><br><small>${esc(tutor.teachingFocus || 'Tutor')}</small></span><span class="pill">Approved</span></div>`).join('')
-    : '<p class="muted">No Approved Tutors Yet.</p>';
+    : '<p class="muted">No approved tutors yet.</p>';
 
   return `
     ${hero('Learner workspace', `Hello, ${data?.learner?.name || 'learner'}`, data?.learner?.guardianManaged
@@ -201,7 +201,7 @@ function tutorInitials(name) {
 
 function verifiedBadge(tutor) {
   return tutor?.verified === true
-    ? '<span class="pill verified" title="Identity, Documents And Safeguarding Reviewed">Verified</span>'
+    ? '<span class="pill verified" title="Identity, documents and safeguarding reviewed">Verified</span>'
     : '';
 }
 
@@ -261,7 +261,7 @@ function directoryPage() {
     ? 'Every request goes to your parent or guardian first. No tutor can see it until they approve.'
     : 'Request any tutor directly. They accept or decline, then appear under My Tutors.')}
     <div class="grid">${cards}</div>
-    <div class="actions"><a class="market-link" href="/tutors">Browse The Tutor Marketplace</a></div>`;
+    <div class="actions"><a class="market-link" href="/tutors">Browse the tutor marketplace</a></div>`;
 }
 
 function requestsPage() {
@@ -286,14 +286,14 @@ function lessonsPage() {
   }
   const rows = meetings.map((meeting) => {
     const status = meetingStatus(meeting);
-    const label = { scheduled: 'Scheduled', waiting: 'Waiting For Your Tutor', live: 'Live Now', completed: 'Completed' }[status];
+    const label = { scheduled: 'Scheduled', waiting: 'Waiting for your tutor', live: 'Live now', completed: 'Completed' }[status];
     const action = canJoin(meeting)
-      ? btn('Join Live Classroom', 'join', '', 'primary', ` data-id="${esc(meeting.id)}"`)
-      : btn('Lesson Details', 'open-lesson', '', '', ` data-id="${esc(meeting.id)}"`);
+      ? btn('Join live classroom', 'join', '', 'primary', ` data-id="${esc(meeting.id)}"`)
+      : btn('Lesson details', 'open-lesson', '', '', ` data-id="${esc(meeting.id)}"`);
     return `<section class="card">
         <h2>${esc(meeting.topic || 'Lesson')}</h2>
         <div class="row"><span>When</span><strong>${esc(fmt(meeting.startAt))}</strong></div>
-        <div class="row"><span>Length</span><strong>${esc(meeting.durationMinutes || 60)} Minutes</strong></div>
+        <div class="row"><span>Length</span><strong>${esc(meeting.durationMinutes || 60)} minutes</strong></div>
         <div class="row"><span>Status</span><strong>${esc(label)}</strong></div>
         ${meeting.details ? `<p class="muted">${esc(meeting.details)}</p>` : ''}
         <div class="actions">${action}</div>
@@ -304,21 +304,21 @@ function lessonsPage() {
 
 function lessonDetailPage(id) {
   const meeting = (state.data?.zoomMeetings || []).find((row) => row.id === id);
-  if (!meeting) return emptyState('Lesson Not Found', 'That Lesson Is No Longer Available.', btn('Back To Lessons', 'go', 'lessons'));
+  if (!meeting) return emptyState('Lesson not found', 'That lesson is no longer available.', btn('Back to lessons', 'go', 'lessons'));
   const status = meetingStatus(meeting);
   const action = canJoin(meeting)
-    ? btn('Join Live Classroom', 'join', '', 'primary', ` data-id="${esc(meeting.id)}"`)
+    ? btn('Join live classroom', 'join', '', 'primary', ` data-id="${esc(meeting.id)}"`)
     : '';
   const guardianNote = meeting.authorisationStatus === 'declined'
-    ? 'Your Guardian Declined This Classroom Invitation, So It Cannot Be Opened.'
+    ? 'Your guardian declined this classroom invitation, so it cannot be opened.'
     : meeting.authorised === false
-      ? 'Your Guardian Has Been Asked To Authorise This Classroom Invitation. The Join Button Appears Once They Approve.'
+      ? 'Your guardian has been asked to authorise this classroom invitation. The join button appears once they approve.'
       : '';
   const note = guardianNote || (status === 'live'
-    ? 'Your Tutor Has Started This Lesson. You Can Join Now.'
+    ? 'Your tutor has started this lesson. You can join now.'
     : status === 'completed'
-      ? 'This Lesson Has Finished. Your Tutor’s Feedback Appears In Your Progress.'
-      : 'The Join Button Appears When Your Tutor Starts The Lesson.');
+      ? 'This lesson has finished. Your tutor’s feedback appears in your progress.'
+      : 'The join button appears when your tutor starts the lesson.');
   return `${hero('Lesson', meeting.topic || 'Lesson', fmt(meeting.startAt))}
     ${card('Lesson details', `
       <div class="row"><span>When</span><strong>${esc(fmt(meeting.startAt))}</strong></div>
@@ -379,12 +379,12 @@ function categoryBanner() {
   const category = state.data?.category || 'child';
   const child = category === 'child';
   return `<div class="card" style="background:${child ? '#e8f6f0' : '#fff8e8'}">
-      <p class="eyebrow">Stage 2 · Learner Category</p>
+      <p class="eyebrow">Stage 2 · Learner category</p>
       <h2>${esc(CATEGORY_LABEL[category] || 'Learner')}</h2>
       <p class="muted">${child
         ? 'Your dashboard is set up for a child account. A parent or guardian approves tutor connections, bookings and classroom invitations before they happen.'
         : 'Your dashboard is set up for an adult account. You contact tutors, book lessons and join classrooms yourself.'}</p>
-      <p class="muted"><small>Your Category Comes From Your Account And Cannot Be Changed Here. A Guardian Must Ask Idilewa Support To Change It.</small></p>
+      <p class="muted"><small>Your category comes from your account and cannot be changed here. A guardian must ask Idilewa support to change it.</small></p>
     </div>`;
 }
 
@@ -396,13 +396,13 @@ function setupPage() {
   const profile = state.data?.learnerProfile || {};
   const errors = state.profileErrors || {};
   const errorList = Object.values(errors).length
-    ? `<div class="status error" role="alert"><strong>A Few Details Are Still Needed.</strong><ul>${Object.values(errors).map((message) => `<li>${esc(message)}</li>`).join('')}</ul></div>`
+    ? `<div class="status error" role="alert"><strong>A few details are still needed.</strong><ul>${Object.values(errors).map((message) => `<li>${esc(message)}</li>`).join('')}</ul></div>`
     : '';
   return `${hero('Stage 3 · Learning profile', 'Set up your learning', 'Two minutes now means your dashboard, tutor matches and lesson times fit you.')}
     ${categoryBanner()}
     ${errorList}
     <form class="card" id="learning-profile" novalidate>
-      <h2>What You Want To Learn</h2>
+      <h2>What you want to learn</h2>
       <label class="field"><span>Subject</span>
         <input name="subject" maxlength="60" required value="${esc(profile.subject || '')}" placeholder="Yorùbá conversation"></label>
       <label class="field"><span>Language</span>
@@ -414,7 +414,7 @@ function setupPage() {
       <fieldset class="field"><legend>Objectives</legend>
         ${OBJECTIVES.map((objective) => `<label class="check"><input type="checkbox" name="objective" value="${esc(objective)}"${(profile.objectives || []).includes(objective) ? ' checked' : ''}> ${esc(objective)}</label>`).join('')}
       </fieldset>
-      <fieldset class="field"><legend>Preferred Lesson Times</legend>
+      <fieldset class="field"><legend>Preferred lesson times</legend>
         ${TIME_SLOTS.map(([value, label]) => `<label class="check"><input type="checkbox" name="times" value="${esc(value)}"${(profile.preferredTimes || []).includes(value) ? ' checked' : ''}> ${esc(label)}</label>`).join('')}
       </fieldset>
       <div class="actions">
@@ -454,13 +454,13 @@ async function saveProfile() {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       state.profileErrors = payload.fields || {};
-      throw new Error(payload.error || 'Your Learning Profile Could Not Be Saved.');
+      throw new Error(payload.error || 'Your learning profile could not be saved.');
     }
     state.data.learnerProfile = payload.learnerProfile;
     state.page = 'overview';
-    toast(payload.message || 'Your Learning Profile Is Saved.');
+    toast(payload.message || 'Your learning profile is saved.');
   } catch (error) {
-    toast(error instanceof Error ? error.message : 'Your Learning Profile Could Not Be Saved.');
+    toast(error instanceof Error ? error.message : 'Your learning profile could not be saved.');
   } finally {
     state.saving = false;
     render();
@@ -468,8 +468,8 @@ async function saveProfile() {
 }
 
 const BOOKING_STATUS = {
-  pending_guardian: 'Waiting For Your Guardian',
-  pending_tutor: 'Waiting For Your Tutor',
+  pending_guardian: 'Waiting for your guardian',
+  pending_tutor: 'Waiting for your tutor',
   confirmed: 'Confirmed',
   declined: 'Declined',
   cancelled: 'Cancelled',
@@ -479,7 +479,7 @@ const BOOKING_STATUS = {
 function bookingsList() {
   const bookings = state.data?.bookings || [];
   if (!bookings.length) {
-    return `<p class="muted">No Bookings Yet. Your First Booking Appears Here As Soon As You Send It.</p>`;
+    return `<p class="muted">No bookings yet. Your first booking appears here as soon as you send it.</p>`;
   }
   return `<div class="grid">${bookings.map((booking) => `<section class="card">
       <h2>${esc(booking.subject || 'Lesson')}</h2>
@@ -505,14 +505,14 @@ function bookPage() {
     ? 'Choose a time that suits you. Your guardian approves the booking before your tutor sees it.'
     : 'Choose a time that suits you. Your tutor confirms the booking.')}
     <form class="card" id="lesson-booking" novalidate>
-      <h2>Lesson Details</h2>
+      <h2>Lesson details</h2>
       <label class="field"><span>Tutor</span>
         <select name="educatorId" required>${tutors.map((tutor) => `<option value="${esc(tutor.id)}">${esc(tutor.name)}</option>`).join('')}</select></label>
       <label class="field"><span>Subject</span>
         <input name="subject" maxlength="60" required value="${esc(state.data?.learnerProfile?.subject || '')}" placeholder="Yorùbá conversation"></label>
       <label class="field"><span>Learning objective (optional)</span>
         <textarea name="objective" rows="2" maxlength="140" placeholder="Practise greetings and tones."></textarea></label>
-      <label class="field"><span>Date And Time</span>
+      <label class="field"><span>Date and time</span>
         <input type="datetime-local" name="startsAt" required></label>
       <label class="field"><span>Duration</span>
         <select name="durationMinutes">${[30, 45, 60, 90].map((minutes) => `<option value="${minutes}"${minutes === 45 ? ' selected' : ''}>${minutes} minutes</option>`).join('')}</select></label>
@@ -550,11 +550,11 @@ async function saveBooking() {
       }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || 'That Booking Could Not Be Sent.');
-    toast(payload.message || 'Your Booking Has Been Sent.');
+    if (!response.ok) throw new Error(payload.error || 'That booking could not be sent.');
+    toast(payload.message || 'Your booking has been sent.');
     await load();
   } catch (error) {
-    toast(error instanceof Error ? error.message : 'That Booking Could Not Be Sent.');
+    toast(error instanceof Error ? error.message : 'That booking could not be sent.');
   } finally {
     state.saving = false;
     render();
@@ -562,7 +562,7 @@ async function saveBooking() {
 }
 
 const MESSAGE_STATUS = {
-  pending_guardian: 'Waiting For Your Guardian',
+  pending_guardian: 'Waiting for your guardian',
   sent: 'Sent',
   declined: 'Declined',
 };
@@ -588,20 +588,20 @@ function messagesPage() {
         <p><span class="badge">${esc(MESSAGE_STATUS[message.status] || message.status)}</span></p>
         ${message.awaitingGuardian ? '<p class="muted"><small>Your guardian reads this before your tutor can.</small></p>' : ''}
       </section>`).join('')}</div>`
-    : '<p class="muted">No Messages Yet. Choose A Starting Point Below And Make It Yours.</p>';
+    : '<p class="muted">No messages yet. Choose a starting point below and make it yours.</p>';
   return `${hero('Stage 8 · Messaging', 'Messages', child
     ? 'Keep it about learning. Your guardian reads every message before your tutor does.'
     : 'Keep it about learning objectives, availability and bookings.')}
     <form class="card" id="tutor-message" novalidate>
-      <h2>Write To A Tutor</h2>
+      <h2>Write to a tutor</h2>
       <label class="field"><span>Tutor</span>
         <select name="educatorId" required>${tutors.map((tutor) => `<option value="${esc(tutor.id)}">${esc(tutor.name)}</option>`).join('')}</select></label>
-      <label class="field"><span>What Is This About?</span>
+      <label class="field"><span>What is this about?</span>
         <select name="topic">
-          <option value="objectives">Learning Objectives</option>
+          <option value="objectives">Learning objectives</option>
           <option value="availability">Availability</option>
-          <option value="booking">Booking A Lesson</option>
-          <option value="other">Something Else</option>
+          <option value="booking">Booking a lesson</option>
+          <option value="other">Something else</option>
         </select></label>
       <label class="field"><span>Message</span>
         <textarea name="body" rows="5" maxlength="600" required placeholder="Write a short, clear message."></textarea></label>
@@ -635,11 +635,11 @@ async function saveMessage() {
       }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || 'That Message Could Not Be Sent.');
-    toast(payload.notice || 'Message Sent.');
+    if (!response.ok) throw new Error(payload.error || 'That message could not be sent.');
+    toast(payload.notice || 'Message sent.');
     await load();
   } catch (error) {
-    toast(error instanceof Error ? error.message : 'That Message Could Not Be Sent.');
+    toast(error instanceof Error ? error.message : 'That message could not be sent.');
   } finally {
     state.saving = false;
     render();
@@ -669,7 +669,7 @@ function homeworkPage() {
         <p class="muted">${esc(item.tutorName)}${item.homeworkDue ? ` · due ${esc(item.homeworkDue)}` : ''}</p>
         <p>${esc(item.homeworkBody)}</p>
       </section>`).join('')}</div>`
-    : '<p class="muted">No Homework Set Yet. It Appears Here After Your Tutor Marks A Lesson Complete.</p>';
+    : '<p class="muted">No homework set yet. It appears here after your tutor marks a lesson complete.</p>';
   const feedbackCards = feedback.length
     ? `<div class="grid">${feedback.slice(0, 5).map((item) => `<section class="card">
         <h2>${esc(dayLabel(item.createdAt))}</h2>
@@ -677,7 +677,7 @@ function homeworkPage() {
         <p>${esc(item.summary)}</p>
         ${item.nextSteps ? `<p class="muted"><small>Next: ${esc(item.nextSteps)}</small></p>` : ''}
       </section>`).join('')}</div>`
-    : '<p class="muted">No Feedback Yet.</p>';
+    : '<p class="muted">No feedback yet.</p>';
   return `${hero('Stage 12 · Complete a lesson', 'Homework and feedback', 'What your tutor asked you to do next, and what they said about your last lesson.')}
     ${card('Homework', homeworkCards)}
     ${card('Recent feedback', feedbackCards)}`;
@@ -709,12 +709,12 @@ function earnedBadges() {
   const tutors = state.data?.tutors || [];
   const voiceScore = Number(progress.averageVoiceScore);
   return [
-    { icon: 'star', title: 'First Step', copy: 'Earn Your First Practice Points', earned: (Number(learner.points) || 0) > 0 },
-    { icon: 'flame', title: 'On A Roll', copy: 'Keep A 3-Day Learning Streak', earned: (Number(learner.streak) || 0) >= 3 },
-    { icon: 'book', title: 'Lesson Starter', copy: 'Complete Your First Lesson', earned: (Number(progress.completedLessons) || 0) >= 1 },
-    { icon: 'mic', title: 'Clear Voice', copy: 'Reach A Voice Score Of 70% Or More', earned: Number.isFinite(voiceScore) && voiceScore >= 70 },
-    { icon: 'shield', title: 'Tutor Team', copy: 'Connect With A Verified Tutor', earned: tutors.some((tutor) => tutor.verified === true) },
-    { icon: 'check', title: 'Steady Learner', copy: 'Complete 10 Lessons', earned: (Number(progress.completedLessons) || 0) >= 10 },
+    { icon: 'star', title: 'First step', copy: 'Earn your first practice points', earned: (Number(learner.points) || 0) > 0 },
+    { icon: 'flame', title: 'On a roll', copy: 'Keep a 3-day learning streak', earned: (Number(learner.streak) || 0) >= 3 },
+    { icon: 'book', title: 'Lesson starter', copy: 'Complete your first lesson', earned: (Number(progress.completedLessons) || 0) >= 1 },
+    { icon: 'mic', title: 'Clear voice', copy: 'Reach a voice score of 70% or more', earned: Number.isFinite(voiceScore) && voiceScore >= 70 },
+    { icon: 'shield', title: 'Tutor team', copy: 'Connect with a verified tutor', earned: tutors.some((tutor) => tutor.verified === true) },
+    { icon: 'check', title: 'Steady learner', copy: 'Complete 10 lessons', earned: (Number(progress.completedLessons) || 0) >= 10 },
   ];
 }
 
@@ -727,17 +727,17 @@ function profilePage() {
   const chatAvailable = familyChat.available !== false;
   const guardianLinked = Boolean(guardian.linked || learner.guardianManaged);
   const isAdult = state.data?.category === 'adult';
-  const category = isAdult ? 'Adult Account' : 'Child Account';
+  const category = isAdult ? 'Adult account' : 'Child account';
   const deletionRequestedAt = learner.accountDeletionRequestedAt || '';
   const preferences = getPreferences();
   const profileSummary = state.data?.learnerProfile || {};
-  const languageLabel = (LANGUAGES.find(([value]) => value === profileSummary.language) || [])[1] || 'Not Set Yet';
-  const levelLabel = (LEVELS.find(([value]) => value === profileSummary.level) || [])[1] || 'Not Set Yet';
+  const languageLabel = (LANGUAGES.find(([value]) => value === profileSummary.language) || [])[1] || 'Not set yet';
+  const levelLabel = (LEVELS.find(([value]) => value === profileSummary.level) || [])[1] || 'Not set yet';
   const tutorsAll = registeredTutors();
   const verifiedCount = tutorsAll.filter((tutor) => tutor.verified === true).length;
   const badges = earnedBadges();
   const earnedCount = badges.filter((badge) => badge.earned).length;
-  const guardianName = guardian.name || 'Your Parent Or Guardian';
+  const guardianName = guardian.name || 'Your parent or guardian';
 
   const stat = (iconName, value, label) => `<div class="profile-stat"><span class="profile-stat-icon">${profileIcon(iconName, 18)}</span><strong>${esc(value)}</strong><small>${esc(label)}</small></div>`;
 
@@ -745,15 +745,15 @@ function profilePage() {
     ? messages.map((message) => `<div class="profile-chat-bubble${message.from === 'me' ? ' is-mine' : ''}"><p>${esc(message.body)}</p><small>${message.from === 'me' ? 'You' : esc(guardianName)} · ${esc(dayLabel(message.createdAt))}</small></div>`).join('')
     : `<p class="profile-chat-empty">${guardianLinked ? 'No messages yet. Say hello to your parent or guardian.' : 'Link a parent or guardian to start a family chat.'}</p>`;
   const chatBody = !guardianLinked
-    ? '<p class="muted">Family Chat Opens Once A Parent Or Guardian Is Linked To This Account.</p>'
+    ? '<p class="muted">Family chat opens once a parent or guardian is linked to this account.</p>'
     : !chatAvailable
-      ? '<p class="muted">Family Chat Is Not Switched On Yet. Your Guardian Can Still See Your Progress In The Family Dashboard.</p>'
-      : `<div class="profile-chat-thread" role="log" aria-label="Messages With Your Parent Or Guardian">${chatThread}</div>
-        <label class="field profile-chat-field"><span>Write A Message</span>
+      ? '<p class="muted">Family chat is not switched on yet. Your guardian can still see your progress in the family dashboard.</p>'
+      : `<div class="profile-chat-thread" role="log" aria-label="Messages with your parent or guardian">${chatThread}</div>
+        <label class="field profile-chat-field"><span>Write a message</span>
           <textarea id="family-chat-body" rows="3" maxlength="500" placeholder="Tell your parent what you are learning or ask for help.">${esc(state.chatDraft || '')}</textarea></label>
         <div class="actions">
           ${btn(state.chatSending ? 'Sending…' : 'Send to my parent', 'send-family-message', '', 'primary', state.chatSending ? ' disabled' : '')}
-          <small class="muted">Messages Stay Between You And Your Parent Or Guardian.</small>
+          <small class="muted">Messages stay between you and your parent or guardian.</small>
         </div>`;
 
   const tutorCards = tutorsAll.length
@@ -763,26 +763,26 @@ function profilePage() {
         ${tutor.bio ? `<p class="profile-tutor-bio">${esc(tutor.bio)}</p>` : ''}
         <div class="profile-tutor-foot">${tutor.connected ? '<span class="pill">Connected</span>' : `<button type="button" class="profile-link-button" data-action="profile-connect-tutor" data-id="${esc(tutor.id)}">Ask to connect</button>`}</div>
       </article>`).join('')}</div>`
-    : '<p class="muted">No Tutors Are Listed Yet. New Tutors Appear Here As They Join.</p>';
+    : '<p class="muted">No tutors are listed yet. New tutors appear here as they join.</p>';
 
   const badgeTiles = badges.map((badge) => `<div class="profile-badge${badge.earned ? ' is-earned' : ''}"><span class="profile-badge-icon">${profileIcon(badge.icon, 18)}</span><strong>${esc(badge.title)}</strong><small>${esc(badge.copy)}</small></div>`).join('');
 
   const prefToggle = (key, title, description) => `<div class="profile-pref-row"><div><strong>${esc(title)}</strong><p>${esc(description)}</p></div><button type="button" class="family-toggle profile-toggle${preferences[key] ? ' is-on' : ''}" role="switch" aria-checked="${preferences[key] ? 'true' : 'false'}" aria-label="${esc(title)}" data-action="toggle-learner-preference" data-setting="${key}"><span></span></button></div>`;
 
   const deletionNote = deletionRequestedAt
-    ? `<p class="profile-danger-note" role="status">${profileIcon('check', 15)} Your deletion request was sent on ${esc(dayLabel(deletionRequestedAt))}. Your Parent Or Guardian Can Delete The Profile From The Family Dashboard.</p>`
+    ? `<p class="profile-danger-note" role="status">${profileIcon('check', 15)} Your deletion request was sent on ${esc(dayLabel(deletionRequestedAt))}. Your parent or guardian can delete the profile from the family dashboard.</p>`
     : '';
   const deleteBody = isAdult
-    ? `<p class="muted">Adult Accounts Delete From The Account Deletion Page. You Will Be Asked To Sign In Again.</p><div class="actions"><a class="profile-link-button profile-danger-link" href="/delete-account.html">Go To Account Deletion</a></div>`
-    : `${deletionNote}<p class="muted">A Child Account Is Never Deleted Without A Parent Or Guardian. Send A Deletion Request And Your Guardian Can Delete Or Pause This Profile From The Family Dashboard.</p><div class="actions"><button type="button" class="primary profile-danger" data-action="request-account-deletion"${state.deleting ? ' disabled' : ''}>${state.deleting ? 'Sending request…' : deletionRequestedAt ? 'Send another request' : 'Request account deletion'}</button></div>`;
+    ? `<p class="muted">Adult accounts delete from the account deletion page. You will be asked to sign in again.</p><div class="actions"><a class="profile-link-button profile-danger-link" href="/delete-account.html">Go to account deletion</a></div>`
+    : `${deletionNote}<p class="muted">A child account is never deleted without a parent or guardian. Send a deletion request and your guardian can delete or pause this profile from the family dashboard.</p><div class="actions"><button type="button" class="primary profile-danger" data-action="request-account-deletion"${state.deleting ? ' disabled' : ''}>${state.deleting ? 'Sending request…' : deletionRequestedAt ? 'Send another request' : 'Request account deletion'}</button></div>`;
 
   return `<section class="profile-banner">
       <div class="profile-banner-main">
         <span class="profile-avatar-lg" aria-hidden="true">${esc(profileInitials(learner.name))}</span>
         <div class="profile-banner-copy">
-          <p class="eyebrow">My Profile</p>
+          <p class="eyebrow">My profile</p>
           <h1>${esc(learner.name || 'My Profile')}</h1>
-          <p>Your Account, Your Learning And The People Who Help You.</p>
+          <p>Your account, your learning and the people who help you.</p>
           <div class="profile-tags">
             <span class="profile-tag">${esc(category)}</span>
             ${guardianLinked ? '<span class="profile-tag">Parent linked</span>' : ''}
@@ -803,11 +803,11 @@ function profilePage() {
         <div class="row"><span>Name</span><strong>${esc(learner.name || '—')}</strong></div>
         <div class="row"><span>Email</span><strong>${esc(learner.email || '—')}</strong></div>
         <div class="row"><span>Joined</span><strong>${esc(dayLabel(learner.joinedAt))}</strong></div>
-        <div class="row"><span>Account Type</span><strong>${esc(category)}</strong></div>
+        <div class="row"><span>Account type</span><strong>${esc(category)}</strong></div>
         <div class="row"><span>Guardian</span><strong>${guardianLinked ? 'Parent or guardian managed' : 'Not linked'}</strong></div>
       </section>
       <section class="card">
-        <h2>My Parent Or Guardian</h2>
+        <h2>My parent or guardian</h2>
         ${guardianLinked ? `<div class="profile-guardian">
             <span class="profile-guardian-avatar">${guardian.avatarUrl ? `<img src="${esc(guardian.avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : esc(profileInitials(guardianName).slice(0, 1))}</span>
             <div><strong>${esc(guardianName)}</strong><small>${esc(guardian.email || 'Linked to your account')}</small></div>
@@ -817,14 +817,14 @@ function profilePage() {
           : '<p class="muted">No parent or guardian is linked yet. Ask your parent to link your account from the family portal.</p>'}
       </section>
       <section class="card">
-        <h2>Chat With My Parent</h2>
+        <h2>Chat with my parent</h2>
         ${chatBody}
       </section>
       <section class="card">
         <h2>Settings</h2>
         <div class="profile-summary">
-          <div><span class="eyebrow">Learning Profile</span><strong>${esc(profileSummary.subject || 'Not set yet')}</strong><small>${esc(languageLabel)} · ${esc(levelLabel)}${(profileSummary.objectives || []).length ? ` · ${esc((profileSummary.objectives || []).join(', '))}` : ''}</small></div>
-          <button type="button" class="profile-link-button" data-page="setup">Edit Learning Profile</button>
+          <div><span class="eyebrow">Learning profile</span><strong>${esc(profileSummary.subject || 'Not set yet')}</strong><small>${esc(languageLabel)} · ${esc(levelLabel)}${(profileSummary.objectives || []).length ? ` · ${esc((profileSummary.objectives || []).join(', '))}` : ''}</small></div>
+          <button type="button" class="profile-link-button" data-page="setup">Edit learning profile</button>
         </div>
         <div class="profile-prefs">
           ${prefToggle('lessonReminders', 'Lesson reminders', 'Remember upcoming lessons on this device.')}
@@ -833,24 +833,24 @@ function profilePage() {
           ${prefToggle('weeklySummary', 'Weekly progress summary', 'Remind you to check your weekly progress.')}
         </div>
         <div class="actions">
-          <a class="profile-link" href="/privacy">Privacy Notice</a>
-          <a class="profile-link" href="/child-safety">Safety Centre</a>
+          <a class="profile-link" href="/privacy">Privacy notice</a>
+          <a class="profile-link" href="/child-safety">Safety centre</a>
           ${btn('Sign out', 'signout')}
         </div>
-        <p class="profile-section-note">Preferences Are Saved To Your Idilewa Account.</p>
+        <p class="profile-section-note">Preferences are saved to your Idilewa account.</p>
       </section>
       <section class="card">
-        <h2>Badges And Achievements</h2>
-        <p class="muted">${earnedCount} of ${badges.length} Badges Earned From Your Real Learning Activity.</p>
+        <h2>Badges and achievements</h2>
+        <p class="muted">${earnedCount} of ${badges.length} badges earned from your real learning activity.</p>
         <div class="profile-badges">${badgeTiles}</div>
       </section>
       <section class="card profile-danger-card">
-        <h2>Delete My Account</h2>
+        <h2>Delete my account</h2>
         ${deleteBody}
       </section>
     </div>
     <section class="card profile-tutors-card">
-      <div class="profile-card-head"><div><h2>Registered And Badged Tutors</h2><p class="muted">${tutorsAll.length} registered tutor${tutorsAll.length === 1 ? '' : 's'} · ${verifiedCount} Verified And Badged By Ìdíléwa.</p></div><button type="button" class="profile-link-button" data-page="directory">Find A Tutor</button></div>
+      <div class="profile-card-head"><div><h2>Registered and badged tutors</h2><p class="muted">${tutorsAll.length} registered tutor${tutorsAll.length === 1 ? '' : 's'} · ${verifiedCount} verified and badged by Ìdíléwa.</p></div><button type="button" class="profile-link-button" data-page="directory">Find a tutor</button></div>
       ${tutorCards}
     </section>`;
 }
@@ -859,7 +859,7 @@ async function sendFamilyMessage() {
   if (state.chatSending) return;
   const text = (el('family-chat-body')?.value || '').trim();
   if (!text) {
-    toast('Write A Short Message First.');
+    toast('Write a short message first.');
     return;
   }
   state.chatDraft = text;
@@ -881,15 +881,15 @@ async function sendFamilyMessage() {
       location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
       return;
     }
-    if (!response.ok) throw new Error(payload.error || 'Your Message Could Not Be Sent.');
+    if (!response.ok) throw new Error(payload.error || 'Your message could not be sent.');
     if (!state.data.familyChat || !Array.isArray(state.data.familyChat.messages)) {
       state.data.familyChat = { available: true, messages: [] };
     }
     if (payload.message) state.data.familyChat.messages.push(payload.message);
     state.chatDraft = '';
-    toast(payload.notice || 'Message Sent To Your Parent.');
+    toast(payload.notice || 'Message sent to your parent.');
   } catch (error) {
-    toast(error instanceof Error ? error.message : 'Your Message Could Not Be Sent.');
+    toast(error instanceof Error ? error.message : 'Your message could not be sent.');
   } finally {
     state.chatSending = false;
     render();
@@ -914,11 +914,11 @@ async function savePreference(key) {
       body: JSON.stringify({ action: 'save-preferences', preferences }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || 'Your Preferences Could Not Be Saved.');
+    if (!response.ok) throw new Error(payload.error || 'Your preferences could not be saved.');
     state.data.preferences = payload.preferences || preferences;
-    toast(payload.message || 'Your Preferences Were Saved.');
+    toast(payload.message || 'Your preferences were saved.');
   } catch (error) {
-    toast(error instanceof Error ? error.message : 'Your Preferences Could Not Be Saved.');
+    toast(error instanceof Error ? error.message : 'Your preferences could not be saved.');
   } finally {
     state.preferenceSaving = false;
     render();
@@ -927,7 +927,7 @@ async function savePreference(key) {
 
 async function requestAccountDeletion() {
   if (state.deleting) return;
-  if (!window.confirm('Ask Your Parent Or Guardian To Delete Your Idilewa Account? Your Parent Will Decide.')) return;
+  if (!window.confirm('Ask your parent or guardian to delete your Idilewa account? Your parent will decide.')) return;
   state.deleting = true;
   render();
   try {
@@ -942,11 +942,11 @@ async function requestAccountDeletion() {
       body: JSON.stringify({ action: 'request-account-deletion' }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || 'Your Request Could Not Be Sent.');
+    if (!response.ok) throw new Error(payload.error || 'Your request could not be sent.');
     state.data.learner.accountDeletionRequestedAt = payload.requestedAt || new Date().toISOString();
-    toast(payload.message || 'Your Request Was Sent To Your Parent Or Guardian.');
+    toast(payload.message || 'Your request was sent to your parent or guardian.');
   } catch (error) {
-    toast(error instanceof Error ? error.message : 'Your Request Could Not Be Sent.');
+    toast(error instanceof Error ? error.message : 'Your request could not be sent.');
   } finally {
     state.deleting = false;
     render();
@@ -965,13 +965,13 @@ const PAGES = {
   progress: progressPage,
   profile: profilePage,
   homework: homeworkPage,
-  assessments: () => unsupportedPage('Assessments', 'Assessment Scores Will Appear Here.'),
+  assessments: () => unsupportedPage('Assessments', 'Assessment scores will appear here.'),
   messages: messagesPage,
 };
 
 function renderNav() {
   const counts = state.data?.requests?.filter((row) => row.status === 'pending').length || 0;
-  el('side').innerHTML = `<button type="button" class="side-close" aria-label="Close Navigation">✕ Close</button><a class="side-home" href="/"><span class="ico" aria-hidden="true">⌂</span><span class="lbl">Home</span></a><p class="eyebrow">Learner Navigation</p>${NAV.map((item) => {
+  el('side').innerHTML = `<button type="button" class="side-close" aria-label="Close navigation">✕ Close</button><a class="side-home" href="/"><span class="ico" aria-hidden="true">⌂</span><span class="lbl">Home</span></a><p class="eyebrow">Learner navigation</p>${NAV.map((item) => {
     const badge = item.id === 'requests' && counts ? ` · ${counts}` : '';
     return `<button type="button" data-page="${item.id}" class="${state.page === item.id ? 'active' : ''}"><span class="ico" aria-hidden="true">${item.icon}</span><span>${esc(item.label)}${esc(badge)}</span></button>`;
   }).join('')}`;
@@ -992,7 +992,7 @@ function render() {
   if (learner) {
     el('identityName').textContent = learner.name || 'Learner';
     el('identityAvatar').textContent = (learner.name || 'L').slice(0, 2).toUpperCase();
-    const category = state.data?.category === 'adult' ? 'Adult Profile' : 'Child Profile';
+    const category = state.data?.category === 'adult' ? 'Adult profile' : 'Child profile';
     el('identityRole').textContent = learner.guardianManaged ? `${category} · guardian managed` : category;
   }
   const needsSetup = state.data?.learnerProfile && state.data.learnerProfile.complete === false;
@@ -1038,13 +1038,13 @@ async function sendTutorRequest(id) {
       location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
       return;
     }
-    if (!response.ok) throw new Error(data.error || 'Your Request Could Not Be Sent.');
+    if (!response.ok) throw new Error(data.error || 'Your request could not be sent.');
     state.requestTutorId = null;
-    toast(data.message || 'Request Sent To Your Guardian.');
+    toast(data.message || 'Request sent to your guardian.');
     await load();
     go('requests');
   } catch (error) {
-    toast(error instanceof Error ? error.message : 'Your Request Could Not Be Sent.');
+    toast(error instanceof Error ? error.message : 'Your request could not be sent.');
   } finally {
     state.sending = false;
     render();
@@ -1084,10 +1084,10 @@ async function load() {
       location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
       return;
     }
-    if (!response.ok) throw new Error('Your Dashboard Could Not Be Loaded. Please Try Again.');
+    if (!response.ok) throw new Error('Your dashboard could not be loaded. Please try again.');
     state.data = await response.json();
   } catch (error) {
-    state.error = error instanceof Error ? error.message : 'Your Dashboard Could Not Be Loaded.';
+    state.error = error instanceof Error ? error.message : 'Your dashboard could not be loaded.';
   } finally {
     state.loading = false;
     render();
@@ -1138,8 +1138,8 @@ document.addEventListener('click', (event) => {
     case 'refresh': void load(); break;
     case 'unsupported':
       toast(target.dataset.feature === 'booking'
-        ? 'Lesson Booking Opens Once Guardian Approval Is Connected To The Tutor Calendar.'
-        : 'Messaging Opens Once Guardian-Approved Messaging Is Switched On.');
+        ? 'Lesson booking opens once guardian approval is connected to the tutor calendar.'
+        : 'Messaging opens once guardian-approved messaging is switched on.');
       break;
     case 'signout':
       void supabase.auth.signOut().finally(() => location.replace(LOGIN));

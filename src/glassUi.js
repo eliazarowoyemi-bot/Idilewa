@@ -79,7 +79,7 @@ function initSegmented() {
 }
 
 function initActionLips() {
-  document.querySelectorAll('Button, Sakuga-Button').forEach((button) => {
+  document.querySelectorAll('button, sakuga-button').forEach((button) => {
     const label = (button.textContent || '').trim();
     if (label && matchesActionVerb(label)) button.setAttribute('data-lip', '');
   });
@@ -93,7 +93,7 @@ function buildKeybar() {
   const bar = document.createElement('div');
   bar.className = 'id-keybar';
   bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'African Diacritic Keys');
+  bar.setAttribute('aria-label', 'African diacritic keys');
   bar.hidden = true;
   DIACRITICS.forEach((glyph) => {
     const key = document.createElement('button');

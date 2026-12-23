@@ -60,8 +60,8 @@ test('tutor pages stay behind the sign-in gate and the Zoom actions recover a de
   assert.match(appSource, /if \(!isTutorAccount\(\)\) return renderTutorAccessGate\(page\)/);
   assert.match(appSource, /async function promptTutorSignIn\(message\)[\s\S]*?openAuthDialog\(\{ role: 'tutor', mode: 'signin' \}\)/);
   assert.match(appSource, /case 'create-zoom-meeting': \{\s*openZoomLessonDialog\(\);/);
-  assert.match(appSource, /async function handleTutorZoomLessonSubmit[\s\S]*?isSessionExpiredError\(error\)[\s\S]*?promptTutorSignIn\('Your Session Ended\. Sign In Again To Create Your Zoom Meeting\.'\)/);
-  assert.match(appSource, /case 'accept-teaching-request':[\s\S]*?isSessionExpiredError\(error\)[\s\S]*?promptTutorSignIn\('Your Session Ended\. Sign In Again To Accept This Request\.'\)/);
+  assert.match(appSource, /async function handleTutorZoomLessonSubmit[\s\S]*?isSessionExpiredError\(error\)[\s\S]*?promptTutorSignIn\('Your session ended\. Sign in again to create your Zoom meeting\.'\)/);
+  assert.match(appSource, /case 'accept-teaching-request':[\s\S]*?isSessionExpiredError\(error\)[\s\S]*?promptTutorSignIn\('Your session ended\. Sign in again to accept this request\.'\)/);
   assert.match(appSource, /data-zoom-start/);
   assert.match(appSource, /const zoomStartLink = event\.target\.closest\('\[data-zoom-start\]'\)[\s\S]*?closeModal\(\)/);
 });

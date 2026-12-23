@@ -273,8 +273,8 @@ function build() {
     <div class="id-finale__sparkles" aria-hidden="true"></div>
     <div class="id-finale__inner">
       <div class="id-finale__teaser" id="idFinaleTeaser">
-        <h2 id="idFinaleTitle">Ready For The Grand Finale?</h2>
-        <p>Your Year Of Language And Culture Is Ready To Shine.</p>
+        <h2 id="idFinaleTitle">Ready for the grand finale?</h2>
+        <p>Your year of language and culture is ready to shine.</p>
       </div>
       <div class="id-finale__stage" id="idFinaleStage" aria-hidden="true">
         <div class="id-finale__glow"></div>
@@ -284,14 +284,14 @@ function build() {
       </div>
       <button class="id-finale__bubble" type="button" id="idFinaleBubble">
         <span class="id-finale__bubble-arrow" aria-hidden="true">↑</span>
-        Swipe Up To See!
+        Swipe up to see!
       </button>
       <div class="id-finale__card" id="idFinaleCard">
-        <span class="id-finale__card-badge">✦ Year In Review</span>
+        <span class="id-finale__card-badge">✦ Year in Review</span>
         <h3 id="idFinaleCardTitle">Language Keeper</h3>
-        <p id="idFinaleCardCopy">You Kept Showing Up For Your Language This Year. Keep The Streak Going!</p>
+        <p id="idFinaleCardCopy">You kept showing up for your language this year. Keep the streak going!</p>
         <div class="id-finale__card-actions">
-          <button class="id-finale__share" type="button" id="idFinaleShare">Share Your Achievement</button>
+          <button class="id-finale__share" type="button" id="idFinaleShare">Share your achievement</button>
           <button class="id-finale__close" type="button" id="idFinaleClose">Close</button>
         </div>
       </div>
@@ -324,13 +324,13 @@ function build() {
   let touchStartY = 0;
 
   function fillCard() {
-    const streak = document.querySelector('.Stat-Streak Strong')?.textContent?.trim() || '';
+    const streak = document.querySelector('.stat-streak strong')?.textContent?.trim() || '';
     if (streak) {
       cardTitle.textContent = 'Streak Star';
       cardCopy.textContent = `You built a ${streak.toLowerCase()} of learning this year. Keep the streak going!`;
     } else {
       cardTitle.textContent = 'Language Keeper';
-      cardCopy.textContent = 'You Kept Showing Up For Your Language This Year. Keep The Streak Going!';
+      cardCopy.textContent = 'You kept showing up for your language this year. Keep the streak going!';
     }
   }
 
@@ -399,15 +399,15 @@ function build() {
     const text = `${title} — ${cardCopy.textContent}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'My Idilewa Year In Review', text });
+        await navigator.share({ title: 'My Idilewa Year in Review', text });
         return;
       }
       await navigator.clipboard.writeText(text);
-      shareButton.textContent = 'Copied To Clipboard!';
-      window.setTimeout(() => { shareButton.textContent = 'Share Your Achievement'; }, 2400);
+      shareButton.textContent = 'Copied to clipboard!';
+      window.setTimeout(() => { shareButton.textContent = 'Share your achievement'; }, 2400);
     } catch (error) {
-      shareButton.textContent = 'Keep Shining!';
-      window.setTimeout(() => { shareButton.textContent = 'Share Your Achievement'; }, 2000);
+      shareButton.textContent = 'Keep shining!';
+      window.setTimeout(() => { shareButton.textContent = 'Share your achievement'; }, 2000);
     }
   });
 
@@ -429,8 +429,8 @@ function setup() {
     button.className = 'id-finale-launch';
     button.innerHTML = `
       <span>
-        <strong>Ready For The Grand Finale?</strong>
-        <small>Open Your Year In Review</small>
+        <strong>Ready for the grand finale?</strong>
+        <small>Open your Year in Review</small>
       </span>
       <svg viewBox="0 0 52 62" aria-hidden="true" focusable="false">
         <path d="M4 62V26a22 22 0 0 1 44 0v36Z" fill="#f0ad28"/>

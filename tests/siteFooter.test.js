@@ -33,7 +33,7 @@ test('mobile primary navigation has four labelled destinations and one current p
   const links = [...navigation.matchAll(/<a class="idilewa-mobile-tab[^"]*" href="([^"]+)"([^>]*)>/g)];
 
   assert.equal(links.length, 4);
-  assert.match(navigation, /aria-label="Primary Navigation"/);
+  assert.match(navigation, /aria-label="Primary navigation"/);
   assert.match(navigation, /href="\/voice_lessons\.html"/);
   assert.match(navigation, /href="\/heritage-library"/);
   assert.match(navigation, /href="\/profile\.html"/);

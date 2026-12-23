@@ -74,7 +74,7 @@ test('homepage header keeps Home, Voice Lessons, and Code visible with grouped l
   const transformed = transformEntry('index.html', appSource);
   const header = transformed.match(/<header\b[\s\S]*?<\/header>/)?.[0] || '';
 
-  assert.match(transformed, /<nav aria-label="Main Navigation" class="id-nav__links">/);
+  assert.match(transformed, /<nav aria-label="Main navigation" class="id-nav__links">/);
   assert.match(transformed, /data-id-primary="home" href="\/">Home/);
   assert.match(transformed, /data-id-primary="voiceLessons" href="\/voice_lessons\.html">Voice Lessons/);
   assert.match(transformed, /data-id-primary="code" href="\/development-center\.html">Code/);
@@ -113,7 +113,7 @@ test('homepage drawer keeps unique destinations without repeating the primary na
   ]) {
     assert.ok(navigationSource.includes(destination), `drawer should include ${destination}`);
   }
-  assert.match(destinations, /Your Learning/);
+  assert.match(destinations, /Your learning/);
   assert.doesNotMatch(destinations, /'Home'|'Language Academy'|'Development Center'|'All games'|'Creative Studio'|'FAQ'|'About Ìdíléwa'|'Pricing'/);
   assert.match(appMenu, /label: 'Heritage Library'.*href: '\/heritage-library'/);
   assert.doesNotMatch(appMenu, /label: '(?:Home|Voice Lessons|Code|All games|Creative Studio|FAQ|Pricing|About)'/);
@@ -193,10 +193,10 @@ test('native entry pages retain their app and return home or voice links to cano
       assert.doesNotMatch(transformed, /href="\/\?view=heritageLab"/);
       assert.match(transformed, /<div class="hero-art"><img src="\/assets\/aistudio\/v5-m-about_2ff618e3\.webp"/);
       assert.match(transformed, /fetchpriority="high"/);
-      assert.match(transformed, /alt="A Mother And Children Sharing An African Heritage Storybook"/);
+      assert.match(transformed, /alt="A mother and children sharing an African heritage storybook"/);
       assert.doesNotMatch(transformed, /href="https:\/\/idilewa\.com/);
       assert.match(transformed, /idilewa-about-header-navigation/);
-      assert.match(transformed, /<nav id="nav" class="desktop-nav" aria-label="Main Navigation"><a href="\/">Home<\/a><a href="\/voice_lessons\.html">Voice Lessons<\/a><a href="\/development-center\.html">Code<\/a><\/nav>/);
+      assert.match(transformed, /<nav id="nav" class="desktop-nav" aria-label="Main navigation"><a href="\/">Home<\/a><a href="\/voice_lessons\.html">Voice Lessons<\/a><a href="\/development-center\.html">Code<\/a><\/nav>/);
       assert.match(transformed, /#nav\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
       assert.match(transformed, /#menu\{display:inline-flex!important/);
       assert.match(transformed, /document\.querySelector\('\.drawer-nav'\)/);
@@ -238,10 +238,10 @@ test('Creative Studio links back to Home and Code Playground and hardens local p
   assert.match(transformed, /href="\/">Home<\/a>/);
   assert.match(transformed, /href="\/development-center\.html">Development Center<\/a>/);
   assert.match(transformed, /id="studioMenuToggle" type="button" aria-expanded="false" aria-controls="studioNavigationMenu"/);
-  assert.match(transformed, /id="studioNavigationMenu" role="region" aria-label="Creative Studio And Site Navigation" hidden/);
-  assert.match(transformed, /<h2 id="studioToolsLabel">Creative Studio<\/h2>\s*<nav class="tabs" id="tabs" aria-label="Creative Studio Tools"><\/nav>/);
-  assert.match(transformed, /<h2 id="studioPagesLabel">Ìdíléwa Pages<\/h2>[\s\S]*<nav class="studio-site-nav" aria-label="Ìdíléwa Navigation">/);
-  assert.match(transformed, /href="\/\?view=codeLab#all-coding-games">All Games<\/a>/);
+  assert.match(transformed, /id="studioNavigationMenu" role="region" aria-label="Creative Studio and site navigation" hidden/);
+  assert.match(transformed, /<h2 id="studioToolsLabel">Creative Studio<\/h2>\s*<nav class="tabs" id="tabs" aria-label="Creative Studio tools"><\/nav>/);
+  assert.match(transformed, /<h2 id="studioPagesLabel">Ìdíléwa pages<\/h2>[\s\S]*<nav class="studio-site-nav" aria-label="Ìdíléwa navigation">/);
+  assert.match(transformed, /href="\/\?view=codeLab#all-coding-games">All games<\/a>/);
   assert.match(transformed, /href="\/about\.html">About<\/a>/);
   assert.match(transformed, /href="\/tutor-login\.html">Tutorship<\/a>/);
   assert.match(transformed, /src="\/src\/creativeStudioPage\.js"/);
@@ -262,7 +262,7 @@ test('pricing, payment, and child signup use their standalone page scripts', asy
     assert.equal(transformEntry(filename, page), page);
     assert.match(page, new RegExp(`src="${script.replaceAll('/', '\\/')}"`));
     assert.match(page, /<img class="payment-hero-image" src="\/assets\/aistudio\/v5-m-pricing_edcb14cf\.webp"/);
-    assert.match(page, /alt="Comparing Idilewa Family Learning Plans"/);
+    assert.match(page, /alt="Comparing Idilewa family learning plans"/);
     assert.match(page, /<h1>Complete Your<br><span class="greenText">Payment<\/span><\/h1>/);
     assert.match(page, /id="stripePaymentMount"/);
     assert.match(page, /id="parentAuthLinks"/);
@@ -282,7 +282,7 @@ test('payment page opens the real Stripe form for each method and never gates on
   const source = await readFile(resolve(rootDirectory, 'src/paymentPage.js'), 'utf8');
 
   assert.match(source, /const PAYMENT_METHODS = \{[\s\S]*?card: \{ title: 'Card Details' \}/);
-  assert.match(source, /link: \{ title: 'Stripe To Stripe' \}/);
+  assert.match(source, /link: \{ title: 'Stripe to Stripe' \}/);
   assert.match(source, /bank: \{ title: 'Bank Transfer' \}/);
   assert.match(source, /other: \{ title: 'Other Payment Methods' \}/);
   assert.doesNotMatch(source, /Link and verify a learner account/);
@@ -307,12 +307,12 @@ test('public FAQ and pricing pages keep the primary destinations and grouped sit
     assert.match(html, /href="\/heritage-library">Heritage Library<\/a>/);
     assert.doesNotMatch(html, /href="\/\?view=heritageLab"/);
   }
-  assert.match(faq, /aria-label="All Site Pages"/);
+  assert.match(faq, /aria-label="All site pages"/);
   assert.match(faq, /aria-labelledby="faqLearnLinks"/);
   assert.match(faq, /aria-labelledby="faqCreateLinks"/);
   assert.match(faq, /aria-labelledby="faqFamilyLinks"/);
   assert.match(pricing, /id="pricingMenuToggle" type="button" aria-expanded="false" aria-controls="pricingMenu"/);
-  assert.match(pricing, /id="pricingMenu" aria-label="All Site Pages" hidden/);
+  assert.match(pricing, /id="pricingMenu" aria-label="All site pages" hidden/);
   assert.match(pricing, /aria-labelledby="pricingLearnLinks"/);
   assert.match(pricing, /aria-labelledby="pricingCreateLinks"/);
   assert.match(pricing, /aria-labelledby="pricingFamilyLinks"/);

@@ -23,7 +23,7 @@ let accountActionStatus = '';
 let accountSignOutInProgress = false;
 
 const NAVIGATION_DESTINATIONS = [
-  ['Your Learning', [
+  ['Your learning', [
     ['/profile.html', 'My Progress'],
     ['/learner-login.html', 'Learner Sign In'],
     ['/heritage-library', 'Heritage Library'],
@@ -33,7 +33,7 @@ const NAVIGATION_DESTINATIONS = [
   ]],
   ['Family', [
     ['/parents.html', 'For Families'],
-    ['/tutors', 'Find A Tutor'],
+    ['/tutors', 'Find a Tutor'],
     ['/family-tasks.html', 'Family Tasks'],
     ['/tutor-login.html', 'Tutorship'],
   ]],
@@ -56,7 +56,7 @@ const FEATURE_ARTWORK = {
 };
 
 function normalizeSiteNavigation() {
-  const links = document.querySelectorAll('.Id-Nav__Links Button[Onclick], .Id-Nav__Menu Button[Onclick], .Id-Popover Button[Onclick]');
+  const links = document.querySelectorAll('.id-nav__links button[onclick], .id-nav__menu button[onclick], .id-popover button[onclick]');
 
   links.forEach((button) => {
     const route = button.getAttribute('onclick')?.match(/go\(['"]([^'"]+)['"]\)/)?.[1];
@@ -127,7 +127,7 @@ function updateCurrentNavigation() {
         ? 'code'
         : '';
 
-  document.querySelectorAll('.Id-Nav__Links [Data-Id-Primary]').forEach((link) => {
+  document.querySelectorAll('.id-nav__links [data-id-primary]').forEach((link) => {
     if (link.dataset.idPrimary === activeCategory) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
@@ -235,7 +235,7 @@ function setupNavigationPopover() {
     closeButton.className = 'id-drawer__close';
     closeButton.type = 'button';
     closeButton.dataset.idMenuClose = 'true';
-    closeButton.setAttribute('aria-label', 'Close Navigation Menu');
+    closeButton.setAttribute('aria-label', 'Close navigation menu');
     closeButton.textContent = '×';
     drawerHead.append(closeButton);
 
@@ -269,7 +269,7 @@ function setupNavigationPopover() {
   const supportsPopover = typeof drawer.showPopover === 'function'
     && typeof drawer.hidePopover === 'function';
   const supportsAnchorPositioning = typeof CSS !== 'undefined'
-    && CSS.supports?.('Position-Area: Block-End');
+    && CSS.supports?.('position-area: block-end');
 
   const isOpen = () => supportsPopover
     ? drawer.matches(':popover-open')
@@ -277,7 +277,7 @@ function setupNavigationPopover() {
 
   const syncState = (open) => {
     openButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-    openButton.setAttribute('aria-label', open ? 'Close Navigation Menu' : 'Open Navigation Menu');
+    openButton.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
     drawer.dataset.open = open ? 'true' : 'false';
   };
 
@@ -341,7 +341,7 @@ function setupNavigationPopover() {
       close({ restoreFocus: true });
       return;
     }
-    if (event.target.closest('.Id-Drawer__Links A, .Id-Drawer__Foot A, .Id-Drawer__Foot Button')) {
+    if (event.target.closest('.id-drawer__links a, .id-drawer__foot a, .id-drawer__foot button')) {
       close();
     }
   });
@@ -354,34 +354,34 @@ function getAccountDestination(user) {
   if (user?.role === 'parent') {
     return {
       role: 'Parent',
-      dashboard: { href: '/parents.html#/parent-dashboard', label: 'Parent Dashboard' },
-      secondary: { href: '/parents.html#/parent-settings', label: 'Account Settings' },
+      dashboard: { href: '/parents.html#/parent-dashboard', label: 'Parent dashboard' },
+      secondary: { href: '/parents.html#/parent-settings', label: 'Account settings' },
     };
   }
   if (user?.role === 'educator' || user?.role === 'tutor') {
     return {
       role: 'Tutor',
-      dashboard: { href: '/educator-portal.html#/tutor-dashboard', label: 'Tutor Dashboard' },
-      secondary: { href: '/educator-portal.html#/tutor-profile', label: 'My Tutor Profile' },
+      dashboard: { href: '/educator-portal.html#/tutor-dashboard', label: 'Tutor dashboard' },
+      secondary: { href: '/educator-portal.html#/tutor-profile', label: 'My tutor profile' },
     };
   }
   if (user?.role === 'child') {
     return {
-      role: 'Child Profile',
-      dashboard: { href: '/profile.html', label: 'Child Profile' },
-      secondary: { href: '/kids.html', label: 'Start Learning' },
+      role: 'Child profile',
+      dashboard: { href: '/profile.html', label: 'Child profile' },
+      secondary: { href: '/kids.html', label: 'Start learning' },
     };
   }
   return {
     role: 'Learner',
-    dashboard: { href: '/profile.html', label: 'My Progress' },
+    dashboard: { href: '/profile.html', label: 'My progress' },
   };
 }
 
 function getAccountName(user) {
   const name = typeof user?.name === 'string' ? user.name.trim() : '';
   const email = typeof user?.email === 'string' ? user.email.trim() : '';
-  return name || email || 'Your Account';
+  return name || email || 'Your account';
 }
 
 function createAccountIdentity(name, role) {
@@ -418,7 +418,7 @@ function createAccountSignOutButton(className = 'id-account__link id-account__si
   button.className = className;
   button.type = 'button';
   button.dataset.idAccountSignOut = 'true';
-  button.textContent = 'Sign Out';
+  button.textContent = 'Sign out';
   return button;
 }
 
@@ -481,7 +481,7 @@ function positionAccountMenu(root) {
   if (!trigger || !menu || !accountMenuIsOpen(root)) return;
   const supportsPopover = typeof menu.showPopover === 'function';
   const supportsAnchorPositioning = typeof CSS !== 'undefined'
-    && CSS.supports?.('Position-Area: Block-End');
+    && CSS.supports?.('position-area: block-end');
   if (supportsPopover && supportsAnchorPositioning) return;
 
   const triggerBox = trigger.getBoundingClientRect();
@@ -587,7 +587,7 @@ function setupAccountNavigation() {
     accountSignOutInProgress = true;
     accountActionStatus = '';
     button.disabled = true;
-    button.textContent = 'Signing Out…';
+    button.textContent = 'Signing out…';
     try {
       const result = await signOutAccount();
       accountActionStatus = result.activityEmailError
@@ -596,8 +596,8 @@ function setupAccountNavigation() {
     } catch (error) {
       accountActionStatus = error instanceof Error
         ? error.message
-        : 'You Could Not Be Fully Signed Out. Please Try Again.';
-      console.error('Could Not Fully Confirm Account Sign-Out.', error);
+        : 'You could not be fully signed out. Please try again.';
+      console.error('Could not fully confirm account sign-out.', error);
     } finally {
       accountSignOutInProgress = false;
       render();
@@ -612,7 +612,7 @@ function setupAccountNavigation() {
     try {
       user = getCachedAuthUser();
     } catch (error) {
-      console.error('Could Not Read The Saved Account Profile For Homepage Navigation.', error);
+      console.error('Could not read the saved account profile for homepage navigation.', error);
       return;
     }
     renderNavigationLinks(drawer, user);
@@ -664,7 +664,7 @@ function setupActionPopover() {
 
   // Browsers without CSS anchor positioning get a measured position instead.
   const place = () => {
-    if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('Anchor-Name: --Id-Anchor')) return;
+    if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('anchor-name: --id-anchor')) return;
     const box = trigger.getBoundingClientRect();
     const width = menu.offsetWidth || 240;
     const left = Math.max(12, Math.min(box.left, window.innerWidth - width - 12));
@@ -733,7 +733,7 @@ function setupStickyHeader() {
 function setupReveal() {
   // Tutor cards stay visible at all times. A missed reveal left them at
   // opacity 0, so the homepage looked like the teacher cards were gone.
-  const items = Array.from(document.querySelectorAll('.Featuretile, .Id-Card'));
+  const items = Array.from(document.querySelectorAll('.featureTile, .id-card'));
   items.forEach((item, index) => {
     item.classList.add('id-reveal');
     if (!item.style.getPropertyValue('--id-delay')) {

@@ -127,5 +127,5 @@ test('the parent dashboard lists deleted profiles so they can be restored', () =
   assert.match(page, /case 'restore-child-profile':/);
   assert.match(page, /case 'delete-child-access':/);
   assert.match(page, /sendParentPortalAction\('\/api\/guardian\/children', 'POST', \{ action: 'restore', childId \}\)/);
-  assert.match(page, /Sign-In Paused/);
+  assert.match(page, /Sign-in paused/);
 });

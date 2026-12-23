@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#FAFAF9" />
   <meta name="description" content="Meet Ìdíléwa tutors. Verified Tutors sent every required document. Badged tutors also paid the £5 fee and carry the blue tick." />
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
-  <title>Find A Verified Or Badged Tutor · Ìdíléwa</title>
+  <title>Find a verified or badged tutor · Ìdíléwa</title>
   <style>
     *,*::before,*::after{box-sizing:border-box}
     :root{
@@ -113,7 +113,7 @@
 <link rel="stylesheet" href="./src/ui-motion.css" /><link rel="stylesheet" href="./src/dashboardSkin.css" /></head>
 <body>
   <header class="top">
-    <a class="brand" href="/" aria-label="Ìdíléwa Home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
+    <a class="brand" href="/" aria-label="Ìdíléwa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
     <nav class="top-actions" aria-label="Marketplace">
       <a href="/parents">For Families</a>
       <a href="/learner-login">Learner Sign In</a>
@@ -139,7 +139,7 @@
         <label class="visually-hidden" for="tutor-search" style="position:absolute;left:-9999px">Search Tutors</label>
         <input id="tutor-search" type="search" placeholder="Search by name, language or focus" autocomplete="off" />
       </div>
-      <div class="chips" id="language-chips" role="group" aria-label="Filter By Language"></div>
+      <div class="chips" id="language-chips" role="group" aria-label="Filter by language"></div>
     </div>
 
     <section class="band" aria-labelledby="verified-heading" id="verified-band" hidden>
@@ -242,7 +242,7 @@
 
     const badgeMarkup = (tutor) => {
       if (tutor.badged) return `<span class="badge">${tickMarkup()}${esc(tutor.badge || 'Badged tutor')}</span>`;
-      if (tutor.verified) return '<span class="status is-verified">Verified Tutor</span>';
+      if (tutor.verified) return '<span class="status is-verified">Verified tutor</span>';
       return '';
     };
 
@@ -252,19 +252,19 @@
 
     const statusExplanation = (tutor) => {
       if (tutor.badged) {
-        return `<div class="profile-status"><strong>Badged Tutor ${tickMarkup()}</strong>Every Required Document Is On File, And The One-Off £5 Fee Is Paid.</div>`;
+        return `<div class="profile-status"><strong>Badged tutor ${tickMarkup()}</strong>Every required document is on file, and the one-off £5 fee is paid.</div>`;
       }
       if (tutor.verified) {
-        return '<div class="profile-status"><strong>Verified Tutor</strong>Every Required Document Is On File. This Tutor Has Not Paid The £5 Badge Fee Yet.</div>';
+        return '<div class="profile-status"><strong>Verified tutor</strong>Every required document is on file. This tutor has not paid the £5 badge fee yet.</div>';
       }
-      return '<div class="profile-status"><strong>Verification In Progress</strong>This Tutor Has Not Sent All Six Documents Yet. Your Family Still Approves Any Connection Before Lessons Are Booked.</div>';
+      return '<div class="profile-status"><strong>Verification in progress</strong>This tutor has not sent all six documents yet. Your family still approves any connection before lessons are booked.</div>';
     };
 
     function permissionPills(tutor) {
       if (!tutor.verified) return '';
       const pills = [];
-      if (tutor.permission?.child) pills.push('<span class="meta-pill">Children Approved</span>');
-      if (tutor.permission?.adult) pills.push('<span class="meta-pill">Adults Approved</span>');
+      if (tutor.permission?.child) pills.push('<span class="meta-pill">Children approved</span>');
+      if (tutor.permission?.adult) pills.push('<span class="meta-pill">Adults approved</span>');
       return pills.join('');
     }
 
@@ -304,12 +304,12 @@
         ? `<img src="${esc(tutor.avatarUrl)}" alt="" aria-hidden="true" referrerpolicy="no-referrer" />`
         : esc(initials(tutor.name));
       els.profileStatus.innerHTML = statusExplanation(tutor);
-      els.profileBio.textContent = tutor.bio || 'This Tutor Has Not Added A Short Introduction Yet.';
+      els.profileBio.textContent = tutor.bio || 'This tutor has not added a short introduction yet.';
       const pills = [];
-      if (tutor.badged) pills.push('<span class="meta-pill">Badged Tutor</span>');
-      else if (tutor.verified) pills.push('<span class="meta-pill">Verified Tutor</span>');
-      if (tutor.permission?.child) pills.push('<span class="meta-pill">Children Approved</span>');
-      if (tutor.permission?.adult) pills.push('<span class="meta-pill">Adults Approved</span>');
+      if (tutor.badged) pills.push('<span class="meta-pill">Badged tutor</span>');
+      else if (tutor.verified) pills.push('<span class="meta-pill">Verified tutor</span>');
+      if (tutor.permission?.child) pills.push('<span class="meta-pill">Children approved</span>');
+      if (tutor.permission?.adult) pills.push('<span class="meta-pill">Adults approved</span>');
       els.profileMeta.innerHTML = pills.join('');
       els.profileConnect.dataset.connect = tutor.id;
       els.profileConnect.dataset.name = tutor.name;
@@ -338,7 +338,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'chip';
-        button.textContent = language === 'All' ? 'All Languages' : language;
+        button.textContent = language === 'All' ? 'All languages' : language;
         button.setAttribute('aria-pressed', String(state.language === language));
         button.addEventListener('click', () => {
           state.language = language;
@@ -368,7 +368,7 @@
       try {
         const response = await fetch('/api/marketplace/tutors', { headers: { Accept: 'application/json' }, cache: 'no-store' });
         const payload = await response.json().catch(() => null);
-        if (!response.ok || !payload) throw new Error(payload?.error || 'The Tutor List Could Not Be Loaded.');
+        if (!response.ok || !payload) throw new Error(payload?.error || 'The tutor list could not be loaded.');
         state.data = payload;
         renderChips([...(payload.verified || []), ...(payload.tutors || [])]);
         render();
@@ -393,8 +393,8 @@
       }
       const trigger = event.target.closest('[data-connect]');
       if (!trigger) return;
-      const name = trigger.dataset.name || 'This Tutor';
-      document.getElementById('connect-copy').textContent = `Ask your family to connect with ${name}. Your Parent Or Guardian Approves The Connection First, Then Lessons Can Be Booked.`;
+      const name = trigger.dataset.name || 'this tutor';
+      document.getElementById('connect-copy').textContent = `Ask your family to connect with ${name}. Your parent or guardian approves the connection first, then lessons can be booked.`;
       els.dialog.showModal();
     });
 

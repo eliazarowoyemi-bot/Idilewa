@@ -73,7 +73,7 @@ test('stage 8: the workspace offers templates and the guardian wording', () => {
   assert.match(workspace, /messages: messagesPage/);
   assert.match(workspace, /'use-template'/);
   assert.match(workspace, /Your guardian reads every message before your tutor does/);
-  assert.match(workspace, /Waiting For Your Guardian/);
+  assert.match(workspace, /Waiting for your guardian/);
 });
 
 test('stage 8: the migration gates the table to the service role', () => {

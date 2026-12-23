@@ -10,17 +10,17 @@ const progressStatus = document.getElementById('progressStatus');
 const gameFrame = document.getElementById('gameFrame')
   || document.getElementById('arcade-merged-frame');
 
-if (!progressStatus) throw new Error('The Arcade Progress Status Element Is Missing.');
-if (!gameFrame) throw new Error('The Arcade Game Frame Is Missing.');
+if (!progressStatus) throw new Error('The arcade progress status element is missing.');
+if (!gameFrame) throw new Error('The arcade game frame is missing.');
 
 let sessionReady = Promise.resolve(true);
 if (isSupabaseConfigured) {
-  progressStatus.textContent = 'Checking Your Saved Sign-In…';
+  progressStatus.textContent = 'Checking your saved sign-in…';
   sessionReady = restoreAuthSession().then(
     () => true,
     (error) => {
-      console.error('The Arcade Could Not Restore The Saved Sign-In.', error);
-      progressStatus.textContent = 'Your Sign-In Could Not Be Checked. Reload The Page Or Sign In Again Before Saving Account Progress.';
+      console.error('The arcade could not restore the saved sign-in.', error);
+      progressStatus.textContent = 'Your sign-in could not be checked. Reload the page or sign in again before saving account progress.';
       return false;
     },
   );
@@ -32,7 +32,7 @@ window.addEventListener('message', async (event) => {
 
   try {
     const user = isSupabaseConfigured ? getCurrentUser() : null;
-    progressStatus.textContent = 'Saving Completed Game Progress…';
+    progressStatus.textContent = 'Saving completed game progress…';
     await saveProgress({
       userId: user?.id || null,
       lessonType: 'coding',
@@ -45,10 +45,10 @@ window.addEventListener('message', async (event) => {
       },
     });
     progressStatus.textContent = user?.id
-      ? 'Game Progress Saved To Your Idilewa Account.'
-      : 'Game Progress Saved On This Device. Sign In To Sync It Across Devices.';
+      ? 'Game progress saved to your Idilewa account.'
+      : 'Game progress saved on this device. Sign in to sync it across devices.';
   } catch (error) {
-    console.error('Arcade Game Progress Could Not Be Saved.', error);
-    progressStatus.textContent = 'Your Game Was Completed, But Progress Could Not Be Saved. Check Your Connection Or Browser Storage, Then Try Again.';
+    console.error('Arcade game progress could not be saved.', error);
+    progressStatus.textContent = 'Your game was completed, but progress could not be saved. Check your connection or browser storage, then try again.';
   }
 });

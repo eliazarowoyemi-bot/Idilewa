@@ -38,17 +38,17 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character
 })[character]);
 
 function formatDate(value) {
-  if (!value) return 'No Due Date';
+  if (!value) return 'No due date';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'No Due Date' : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? 'No due date' : date.toLocaleString();
 }
 
 function taskStatus(task) {
   if (task.status === 'assigned' && task.due_at && new Date(task.due_at) < new Date()) return 'Overdue';
   return {
     assigned: 'Assigned',
-    in_progress: 'In Progress',
-    submitted: 'Awaiting Approval',
+    in_progress: 'In progress',
+    submitted: 'Awaiting approval',
     completed: 'Completed',
   }[task.status] || 'Assigned';
 }
@@ -66,7 +66,7 @@ function setMessage(message, isError = false) {
 }
 
 function openOfflineDatabase() {
-  if (!('indexedDB' in window)) return Promise.reject(new Error('Offline Storage Is Unavailable.'));
+  if (!('indexedDB' in window)) return Promise.reject(new Error('Offline storage is unavailable.'));
   return new Promise((resolve, reject) => {
     const request = window.indexedDB.open(offlineCacheName, 1);
     request.onupgradeneeded = () => {
@@ -75,7 +75,7 @@ function openOfflineDatabase() {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('Offline Storage Could Not Be Opened.'));
+    request.onerror = () => reject(request.error || new Error('Offline storage could not be opened.'));
   });
 }
 
@@ -108,11 +108,11 @@ async function saveOfflineSnapshot(data) {
     });
     await new Promise((resolve, reject) => {
       transaction.oncomplete = resolve;
-      transaction.onerror = () => reject(transaction.error || new Error('Offline Snapshot Could Not Be Saved.'));
-      transaction.onabort = () => reject(transaction.error || new Error('Offline Snapshot Could Not Be Saved.'));
+      transaction.onerror = () => reject(transaction.error || new Error('Offline snapshot could not be saved.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Offline snapshot could not be saved.'));
     });
   } catch (error) {
-    console.warn('[Family-Tasks] Offline Snapshot Could Not Be Saved.', error);
+    console.warn('[family-tasks] Offline snapshot could not be saved.', error);
   } finally {
     database?.close();
   }
@@ -132,7 +132,7 @@ async function readOfflineSnapshot(userId) {
           ? snapshot
           : null);
       };
-      request.onerror = () => reject(request.error || new Error('Offline Snapshot Could Not Be Read.'));
+      request.onerror = () => reject(request.error || new Error('Offline snapshot could not be read.'));
     });
   } finally {
     database.close();
@@ -147,8 +147,8 @@ async function clearOfflineSnapshot(userId) {
     transaction.objectStore('snapshots').delete(userId);
     await new Promise((resolve, reject) => {
       transaction.oncomplete = resolve;
-      transaction.onerror = () => reject(transaction.error || new Error('Offline Data Could Not Be Cleared.'));
-      transaction.onabort = () => reject(transaction.error || new Error('Offline Data Could Not Be Cleared.'));
+      transaction.onerror = () => reject(transaction.error || new Error('Offline data could not be cleared.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Offline data could not be cleared.'));
     });
   } finally {
     database.close();
@@ -196,13 +196,13 @@ function playAlarmTone(sound) {
 
 async function requestApi(method = 'GET', body) {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Account Storage Is Not Configured. Please Contact Idilewa Support.');
+    throw new Error('Account storage is not configured. Please contact Idilewa support.');
   }
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError) throw new Error('Your Sign-In Session Could Not Be Checked. Refresh And Try Again.');
+  if (sessionError) throw new Error('Your sign-in session could not be checked. Refresh and try again.');
   const token = sessionData.session?.access_token;
   if (!token) {
-    const error = new Error('Sign In To Open Family Tasks.');
+    const error = new Error('Sign in to open family tasks.');
     error.authRequired = true;
     throw error;
   }
@@ -220,12 +220,12 @@ async function requestApi(method = 'GET', body) {
   try {
     result = await response.json();
   } catch (error) {
-    throw new Error('The Family Task Service Returned An Invalid Response.', { cause: error });
+    throw new Error('The family task service returned an invalid response.', { cause: error });
   }
   if (!response.ok) {
     const apiError = new Error(typeof result.error === 'string'
       ? result.error
-      : 'The Family Task Request Could Not Be Completed.');
+      : 'The family task request could not be completed.');
     apiError.authRequired = response.status === 401;
     apiError.planRequired = response.status === 403;
     throw apiError;
@@ -265,7 +265,7 @@ async function updatePushSubscriptionState() {
     state.pushEnabled = Boolean(subscription);
   } catch (error) {
     state.pushEnabled = false;
-    console.warn('[Family-Tasks] Device Notification Status Could Not Be Checked.', error);
+    console.warn('[family-tasks] Device notification status could not be checked.', error);
   }
 }
 
@@ -279,10 +279,10 @@ async function processIncomingNotificationAction() {
   window.history.replaceState(null, '', url);
   if (action === 'snooze') {
     const result = await requestApi('POST', { type: 'snooze-notification', notificationId });
-    setMessage(result.message || 'Reminder Snoozed For 10 Minutes.');
+    setMessage(result.message || 'Reminder snoozed for 10 minutes.');
   } else {
     const result = await requestApi('PATCH', { action: 'read-notification', notificationId });
-    setMessage(result.message || 'Notification Marked As Read.');
+    setMessage(result.message || 'Notification marked as read.');
   }
   return true;
 }
@@ -294,12 +294,12 @@ function decodeApplicationServerKey(value) {
 }
 
 async function enableDeviceNotifications() {
-  if (state.offline) throw new Error('Reconnect To Enable Notifications On This Device.');
+  if (state.offline) throw new Error('Reconnect to enable notifications on this device.');
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-    throw new Error('Background Notifications Are Not Supported By This Browser.');
+    throw new Error('Background notifications are not supported by this browser.');
   }
   if (!state.data?.pushPublicKey) {
-    throw new Error('Background Notifications Are Not Configured Yet. Please Try Again Later.');
+    throw new Error('Background notifications are not configured yet. Please try again later.');
   }
   await unlockAlarmAudio();
   const registration = await registerTaskServiceWorker();
@@ -308,8 +308,8 @@ async function enableDeviceNotifications() {
     : Notification.permission;
   if (permission !== 'granted') {
     throw new Error(permission === 'denied'
-      ? 'Notifications Are Blocked. Allow Them In This Site’s Browser Settings.'
-      : 'Allow Notifications To Receive Reminders On This Device.');
+      ? 'Notifications are blocked. Allow them in this site’s browser settings.'
+      : 'Allow notifications to receive reminders on this device.');
   }
   const subscription = await registration.pushManager.getSubscription()
     || await registration.pushManager.subscribe({
@@ -324,7 +324,7 @@ async function enableDeviceNotifications() {
 }
 
 async function disableDeviceNotifications() {
-  if (state.offline) throw new Error('Reconnect Before Removing This Device’s Notification Subscription.');
+  if (state.offline) throw new Error('Reconnect before removing this device’s notification subscription.');
   const registration = await navigator.serviceWorker.getRegistration('/');
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) {
@@ -336,7 +336,7 @@ async function disableDeviceNotifications() {
     endpoint: subscription.endpoint,
   });
   const unsubscribed = await subscription.unsubscribe();
-  if (!unsubscribed) throw new Error('This Device Notification Subscription Could Not Be Removed.');
+  if (!unsubscribed) throw new Error('This device notification subscription could not be removed.');
   state.pushEnabled = false;
 }
 
@@ -353,7 +353,7 @@ function renderNavigation() {
   if (!isAuthenticated) return;
 
   const links = [['tasks', 'Tasks'], ['reminders', 'Reminders'], ['notifications', 'Notifications']];
-  if (state.data?.role === 'parent' || state.data?.role === 'adult') links.push(['create', 'Create Task']);
+  if (state.data?.role === 'parent' || state.data?.role === 'adult') links.push(['create', 'Create task']);
   if (state.data?.role !== 'adult') links.push(['rewards', 'Rewards']);
   navigation.innerHTML = links.map(([view, label]) => `
     <button class="ft-nav-button" type="button" data-view="${view}" ${state.view === view ? 'aria-current="page"' : ''}>
@@ -363,7 +363,7 @@ function renderNavigation() {
   unreadCount.textContent = unread ? String(Math.min(unread, 99)) : '';
   notificationButton.setAttribute('aria-label', unread
     ? `Open notifications, ${unread} unread`
-    : 'Open Notifications');
+    : 'Open notifications');
 }
 
 function pageHeading(title, description, action = '') {
@@ -378,7 +378,7 @@ function taskActions(task) {
   const role = state.data.role;
   const buttons = [];
   if (role === 'parent' && task.status === 'submitted') {
-    buttons.push(`<button class="ft-button" type="button" data-action="approve" data-id="${escapeHtml(task.id)}">Approve and award ${Number(task.points) || 0} Points</button>`);
+    buttons.push(`<button class="ft-button" type="button" data-action="approve" data-id="${escapeHtml(task.id)}">Approve and award ${Number(task.points) || 0} points</button>`);
     buttons.push(`<button class="ft-button ft-button-quiet" type="button" data-action="revise" data-id="${escapeHtml(task.id)}">Request changes</button>`);
   } else if (role === 'parent' && task.status === 'assigned') {
     buttons.push(`<button class="ft-button ft-button-quiet" type="button" data-action="edit" data-id="${escapeHtml(task.id)}">Edit</button>`);
@@ -398,8 +398,8 @@ function taskActions(task) {
   }
   if (state.revisingId === task.id) {
     buttons.push(`<form class="ft-revision-form" data-form="revision" data-id="${escapeHtml(task.id)}">
-      <label class="ft-field">Feedback For The Learner<textarea name="feedback" maxlength="500" required placeholder="What should they review?"></textarea></label>
-      <div class="ft-actions"><button class="ft-button" type="submit">Send Feedback</button><button class="ft-button ft-button-quiet" type="button" data-action="cancel-revision">Cancel</button></div>
+      <label class="ft-field">Feedback for the learner<textarea name="feedback" maxlength="500" required placeholder="What should they review?"></textarea></label>
+      <div class="ft-actions"><button class="ft-button" type="submit">Send feedback</button><button class="ft-button ft-button-quiet" type="button" data-action="cancel-revision">Cancel</button></div>
     </form>`);
   }
   return buttons.length ? `<div class="ft-actions">${buttons.join('')}</div>` : '';
@@ -431,11 +431,11 @@ function renderAlarmForm(task, alarm) {
   const enabled = alarm?.enabled === true;
   const taskDueAt = task.due_at && new Date(task.due_at).getTime() > Date.now() ? task.due_at : '';
   const repeatOptions = [
-    ['none', 'Does Not Repeat'],
-    ['daily', 'Every Day'],
+    ['none', 'Does not repeat'],
+    ['daily', 'Every day'],
     ['weekdays', 'Weekdays'],
     ['weekends', 'Weekends'],
-    ['weekly', 'Every Week'],
+    ['weekly', 'Every week'],
   ].map(([value, label]) => `<option value="${value}" ${alarm?.repeat_rule === value || (!alarm && value === 'none') ? 'selected' : ''}>${label}</option>`).join('');
   const advanceOptions = [0, 5, 10, 15, 30, 60]
     .map((minutes) => `<option value="${minutes}" ${Number(alarm?.advance_minutes || 0) === minutes ? 'selected' : ''}>${minutes ? `${minutes} minutes before` : 'At the scheduled time'}</option>`)
@@ -446,14 +446,14 @@ function renderAlarmForm(task, alarm) {
     ['bright', 'Bright'],
     ['none', 'Silent'],
   ].map(([value, label]) => `<option value="${value}" ${alarm?.sound === value || (!alarm && value === 'chime') ? 'selected' : ''}>${label}</option>`).join('');
-  const title = enabled ? `Reminder set · ${escapeHtml(formatDate(alarm.alarm_at))}` : 'Set A Reminder';
+  const title = enabled ? `Reminder set · ${escapeHtml(formatDate(alarm.alarm_at))}` : 'Set a reminder';
   return `<details class="ft-alarm-details" ${state.view === 'reminders' ? 'open' : ''}>
     <summary>${title}</summary>
     <form class="ft-form ft-alarm-form" data-form="alarm" data-id="${escapeHtml(task.id)}">
       <div class="ft-fields">
         <label class="ft-field">Date and time<input name="alarmAt" type="datetime-local" min="${escapeHtml(dateTimeLocal(new Date(Date.now() + 60_000)))}" value="${escapeHtml(dateTimeLocal(alarm?.enabled ? alarm.alarm_at : taskDueAt))}" required /></label>
         <label class="ft-field">Repeat<select name="repeatRule">${repeatOptions}</select></label>
-        <label class="ft-field">Remind Me<select name="advanceMinutes">${advanceOptions}</select></label>
+        <label class="ft-field">Remind me<select name="advanceMinutes">${advanceOptions}</select></label>
         <label class="ft-field">Sound<select name="sound">${soundOptions}</select></label>
       </div>
       ${state.data.role !== 'adult' ? `<label class="ft-checkbox"><input type="checkbox" name="notifyParent" ${alarm?.notify_parent ? 'checked' : ''} /> Also send this reminder to the parent</label>` : ''}
@@ -473,38 +473,38 @@ function filteredTasks() {
 
 function renderTaskPage() {
   const role = state.data.role;
-  const title = role === 'parent' ? 'Keep Family Routines Moving.' : role === 'adult' ? 'Make Room For Your Own Goals.' : 'Small Steps Add Up.';
+  const title = role === 'parent' ? 'Keep family routines moving.' : role === 'adult' ? 'Make room for your own goals.' : 'Small steps add up.';
   const description = role === 'parent'
-    ? 'Create A Task, Follow Submissions, And Approve Points Only When You Are Ready.'
+    ? 'Create a task, follow submissions, and approve points only when you are ready.'
     : role === 'adult'
-      ? 'Keep Personal Learning Tasks Together And Track The Time You Spend.'
-      : 'Work Through Your Tasks At Your Own Pace. Points Arrive After Your Parent Approves Completed Work.';
+      ? 'Keep personal learning tasks together and track the time you spend.'
+      : 'Work through your tasks at your own pace. Points arrive after your parent approves completed work.';
   const pending = state.data.tasks.filter((task) => task.status === 'submitted').length;
   const statusText = role === 'parent'
     ? `${state.data.children.length} linked learner${state.data.children.length === 1 ? '' : 's'} · ${pending} task${pending === 1 ? '' : 's'} awaiting your review`
     : `${state.data.tasks.length} task${state.data.tasks.length === 1 ? '' : 's'} in your family space`;
   const filters = [
-    ['all', 'All Tasks'],
-    ['open', 'In Progress'],
-    ['submitted', 'Awaiting Approval'],
+    ['all', 'All tasks'],
+    ['open', 'In progress'],
+    ['submitted', 'Awaiting approval'],
     ['completed', 'Completed'],
   ].map(([filter, label]) => `<button class="ft-filter" type="button" data-filter="${filter}" aria-pressed="${state.filter === filter}">${label}</button>`).join('');
   const tasks = filteredTasks();
   const taskContent = tasks.length ? tasks.map(renderTask).join('') : emptyState(
-    state.data.tasks.length ? 'No Tasks In This View' : 'No Tasks Yet',
-    role === 'parent' ? 'Create The First Task For A Linked Learner.' : 'Your Parent Or Guardian Can Add A Task For You Here.',
+    state.data.tasks.length ? 'No tasks in this view' : 'No tasks yet',
+    role === 'parent' ? 'Create the first task for a linked learner.' : 'Your parent or guardian can add a task for you here.',
   );
   const childrenMarkup = role === 'parent'
-    ? `<section class="ft-section"><h2>Linked Learners</h2>${state.data.children.length
+    ? `<section class="ft-section"><h2>Linked learners</h2>${state.data.children.length
       ? state.data.children.map((child) => `<div class="ft-child-row"><span><strong>${escapeHtml(child.name)}</strong><small>Family points</small></span><strong>${Number(child.points) || 0}</strong></div>`).join('')
       : emptyState('No linked learners yet', 'Complete family approval in the parent portal before assigning tasks.')}</section>`
-    : `<section class="ft-section"><h2>Your Points</h2><p><strong>${Number(state.data.points) || 0}</strong> Points Are Available. Points For A Task Are Added Only After Parent Approval.</p></section>`;
+    : `<section class="ft-section"><h2>Your points</h2><p><strong>${Number(state.data.points) || 0}</strong> points are available. Points for a task are added only after parent approval.</p></section>`;
   const aside = role === 'parent'
-    ? `${childrenMarkup}<section class="ft-section"><h2>Family Approvals</h2><p>Submitted tasks appear here for your review. Approving a task awards its points once; requesting changes returns it to the learner’s task list.</p></section>`
-    : `${childrenMarkup}<section class="ft-section"><h2>Need Help?</h2><p>Ask Your Parent Or Guardian If A Task Needs To Change. Only Your Approved Family Account Can See These Tasks.</p></section>`;
+    ? `${childrenMarkup}<section class="ft-section"><h2>Family approvals</h2><p>Submitted tasks appear here for your review. Approving a task awards its points once; requesting changes returns it to the learner’s task list.</p></section>`
+    : `${childrenMarkup}<section class="ft-section"><h2>Need help?</h2><p>Ask your parent or guardian if a task needs to change. Only your approved family account can see these tasks.</p></section>`;
   return `${noticeMarkup()}${pageHeading(title, description, role !== 'child' ? '<button class="ft-button" type="button" data-view="create">Create a task</button>' : '')}
     <div class="ft-layout-grid"><section class="ft-section"><p class="ft-summary">${escapeHtml(statusText)}</p>
-      <div class="ft-filter-row" aria-label="Filter Family Tasks">${filters}</div>
+      <div class="ft-filter-row" aria-label="Filter family tasks">${filters}</div>
       <div class="ft-task-list">${taskContent}</div>
     </section><aside>${aside}</aside></div>`;
 }
@@ -515,7 +515,7 @@ function taskFormMarkup(task = null) {
   const children = state.data.children || [];
   const assignedChildId = editing ? task.child_id : children[0]?.id || '';
   const childSelector = role === 'parent'
-    ? `<label class="ft-field">Assign To<select name="childId" required>${children.map((child) => `<option value="${escapeHtml(child.id)}" ${child.id === assignedChildId ? 'selected' : ''}>${escapeHtml(child.name)}</option>`).join('')}</select></label>`
+    ? `<label class="ft-field">Assign to<select name="childId" required>${children.map((child) => `<option value="${escapeHtml(child.id)}" ${child.id === assignedChildId ? 'selected' : ''}>${escapeHtml(child.name)}</option>`).join('')}</select></label>`
     : '';
   const dueAt = task?.due_at ? dateTimeLocal(task.due_at) : '';
   return `${noticeMarkup()}${pageHeading(editing ? 'Update this task.' : 'Create a family task.', 'Give the task a clear name, a language, and a point value. Child tasks always require parent approval.')}
@@ -542,22 +542,22 @@ function renderRewardsPage() {
     const settings = state.data.settings || { points_per_minute: 5, daily_limit: 30 };
     const requests = state.data.rewards || [];
     return `${noticeMarkup()}${pageHeading('Rewards stay in your hands.', 'Review requests and set the family’s daily extra-time allowance. Approving a request does not change device controls.')}
-      <div class="ft-layout-grid"><section class="ft-section"><h2>Reward Requests</h2>${requests.length
+      <div class="ft-layout-grid"><section class="ft-section"><h2>Reward requests</h2>${requests.length
         ? requests.map((reward) => `<article class="ft-reward-row"><span><strong>${escapeHtml(reward.name)}</strong><small>${escapeHtml(reward.child_name)} · ${Number(reward.points)} points${Number(reward.extra_minutes) ? ` · ${Number(reward.extra_minutes)} minutes` : ''} · ${escapeHtml(reward.status)}</small></span>${reward.status === 'pending' ? `<span class="ft-actions"><button class="ft-button" type="button" data-action="decide-reward" data-id="${escapeHtml(reward.id)}" data-decision="approve">Approve</button><button class="ft-button ft-button-quiet" type="button" data-action="decide-reward" data-id="${escapeHtml(reward.id)}" data-decision="reject">Decline</button></span>` : ''}</article>`).join('')
         : emptyState('No reward requests', 'Requests from linked learners will appear here.')}
-      </section><aside class="ft-section"><h2>Reward Rules</h2><form class="ft-form" data-form="settings">
+      </section><aside class="ft-section"><h2>Reward rules</h2><form class="ft-form" data-form="settings">
         <label class="ft-field">Points per minute<input name="pointsPerMinute" type="number" min="1" max="100" value="${Number(settings.points_per_minute) || 5}" required /></label>
         <label class="ft-field">Maximum extra minutes per day<input name="dailyLimit" type="number" min="0" max="240" value="${Number(settings.daily_limit) || 0}" required /></label>
-        <p class="ft-helper">The Limit Is Enforced When You Approve Extra-Time Requests. Ìdíléwa Does Not Control Devices Or Screen-Time Settings.</p>
-        <button class="ft-button" type="submit">Save Reward Rules</button>
+        <p class="ft-helper">The limit is enforced when you approve extra-time requests. Ìdíléwa does not control devices or screen-time settings.</p>
+        <button class="ft-button" type="submit">Save reward rules</button>
       </form></aside></div>`;
   }
   const rewards = state.data.availableRewards || [];
   const requests = state.data.rewards || [];
   return `${noticeMarkup()}${pageHeading('Choose a reward to request.', `You have ${Number(state.data.points) || 0} available points. Your parent or guardian must approve each request.`)}
-    <div class="ft-layout-grid"><section class="ft-section"><h2>Available Rewards</h2>${rewards.map((reward) => `<div class="ft-reward-row"><span><strong>${escapeHtml(reward.name)}</strong><small>${Number(reward.points)} points${Number(reward.minutes) ? ` · ${Number(reward.minutes)} extra minutes` : ''}</small></span><button class="ft-button" type="button" data-action="redeem" data-code="${escapeHtml(reward.code)}" ${Number(state.data.points) < Number(reward.points) ? 'disabled' : ''}>Request</button></div>`).join('')}
-      <p class="ft-helper">Points Are Reserved When You Ask. If A Parent Declines, They Are Returned To Your Balance. Extra-Time Rewards Are Requests Only And Do Not Change A Device Setting.</p>
-    </section><aside class="ft-section"><h2>Your Reward History</h2>${requests.length
+    <div class="ft-layout-grid"><section class="ft-section"><h2>Available rewards</h2>${rewards.map((reward) => `<div class="ft-reward-row"><span><strong>${escapeHtml(reward.name)}</strong><small>${Number(reward.points)} points${Number(reward.minutes) ? ` · ${Number(reward.minutes)} extra minutes` : ''}</small></span><button class="ft-button" type="button" data-action="redeem" data-code="${escapeHtml(reward.code)}" ${Number(state.data.points) < Number(reward.points) ? 'disabled' : ''}>Request</button></div>`).join('')}
+      <p class="ft-helper">Points are reserved when you ask. If a parent declines, they are returned to your balance. Extra-time rewards are requests only and do not change a device setting.</p>
+    </section><aside class="ft-section"><h2>Your reward history</h2>${requests.length
       ? requests.map((reward) => `<div class="ft-reward-row"><span><strong>${escapeHtml(reward.name)}</strong><small>${Number(reward.points)} points · ${escapeHtml(reward.status)} · ${escapeHtml(formatDate(reward.created_at))}</small></span></div>`).join('')
       : emptyState('No requests yet', 'Your requests and their decisions will appear here.')}</aside></div>`;
 }
@@ -576,12 +576,12 @@ function renderNotificationsPage() {
   const pushSupported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
   const permission = pushSupported ? Notification.permission : 'unsupported';
   const deviceStatus = !pushSupported
-    ? 'This Browser Does Not Support Background Notifications.'
+    ? 'This browser does not support background notifications.'
     : permission === 'denied'
-      ? 'Notifications Are Blocked In This Browser. Allow Them In This Site’s Browser Settings To Continue.'
+      ? 'Notifications are blocked in this browser. Allow them in this site’s browser settings to continue.'
       : state.pushEnabled
-        ? 'This Device Is Set To Receive Task Reminders And Family Updates.'
-        : 'Allow Notifications On This Device To Receive Reminders When Idilewa Is Closed.';
+        ? 'This device is set to receive task reminders and family updates.'
+        : 'Allow notifications on this device to receive reminders when Idilewa is closed.';
   const pushButton = !pushSupported || permission === 'denied' ? ''
     : `<button class="ft-button ${state.pushEnabled ? 'ft-button-quiet' : ''}" type="button" data-action="${state.pushEnabled ? 'disable-notifications' : 'enable-notifications'}" ${state.offline ? 'disabled' : ''}>
       ${state.pushEnabled ? 'Turn off on this device' : 'Enable notifications on this device'}
@@ -594,12 +594,12 @@ function renderNotificationsPage() {
           ${item.read_at ? '' : `<button class="ft-button ft-button-quiet ft-button-small" type="button" data-action="read-notification" data-id="${escapeHtml(item.id)}">Mark read</button>`}
         </span>
       </article>`).join('')
-    : emptyState('You’re All Caught Up', 'New Tasks, Reminders, And Reward Decisions Will Appear Here.');
+    : emptyState('You’re all caught up', 'New tasks, reminders, and reward decisions will appear here.');
   return `${noticeMarkup()}${pageHeading('Family notifications.', 'Keep up with task reminders, learner progress, and reward requests.')}
-    <div class="ft-layout-grid"><section class="ft-section"><h2>Recent Updates</h2>${content}</section>
-      <aside class="ft-section"><h2>This Device</h2><p>${escapeHtml(deviceStatus)}</p>${pushButton}
-        <p class="ft-helper">Background Alerts Work Only After Permission Is Granted And This Device Is Registered. Repeat Reminders Are Scheduled On Idilewa’s Server, Not By A Page Timer.</p>
-        <p class="ft-helper">Snoozing Sends One New Reminder After 10 Minutes. A Reminder Can Be Snoozed Up To Three Times.</p>
+    <div class="ft-layout-grid"><section class="ft-section"><h2>Recent updates</h2>${content}</section>
+      <aside class="ft-section"><h2>This device</h2><p>${escapeHtml(deviceStatus)}</p>${pushButton}
+        <p class="ft-helper">Background alerts work only after permission is granted and this device is registered. Repeat reminders are scheduled on Idilewa’s server, not by a page timer.</p>
+        <p class="ft-helper">Snoozing sends one new reminder after 10 minutes. A reminder can be snoozed up to three times.</p>
       </aside></div>`;
 }
 
@@ -608,21 +608,21 @@ function renderNetworkStatus() {
   networkStatus.hidden = !state.offline;
   networkStatus.classList.toggle('is-offline', state.offline);
   networkStatus.textContent = state.offline
-    ? `You’re offline. Showing the saved copy from ${new Date(state.offlineSavedAt || Date.now()).toLocaleString()}. Changes Are Paused Until You Reconnect.`
+    ? `You’re offline. Showing the saved copy from ${new Date(state.offlineSavedAt || Date.now()).toLocaleString()}. Changes are paused until you reconnect.`
     : '';
 }
 
 function renderLoggedOut(message) {
-  roleLabel.textContent = 'Sign In Required';
+  roleLabel.textContent = 'Sign in required';
   navigation.replaceChildren();
   notificationButton.hidden = true;
-  main.innerHTML = `<section class="ft-auth-panel"><h1>Sign In To Open Family Tasks.</h1><p>${escapeHtml(message || 'Use your existing Ìdíléwa account. Parents can manage tasks; linked learners can complete them.')}</p>
-    <div class="ft-auth-links"><a href="/parents.html#/parent-login">Sign In To Your Account</a><a href="/parents.html#/parent-signup">Create A Parent Account</a></div></section>`;
+  main.innerHTML = `<section class="ft-auth-panel"><h1>Sign in to open family tasks.</h1><p>${escapeHtml(message || 'Use your existing Ìdíléwa account. Parents can manage tasks; linked learners can complete them.')}</p>
+    <div class="ft-auth-links"><a href="/parents.html#/parent-login">Sign in to your account</a><a href="/parents.html#/parent-signup">Create a parent account</a></div></section>`;
 }
 
 function disableOfflineControls() {
   if (!state.offline) return;
-  for (const control of main.querySelectorAll('Button, Input, Select, Textarea')) {
+  for (const control of main.querySelectorAll('button, input, select, textarea')) {
     if (control.matches('[data-action="retry"], [data-action="refresh"], [data-view], [data-filter]')) continue;
     control.disabled = true;
   }
@@ -637,7 +637,7 @@ function render() {
   notificationButton.hidden = !isAuthenticated;
   if (!state.data) {
     if (state.loading) {
-      main.innerHTML = '<p class="ft-loading" role="status">Loading Your Family Tasks…</p>';
+      main.innerHTML = '<p class="ft-loading" role="status">Loading your family tasks…</p>';
       return;
     }
     if (state.authRequired) {
@@ -645,21 +645,21 @@ function render() {
       return;
     }
     if (state.planRequired) {
-      roleLabel.textContent = 'Family Task Service';
+      roleLabel.textContent = 'Family task service';
       navigation.replaceChildren();
-      main.innerHTML = `<section class="ft-auth-panel"><h1>Family Tasks Come With The Family Plan.</h1><p>${escapeHtml(state.message || 'Your account is set up, but family tasks are part of the Family plan.')}</p><div class="ft-auth-links"><a href="/pricing">Compare The Plans</a><a href="/parents.html#/parent-dashboard">Back To Your Dashboard</a></div></section>`;
+      main.innerHTML = `<section class="ft-auth-panel"><h1>Family tasks come with the Family plan.</h1><p>${escapeHtml(state.message || 'Your account is set up, but family tasks are part of the Family plan.')}</p><div class="ft-auth-links"><a href="/pricing">Compare the plans</a><a href="/parents.html#/parent-dashboard">Back to your dashboard</a></div></section>`;
       return;
     }
-    roleLabel.textContent = 'Family Task Service';
+    roleLabel.textContent = 'Family task service';
     navigation.replaceChildren();
-    main.innerHTML = `${noticeMarkup()}<section class="ft-auth-panel"><h1>Family Tasks Are Temporarily Unavailable.</h1><p>Try Again In A Moment. If The Problem Continues, Contact Idilewa Support.</p><button class="ft-button" type="button" data-action="retry">Try Again</button></section>`;
+    main.innerHTML = `${noticeMarkup()}<section class="ft-auth-panel"><h1>Family tasks are temporarily unavailable.</h1><p>Try again in a moment. If the problem continues, contact Idilewa support.</p><button class="ft-button" type="button" data-action="retry">Try again</button></section>`;
     return;
   }
-  roleLabel.textContent = state.data.role === 'parent' ? 'Parent Account'
-    : state.data.role === 'child' ? 'Learner Account' : 'Adult Account';
+  roleLabel.textContent = state.data.role === 'parent' ? 'Parent account'
+    : state.data.role === 'child' ? 'Learner account' : 'Adult account';
   renderNavigation();
   if (state.loading) {
-    main.innerHTML = '<p class="ft-loading" role="status">Refreshing Family Tasks…</p>';
+    main.innerHTML = '<p class="ft-loading" role="status">Refreshing family tasks…</p>';
   } else if (state.view === 'create') {
     const task = state.editTaskId ? state.data.tasks.find((item) => item.id === state.editTaskId) : null;
     main.innerHTML = taskFormMarkup(task);
@@ -692,7 +692,7 @@ async function refresh({ keepMessage = false, quiet = false } = {}) {
     const data = await requestApi();
     state.loading = false;
     if (!['parent', 'child', 'adult'].includes(data.role)) {
-      throw new Error('This Account Cannot Open Family Tasks.');
+      throw new Error('This account cannot open family tasks.');
     }
     state.authRequired = false;
     state.planRequired = false;
@@ -737,30 +737,30 @@ async function refresh({ keepMessage = false, quiet = false } = {}) {
           return false;
         }
       } catch (cacheError) {
-        console.warn('[Family-Tasks] Offline Snapshot Could Not Be Restored.', cacheError);
+        console.warn('[family-tasks] Offline snapshot could not be restored.', cacheError);
       }
     }
-    setMessage(error instanceof Error ? error.message : 'Family Tasks Could Not Be Loaded.', true);
+    setMessage(error instanceof Error ? error.message : 'Family tasks could not be loaded.', true);
     render();
     return false;
   }
 }
 
 async function performAction(action, id, options = {}) {
-  if (state.offline) throw new Error('Reconnect To Save Changes To Family Tasks.');
+  if (state.offline) throw new Error('Reconnect to save changes to family tasks.');
   const { success, ...payload } = options;
   const body = { action, taskId: id, ...payload };
   await requestApi('PATCH', body);
   state.revisingId = '';
   state.editTaskId = '';
   if (await refresh()) {
-    setMessage(success || 'Your Change Has Been Saved.');
+    setMessage(success || 'Your change has been saved.');
     render();
   }
 }
 
 main?.addEventListener('click', async (event) => {
-  const target = event.target instanceof Element ? event.target.closest('[Data-Action], [Data-View], [Data-Filter]') : null;
+  const target = event.target instanceof Element ? event.target.closest('[data-action], [data-view], [data-filter]') : null;
   if (!target) return;
   try {
     if (target.dataset.view) {
@@ -784,7 +784,7 @@ main?.addEventListener('click', async (event) => {
       render();
     } else if (action === 'sign-out') {
       const result = await signOut();
-      if (!result?.signedOut) throw new Error('You Could Not Be Signed Out. Please Try Again.');
+      if (!result?.signedOut) throw new Error('You could not be signed out. Please try again.');
       await clearOfflineSnapshot(state.data?.userId);
       window.location.assign('/');
     } else if (action === 'edit') {
@@ -799,49 +799,49 @@ main?.addEventListener('click', async (event) => {
       render();
       main.querySelector('[data-form="revision"] textarea')?.focus();
     } else if (action === 'delete') {
-      if (state.offline) throw new Error('Reconnect To Change Family Tasks.');
-      if (window.confirm('Delete This Assigned Task? Completed Work Cannot Be Deleted.')) {
-        await performAction('delete', id, { success: 'Task Deleted.' });
+      if (state.offline) throw new Error('Reconnect to change family tasks.');
+      if (window.confirm('Delete this assigned task? Completed work cannot be deleted.')) {
+        await performAction('delete', id, { success: 'Task deleted.' });
       }
     } else if (action === 'approve') {
-      await performAction('approve', id, { success: 'Task Approved And Points Awarded.' });
+      await performAction('approve', id, { success: 'Task approved and points awarded.' });
     } else if (['start', 'pause', 'submit', 'complete'].includes(action)) {
-      await performAction(action, id, { success: action === 'submit' ? 'Task Submitted For Parent Approval.' : 'Task Updated.' });
+      await performAction(action, id, { success: action === 'submit' ? 'Task submitted for parent approval.' : 'Task updated.' });
     } else if (action === 'redeem') {
       await requestApi('POST', { type: 'reward', code: target.dataset.code });
       if (await refresh()) {
-        setMessage('Reward Request Sent To Your Parent.');
+        setMessage('Reward request sent to your parent.');
         render();
       }
     } else if (action === 'decide-reward') {
       await requestApi('PATCH', { action: 'decide-reward', rewardId: id, decision: target.dataset.decision });
       if (await refresh()) {
-        setMessage(target.dataset.decision === 'approve' ? 'Reward Approved.' : 'Reward Declined And Points Returned.');
+        setMessage(target.dataset.decision === 'approve' ? 'Reward approved.' : 'Reward declined and points returned.');
         render();
       }
     } else if (action === 'disable-alarm') {
       await requestApi('POST', { type: 'task-alarm', taskId: id, enabled: false });
-      if (await refresh()) setMessage('Reminder Turned Off.');
+      if (await refresh()) setMessage('Reminder turned off.');
       render();
     } else if (action === 'read-notification') {
       await requestApi('PATCH', { action: 'read-notification', notificationId: id });
-      if (await refresh()) setMessage('Notification Marked As Read.');
+      if (await refresh()) setMessage('Notification marked as read.');
       render();
     } else if (action === 'snooze') {
       const result = await requestApi('POST', { type: 'snooze-notification', notificationId: id });
-      if (await refresh()) setMessage(result.message || 'Reminder Snoozed For 10 Minutes.');
+      if (await refresh()) setMessage(result.message || 'Reminder snoozed for 10 minutes.');
       render();
     } else if (action === 'enable-notifications') {
       await enableDeviceNotifications();
-      if (await refresh()) setMessage('Notifications Are Enabled On This Device.');
+      if (await refresh()) setMessage('Notifications are enabled on this device.');
       render();
     } else if (action === 'disable-notifications') {
       await disableDeviceNotifications();
-      if (await refresh()) setMessage('Notifications Are Turned Off On This Device.');
+      if (await refresh()) setMessage('Notifications are turned off on this device.');
       render();
     }
   } catch (error) {
-    setMessage(error instanceof Error ? error.message : 'The Request Could Not Be Completed.', true);
+    setMessage(error instanceof Error ? error.message : 'The request could not be completed.', true);
     render();
   }
 });
@@ -851,12 +851,12 @@ main?.addEventListener('submit', async (event) => {
   if (!form) return;
   event.preventDefault();
   try {
-    if (state.offline) throw new Error('Reconnect To Save Changes To Family Tasks.');
+    if (state.offline) throw new Error('Reconnect to save changes to family tasks.');
     const values = new FormData(form);
     if (form.dataset.form === 'alarm') {
       const localValue = String(values.get('alarmAt') || '');
       const alarmDate = new Date(localValue);
-      if (!Number.isFinite(alarmDate.getTime())) throw new Error('Choose A Valid Reminder Date And Time.');
+      if (!Number.isFinite(alarmDate.getTime())) throw new Error('Choose a valid reminder date and time.');
       await requestApi('POST', {
         type: 'task-alarm',
         taskId: form.dataset.id,
@@ -868,7 +868,7 @@ main?.addEventListener('submit', async (event) => {
         sound: String(values.get('sound') || 'chime'),
         notifyParent: values.get('notifyParent') === 'on',
       });
-      if (await refresh()) setMessage('Reminder Saved.');
+      if (await refresh()) setMessage('Reminder saved.');
     } else if (form.dataset.form === 'task') {
       const dueValue = String(values.get('dueAt') || '');
       const payload = {
@@ -884,10 +884,10 @@ main?.addEventListener('submit', async (event) => {
       };
       if (payload.taskId) {
         await requestApi('PATCH', { ...payload, action: 'edit' });
-        setMessage('Task Updated.');
+        setMessage('Task updated.');
       } else {
         await requestApi('POST', payload);
-        setMessage('Task Created.');
+        setMessage('Task created.');
       }
       state.view = 'tasks';
       state.editTaskId = '';
@@ -899,15 +899,15 @@ main?.addEventListener('submit', async (event) => {
         dailyLimit: Number(values.get('dailyLimit')),
       });
       await refresh();
-      setMessage('Reward Rules Saved.');
+      setMessage('Reward rules saved.');
     } else if (form.dataset.form === 'revision') {
       const id = form.dataset.id;
       const feedback = String(values.get('feedback') || '').trim();
-      await performAction('revise', id, { feedback, success: 'Feedback Sent To The Learner.' });
+      await performAction('revise', id, { feedback, success: 'Feedback sent to the learner.' });
     }
     render();
   } catch (error) {
-    setMessage(error instanceof Error ? error.message : 'The Form Could Not Be Saved.', true);
+    setMessage(error instanceof Error ? error.message : 'The form could not be saved.', true);
     render();
   }
 });
@@ -921,11 +921,11 @@ notificationButton?.addEventListener('click', () => {
 document.querySelector('[data-action="sign-out"]')?.addEventListener('click', async () => {
   try {
     const result = await signOut();
-    if (!result?.signedOut) throw new Error('You Could Not Be Signed Out. Please Try Again.');
+    if (!result?.signedOut) throw new Error('You could not be signed out. Please try again.');
     await clearOfflineSnapshot(state.data?.userId);
     window.location.assign('/');
   } catch (error) {
-    setMessage(error instanceof Error ? error.message : 'Sign Out Could Not Be Completed.', true);
+    setMessage(error instanceof Error ? error.message : 'Sign out could not be completed.', true);
     render();
   }
 });
@@ -954,7 +954,7 @@ if (supabase) {
       if (realtimeChannel) void supabase.removeChannel(realtimeChannel);
       realtimeChannel = null;
       void clearOfflineSnapshot(previousUserId).catch((error) => {
-        console.warn('[Family-Tasks] Offline Account Data Could Not Be Cleared.', error);
+        console.warn('[family-tasks] Offline account data could not be cleared.', error);
       });
       render();
     } else if (event === 'SIGNED_IN' && session?.user?.id !== state.data?.userId) {
@@ -975,7 +975,7 @@ if ('serviceWorker' in navigator) {
     }
   });
   void registerTaskServiceWorker().catch((error) => {
-    console.warn('[Family-Tasks] Offline Page Support Could Not Be Enabled.', error);
+    console.warn('[family-tasks] Offline page support could not be enabled.', error);
   });
 }
 

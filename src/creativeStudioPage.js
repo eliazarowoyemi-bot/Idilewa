@@ -1,14 +1,14 @@
 import { validateLearnerProjectBundle, validateSceneDocument } from './creativeStudioValidation.js';
 
 function reportImportError(error, prefix) {
-  const detail = error instanceof Error ? error.message : 'The File Could Not Be Read.';
+  const detail = error instanceof Error ? error.message : 'The file could not be read.';
   if (typeof window.notify === 'function') window.notify(`${prefix} ${detail}`);
   else console.error(`${prefix} ${detail}`);
 }
 
 function readJsonFile(file, maxBytes) {
-  if (!file) throw new Error('Choose A Project File First.');
-  if (file.size < 1 || file.size > maxBytes) throw new Error('The Selected File Is Empty Or Too Large.');
+  if (!file) throw new Error('Choose a project file first.');
+  if (file.size < 1 || file.size > maxBytes) throw new Error('The selected file is empty or too large.');
   return file.text().then((text) => JSON.parse(text));
 }
 
@@ -17,7 +17,7 @@ function installStudioNavigationMenu() {
   const menu = document.getElementById('studioNavigationMenu');
   const tabs = document.getElementById('tabs');
   if (!toggle || !menu || !tabs) {
-    throw new Error('Creative Studio Navigation Menu Is Missing A Required Control.');
+    throw new Error('Creative Studio navigation menu is missing a required control.');
   }
 
   const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
@@ -28,7 +28,7 @@ function installStudioNavigationMenu() {
   };
 
   menu.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element) || !event.target.closest('.Tabs Button')) return;
+    if (!(event.target instanceof Element) || !event.target.closest('.tabs button')) return;
     queueMicrotask(() => {
       if (menu.hidden) toggle.focus();
     });
@@ -42,8 +42,8 @@ function installStudioNavigationMenu() {
 
   menu.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
-    if (event.target.closest('.Tabs Button')) close(true);
-    else if (event.target.closest('.Studio-Site-Nav A')) close();
+    if (event.target.closest('.tabs button')) close(true);
+    else if (event.target.closest('.studio-site-nav a')) close();
   });
 
   menu.addEventListener('focusout', (event) => {
@@ -62,7 +62,7 @@ function installStudioNavigationMenu() {
 
 function installLearnerProjectImport() {
   const input = document.getElementById('studioImport114');
-  if (!input) throw new Error('Creative Studio Project-Import Control Is Missing.');
+  if (!input) throw new Error('Creative Studio project-import control is missing.');
 
   input.onchange = async (event) => {
     const source = event.currentTarget;
@@ -72,10 +72,10 @@ function installLearnerProjectImport() {
       const bundle = await readJsonFile(file, 15_000_000);
       const safe = validateLearnerProjectBundle(bundle, file.size);
       if (typeof window.loadProject !== 'function') {
-        throw new Error('Project Loading Is Unavailable. Reload The Page And Try Again.');
+        throw new Error('Project loading is unavailable. Reload the page and try again.');
       }
       if (!window.idilewaCreativeStudioBridge) {
-        throw new Error('Project Import Is Unavailable. Reload The Page And Try Again.');
+        throw new Error('Project import is unavailable. Reload the page and try again.');
       }
       let previous;
       try {
@@ -85,7 +85,7 @@ function installLearnerProjectImport() {
           ['idilewa-v113-mode', localStorage.getItem('idilewa-v113-mode')],
         ]);
       } catch {
-        throw new Error('This Browser Does Not Allow Access To Local Project Storage.');
+        throw new Error('This browser does not allow access to local project storage.');
       }
       try {
         localStorage.setItem('idilewa-m10', safe.project);
@@ -108,10 +108,10 @@ function installLearnerProjectImport() {
       }
       window.idilewaCreativeStudioBridge.setMotion(safe.motion);
       window.loadProject();
-      if (typeof window.notify !== 'function') throw new Error('Import Status Notifications Are Unavailable.');
-      window.notify('Project Imported On This Device.');
+      if (typeof window.notify !== 'function') throw new Error('Import status notifications are unavailable.');
+      window.notify('Project imported on this device.');
     } catch (error) {
-      reportImportError(error, 'Could Not Import This Project.');
+      reportImportError(error, 'Could not import this project.');
     } finally {
       source.value = '';
     }
@@ -120,7 +120,7 @@ function installLearnerProjectImport() {
 
 function installSceneImport() {
   if (typeof window.sceneImportJSON !== 'function') {
-    throw new Error('Creative Studio Scene-Import Action Is Missing.');
+    throw new Error('Creative Studio scene-import action is missing.');
   }
 
   window.sceneImportJSON = () => {
@@ -138,9 +138,9 @@ function installSceneImport() {
         const documentData = await readJsonFile(file, 15_000_000);
         const safe = validateSceneDocument(documentData);
         window.idilewaCreativeStudioBridge.importScene(safe.scene, safe.camera, safe.dialogue);
-        window.notify?.('Scene Imported On This Device.');
+        window.notify?.('Scene imported on this device.');
       } catch (error) {
-        reportImportError(error, 'Could Not Import This Scene.');
+        reportImportError(error, 'Could not import this scene.');
       } finally {
         input.value = '';
         input.remove();

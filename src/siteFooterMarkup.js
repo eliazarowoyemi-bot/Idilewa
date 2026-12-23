@@ -57,7 +57,7 @@ export function createSiteBottomNavigationMarkup(activeKey = '') {
     </a>`;
   }).join('');
 
-  return `<nav aria-label="Primary Navigation" class="idilewa-mobile-tabs" data-idilewa-mobile-tabs>${links}</nav>`;
+  return `<nav aria-label="Primary navigation" class="idilewa-mobile-tabs" data-idilewa-mobile-tabs>${links}</nav>`;
 }
 
 const socialIcons = `
@@ -94,7 +94,7 @@ export function createSiteFooterMarkup(renderLink = defaultLink) {
   return `<footer class="idFooter idilewa-site-footer" id="about-footer">
     <div class="idFooterInner">
       <section class="idFootAbout">
-        <a class="idFootBrand" href="/" aria-label="Ìdíléwa Home">
+        <a class="idFootBrand" href="/" aria-label="Ìdíléwa home">
           ${createSiteBrandMarkup()}
         </a>
         <h2>About Us</h2>
@@ -107,16 +107,16 @@ export function createSiteFooterMarkup(renderLink = defaultLink) {
       </section>
       <section class="idFootQuick">
         <h2>Quick Links</h2>
-        <nav aria-label="Footer Quick Links">${footerLinks.map((item) => renderLink(item, defaultLink)).join('')}</nav>
+        <nav aria-label="Footer quick links">${footerLinks.map((item) => renderLink(item, defaultLink)).join('')}</nav>
       </section>
       <section class="idFootConnect">
         <h2>Get Connected</h2>
-        <div aria-label="Social Platforms" class="idSocialRow">${socialIcons}</div>
+        <div aria-label="Social platforms" class="idSocialRow">${socialIcons}</div>
         <p class="socialNote">Social Profile Links Will Be Added When Verified.</p>
       </section>
     </div>
     <div class="idFootBottom">
-      <span>© <span data-footer-year></span> Ìdíléwa · Èdè Wa, Àṣà Wa, Ìdílé Wa.</span>
+      <span>© <span data-footer-year></span> Ìdíléwa · Èdè wa, àṣà wa, ìdílé wa.</span>
       <a class="idFootStart" href="/?view=academy" data-footer-view="academy">Start Learning Now <span aria-hidden="true">→</span></a>
     </div>
   </footer>`;

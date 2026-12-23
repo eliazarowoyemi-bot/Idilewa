@@ -1,0 +1,1096 @@
+/* ==========================================================================
+   Ìdíléwa homepage: 26-effect motion and tactile UI layer
+   All continuous motion uses transform and opacity. Draw effects use
+   stroke-dashoffset. Reduced-motion users get the final state without motion.
+   ========================================================================== */
+
+html body.id-app.app-ready {
+  --fx-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fx-accent: var(--app-leaf, #2d8a4e);
+  --fx-accent-edge: var(--app-leaf-edge, #1d5c34);
+  --fx-accent-soft: var(--app-tint, #e8f6f0);
+  --fx-accent-line: #9fcdb0;
+}
+
+/* 5. Language accent colours (switch smoothly with the selector) */
+html body.id-app.app-ready[data-fx-lang="ig"] {
+  --fx-accent: #b08968;
+  --fx-accent-edge: #87664a;
+  --fx-accent-soft: #f8efe8;
+  --fx-accent-line: #dfc4ad;
+}
+
+html body.id-app.app-ready[data-fx-lang="ha"] {
+  --fx-accent: #0e7490;
+  --fx-accent-edge: #0a5568;
+  --fx-accent-soft: #e7f4f7;
+  --fx-accent-line: #9ccfd9;
+}
+
+html body.id-app.app-ready[data-fx-lang="sw"] {
+  --fx-accent: #35688f;
+  --fx-accent-edge: #244c6b;
+  --fx-accent-soft: #eaf1f7;
+  --fx-accent-line: #abc5d9;
+}
+
+/* ==========================================================================
+   1. Skeuomorphic 3D primary actions
+   ========================================================================== */
+
+html body.id-app.app-ready :is(
+  .heroActions .sakuga-hero-primary,
+  #fruitStart,
+  #dgStart,
+  #dgNext,
+  #dgReady,
+  #dgAgain,
+  .dgPrimary,
+  #sharedContinue,
+  #codeLab .primary,
+  #learning .primary
+) {
+  position: relative;
+  border-radius: 16px !important;
+  border: 2px solid var(--app-green-edge, #0e261c) !important;
+  border-bottom: 4px solid #091c14 !important;
+  box-shadow: none !important;
+  transition: transform 90ms ease, border-bottom-width 90ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+html body.id-app.app-ready :is(#fruitStart, #dgStart, #dgNext, #dgReady, #dgAgain, .dgPrimary, #sharedContinue, #codeLab .primary, #learning .primary) {
+  background: var(--app-green, #1b4332) !important;
+  color: #ffffff !important;
+}
+
+html body.id-app.app-ready .heroActions .sakuga-hero-secondary {
+  position: relative;
+  border-radius: 16px !important;
+  border: 2px solid var(--app-line, #e2e8f0) !important;
+  border-bottom: 4px solid var(--app-line-strong, #cbd5e1) !important;
+  background: #ffffff !important;
+  color: var(--app-green, #1b4332) !important;
+  box-shadow: none !important;
+  transition: transform 90ms ease, border-bottom-width 90ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+html body.id-app.app-ready .heroActions .sakuga-hero-secondary:active {
+  transform: translateY(4px) !important;
+  border-bottom-width: 0 !important;
+}
+
+html body.id-app.app-ready :is(#fruitStart, #dgStart, #dgNext, #dgReady, #dgAgain, .dgPrimary, #sharedContinue, #codeLab .primary, #learning .primary, #fruitAnswers button):active {
+  transform: translateY(4px) !important;
+  border-bottom-width: 0 !important;
+}
+
+html body.id-app.app-ready #dgAgain {
+  background: #ffffff !important;
+  color: var(--app-green, #1b4332) !important;
+  border-color: var(--app-line, #e2e8f0) !important;
+  border-bottom-color: var(--app-line-strong, #cbd5e1) !important;
+}
+
+/* ==========================================================================
+   2. Spring physics for modals and card interactions
+   ========================================================================== */
+
+@keyframes fxSpringIn {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.9); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes fxFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+html body.id-app.app-ready :is(.card, .game-directory-card, .tutorCard, .step, .quizChoice, .discoverTab, .tutorFilters button, .app-subtab, .idilewa-game-tile, .testNav, .fx-sound-toggle) {
+  transition: transform 320ms var(--fx-spring), border-color 200ms ease, background-color 250ms ease, color 200ms ease, opacity 200ms ease;
+}
+
+html body.id-app.app-ready :is(.card, .game-directory-card, .tutorCard, .step):hover {
+  transform: translate3d(0, -2px, 0) scale(1.012);
+}
+
+html body.id-app.app-ready :is(.card, .game-directory-card, .tutorCard, .step):active,
+html body.id-app.app-ready :is(.card, .game-directory-card, .tutorCard, .step).is-pressed {
+  transform: translate3d(0, 2px, 0) scale(0.985) !important;
+}
+
+#idilewaSharedQuiz[aria-hidden="false"] {
+  animation: fxFadeIn 200ms ease both;
+}
+
+#idilewaSharedQuiz[aria-hidden="false"] .qcard {
+  animation: fxSpringIn 440ms var(--fx-spring) both;
+}
+
+#tutorModal:not([hidden]) {
+  animation: fxFadeIn 220ms ease both;
+}
+
+#tutorModal:not([hidden]) .tutorDialog {
+  animation: fxSpringIn 460ms var(--fx-spring) both;
+}
+
+#tutorModal.fx-closing {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+#tutorModal.fx-closing .tutorDialog {
+  transform: translate3d(0, 12px, 0) scale(0.94);
+  transition: transform 200ms ease, opacity 200ms ease;
+  opacity: 0;
+}
+
+/* ==========================================================================
+   3. Frosted glass blur behind overlays and sticky navigation
+   ========================================================================== */
+
+html body.id-app.app-ready .app-topbar,
+html body.id-app.app-ready .app-subnav,
+html body.id-app.app-ready .app-focus-bar,
+html body.id-app.app-ready .app-thumb-bar,
+html body.id-app.app-ready .app-rail {
+  background: rgba(255, 255, 255, 0.86) !important;
+  -webkit-backdrop-filter: saturate(140%) blur(10px) !important;
+  backdrop-filter: saturate(140%) blur(10px) !important;
+}
+
+#idilewaSharedQuiz {
+  background: rgba(15, 23, 42, 0.42) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+#tutorModal {
+  background: rgba(15, 23, 42, 0.42) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+#tutorModal .tutorDialog,
+#idilewaSharedQuiz .qcard {
+  background: rgba(255, 255, 255, 0.94) !important;
+}
+
+/* ==========================================================================
+   4. Bounce: celebration character and active stage milestone
+   ========================================================================== */
+
+@keyframes fxBounce {
+  0% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  55% { transform: translate3d(0, -14px, 0) scale(1.06, 0.94); }
+  100% { transform: translate3d(0, 0, 0) scale(0.96, 1.06); }
+}
+
+#discoveryGames .dgDancer {
+  display: inline-block;
+  animation: fxBounce 560ms cubic-bezier(0.28, 0.84, 0.42, 1) infinite alternate !important;
+}
+
+#discoveryGames .dgConfetti {
+  animation: fxConfettiFall 1.4s linear infinite !important;
+}
+
+@keyframes fxConfettiFall {
+  0% { transform: translate3d(0, -28px, 0) rotate(0deg); opacity: 0.2; }
+  40% { opacity: 1; }
+  100% { transform: translate3d(0, 74px, 0) rotate(8deg); opacity: 0.15; }
+}
+
+html body.id-app.app-ready .step.active .stepIcon {
+  animation: fxBounce 1.8s cubic-bezier(0.28, 0.84, 0.42, 1) infinite alternate;
+  transform-origin: 50% 100%;
+}
+
+html body.id-app.app-ready .step.fx-milestone .stepIcon {
+  animation: fxBounce 480ms cubic-bezier(0.28, 0.84, 0.42, 1) 3 alternate;
+}
+
+html body.id-app.app-ready #p2PathMount .p2-node.fx-milestone {
+  animation: fxBounce 480ms cubic-bezier(0.28, 0.84, 0.42, 1) 3 alternate;
+  transform-origin: 50% 100%;
+}
+
+/* ==========================================================================
+   5. Smooth colour transitions on language and difficulty switches
+   ========================================================================== */
+
+html body.id-app.app-ready :is(
+  .app-subtab,
+  .app-tab__icon,
+  .card,
+  .step,
+  .stepNumber,
+  .quizChoice,
+  #fruitAnswers button,
+  .tutorFilters button,
+  .dgTabs button,
+  .discoverTab,
+  .dgChoices button,
+  .dgToolbar button,
+  select
+) {
+  transition: background-color 320ms var(--fx-ease), border-color 320ms var(--fx-ease), color 220ms ease, transform 320ms var(--fx-spring), box-shadow 260ms ease;
+}
+
+html body.id-app.app-ready .app-subtab.is-active {
+  background: var(--fx-accent-soft) !important;
+  color: var(--fx-accent) !important;
+  border-color: var(--fx-accent) !important;
+  border-bottom-color: var(--fx-accent-edge) !important;
+}
+
+html body.id-app.app-ready .app-tab.is-active .app-tab__icon {
+  background: var(--fx-accent-soft);
+}
+
+html body.id-app.app-ready .app-tab.is-active {
+  color: var(--fx-accent);
+}
+
+html body.id-app.app-ready .step.active .stepNumber {
+  background: var(--fx-accent-soft);
+  color: var(--fx-accent-edge);
+}
+
+html body.id-app.app-ready .step.active {
+  border-color: var(--fx-accent) !important;
+  border-bottom-color: var(--fx-accent-edge) !important;
+  background: var(--fx-accent-soft) !important;
+}
+
+html body.id-app.app-ready :is(#academy .card.selected, #homeLanguages .card:hover) {
+  border-color: var(--fx-accent) !important;
+  border-bottom-color: var(--fx-accent-edge) !important;
+}
+
+html body.id-app.app-ready #academy .card.selected {
+  background: var(--fx-accent-soft) !important;
+}
+
+html body.id-app.app-ready .fx-color-pop {
+  animation: fxColorPop 360ms var(--fx-spring);
+}
+
+@keyframes fxColorPop {
+  0% { transform: scale(0.96); }
+  60% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+/* ==========================================================================
+   7. Draw: winding stage connectors and completion checkmarks
+   ========================================================================== */
+
+html body.id-app.app-ready #learning .steps {
+  position: relative;
+  isolation: isolate;
+}
+
+html body.id-app.app-ready #learning .steps > .step {
+  position: relative;
+  z-index: 1;
+}
+
+.fx-connectors {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.fx-connectors path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fx-connectors .fx-line-base {
+  stroke: var(--fx-accent-line, #c7e3d1);
+  stroke-width: 6;
+  opacity: 0.55;
+}
+
+.fx-connectors .fx-line {
+  stroke: var(--fx-accent, #2d8a4e);
+  stroke-width: 3;
+  stroke-dasharray: var(--fx-len, 1000);
+  stroke-dashoffset: var(--fx-len, 1000);
+  transition: stroke-dashoffset 2.6s var(--fx-ease);
+}
+
+.fx-connectors.is-drawn .fx-line {
+  stroke-dashoffset: 0;
+}
+
+.fx-step-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--fx-accent, #2d8a4e);
+  color: #ffffff;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.fx-step-check path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  animation: fxDrawCheck 620ms var(--fx-ease) 240ms forwards;
+}
+
+@keyframes fxDrawCheck {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ==========================================================================
+   8. Fade: learner stories cross-fade and tab cross-fade
+   ========================================================================== */
+
+html body.id-app.app-ready #testimonials .testSlide {
+  transition: opacity 480ms var(--fx-ease), transform 480ms var(--fx-ease);
+}
+
+html body.id-app.app-ready #testimonials .testSlide .testCard {
+  opacity: 0.25;
+  transform: scale(0.985);
+  transition: opacity 480ms var(--fx-ease), transform 480ms var(--fx-ease);
+}
+
+html body.id-app.app-ready #testimonials .testSlide.fx-current .testCard {
+  opacity: 1;
+  transform: none;
+}
+
+html body.id-app.app-ready main#main > section:not(.hidden) {
+  animation: fxViewCrossFade 260ms var(--fx-ease) backwards !important;
+}
+
+@keyframes fxViewCrossFade {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ==========================================================================
+   9. Glow: active stage node and progress indicator halo
+   ========================================================================== */
+
+@keyframes fxGlowPulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 0.95; transform: scale(1.16); }
+}
+
+html body.id-app.app-ready .step.active .stepNumber {
+  position: absolute;
+  overflow: visible;
+}
+
+html body.id-app.app-ready .step.active .stepNumber::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: var(--fx-accent, #2d8a4e);
+  opacity: 0.45;
+  z-index: -1;
+  animation: fxGlowPulse 1.9s ease-in-out infinite;
+}
+
+html body.id-app.app-ready .app-focus-progress > span,
+html body.id-app.app-ready .journeyProgress .bar > div,
+html body.id-app.app-ready #learning .bar > div {
+  position: relative;
+  overflow: hidden;
+}
+
+html body.id-app.app-ready .app-focus-progress > span {
+  background: linear-gradient(90deg, var(--fx-accent, #2d8a4e), #4fb56f);
+}
+
+html body.id-app.app-ready .app-focus-progress > span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 10px 4px rgba(45, 138, 78, 0.55);
+  animation: fxGlowPulse 1.7s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   10. Grow: progress bars and accordion drawers
+   ========================================================================== */
+
+html body.id-app.app-ready .app-focus-progress > span,
+html body.id-app.app-ready .journeyProgress .bar > div,
+html body.id-app.app-ready #learning .bar > div,
+html body.id-app.app-ready .app-side-bar > span {
+  transition: width 620ms var(--fx-ease), background-color 320ms ease;
+}
+
+html body.id-app.app-ready details > summary {
+  cursor: pointer;
+}
+
+html body.id-app.app-ready details > summary .id-acc-plus,
+html body.id-app.app-ready details > summary > span[aria-hidden="true"]:last-child {
+  transition: transform 320ms var(--fx-spring);
+}
+
+html body.id-app.app-ready details[open] > summary .id-acc-plus,
+html body.id-app.app-ready details[open] > summary > span[aria-hidden="true"]:last-child {
+  transform: rotate(45deg);
+}
+
+html body.id-app.app-ready .id-learning-accordion[open] .id-acc-body {
+  animation: fxAccordionGlow 500ms ease both;
+}
+
+@keyframes fxAccordionGlow {
+  from { opacity: 0.25; transform: translate3d(0, -4px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ==========================================================================
+   11. Morph: Swap direction button and pause slideshow toggle
+   ========================================================================== */
+
+.fx-swap-btn {
+  transition: transform 260ms var(--fx-spring), border-radius 420ms var(--fx-spring), background-color 320ms ease, padding 320ms var(--fx-ease), color 200ms ease;
+}
+
+.fx-swap-icon {
+  display: inline-block;
+  margin-right: 6px;
+  transition: transform 520ms var(--fx-spring);
+}
+
+.fx-swap-btn.is-swapped .fx-swap-icon {
+  transform: rotate(180deg);
+}
+
+.fx-swap-btn.fx-morphing {
+  border-radius: 999px !important;
+  transform: scale(0.97);
+}
+
+.fx-pause-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fx-pause-btn::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 12px;
+  flex: 0 0 10px;
+  background: currentColor;
+  clip-path: polygon(0 0, 32% 0, 32% 100%, 0 100%, 0 100%, 68% 0, 100% 0, 100% 100%, 68% 100%, 68% 100%);
+  transition: clip-path 360ms var(--fx-ease), transform 360ms var(--fx-spring);
+}
+
+.fx-pause-btn[data-state="paused"]::before {
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 0 100%, 100% 50%, 0 100%, 0 100%, 100% 50%, 0 100%);
+  transform: rotate(0deg);
+}
+
+.fx-pause-btn[data-state="playing"]::before {
+  clip-path: polygon(0 0, 34% 0, 34% 100%, 0 100%, 66% 0, 100% 0, 100% 100%, 66% 100%, 0 0, 34% 0, 34% 100%, 0 100%);
+}
+
+/* ==========================================================================
+   12. Orbit: planet icon and decorative dot in Orbit Breaker card
+   ========================================================================== */
+
+.fx-orbit-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-orbit-card .fx-orbit-icon {
+  position: relative;
+  display: inline-block;
+  font-size: 32px;
+  line-height: 1;
+  animation: fxOrbitFloat 5.5s ease-in-out infinite;
+}
+
+.fx-orbit-card .fx-orbit-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--id-clay, #b08968);
+  pointer-events: none;
+  opacity: 0.8;
+  animation: fxOrbitDot 5.5s linear infinite;
+}
+
+.fx-orbit-card::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border: 2px dashed rgba(45, 138, 78, 0.28);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: fxOrbitRing 9s linear infinite;
+}
+
+@keyframes fxOrbitFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-6deg); }
+  25% { transform: translate3d(5px, -4px, 0) rotate(4deg); }
+  50% { transform: translate3d(0, -7px, 0) rotate(8deg); }
+  75% { transform: translate3d(-5px, -4px, 0) rotate(-2deg); }
+}
+
+@keyframes fxOrbitDot {
+  from { transform: rotate(0deg) translateX(20px) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(20px) rotate(-360deg); }
+}
+
+@keyframes fxOrbitRing {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   13. Parallax: hero illustration
+   ========================================================================== */
+
+html body.id-app.app-ready .hero .art .heroIllustration {
+  will-change: transform;
+  transform-origin: 50% 55%;
+}
+
+/* ==========================================================================
+   14. Particles: ambient sparkles around the learning adventure header
+   ========================================================================== */
+
+.fx-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.fx-particle {
+  position: absolute;
+  left: var(--fx-x, 50%);
+  top: var(--fx-y, 50%);
+  width: var(--fx-s, 6px);
+  height: var(--fx-s, 6px);
+  border-radius: 50%;
+  background: var(--fx-c, #f6c453);
+  opacity: 0;
+  animation: fxTwinkle var(--fx-d, 4.2s) ease-in-out var(--fx-delay, 0s) infinite;
+}
+
+@keyframes fxTwinkle {
+  0%, 100% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.4); }
+  35% { opacity: 0.85; transform: translate3d(0, -6px, 0) scale(1); }
+  65% { opacity: 0.55; transform: translate3d(3px, -14px, 0) scale(0.8); }
+}
+
+html body.id-app.app-ready .journeyHero,
+.fx-super-card {
+  position: relative;
+  overflow: hidden;
+}
+
+html body.id-app.app-ready .journeyHero > :not(.fx-particles) {
+  position: relative;
+  z-index: 1;
+}
+
+.fx-super-card > :not(.fx-particles) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   15. Pulse: recording button and lost-life heart
+   ========================================================================== */
+
+@keyframes fxPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: 0.72; }
+}
+
+html body.id-app.app-ready #studio button[onclick*="recordDemo"].is-recording {
+  background: #fff1f0 !important;
+  border-color: #fca5a5 !important;
+  border-bottom-color: #ef4444 !important;
+  color: #b91c1c !important;
+  animation: fxPulse 900ms ease-in-out infinite;
+}
+
+html body.id-app.app-ready .fx-heart-loss .app-stat__icon--heart,
+html body.id-app.app-ready .fx-heart-loss svg {
+  animation: fxPulse 620ms ease-in-out 3;
+  transform-origin: 50% 55%;
+  color: #dc2626;
+}
+
+html body.id-app.app-ready .fx-heart-loss {
+  border-color: #fca5a5 !important;
+}
+
+/* ==========================================================================
+   16. Reveal: masked upward heading reveals
+   ========================================================================== */
+
+.fx-reveal-wrap {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.fx-reveal-inner {
+  display: block;
+  transform: translate3d(0, 112%, 0);
+  opacity: 0.001;
+  transition: transform 760ms var(--fx-ease), opacity 420ms ease;
+  will-change: transform;
+}
+
+.fx-revealed .fx-reveal-inner,
+.fx-revealed > .fx-reveal-wrap > .fx-reveal-inner {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   17. Sequence: Fruit Maths / Science Lab feedback chain
+   ========================================================================== */
+
+@keyframes fxPop {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.86); }
+  55% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.05); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes fxNextPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.fx-seq-banner {
+  margin: 10px auto;
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 2px solid #f1d48b;
+  border-bottom: 4px solid #d9b55e;
+  background: #fff8e1;
+  color: #6b4a07;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.9);
+}
+
+.fx-seq-banner.is-in {
+  animation: fxPop 460ms var(--fx-spring) both;
+}
+
+html body.id-app.app-ready .fx-seq-highlight {
+  animation: fxPop 420ms var(--fx-spring) both;
+  border-color: var(--fx-accent) !important;
+  border-bottom-color: var(--fx-accent-edge) !important;
+  background: var(--fx-accent-soft) !important;
+  color: var(--app-green) !important;
+}
+
+html body.id-app.app-ready .fx-btn-highlight {
+  animation: fxNextPulse 700ms ease-in-out 2;
+  border-color: #d97706 !important;
+  border-bottom-color: #b45309 !important;
+}
+
+/* ==========================================================================
+   18. Shimmer: light sweep across progress fill and Start Learning CTA
+   ========================================================================== */
+
+@keyframes fxShimmer {
+  0% { transform: translate3d(-140%, 0, 0) skewX(-18deg); opacity: 0; }
+  12% { opacity: 0.85; }
+  45% { transform: translate3d(240%, 0, 0) skewX(-18deg); opacity: 0; }
+  100% { transform: translate3d(240%, 0, 0) skewX(-18deg); opacity: 0; }
+}
+
+html body.id-app.app-ready .heroActions .sakuga-hero-primary {
+  position: relative;
+}
+
+html body.id-app.app-ready .heroActions .sakuga-hero-primary::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 0;
+  width: 46%;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  clip-path: inset(0 round 16px);
+  pointer-events: none;
+  transform: translate3d(-140%, 0, 0) skewX(-18deg);
+  animation: fxShimmer 4.4s ease-in-out 1.4s infinite;
+}
+
+html body.id-app.app-ready .journeyProgress .bar > div::before,
+html body.id-app.app-ready .app-focus-progress > span::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0));
+  transform: translate3d(-140%, 0, 0) skewX(-18deg);
+  animation: fxShimmer 3.8s ease-in-out 0.8s infinite;
+  pointer-events: none;
+}
+
+html body.id-app.app-ready .journeyProgress .bar > div {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   19. Show/Hide: quick-topic chips and tutor/language panels
+   ========================================================================== */
+
+@keyframes fxChipIn {
+  from { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.92); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+html body.id-app.app-ready .id-tutor-prompts button.fx-chip-in {
+  animation: fxChipIn 420ms var(--fx-spring) both;
+  animation-delay: calc(var(--fx-i, 0) * 50ms);
+}
+
+html body.id-app.app-ready .app-subnav[hidden] {
+  display: none !important;
+}
+
+html body.id-app.app-ready .app-subnav:not([hidden]) {
+  animation: fxFadeIn 240ms ease both;
+}
+
+html body.id-app.app-ready #appSidebarGuide .academy-intro {
+  animation: fxSpringIn 420ms var(--fx-spring) both;
+}
+
+/* ==========================================================================
+   20. Shrink: active tap scale on fruit, options and tutor filters
+   ========================================================================== */
+
+.fx-fruit-emoji {
+  display: inline-block;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 140ms var(--fx-spring);
+  transform-origin: 50% 70%;
+}
+
+.fx-fruit-emoji.is-pressed,
+.fx-fruit-emoji:active {
+  transform: scale(0.92) translateY(2px);
+}
+
+html body.id-app.app-ready :is(#fruitAnswers button, .quizChoice, .tutorFilters button, .dgChoices button, .discoverTab)[class]:active,
+html body.id-app.app-ready #fruitAnswers button:active,
+html body.id-app.app-ready .quizChoice:active,
+html body.id-app.app-ready .tutorFilters button:active,
+html body.id-app.app-ready .dgChoices button:active {
+  transform: translateY(2px) scale(0.95) !important;
+  border-bottom-width: 2px !important;
+}
+
+html body.id-app.app-ready #fruitAnswers button.fx-wrong,
+html body.id-app.app-ready .dgChoices button.fx-wrong {
+  transform: scale(0.95);
+}
+
+/* ==========================================================================
+   21. Sound toggle
+   ========================================================================== */
+
+.fx-sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  background: #ffffff !important;
+  color: var(--app-ink, #0f172a) !important;
+  border: 2px solid var(--app-line, #e2e8f0) !important;
+  border-bottom: 4px solid var(--app-line-strong, #cbd5e1) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  font-family: var(--font-sans);
+  font-size: 13px !important;
+  font-weight: 700;
+  letter-spacing: 0.03em !important;
+  text-transform: none !important;
+  cursor: pointer;
+}
+
+.fx-sound-toggle svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+.fx-sound-toggle .fx-sound-off,
+.fx-sound-toggle[aria-pressed="true"] .fx-sound-on {
+  display: none;
+}
+
+.fx-sound-toggle[aria-pressed="true"] .fx-sound-off {
+  display: inline-block;
+}
+
+.fx-sound-toggle[aria-pressed="true"] {
+  color: #b91c1c !important;
+  background: #fff5f5 !important;
+  border-color: #fca5a5 !important;
+  border-bottom-color: #ef4444 !important;
+}
+
+html body.id-app.app-ready .app-stats .fx-sound-toggle {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+}
+
+html body.id-app.app-ready .app-stats .fx-sound-toggle .fx-sound-label {
+  display: none;
+}
+
+html body.id-app.app-ready .app-rail__foot .fx-sound-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+}
+
+html body.id-app.app-ready .app-rail__foot .fx-sound-toggle:active {
+  transform: translateY(4px);
+  border-bottom-width: 0 !important;
+}
+
+/* ==========================================================================
+   22. Spin: retry icon and swap arrows
+   ========================================================================== */
+
+.fx-retry-icon {
+  display: inline-block;
+  transform-origin: 50% 50%;
+}
+
+.fx-retry-icon.is-spinning {
+  animation: fxSpin 560ms var(--fx-ease);
+}
+
+@keyframes fxSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   23. Stagger: game cards, vocabulary items, tutor cards
+   ========================================================================== */
+
+@keyframes fxStaggerIn {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.fx-stagger-in {
+  animation: fxStaggerIn 520ms var(--fx-ease) both;
+  animation-delay: calc(var(--fx-i, 0) * 50ms);
+}
+
+/* ==========================================================================
+   24. Ticker: rolling values
+   ========================================================================== */
+
+.fx-ticker {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: bottom;
+  line-height: 1.15;
+}
+
+.fx-ticker > .fx-tick-out,
+.fx-ticker > .fx-tick-in {
+  grid-area: 1 / 1;
+  display: block;
+  white-space: nowrap;
+}
+
+.fx-ticker > .fx-tick-out {
+  animation: fxTickOut 380ms var(--fx-ease) both;
+}
+
+.fx-ticker > .fx-tick-in {
+  animation: fxTickIn 380ms var(--fx-ease) both;
+}
+
+@keyframes fxTickIn {
+  from { opacity: 0; transform: translate3d(0, 70%, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes fxTickOut {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0; transform: translate3d(0, -70%, 0); }
+}
+
+html body.id-app.app-ready .app-focus-bar .app-focus-percent {
+  flex: 0 0 auto;
+  min-width: 34px;
+  text-align: right;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-green, #1b4332);
+}
+
+/* ==========================================================================
+   25. Wiggle: wrong answers, life lost icon, empty tutor message
+   ========================================================================== */
+
+@keyframes fxWiggle {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-5px, 0, 0); }
+  30% { transform: translate3d(5px, 0, 0); }
+  45% { transform: translate3d(-4px, 0, 0); }
+  60% { transform: translate3d(4px, 0, 0); }
+  75% { transform: translate3d(-2px, 0, 0); }
+  90% { transform: translate3d(2px, 0, 0); }
+}
+
+.fx-wiggle {
+  animation: fxWiggle 460ms ease both !important;
+}
+
+/* ==========================================================================
+   26. Zoom: tutor and learner story portraits
+   ========================================================================== */
+
+html body.id-app.app-ready .tutorAvatar,
+html body.id-app.app-ready #testimonials .testPhoto {
+  transition: transform 300ms var(--fx-spring);
+  will-change: transform;
+}
+
+html body.id-app.app-ready .tutorCard:hover .tutorAvatar,
+html body.id-app.app-ready .tutorCard:focus-within .tutorAvatar,
+html body.id-app.app-ready #testimonials .testCard:hover .testPhoto,
+html body.id-app.app-ready #testimonials .testCard:focus-within .testPhoto {
+  transform: scale(1.04);
+}
+
+/* ==========================================================================
+   Reduced motion: keep the end state, remove the movement
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html body.id-app.app-ready {
+    --fx-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html body.id-app.app-ready *,
+  html body.id-app.app-ready *::before,
+  html body.id-app.app-ready *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .fx-connectors .fx-line {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .fx-step-check path {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .fx-reveal-inner {
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .fx-shimmer,
+  .fx-particle,
+  .fx-orbit-dot,
+  .fx-orbit-ring {
+    display: none !important;
+  }
+
+  #testimonials .testSlide .testCard {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .fx-seq-banner {
+    opacity: 1;
+    transform: none;
+  }
+
+  .fx-ticker {
+    display: inline;
+    overflow: visible;
+  }
+
+  .fx-ticker > .fx-tick-out {
+    display: none;
+  }
+
+  .fx-ticker > .fx-tick-in {
+    animation: none;
+  }
+}

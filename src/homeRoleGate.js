@@ -17,25 +17,25 @@ const GATE_KINDS = {
 
 const COPY = {
   parent: {
-    title: 'Taking You To Your Dashboard',
-    body: 'Your Parent Account Belongs In The Parent Dashboard, Where Your Children, Their Lessons And Your Payments Live.',
-    cta: 'Open The Parent Dashboard',
+    title: 'Taking you to your dashboard',
+    body: 'Your parent account belongs in the parent dashboard, where your children, their lessons and your payments live.',
+    cta: 'Open the parent dashboard',
     href: '/parents.html#/parent-dashboard',
-    hint: 'Children Sign In With The Sign-In Name And Code From Their Profile Card At idilewa.com/Learner-Login.',
+    hint: 'Children sign in with the sign-in name and code from their profile card at idilewa.com/learner-login.',
   },
   tutor: {
-    title: 'Taking You To The Tutor Portal',
-    body: 'Your Tutor Account Belongs In The Tutor Portal, Where Your Families, Lessons And Teaching Requests Live.',
-    cta: 'Open The Tutor Portal',
+    title: 'Taking you to the tutor portal',
+    body: 'Your tutor account belongs in the tutor portal, where your families, lessons and teaching requests live.',
+    cta: 'Open the tutor portal',
     href: '/educator-portal.html#/tutor-dashboard',
-    hint: 'Learners Reach This Space With The Sign-In Details Their Parent Or Guardian Set For Them.',
+    hint: 'Learners reach this space with the sign-in details their parent or guardian set for them.',
   },
   learner: {
-    title: 'Your Lessons Are Ready',
-    body: 'Welcome Back. Your Learning Space Opens In A Moment — Pick Up Where You Left Off And Start Your Next Lesson.',
-    cta: 'Start Learning',
+    title: 'Your lessons are ready',
+    body: 'Welcome back. Your learning space opens in a moment — pick up where you left off and start your next lesson.',
+    cta: 'Start learning',
     href: '',
-    hint: 'A Parent Or Guardian Can Follow Your Progress From Their Family Dashboard.',
+    hint: 'A parent or guardian can follow your progress from their family dashboard.',
   },
 };
 

@@ -24,14 +24,14 @@ export function installHomepageLearningView({
     || !lessonNavigation.classList.contains('toolbar')
     || overview.some((element) => !element)
     || typeof originalGo !== 'function') {
-    throw new Error('Homepage Learning View Controls Could Not Be Initialized.');
+    throw new Error('Homepage learning view controls could not be initialized.');
   }
 
   const backButton = documentObject.createElement('button');
   backButton.type = 'button';
-  backButton.className = 'Secondary Hidden';
-  backButton.textContent = '← Back To Learning Journey';
-  backButton.setAttribute('aria-label', 'Back To Learning Journey');
+  backButton.className = 'secondary hidden';
+  backButton.textContent = '← Back to Learning Journey';
+  backButton.setAttribute('aria-label', 'Back to Learning Journey');
   learning.insertBefore(backButton, overview[0]);
 
   lesson.classList.add('hidden');

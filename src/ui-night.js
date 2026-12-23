@@ -29,7 +29,7 @@ function buildTabBar() {
   const search = location.search;
   const nav = document.createElement('nav');
   nav.className = 'id-tabbar';
-  nav.setAttribute('aria-label', 'Quick Navigation');
+  nav.setAttribute('aria-label', 'Quick navigation');
   nav.innerHTML = TABS.map((tab) => {
     const current = tab.match(path, search) ? ' aria-current="page"' : '';
     return `<a class="id-tabbar__item" href="${tab.href}"${current}>${svg(tab.icon)}<span>${tab.label}</span></a>`;

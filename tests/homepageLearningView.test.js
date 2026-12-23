@@ -187,7 +187,7 @@ test('selecting a stage opens a focused lesson and Back restores the journey', a
   assert.equal(fixture.lesson.classList.contains('hidden'), false);
   assert.equal(fixture.lessonNavigation.classList.contains('hidden'), false);
   assert.equal(backButton.classList.contains('hidden'), false);
-  assert.equal(backButton.attributes.get('aria-label'), 'Back To Learning Journey');
+  assert.equal(backButton.attributes.get('aria-label'), 'Back to Learning Journey');
   assert.deepEqual(backButton.focusOptions, { preventScroll: true });
   assert.equal(fixture.header.hidden, true);
   assert.equal(fixture.header.inert, true);

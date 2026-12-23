@@ -305,14 +305,14 @@ function buildCard() {
     </div>
     <div class="id-streakcard__content">
       <div class="id-streakcard__top">
-        <span class="id-streakcard__kicker">✦ Year In Review · Streak</span>
+        <span class="id-streakcard__kicker">✦ Year in Review · Streak</span>
         <button type="button" class="id-streakcard__sound" id="idStreakSound" aria-pressed="false">
           ${SOUND_ICON_OFF}${SOUND_ICON_ON}
           <span class="id-streakcard__sound-label">Crackle</span>
         </button>
       </div>
-      <h3 class="id-streakcard__title" id="idStreakTitle">You Started Your Streak!</h3>
-      <p class="id-streakcard__copy" id="idStreakCopy">Keep The Momentum Up. Every Small Lesson Keeps Your Flame Alive.</p>
+      <h3 class="id-streakcard__title" id="idStreakTitle">You started your streak!</h3>
+      <p class="id-streakcard__copy" id="idStreakCopy">Keep the momentum up. Every small lesson keeps your flame alive.</p>
     </div>
   `;
 
@@ -341,20 +341,20 @@ function setup() {
     const copyEl = card.querySelector('#idStreakCopy');
 
     function syncStreak() {
-      const raw = (document.querySelector('.Stat-Streak Strong, .Profile-Stat-Streak Strong')?.textContent || '').trim();
+      const raw = (document.querySelector('.stat-streak strong, .profile-stat-streak strong')?.textContent || '').trim();
       const match = raw.match(/(\d[\d,]*)/);
       const count = match ? parseInt(match[1].replace(/,/g, ''), 10) : 0;
       numberEl.textContent = String(count);
       numberEl.classList.toggle('is-small', String(count).length > 2);
       if (count <= 0) {
-        titleEl.textContent = 'Light Your First Flame Today';
-        copyEl.textContent = 'One Small Lesson Is All It Takes. Your Streak Starts With Today.';
+        titleEl.textContent = 'Light your first flame today';
+        copyEl.textContent = 'One small lesson is all it takes. Your streak starts with today.';
       } else if (count === 1) {
-        titleEl.textContent = 'You Started Your Streak!';
-        copyEl.textContent = 'Keep The Momentum Up. Every Small Lesson Keeps Your Flame Alive.';
+        titleEl.textContent = 'You started your streak!';
+        copyEl.textContent = 'Keep the momentum up. Every small lesson keeps your flame alive.';
       } else {
         titleEl.textContent = `Your flame has burned for ${count} days`;
-        copyEl.textContent = 'Keep The Momentum Up. Every Small Lesson Keeps Your Flame Alive.';
+        copyEl.textContent = 'Keep the momentum up. Every small lesson keeps your flame alive.';
       }
     }
     syncStreak();
@@ -371,8 +371,8 @@ function setup() {
     soundBtn.addEventListener('click', () => {
       soundOn = !soundOn;
       soundBtn.setAttribute('aria-pressed', String(soundOn));
-      soundLabel.textContent = soundOn ? 'Crackle On' : 'Crackle';
-      soundBtn.setAttribute('aria-label', soundOn ? 'Turn Crackle Sound Off' : 'Turn Crackle Sound On');
+      soundLabel.textContent = soundOn ? 'Crackle on' : 'Crackle';
+      soundBtn.setAttribute('aria-label', soundOn ? 'Turn crackle sound off' : 'Turn crackle sound on');
       if (soundOn && cardVisible) crackle.start();
       else crackle.stop();
     });

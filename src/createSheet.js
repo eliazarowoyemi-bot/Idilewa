@@ -18,20 +18,20 @@ function icon(name) {
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const QUICK_ACTIONS = [
-  { icon: 'story', label: 'Story', hint: 'Tell A Tale', href: '/creative-studio.html' },
-  { icon: 'game', label: 'Game', hint: 'Build A Game', href: '/development-center.html' },
-  { icon: 'palette', label: 'Drawing', hint: 'Sketch Ideas', href: '/creative-studio.html' },
-  { icon: 'music', label: 'Song', hint: 'Sing A Song', href: '/voice_lessons.html' },
-  { icon: 'code', label: 'Code', hint: 'Write Code', href: '/development-center.html' },
-  { icon: 'mic', label: 'Voice', hint: 'Practice Sounds', href: '/voice_lessons.html' },
-  { icon: 'puzzle', label: 'Quiz', hint: 'Test Yourself', href: '/?view=academy' },
-  { icon: 'globe', label: 'Explore', hint: 'Discover Culture', href: '/heritage-library' },
+  { icon: 'story', label: 'Story', hint: 'Tell a tale', href: '/creative-studio.html' },
+  { icon: 'game', label: 'Game', hint: 'Build a game', href: '/development-center.html' },
+  { icon: 'palette', label: 'Drawing', hint: 'Sketch ideas', href: '/creative-studio.html' },
+  { icon: 'music', label: 'Song', hint: 'Sing a song', href: '/voice_lessons.html' },
+  { icon: 'code', label: 'Code', hint: 'Write code', href: '/development-center.html' },
+  { icon: 'mic', label: 'Voice', hint: 'Practice sounds', href: '/voice_lessons.html' },
+  { icon: 'puzzle', label: 'Quiz', hint: 'Test yourself', href: '/?view=academy' },
+  { icon: 'globe', label: 'Explore', hint: 'Discover culture', href: '/heritage-library' },
 ];
 
 const IDEAS = [
-  { icon: 'book', title: 'A Yorùbá Story About A Clever Tortoise', hint: 'Story · 5 Minutes', href: '/creative-studio.html' },
-  { icon: 'numbers', title: 'A Counting Game In Igbo', hint: 'Game · 8 Minutes', href: '/?view=academy' },
-  { icon: 'music', title: 'A Greeting Song For The Morning', hint: 'Song · 4 Minutes', href: '/voice_lessons.html' },
+  { icon: 'book', title: 'A Yorùbá story about a clever tortoise', hint: 'Story · 5 minutes', href: '/creative-studio.html' },
+  { icon: 'numbers', title: 'A counting game in Igbo', hint: 'Game · 8 minutes', href: '/?view=academy' },
+  { icon: 'music', title: 'A greeting song for the morning', hint: 'Song · 4 minutes', href: '/voice_lessons.html' },
 ];
 
 function injectStyles() {
@@ -230,7 +230,7 @@ function buildSheet() {
   sheet.innerHTML = `
     <div class="id-create-handle" aria-hidden="true"></div>
     <div class="id-create-head">
-      <h2 id="idCreateTitle">Create Something New</h2>
+      <h2 id="idCreateTitle">Create something new</h2>
       <button class="id-create-cancel" type="button" data-create-cancel>Cancel</button>
     </div>
     <div class="id-create-grid">
@@ -242,10 +242,10 @@ function buildSheet() {
       </div>
     </div>
     <button class="id-create-toggle" type="button" id="idCreateToggle" aria-expanded="false" aria-controls="idCreateExtra">
-      <span>See All</span>
+      <span>See all</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
-    <ul class="id-create-ideas" aria-label="Ideas For You">
+    <ul class="id-create-ideas" aria-label="Ideas for you">
       ${IDEAS.map((idea) => `<li><a href="${idea.href}"><span aria-hidden="true">${icon(idea.icon)}</span><span><strong>${idea.title}</strong><small>${idea.hint}</small></span></a></li>`).join('')}
     </ul>
   `;
@@ -259,7 +259,7 @@ function buildSheet() {
   function setExpanded(expanded) {
     extra.classList.toggle('is-open', expanded);
     toggle.setAttribute('aria-expanded', String(expanded));
-    toggleLabel.textContent = expanded ? 'See Less' : 'See All';
+    toggleLabel.textContent = expanded ? 'See less' : 'See all';
   }
 
   function open() {

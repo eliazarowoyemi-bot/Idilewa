@@ -51,7 +51,7 @@ test('homepage academy stages load and save through the signed-in progress accou
     meta: { ...completion, stage: 3 },
   }]);
   assert.equal(applied[1].length, 2);
-  assert.equal(statuses.at(-1), 'Stage Progress Synced To Your Account.');
+  assert.equal(statuses.at(-1), 'Stage progress synced to your account.');
 });
 
 test('first-time guests stay on the homepage instead of being redirected to onboarding', async () => {

@@ -20,7 +20,7 @@ const footerSelectors = [
 
 function replaceHeaderBranding() {
   const brands = document.querySelectorAll(
-    'Header .Id-Nav__Brand, Header .FAQ-Brand, Header .Brand, Header .Logo',
+    'header .id-nav__brand, header .faq-brand, header .brand, header .logo',
   );
 
   brands.forEach((brand) => {
@@ -39,7 +39,7 @@ function replaceHeaderBranding() {
 }
 
 function mountFooter() {
-  const sharedFooters = [...document.querySelectorAll('Footer.Idilewa-Site-Footer, Footer.Site-Footer, #about-footer')];
+  const sharedFooters = [...document.querySelectorAll('footer.idilewa-site-footer, footer.site-footer, #about-footer')];
   sharedFooters.slice(1).forEach((sharedFooter) => sharedFooter.remove());
   const existingFooter = footerSelectors
     .map((selector) => document.querySelector(selector))
@@ -48,7 +48,7 @@ function mountFooter() {
   template.innerHTML = createSiteFooterMarkup();
   const footer = template.content.firstElementChild;
 
-  if (!footer) throw new Error('The Shared Ìdíléwa Footer Could Not Be Created.');
+  if (!footer) throw new Error('The shared Ìdíléwa footer could not be created.');
 
   const previousYear = existingFooter?.querySelector('#year, #faqYear, #footerYear');
   const year = footer.querySelector('[data-footer-year]');
@@ -92,7 +92,7 @@ function mountFooter() {
     }
 
     if (event.target.closest('button[data-footer-social]')) {
-      window.alert('The Official Social Profile Link Has Not Been Configured Yet.');
+      window.alert('The official social profile link has not been configured yet.');
     }
   });
 }
@@ -112,12 +112,12 @@ function currentBottomNavigationKey() {
 }
 
 function mountBottomNavigation() {
-  if (document.querySelector('#mobile-nav, [Data-Idilewa-Mobile-Tabs]')) return;
+  if (document.querySelector('#mobile-nav, [data-idilewa-mobile-tabs]')) return;
 
   const template = document.createElement('template');
   template.innerHTML = createSiteBottomNavigationMarkup(currentBottomNavigationKey());
   const navigation = template.content.firstElementChild;
-  if (!navigation) throw new Error('The Ìdíléwa Mobile Navigation Could Not Be Created.');
+  if (!navigation) throw new Error('The Ìdíléwa mobile navigation could not be created.');
 
   document.body.append(navigation);
   document.body.classList.add('has-idilewa-mobile-tabs');

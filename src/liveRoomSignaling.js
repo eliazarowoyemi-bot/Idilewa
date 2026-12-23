@@ -125,15 +125,15 @@ export function roomShareUrl(origin, roomId) {
 export function describeMediaError(error) {
   const name = String(error?.name || '');
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Your Browser Blocked The Camera And Microphone. Allow Them In The Address Bar, Then Try Again.';
+    return 'Your browser blocked the camera and microphone. Allow them in the address bar, then try again.';
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') {
-    return 'No Camera Or Microphone Was Found. You Can Still Join And Listen.';
+    return 'No camera or microphone was found. You can still join and listen.';
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return 'Another App Is Using Your Camera Or Microphone. Close It, Then Try Again.';
+    return 'Another app is using your camera or microphone. Close it, then try again.';
   }
-  return 'Your Camera And Microphone Could Not Start. You Can Still Join And Listen.';
+  return 'Your camera and microphone could not start. You can still join and listen.';
 }
 
 export function describePeerState(connectionState) {
@@ -141,7 +141,7 @@ export function describePeerState(connectionState) {
     case 'connected': return 'Connected';
     case 'connecting': return 'Connecting…';
     case 'disconnected': return 'Reconnecting…';
-    case 'failed': return 'Connection Lost';
+    case 'failed': return 'Connection lost';
     case 'closed': return 'Left';
     default: return 'Waiting…';
   }
@@ -160,9 +160,9 @@ export function roomPhase(room, now = Date.now()) {
 
 export function describeRoomPhase(phase) {
   switch (phase) {
-    case 'ended': return 'Lesson Ended';
-    case 'open': return 'Room Open';
-    case 'scheduled': return 'Starts Soon';
-    default: return 'Lesson Room';
+    case 'ended': return 'Lesson ended';
+    case 'open': return 'Room open';
+    case 'scheduled': return 'Starts soon';
+    default: return 'Lesson room';
   }
 }

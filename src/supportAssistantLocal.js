@@ -27,7 +27,7 @@ export function getLocalSupportAssistantReply(question) {
 
   if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening)$/.test(normalized)) {
     return createReply(
-      'Hello! I Can Help You Explore Idilewa. Ask Me About Language Learning, Family Accounts, Code, Creative Studio, Voice Lessons, Or Privacy.',
+      'Hello! I can help you explore Idilewa. Ask me about language learning, family accounts, Code, Creative Studio, Voice Lessons, or privacy.',
       ['/', '/faq'],
     );
   }
@@ -35,10 +35,10 @@ export function getLocalSupportAssistantReply(question) {
   if (/\b(language|languages|yoruba|igbo|hausa|kiswahili|swahili|pidgin)\b/.test(normalized)) {
     return createReply(
       [
-        'Languages You Can Explore',
-        'The Language Academy Currently Highlights Yorùbá, Igbo, Hausa, And Kiswahili. Its Beginner-Friendly Activities Include Lessons, Listening, And Pronunciation Practice.',
-        'Nigerian Pidgin Is Available In AI Conversation And Selected Plotweaver Voice Tools. Availability Varies By Service.',
-        'A Good Next Step: Choose A Language In The Academy, Then Try Voice Lessons To Practise Listening And Speaking.',
+        'Languages you can explore',
+        'The Language Academy currently highlights Yorùbá, Igbo, Hausa, and Kiswahili. Its beginner-friendly activities include lessons, listening, and pronunciation practice.',
+        'Nigerian Pidgin is available in AI Conversation and selected Plotweaver voice tools. Availability varies by service.',
+        'A good next step: choose a language in the Academy, then try Voice Lessons to practise listening and speaking.',
       ].join('\n\n'),
       ['/?view=academy', '/voice_lessons', '/ai-conversation'],
     );
@@ -48,11 +48,11 @@ export function getLocalSupportAssistantReply(question) {
     && /\b(start|started|begin|account|sign up|signup|join|safe|safety)\b/.test(normalized)) {
     return createReply(
       [
-        'Getting Started As A Family',
-        '1. Explore The Academy And Choose A Language Or Activity Together. You Can Browse Before Creating An Account.',
-        '2. When You Want To Save Supported Progress, An Adult Can Create A Family Account In The Parent Portal.',
-        '3. A Child Account Needs Parent Or Guardian Approval By Email Before The Learner Can Sign In. Tutor Connections Need Separate Approval.',
-        'For Privacy, Avoid Entering A Child’s Full Legal Name, School, Address, Phone Number, Or Other Sensitive Details.',
+        'Getting started as a family',
+        '1. Explore the Academy and choose a language or activity together. You can browse before creating an account.',
+        '2. When you want to save supported progress, an adult can create a family account in the Parent Portal.',
+        '3. A child account needs parent or guardian approval by email before the learner can sign in. Tutor connections need separate approval.',
+        'For privacy, avoid entering a child’s full legal name, school, address, phone number, or other sensitive details.',
       ].join('\n\n'),
       ['/', '/parents', '/parents.html#/privacy'],
     );
@@ -61,10 +61,10 @@ export function getLocalSupportAssistantReply(question) {
   if (/\b(code|coding|programming|creative|creativity|studio|drawing|animation|3d)\b/.test(normalized)) {
     return createReply(
       [
-        'Code And Creative Studio',
-        'Code Playground: Try Beginner-Friendly Coding, Computational-Thinking Activities, Language-Connected Lessons, And Games. Code Execution Depends On The Configured Runner Service.',
-        'Creative Studio: Explore Drawing, Toon Creation, 3D Scenes, Animation, And Storytelling. Saving And Returning To A Project Can Depend On The Device And Browser.',
-        'They Are Separate Experiences, So You Can Create Art In Creative Studio And Switch To Code When You Want To Build Or Experiment With Programming.',
+        'Code and Creative Studio',
+        'Code Playground: try beginner-friendly coding, computational-thinking activities, language-connected lessons, and games. Code execution depends on the configured runner service.',
+        'Creative Studio: explore drawing, toon creation, 3D scenes, animation, and storytelling. Saving and returning to a project can depend on the device and browser.',
+        'They are separate experiences, so you can create art in Creative Studio and switch to Code when you want to build or experiment with programming.',
       ].join('\n\n'),
       ['/code', '/creative-studio'],
     );
@@ -75,7 +75,7 @@ export function getLocalSupportAssistantReply(question) {
 
   return {
     reply: [
-      'Here’s What I Found In The Idilewa Help Guide:',
+      'Here’s what I found in the Idilewa help guide:',
       ...matches.map(({ title, content }) => `${title}\n${content}`),
     ].join('\n\n'),
     sources: matches.map(({ title, label, url }) => ({ title, label, url })),

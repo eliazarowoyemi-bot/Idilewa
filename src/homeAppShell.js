@@ -232,16 +232,17 @@ function refreshSideProgress() {
     .sort((a, b) => b.count - a.count);
   const chip = byId('appSidePercent');
   const top = entries[0];
-  if (chip) chip.textContent = `${top ? Math.min(top.count, 20) : 0} / 20`;
+  if (chip) chip.textContent = `${top ? top.count : 0} ${top && top.count === 1 ? 'stage' : 'stages'}`;
   if (!entries.length) {
-    box.innerHTML = '<p class="app-side-empty">No Stages Yet. Pick A Language And Finish Your First Stage.</p>';
+    box.innerHTML = '<p class="app-side-empty">No stages yet. Pick a language and finish your first stage.</p>';
     return;
   }
   box.innerHTML = entries.slice(0, 2).map((entry) => {
-    const count = Math.min(entry.count, 20);
+    const count = entry.count;
+    const legPercent = ((count - 1) % 20 + 1) * 5;
     return `<div class="app-side-progress">
-      <div class="app-side-progress__row"><span>${escapeHtml(entry.name)}</span><b>${count}/20</b></div>
-      <div class="app-side-bar" role="progressbar" aria-label="${escapeHtml(entry.name)} progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="${count}"><span style="width:${count * 5}%"></span></div>
+      <div class="app-side-progress__row"><span>${escapeHtml(entry.name)}</span><b>${count} ${count === 1 ? 'stage' : 'stages'} · endless</b></div>
+      <div class="app-side-bar" role="progressbar" aria-label="${escapeHtml(entry.name)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${legPercent}"><span style="width:${legPercent}%"></span></div>
     </div>`;
   }).join('');
 }
@@ -252,7 +253,7 @@ function refreshSideProgress() {
 
 function statMirrorMarkup() {
   return `
-    <span class="app-stat" aria-label="Day Streak"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></span>
+    <span class="app-stat" aria-label="Day streak"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></span>
     <span class="app-stat" aria-label="Points"><span class="app-stat__emoji" aria-hidden="true">⭐</span><span class="app-stat__value" data-mirror="points">0</span></span>
     <button type="button" class="app-stat app-stat--heart" id="appHeartsBtn" aria-label="Hearts"><span class="app-stat__emoji" aria-hidden="true">❤️</span><span class="app-stat__value" data-mirror="hearts">5</span></button>
   `;
@@ -297,8 +298,8 @@ function syncSfxButtons() {
   const m = isMuted();
   document.querySelectorAll('[data-p1-sfx-toggle]').forEach((btn) => {
     btn.setAttribute('aria-pressed', m ? 'true' : 'false');
-    btn.setAttribute('aria-label', m ? 'Unmute Sound Effects' : 'Mute Sound Effects');
-    btn.setAttribute('title', m ? 'Sound Off' : 'Sound On');
+    btn.setAttribute('aria-label', m ? 'Unmute sound effects' : 'Mute sound effects');
+    btn.setAttribute('title', m ? 'Sound off' : 'Sound on');
     btn.textContent = m ? '🔇' : '🔊';
   });
 }
@@ -322,14 +323,14 @@ function buildTopbar() {
       <label class="app-lang" for="appLanguage">
         <span class="app-lang__flag" id="p1TopFlag" aria-hidden="true">${createLanguageEmblemSvg('yo')}</span>
         <span class="app-lang__label">Language</span>
-        <select id="appLanguage" aria-label="Active Language">
+        <select id="appLanguage" aria-label="Active language">
           <option value="Yorùbá">Yorùbá</option>
           <option value="Igbo">Igbo</option>
           <option value="Hausa">Hausa</option>
           <option value="Swahili">Kiswahili</option>
         </select>
       </label>
-      <div class="app-stats" role="group" aria-label="Your Learning Stats">${statMirrorMarkup()}${sfxButtonMarkup()}</div>
+      <div class="app-stats" role="group" aria-label="Your learning stats">${statMirrorMarkup()}${sfxButtonMarkup()}</div>
     </div>`;
   document.body.prepend(topbar);
   // Keep one real heart button with the appHeartsBtn id.
@@ -345,13 +346,13 @@ function buildRail() {
   rail.className = 'app-rail';
   rail.setAttribute('aria-label', 'Ìdíléwa navigation');
   rail.innerHTML = `
-    <a class="app-rail__brand" href="/" aria-label="Ìdíléwa Home">${createSiteBrandMarkup()}</a>
-    <nav class="app-rail__nav" aria-label="Main Sections">
+    <a class="app-rail__brand" href="/" aria-label="Ìdíléwa home">${createSiteBrandMarkup()}</a>
+    <nav class="app-rail__nav" aria-label="Main sections">
       ${DESKTOP_NAV.map((item) => `<button type="button" class="app-tab app-rail__tab" data-app-nav="${item.id}" data-app-goto="${item.id}"><span class="app-tab__icon">${svg(item.icon)}</span><span class="app-tab__label">${item.label}</span></button>`).join('')}
     </nav>
     <div class="app-rail__foot">
-      <a class="app-btn app-btn--ghost" href="/login">Sign In</a>
-      <a class="app-btn app-btn--primary" href="/onboarding.html#/onboarding/welcome" data-p2-open-funnel="landing">Get Started</a>
+      <a class="app-btn app-btn--ghost" href="/login">Sign in</a>
+      <a class="app-btn app-btn--primary" href="/onboarding.html#/onboarding/welcome" data-p2-open-funnel="landing">Get started</a>
     </div>`;
   document.body.insertBefore(rail, byId('appTopbar') || document.body.firstChild);
 }
@@ -361,7 +362,7 @@ function buildTabbar() {
   const tabbar = document.createElement('nav');
   tabbar.id = 'appTabs';
   tabbar.className = 'app-tabbar';
-  tabbar.setAttribute('aria-label', 'Main Sections');
+  tabbar.setAttribute('aria-label', 'Main sections');
   tabbar.innerHTML = TABS.map((tab) => (
     `<button type="button" class="app-tab" data-app-tab="${tab.id}"><span class="app-tab__icon">${svg(tab.icon)}</span><span class="app-tab__label">${tab.label}</span></button>`
   )).join('');
@@ -374,8 +375,8 @@ function buildMoreView() {
   if (!main) return;
   const sec = document.createElement('section');
   sec.id = 'appMoreView';
-  sec.className = 'Hidden P1-More-View';
-  sec.setAttribute('aria-label', 'More Sections And Settings');
+  sec.className = 'hidden p1-more-view';
+  sec.setAttribute('aria-label', 'More sections and settings');
   sec.innerHTML = `
     <div class="p1-more-head">
       <h1>More</h1>
@@ -387,7 +388,7 @@ function buildMoreView() {
       <button type="button" class="p1-more-card" data-app-goto="aiChat"><span class="p1-more-card__art">${v5Img('conversation', { decorative: true, sizes: '320px' })}</span><strong>Ìjìròrò Tutor</strong><span>Offline tones &amp; proverbs</span></button>
       <button type="button" class="p1-more-card" data-app-goto="testimonials"><span class="p1-more-card__art">${v5Img('presentation', { decorative: true, sizes: '320px' })}</span><strong>Learner Stories</strong><span>Tọ́yìn, Túndé, Zainab, Amina</span></button>
       <button type="button" class="p1-more-card" data-app-goto="appAboutView"><span class="p1-more-card__art">${v5Img('about', { decorative: true, sizes: '320px' })}</span><strong>About Ìdíléwa</strong><span>Our mission &amp; heritage</span></button>
-      <button type="button" class="p1-more-card" data-app-goto="appFaqView"><span class="p1-more-card__art">${v5Img('faq', { decorative: true, sizes: '320px' })}</span><strong>FAQ</strong><span>Common Learner Questions</span></button>
+      <button type="button" class="p1-more-card" data-app-goto="appFaqView"><span class="p1-more-card__art">${v5Img('faq', { decorative: true, sizes: '320px' })}</span><strong>FAQ</strong><span>Common learner questions</span></button>
       <button type="button" class="p1-more-card" data-app-goto="appPricingView"><span class="p1-more-card__art">${v5Img('pricing', { decorative: true, sizes: '320px' })}</span><strong>Pricing</strong><span>Plans &amp; family access</span></button>
       <a class="p1-more-card" href="/creative-studio.html"><span class="p1-more-card__art">${v5Img('creative', { decorative: true, sizes: '320px' })}</span><strong>Creative Studio</strong><span>Remix &amp; build projects</span></a>
       <button type="button" class="p1-more-card" data-p2-open-funnel="landing"><span class="p1-more-card__art">${v5Img('roleExplore', { decorative: true, sizes: '320px' })}</span><strong>Welcome Tour</strong><span>Replay setup &amp; daily goal</span></button>
@@ -400,20 +401,20 @@ function buildSidebar() {
   const sidebar = document.createElement('aside');
   sidebar.id = 'appSidebar';
   sidebar.className = 'app-sidebar';
-  sidebar.setAttribute('aria-label', 'Learning Summary');
+  sidebar.setAttribute('aria-label', 'Learning summary');
   sidebar.innerHTML = `
-    <section class="app-side-card app-side-stats-bar" aria-label="Your Stats">
+    <section class="app-side-card app-side-stats-bar" aria-label="Your stats">
       <span class="app-lang__flag" id="p1SideFlag" aria-hidden="true">${createLanguageEmblemSvg('yo')}</span>
-      <span class="app-stat" aria-label="Day Streak"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></span>
+      <span class="app-stat" aria-label="Day streak"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></span>
       <span class="app-stat" aria-label="Points"><span class="app-stat__emoji" aria-hidden="true">⭐</span><span class="app-stat__value" data-mirror="points">0</span></span>
       <span class="app-stat app-stat--heart" aria-label="Hearts"><span class="app-stat__emoji" aria-hidden="true">❤️</span><span class="app-stat__value" data-mirror="hearts">5</span></span>
       ${sfxButtonMarkup()}
     </section>
     <section class="app-side-card" aria-label="Daily XP Quest">
-      <div class="app-side-head"><h2>Daily XP Quest</h2><span class="app-side-chip" id="p1QuestGoal">${readDailyGoalMinutes()} Min</span></div>
+      <div class="app-side-head"><h2>Daily XP Quest</h2><span class="app-side-chip" id="p1QuestGoal">${readDailyGoalMinutes()} min</span></div>
       <div class="p1-quest-row">
-        <div class="p1-quest-meta"><strong>Earn Daily XP</strong><span id="p1QuestLabel">0 / ${readDailyGoalMinutes() * 5} XP</span></div>
-        <div class="p1-progress-track" role="progressbar" aria-label="Daily Quest Progress"><span class="p1-progress-fill" id="p1QuestFill" style="--p1-progress:0.08"></span></div>
+        <div class="p1-quest-meta"><strong>Earn daily XP</strong><span id="p1QuestLabel">0 / ${readDailyGoalMinutes() * 5} XP</span></div>
+        <div class="p1-progress-track" role="progressbar" aria-label="Daily quest progress"><span class="p1-progress-fill" id="p1QuestFill" style="--p1-progress:0.08"></span></div>
       </div>
     </section>
     <section class="app-side-card p1-tutor-card" aria-label="Ìjìròrò Quick Tutor">
@@ -427,7 +428,7 @@ function buildSidebar() {
       <button type="button" class="app-btn app-btn--primary" data-app-goto="aiChat">Open Quick Tutor</button>
     </section>
     <section class="app-side-card" aria-label="Live Tutorship Preview">
-      <div class="app-side-head"><h2>Live Tutors</h2><span class="app-side-chip">4 Languages</span></div>
+      <div class="app-side-head"><h2>Live Tutors</h2><span class="app-side-chip">4 languages</span></div>
       <div class="p1-rail-art">${v5Img('tutorMarket', { alt: 'Verified tutors ready to guide learners', sizes: '320px' })}</div>
       <div class="p1-tutors-preview-row">
         <span class="p1-tutor-pill">Adé <small>YO</small></span>
@@ -437,14 +438,14 @@ function buildSidebar() {
       </div>
       <button type="button" class="app-btn app-btn--soft" data-app-goto="tutors">Meet Live Tutors</button>
     </section>
-    <section class="app-side-card app-side-progress-card" aria-label="My Progress">
-      <div class="app-side-head"><h2>My Progress</h2><span class="app-side-chip" id="appSidePercent">0 / 20</span></div>
+    <section class="app-side-card app-side-progress-card" aria-label="My progress">
+      <div class="app-side-head"><h2>My Progress</h2><span class="app-side-chip" id="appSidePercent">0 stages</span></div>
       <div id="appSideProgress"></div>
-      <button type="button" class="app-btn app-btn--soft" data-app-goto="progress">View Progress</button>
+      <button type="button" class="app-btn app-btn--soft" data-app-goto="progress">View progress</button>
     </section>
-    <section class="app-side-card app-side-promo" aria-label="Play And Create">
+    <section class="app-side-card app-side-promo" aria-label="Play and Create">
       <h2>Play &amp; Create</h2>
-      <p>Code, Play And Remix Games In Your Language.</p>
+      <p>Code, play and remix games in your language.</p>
       <button type="button" class="app-btn app-btn--soft" data-app-tab="code">Open Code</button>
     </section>`;
   document.body.append(sidebar);
@@ -456,7 +457,7 @@ function buildTabletStats() {
   bar.id = 'appTabletStats';
   bar.className = 'app-tablet-stats';
   bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'Your Learning Stats');
+  bar.setAttribute('aria-label', 'Your learning stats');
   bar.innerHTML = statMirrorMarkup();
   bar.querySelectorAll('.app-stat--heart').forEach((button) => {
     // Only the top bar owns the interactive heart button.
@@ -474,7 +475,7 @@ function buildSubnav() {
   const nav = document.createElement('nav');
   nav.id = 'appSubnav';
   nav.className = 'app-subnav';
-  nav.setAttribute('aria-label', 'Section Views');
+  nav.setAttribute('aria-label', 'Section views');
   nav.hidden = true;
   const main = byId('main');
   if (main) main.prepend(nav);
@@ -487,14 +488,14 @@ function buildProfilePanel() {
   const panel = document.createElement('section');
   panel.id = 'appProfile';
   panel.className = 'app-profile';
-  panel.setAttribute('aria-label', 'Account And Links');
+  panel.setAttribute('aria-label', 'Account and links');
   panel.innerHTML = `
     <div class="app-profile__card">
-      <h2>Your Account</h2>
-      <p>Save Your Progress Across Devices And Keep Your Learning Streak.</p>
+      <h2>your account</h2>
+      <p>Save your progress across devices and keep your learning streak.</p>
       <div class="app-profile__actions">
-        <a class="app-btn app-btn--primary" href="/login">Sign In</a>
-        <button type="button" class="app-btn app-btn--ghost" data-app-goto="academy">Get Started</button>
+        <a class="app-btn app-btn--primary" href="/login">Sign in</a>
+        <button type="button" class="app-btn app-btn--ghost" data-app-goto="academy">Get started</button>
       </div>
       <nav class="app-profile__links" aria-label="About Ìdíléwa">
         <button type="button" data-app-goto="appAboutView">About Us</button>
@@ -515,15 +516,15 @@ function buildLessonChrome() {
   top.id = 'lessonFocusBar';
   top.className = 'app-focus-bar';
   top.innerHTML = `
-    <button type="button" class="app-focus-close" id="lessonClose" aria-label="Close Lesson">${svg('close')}</button>
-    <div class="app-focus-progress" id="lessonFocusTrack" role="progressbar" aria-label="Stage Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5"><span id="lessonFocusProgress"></span></div>
-    <div class="app-focus-hearts" aria-label="Hearts Remaining">${svg('heart')}<span data-mirror="hearts">5</span></div>`;
+    <button type="button" class="app-focus-close" id="lessonClose" aria-label="Close lesson">${svg('close')}</button>
+    <div class="app-focus-progress" id="lessonFocusTrack" role="progressbar" aria-label="Stage progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5"><span id="lessonFocusProgress"></span></div>
+    <div class="app-focus-hearts" aria-label="Hearts remaining">${svg('heart')}<span data-mirror="hearts">5</span></div>`;
   const bottom = document.createElement('div');
   bottom.id = 'lessonThumbBar';
   bottom.className = 'app-thumb-bar';
   bottom.innerHTML = `
-    <button type="button" class="app-thumb-back" id="lessonPrev" aria-label="Previous Stage">←</button>
-    <button type="button" class="app-thumb-btn" id="lessonFocusAction">Check Answer</button>`;
+    <button type="button" class="app-thumb-back" id="lessonPrev" aria-label="Previous stage">←</button>
+    <button type="button" class="app-thumb-btn" id="lessonFocusAction">Check answer</button>`;
   // Bars live inside the lesson section so the lesson isolation observer
   // (hidden/inert on background siblings) never hides them.
   learning.prepend(top);
@@ -538,9 +539,9 @@ function buildGameChrome() {
   top.id = 'gameFocusBar';
   top.className = 'app-focus-bar';
   top.innerHTML = `
-    <button type="button" class="app-focus-close" id="gameClose" aria-label="Close Game">${svg('close')}</button>
-    <div class="app-focus-progress" id="gameFocusTrack" role="progressbar" aria-label="Game Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="9"><span id="gameFocusProgress"></span></div>
-    <div class="app-focus-hearts" aria-label="Hearts Remaining">${svg('heart')}<span data-mirror="hearts">5</span></div>`;
+    <button type="button" class="app-focus-close" id="gameClose" aria-label="Close game">${svg('close')}</button>
+    <div class="app-focus-progress" id="gameFocusTrack" role="progressbar" aria-label="Game progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="9"><span id="gameFocusProgress"></span></div>
+    <div class="app-focus-hearts" aria-label="Hearts remaining">${svg('heart')}<span data-mirror="hearts">5</span></div>`;
   const bottom = document.createElement('div');
   bottom.id = 'gameThumbBar';
   bottom.className = 'app-thumb-bar';
@@ -699,8 +700,10 @@ function lessonViewOpen() {
 
 function updateFocusProgress() {
   const stage = Number(window.__idAppBridge?.getStage?.() ?? 0);
-  const total = Number(window.__idAppBridge?.getStageTotal?.() ?? 20) || 20;
-  const percent = Math.min(100, Math.max(5, Math.round(((stage + 1) / total) * 100)));
+  const bridgePercent = Number(window.__idAppBridge?.getStagePercent?.() ?? 0);
+  const percent = bridgePercent > 0
+    ? Math.min(100, Math.max(5, Math.round(bridgePercent)))
+    : Math.min(100, Math.max(5, ((stage % 20) + 1) * 5));
   const bar = byId('lessonFocusProgress');
   if (bar) bar.style.width = `${percent}%`;
   byId('lessonFocusTrack')?.setAttribute('aria-valuenow', String(percent));
@@ -710,7 +713,7 @@ function updateFocusAction() {
   const button = byId('lessonFocusAction');
   if (!button) return;
   const answered = Boolean(window.__idAppBridge?.getAnswered?.());
-  button.textContent = answered ? 'Continue' : 'Check Answer';
+  button.textContent = answered ? 'Continue' : 'Check answer';
   button.dataset.state = answered ? 'continue' : 'check';
 }
 
@@ -742,7 +745,7 @@ function updateGameChrome() {
   if (bar) bar.style.width = `${percent}%`;
   byId('gameFocusTrack')?.setAttribute('aria-valuenow', String(percent));
   const action = byId('gameFocusAction');
-  if (action) action.textContent = id === 'first' ? 'Run Code' : 'Start';
+  if (action) action.textContent = id === 'first' ? 'Run code' : 'Start';
 }
 
 function syncGameMode() {
@@ -992,7 +995,7 @@ function bindGlobalEvents() {
     }
     const step = target.closest('.step');
     if (step) window.setTimeout(scheduleLessonFocus, 0);
-    const audioButton = target.closest('#learning Button, #studio Button, #aiChat Button');
+    const audioButton = target.closest('#learning button, #studio button, #aiChat button');
     if (audioButton && /listen|slow|record|play|english/i.test(audioButton.textContent || '')) {
       audioButton.classList.add('is-playing');
       window.setTimeout(() => audioButton.classList.remove('is-playing'), 700);
@@ -1003,9 +1006,9 @@ function bindGlobalEvents() {
   document.addEventListener('pointerdown', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const pressed = target.closest('Button, .Card, .Step, .Quizchoice, .Id-Btn, .Tutorcard, .Game-Directory-Card, .Idilewa-Game-Tile, .Featuretile');
+    const pressed = target.closest('button, .card, .step, .quizChoice, .id-btn, .tutorCard, .game-directory-card, .idilewa-game-tile, .featureTile');
     if (!pressed) return;
-    if (pressed.classList.contains('app-tab') || pressed.matches('.App-Focus-Close, .Testnav, .Testdots Button, .Tutorclose')) return;
+    if (pressed.classList.contains('app-tab') || pressed.matches('.app-focus-close, .testNav, .testDots button, .tutorClose')) return;
     pressed.classList.add('is-pressed');
     const clear = () => {
       pressed.classList.remove('is-pressed');

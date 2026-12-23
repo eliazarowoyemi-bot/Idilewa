@@ -102,7 +102,7 @@ test('the learner workspace gates the dashboard behind the learning profile', ()
   assert.match(workspace, /const needsSetup = state\.data\?\.learnerProfile && state\.data\.learnerProfile\.complete === false/);
   assert.match(workspace, /setup: setupPage/);
   assert.match(workspace, /data-action="save-profile"|'save-profile'/);
-  assert.match(workspace, /Stage 2 · Learner Category/);
+  assert.match(workspace, /Stage 2 · Learner category/);
   assert.match(workspace, /Stage 3 · Learning profile/);
 });
 

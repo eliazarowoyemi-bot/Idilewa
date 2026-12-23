@@ -8,7 +8,7 @@ test('local FAQ search matches accents and returns the relevant product route', 
   const results = searchFaq('Which languages can I learn?');
   const [result] = searchFaq('Does the academy teach Kiswahili?');
 
-  assert.equal(result.question, 'Which Languages Does The Language Academy Cover?');
+  assert.equal(result.question, 'Which languages does the Language Academy cover?');
   assert.equal(result.url, '/?view=academy');
   assert.equal(results.length, 1);
   assert.equal(results[0].url, '/?view=academy');
@@ -19,7 +19,7 @@ test('local FAQ search matches accents and returns the relevant product route', 
 test('local FAQ search prioritizes language coverage for a named language', () => {
   const [result] = searchFaq('Can I learn Yoruba?');
 
-  assert.equal(result.question, 'Which Languages Does The Language Academy Cover?');
+  assert.equal(result.question, 'Which languages does the Language Academy cover?');
   assert.equal(result.url, '/?view=academy');
 });
 
@@ -29,8 +29,8 @@ test('local FAQ search returns grounded answers about tutor booking and family a
   const pricingResults = searchFaq('Is Ìdíléwa free to use?');
   const planResults = searchFaq('Do I have to pay for a Family plan?');
 
-  assert.ok(tutorResults.some((result) => result.answer.includes('Not Currently Enabled')));
-  assert.ok(familyResults.some((result) => result.answer.includes('Points Are Added Only After Parent Approval')));
+  assert.ok(tutorResults.some((result) => result.answer.includes('not currently enabled')));
+  assert.ok(familyResults.some((result) => result.answer.includes('points are added only after parent approval')));
   assert.ok(pricingResults.some((result) => result.answer.includes('All current learning plans are free')));
   assert.ok(pricingResults.some((result) => result.url === '/pricing.html'));
   assert.ok(planResults.some((result) => result.answer.includes('no paid plans at present')));
@@ -48,8 +48,8 @@ test('site knowledge search returns sources across a multi-part Idilewa question
   const titles = results.map((result) => result.title);
 
   assert.ok(titles.includes('Language Academy'));
-  assert.ok(titles.includes('Voice Lessons And Pronunciation'));
-  assert.ok(titles.includes('Code Playground And Development Center'));
+  assert.ok(titles.includes('Voice Lessons and pronunciation'));
+  assert.ok(titles.includes('Code Playground and Development Center'));
   assert.ok(results.every((result) => result.url.startsWith('/')));
 });
 
@@ -75,12 +75,12 @@ test('multi-part language questions include the matching Pidgin tools without un
   );
   const titles = results.map((result) => result.title);
   const academyFaq = supportFaqKnowledge.find(
-    ({ title }) => title === 'Which Languages Does The Language Academy Cover?',
+    ({ title }) => title === 'Which languages does the Language Academy cover?',
   );
 
   assert.ok(titles.includes('Language Academy'));
   assert.ok(titles.includes('AI Conversation'));
-  assert.ok(titles.includes('Speech And Language Tools'));
+  assert.ok(titles.includes('Speech and language tools'));
   assert.ok(!titles.includes('Can tutors help with subjects beyond languages?'));
   assert.ok(!titles.includes('Languages and courses'));
   assert.equal(academyFaq.url, '/?view=academy');
@@ -90,7 +90,7 @@ test('assistant provides a Privacy link and documents support processing in the 
   const assistant = await readFile(new URL('../src/supportAssistant.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 
-  assert.match(assistant, /AI Guide For Idilewa/);
+  assert.match(assistant, /AI guide for Idilewa/);
   assert.match(assistant, /href="\/parents\.html#\/privacy">Privacy<\/a>/);
   assert.doesNotMatch(assistant, /not live AI|not sent to a service or saved/);
   assert.match(assistant, /sendSupportAssistantMessage/);

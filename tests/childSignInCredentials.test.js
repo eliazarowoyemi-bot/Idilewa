@@ -280,14 +280,14 @@ test('the form shows both boxes, marks them required and keeps the password mask
   assert.match(page, /name="childEmail" type="email"[^>]*required/);
   assert.match(page, /name="childPassword" type="password" minlength="10" maxlength="72"[^>]*required/);
   assert.match(page, /data-password-toggle="familyAddChildPassword"/);
-  assert.match(page, /Child’s Email/);
-  assert.match(page, /Child’s Password/);
+  assert.match(page, /Child’s email/);
+  assert.match(page, /Child’s password/);
 });
 
 test('the page sends the two values and validates them before the request', () => {
   assert.match(page, /childEmail,\s*\n\s*childPassword,/);
-  assert.match(page, /Enter A Valid Email Address For Your Child\./);
-  assert.match(page, /Choose A Child Password With At Least 10 Characters, Including A Letter And A Number\./);
+  assert.match(page, /Enter a valid email address for your child\./);
+  assert.match(page, /Choose a child password with at least 10 characters, including a letter and a number\./);
   assert.match(page, /childEmail: result\.childEmail \|\| childEmail/);
 });
 

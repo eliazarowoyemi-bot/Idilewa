@@ -1,40 +1,40 @@
 export const GAME_TEMPLATES = {
   race: {
     title: 'Road Racer',
-    description: 'Steer Between Lanes And Make It To The Finish.',
-    instruction: 'Use The Left And Right Arrow Keys To Steer. Avoid Traffic.',
+    description: 'Steer between lanes and make it to the finish.',
+    instruction: 'Use the left and right arrow keys to steer. Avoid traffic.',
   },
   catch: {
     title: 'Star Catcher',
-    description: 'Move Across The Stage And Catch Falling Stars.',
-    instruction: 'Move Left And Right To Catch The Falling Stars.',
+    description: 'Move across the stage and catch falling stars.',
+    instruction: 'Move left and right to catch the falling stars.',
   },
   maze: {
     title: 'Maze Runner',
-    description: 'Find A Clear Path From The Start To The Finish.',
-    instruction: 'Use The Arrow Keys To Find The Way Through The Maze.',
+    description: 'Find a clear path from the start to the finish.',
+    instruction: 'Use the arrow keys to find the way through the maze.',
   },
 };
 
 export const RULE_CATALOG = {
   movement: {
-    title: 'Move The Player',
-    description: 'Arrow Keys Or Touch Controls Steer The Player.',
+    title: 'Move the player',
+    description: 'Arrow keys or touch controls steer the player.',
     code: 'handleArrowKeys();',
   },
   hazards: {
-    title: 'Create Game Objects',
-    description: 'Traffic, Stars, Or Maze Walls Make Each Round A Challenge.',
+    title: 'Create game objects',
+    description: 'Traffic, stars, or maze walls make each round a challenge.',
     code: 'updateGameObjects();',
   },
   score: {
-    title: 'Keep Score',
-    description: 'Survival Time, Steps, And Collected Stars Add Points.',
+    title: 'Keep score',
+    description: 'Survival time, steps, and collected stars add points.',
     code: 'updateScore();',
   },
   sound: {
-    title: 'Play A Sound',
-    description: 'Play An Optional Tone When Something Happens.',
+    title: 'Play a sound',
+    description: 'Play an optional tone when something happens.',
     code: 'playEventTone();',
   },
 };
@@ -353,22 +353,22 @@ function drawOverlay(context, state) {
   context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   context.textAlign = 'center';
   context.fillStyle = '#fff';
-  context.font = '700 30px "Nunito", Sans-Serif';
+  context.font = '700 30px "Nunito", sans-serif';
   const title = state.phase === 'complete'
-    ? 'You Made It!'
+    ? 'You made it!'
     : state.phase === 'over'
-      ? 'Round Over'
+      ? 'Round over'
       : state.phase === 'paused'
         ? 'Paused'
-        : 'Press Play To Begin';
+        : 'Press Play to begin';
   context.fillText(title, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 7);
   context.fillStyle = '#e0eadf';
-  context.font = '16px "Nunito", Sans-Serif';
+  context.font = '16px "Nunito", sans-serif';
   const detail = state.phase === 'complete' || state.phase === 'over'
-    ? 'Reset The Game To Play Again.'
+    ? 'Reset the game to play again.'
     : state.template === 'race'
-      ? 'Use The Left And Right Arrow Keys To Steer.'
-      : 'Use The Arrow Keys To Move.';
+      ? 'Use the left and right arrow keys to steer.'
+      : 'Use the arrow keys to move.';
   context.fillText(detail, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 25);
 }
 
@@ -384,7 +384,7 @@ export class GameCanvas {
   constructor(canvas, onEvent = () => {}, onUpdate = () => {}) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
-    if (!this.context) throw new Error('This Browser Could Not Create The Game Canvas.');
+    if (!this.context) throw new Error('This browser could not create the game canvas.');
     this.onEvent = onEvent;
     this.onUpdate = onUpdate;
     this.project = null;

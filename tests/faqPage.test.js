@@ -20,8 +20,8 @@ test('FAQ route includes the supplied search, category, language, and accordion 
 
 test('FAQ answers describe the current tutor availability and family approval flow honestly', async () => {
   const knowledge = await readFile(new URL('../src/faqKnowledge.js', import.meta.url), 'utf8');
-  assert.match(knowledge, /Not Currently Enabled/);
-  assert.match(knowledge, /Points Are Added Only After Parent Approval/);
+  assert.match(knowledge, /not currently enabled/);
+  assert.match(knowledge, /points are added only after parent approval/);
   assert.match(knowledge, /All current learning plans are free/);
   assert.doesNotMatch(knowledge, /Yes! Ìdíléwa provides a student–tutor messaging experience/);
 });

@@ -14,15 +14,15 @@
 <body class="pricing-page">
     <div class="pricing-ambient" aria-hidden="true"><span class="ambient-premium"></span><span class="ambient-family"></span></div>
   <header class="site-header">
-    <a class="logo" href="/" aria-label="Idilewa Home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
-    <nav class="site-primary-nav" aria-label="Main Navigation">
+    <a class="logo" href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
+    <nav class="site-primary-nav" aria-label="Main navigation">
       <a href="/">Home</a><a href="/voice_lessons.html">Voice Lessons</a><a href="/development-center.html">Code</a>
     </nav>
     <div class="pricing-header-actions">
       <button class="pricing-menu-toggle" id="pricingMenuToggle" type="button" aria-expanded="false" aria-controls="pricingMenu">Menu</button>
       <div class="navright"><a href="/parents.html#/parent-login">Sign In</a><a class="btn" data-press href="/kids-signup.html">Get Started →</a></div>
     </div>
-    <nav class="pricing-menu" id="pricingMenu" aria-label="All Site Pages" hidden>
+    <nav class="pricing-menu" id="pricingMenu" aria-label="All site pages" hidden>
       <section class="pricing-menu-group" aria-labelledby="pricingLearnLinks">
         <h2 id="pricingLearnLinks">Learn</h2>
         <a href="/">Home</a>
@@ -78,7 +78,7 @@
       <h2>Simple, Flexible Pricing</h2>
       <p>Start Learning For Free. Upgrade Whenever You’re Ready.</p>
     </div>
-    <div class="toggle" role="group" aria-label="Billing Frequency">
+    <div class="toggle" role="group" aria-label="Billing frequency">
       <button id="monthly" class="active" type="button" aria-pressed="true">Monthly</button>
       <button id="yearly" type="button" aria-pressed="false">Yearly</button>
     </div>
@@ -87,12 +87,12 @@
       <select id="currencySelect" name="currency" autocomplete="off"></select>
     </div>
     <p class="currency-charge-note" id="currencyChargeNote" hidden></p>
-        <div class="pricing-tier-tabs" id="pricingTierTabs" role="tablist" aria-label="Plan Tier Theme">
+        <div class="pricing-tier-tabs" id="pricingTierTabs" role="tablist" aria-label="Plan tier theme">
       <button class="pricing-tier-tab is-active" type="button" role="tab" aria-selected="true" data-tier="premium">Premium</button>
       <button class="pricing-tier-tab" type="button" role="tab" aria-selected="false" data-tier="family">Family</button>
       <span class="pricing-tier-pill" aria-hidden="true"></span>
     </div>
-<section class="plans" id="plans" data-stagger aria-label="Subscription Plans">
+<section class="plans" id="plans" data-stagger aria-label="Subscription plans">
       <article class="card">
         <div class="emoji" aria-hidden="true"><svg class="id-plan-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c0 8-5.5 12-11 12H5c0-8 5.5-12 11-12h4Z"/><path d="M5 20c2.5-4 6-7 11-9"/></svg></div>
         <h3>Free Plan</h3>
@@ -141,7 +141,7 @@
 
     function setPricingMenuOpen(open, restoreFocus = false) {
       pricingMenuToggle.setAttribute('aria-expanded', String(open));
-      pricingMenuToggle.setAttribute('aria-label', open ? 'Close Site Menu' : 'Open Site Menu');
+      pricingMenuToggle.setAttribute('aria-label', open ? 'Close site menu' : 'Open site menu');
       pricingMenu.hidden = !open;
       if (restoreFocus) pricingMenuToggle.focus();
     }

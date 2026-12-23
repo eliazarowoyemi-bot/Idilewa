@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="./src/ui-motion.css" /><link rel="stylesheet" href="./src/dashboardSkin.css" /></head>
 <body class="id-page id-page--center">
 <main id="main" class="id-shell">
-  <a class="id-brand" href="/" aria-label="Idilewa Home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
+  <a class="id-brand" href="/" aria-label="Idilewa home"><span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span></a>
 
   <section class="id-card id-card--lg" data-stagger>
     <p class="id-eyebrow">Guardian Approval</p>
@@ -65,9 +65,9 @@ async function readJson(response) {
 }
 
 function renderSummary(data) {
-  el('learner').textContent = data.learnerAlias || 'Your Learner';
+  el('learner').textContent = data.learnerAlias || 'Your learner';
   el('tutor').textContent = data.tutorName || 'A tutor';
-  el('focus').textContent = data.tutorFocus || 'Not Stated';
+  el('focus').textContent = data.tutorFocus || 'Not stated';
   el('summary').hidden = false;
   if (data.message) {
     el('note').textContent = `“${data.message}”`;
@@ -80,13 +80,13 @@ function showDecided(decision) {
   el('safety').hidden = true;
   el('skeleton').hidden = true;
   if (decision === 'approve') {
-    el('title').textContent = 'Approved. Thank You.';
-    el('lead').textContent = 'The Tutor Can Now See This Request And Reply To Your Learner.';
-    setStatus('You Approved This Connection.', 'ok');
+    el('title').textContent = 'Approved. Thank you.';
+    el('lead').textContent = 'The tutor can now see this request and reply to your learner.';
+    setStatus('You approved this connection.', 'ok');
   } else if (decision === 'decline') {
     el('title').textContent = 'Declined.';
-    el('lead').textContent = 'No Tutor Was Contacted. Your Learner Can Ask About Another Tutor At Any Time.';
-    setStatus('You Declined This Connection.', 'ok');
+    el('lead').textContent = 'No tutor was contacted. Your learner can ask about another tutor at any time.';
+    setStatus('You declined this connection.', 'ok');
   }
 }
 
@@ -108,11 +108,11 @@ async function decide(decision) {
       body: JSON.stringify({ token, decision }),
     });
     const data = await readJson(response);
-    if (!response.ok) throw new Error(data.error || 'That Decision Could Not Be Saved.');
+    if (!response.ok) throw new Error(data.error || 'That decision could not be saved.');
     showDecided(decision);
   } catch (error) {
-    setStatus(error.message || 'That Decision Could Not Be Saved.');
-    toast(error.message || 'That Decision Could Not Be Saved.', { tone: 'error' });
+    setStatus(error.message || 'That decision could not be saved.');
+    toast(error.message || 'That decision could not be saved.', { tone: 'error' });
     setBusy(false);
   }
 }
@@ -123,32 +123,32 @@ el('decline').addEventListener('click', () => decide('decline'));
 (async () => {
   if (!token) {
     el('skeleton').hidden = true;
-    el('title').textContent = 'This Link Is Incomplete.';
-    el('lead').textContent = 'Open The Link From Your Approval Email Again.';
-    setStatus('The Approval Token Is Missing.');
+    el('title').textContent = 'This link is incomplete.';
+    el('lead').textContent = 'Open the link from your approval email again.';
+    setStatus('The approval token is missing.');
     return;
   }
   try {
     const response = await fetch(`/api/guardian/connection?token=${encodeURIComponent(token)}`, { headers: { Accept: 'application/json' } });
     const data = await readJson(response);
     el('skeleton').hidden = true;
-    if (!response.ok) throw new Error(data.error || 'That Approval Link Could Not Be Loaded.');
+    if (!response.ok) throw new Error(data.error || 'That approval link could not be loaded.');
     renderSummary(data);
     if (data.decided) {
       el('actions').hidden = true;
       el('safety').hidden = true;
-      el('title').textContent = data.status === 'declined' ? 'You Declined This Request.' : 'This Request Is Already Approved.';
-      el('lead').textContent = 'Nothing Else Is Needed From You.';
+      el('title').textContent = data.status === 'declined' ? 'You declined this request.' : 'This request is already approved.';
+      el('lead').textContent = 'Nothing else is needed from you.';
       return;
     }
-    el('title').textContent = 'Approve This Tutor Request?';
-    el('lead').textContent = 'Your Learner Asked To Connect With This Tutor On Idilewa.';
+    el('title').textContent = 'Approve This Tutor request?';
+    el('lead').textContent = 'Your learner asked to connect with this tutor on Idilewa.';
     el('actions').hidden = false;
   } catch (error) {
     el('skeleton').hidden = true;
-    el('title').textContent = 'We Could Not Open This Request.';
-    el('lead').textContent = 'The Link May Have Expired Or Already Been Used.';
-    setStatus(error.message || 'That Approval Link Could Not Be Loaded.');
+    el('title').textContent = 'We could not open this request.';
+    el('lead').textContent = 'The link may have expired or already been used.';
+    setStatus(error.message || 'That approval link could not be loaded.');
   }
 })();
 </script>

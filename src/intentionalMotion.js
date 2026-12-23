@@ -43,10 +43,10 @@ export function confettiPieces(count = 14, seed = Math.random) {
 
 function revealTargets() {
   const groups = [
-    [...document.querySelectorAll('#main .Sectiontitle, #main .Academy-Eyebrow, #main .Testeyebrow')],
-    [...document.querySelectorAll('#main .Journeyhero, #main .Homeblock, #homeLanguages')],
+    [...document.querySelectorAll('#main .sectionTitle, #main .academy-eyebrow, #main .testEyebrow')],
+    [...document.querySelectorAll('#main .journeyHero, #main .homeBlock, #homeLanguages')],
   ];
-  const containers = [...document.querySelectorAll('#main .Grid, #main .Academy-Vocab, #main .Idfootvalues')];
+  const containers = [...document.querySelectorAll('#main .grid, #main .academy-vocab, #main .idFootValues')];
   return { singles: groups.flat(), containers };
 }
 
@@ -99,7 +99,7 @@ function buildPath(nodes) {
 }
 
 function initPathway() {
-  const track = document.querySelector('#main .Steps');
+  const track = document.querySelector('#main .steps');
   if (!track) return;
 
   let frame = 0;
@@ -194,7 +194,7 @@ function initPathway() {
 }
 
 function initParallax() {
-  const layers = [...document.querySelectorAll('#main .Heroillustration, #main .Journeykids')];
+  const layers = [...document.querySelectorAll('#main .heroIllustration, #main .journeyKids')];
   if (!layers.length) return;
   let frame = 0;
   const paint = () => {
@@ -218,13 +218,13 @@ function initAmbient() {
   const ORBIT = ['🪐', '🌍', '🌕'];
   const BUBBLE = ['🧪', '🧫', '⚗️'];
   const WAVE = ['🔊', '🎙', '🎤', '🔈'];
-  document.querySelectorAll('#main .Emoji, #main .Stepicon, #main .Card .Emoji').forEach((mark) => {
+  document.querySelectorAll('#main .emoji, #main .stepIcon, #main .card .emoji').forEach((mark) => {
     const text = mark.textContent || '';
     if (ORBIT.some((glyph) => text.includes(glyph))) mark.setAttribute('data-ambient', 'orbit');
     else if (BUBBLE.some((glyph) => text.includes(glyph))) mark.setAttribute('data-ambient', 'bubble');
     else if (WAVE.some((glyph) => text.includes(glyph))) mark.setAttribute('data-ambient', 'wave');
   });
-  const emblem = document.querySelector('.Idfootbrand Span');
+  const emblem = document.querySelector('.idFootBrand span');
   if (emblem) emblem.setAttribute('data-ambient', 'sway');
 }
 
@@ -256,7 +256,7 @@ function initCelebration() {
     records.forEach((record) => {
       const element = record.target;
       if (!(element instanceof Element)) return;
-      if (element.matches('.Quizchoice.Good, .Step.Is-Done, .Celebration')) {
+      if (element.matches('.quizChoice.good, .step.is-done, .celebration')) {
         celebrateAt(element.getBoundingClientRect());
       }
     });

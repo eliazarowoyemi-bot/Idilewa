@@ -308,28 +308,28 @@ function buildOverlay() {
     <div class="id-scratch__backdrop" data-scratch-close></div>
     <div class="id-scratch__confetti" id="idScratchConfetti" aria-hidden="true"></div>
     <section class="id-scratch__card" role="dialog" aria-modal="true" aria-labelledby="idScratchHeading" tabindex="-1">
-      <button class="id-scratch__close" type="button" aria-label="Close Reward" data-scratch-close>
+      <button class="id-scratch__close" type="button" aria-label="Close reward" data-scratch-close>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
       <div class="id-scratch__tile" id="idScratchTile">
         <span class="id-scratch__coin id-scratch__coin--big" aria-hidden="true">${coinSvg('big')}</span>
         <span class="id-scratch__coin id-scratch__coin--small" aria-hidden="true">${coinSvg('small')}</span>
-        <canvas class="id-scratch__canvas" id="idScratchCanvas" width="488" height="488" role="img" aria-label="Gold Scratch Card. Drag Across It To Reveal Your Coin Reward."></canvas>
+        <canvas class="id-scratch__canvas" id="idScratchCanvas" width="488" height="488" role="img" aria-label="Gold scratch card. Drag across it to reveal your coin reward."></canvas>
       </div>
       <div class="id-scratch__text">
         <div class="id-scratch__group id-scratch__group--before">
-          <h2 class="id-scratch__hint-title" id="idScratchHeading">Scratch The Card</h2>
-          <p class="id-scratch__hint-sub">Drag Your Finger Or Mouse Over The Gold Card To Reveal Your Daily Coins.</p>
+          <h2 class="id-scratch__hint-title" id="idScratchHeading">Scratch the card</h2>
+          <p class="id-scratch__hint-sub">Drag your finger or mouse over the gold card to reveal your daily coins.</p>
         </div>
         <div class="id-scratch__group id-scratch__reveal" aria-live="polite">
           <span class="id-scratch__coins" id="idScratchCoins">57 Coins</span>
           <span class="id-scratch__unlocked" id="idScratchUnlocked">Unlocked</span>
-          <p class="id-scratch__note" id="idScratchNote">Come Back Tomorrow To Scratch Another Card.</p>
+          <p class="id-scratch__note" id="idScratchNote">Come back tomorrow to scratch another card.</p>
         </div>
       </div>
       <div class="id-scratch__actions">
-        <button type="button" class="id-scratch__done" id="idScratchDone">Collect Coins</button>
-        <button type="button" class="id-scratch__skip" id="idScratchSkip">Reveal Without Scratching</button>
+        <button type="button" class="id-scratch__done" id="idScratchDone">Collect coins</button>
+        <button type="button" class="id-scratch__skip" id="idScratchSkip">Reveal without scratching</button>
       </div>
     </section>
   `;
@@ -431,10 +431,10 @@ function paintCoating() {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '800 37px var(--font-sans)';
-  ctx.fillText('Scratch Here', w / 2, h / 2 - 14);
+  ctx.fillText('Scratch here', w / 2, h / 2 - 14);
   ctx.font = '600 22px var(--font-sans)';
   ctx.fillStyle = 'rgba(122, 79, 0, 0.78)';
-  ctx.fillText('Drag To Reveal Your Coins', w / 2, h / 2 + 36);
+  ctx.fillText('Drag to reveal your coins', w / 2, h / 2 + 36);
 }
 
 function scratchedRatio() {
@@ -499,8 +499,8 @@ function reveal({ fresh }) {
   overlay.querySelector('#idScratchCoins').textContent = `${claimedCoins} Coins`;
   overlay.querySelector('#idScratchUnlocked').textContent = 'Unlocked';
   overlay.querySelector('#idScratchNote').textContent = fresh
-    ? 'Come Back Tomorrow To Scratch Another Card.'
-    : 'You Already Scratched Today. Come Back Tomorrow For More.';
+    ? 'Come back tomorrow to scratch another card.'
+    : 'You already scratched today. Come back tomorrow for more.';
   overlay.querySelector('#idScratchDone').disabled = false;
   if (fresh) launchConfetti();
 }
@@ -523,11 +523,11 @@ function openOverlay() {
     overlay.classList.add('is-revealed');
     overlay.querySelector('#idScratchCoins').textContent = `${claim.coins} Coins`;
     overlay.querySelector('#idScratchUnlocked').textContent = 'Unlocked';
-    overlay.querySelector('#idScratchNote').textContent = 'You Already Scratched Today. Come Back Tomorrow For More.';
+    overlay.querySelector('#idScratchNote').textContent = 'You already scratched today. Come back tomorrow for more.';
     overlay.querySelector('#idScratchDone').disabled = false;
   } else {
     paintCoating();
-    overlay.querySelector('#idScratchNote').textContent = 'Come Back Tomorrow To Scratch Another Card.';
+    overlay.querySelector('#idScratchNote').textContent = 'Come back tomorrow to scratch another card.';
   }
   window.setTimeout(() => {
     (claim ? overlay.querySelector('#idScratchDone') : canvas)?.focus?.();
@@ -658,7 +658,7 @@ function boot() {
       return;
     }
     if (event.key === 'Tab') {
-      const focusable = [...overlay.querySelectorAll('Button, Canvas')].filter((el) => el.offsetParent !== null && getComputedStyle(el).display !== 'none');
+      const focusable = [...overlay.querySelectorAll('button, canvas')].filter((el) => el.offsetParent !== null && getComputedStyle(el).display !== 'none');
       if (!focusable.length) return;
       const index = focusable.indexOf(document.activeElement);
       if (event.shiftKey && index <= 0) {

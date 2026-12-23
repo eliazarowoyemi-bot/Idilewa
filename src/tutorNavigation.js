@@ -6,7 +6,7 @@ const nav = header?.querySelector('#nav');
 const applicationForm = document.querySelector('#applyForm');
 
 if (!header || !logo || !nav || !applicationForm) {
-  throw new Error('Tutor Page Navigation Could Not Find Its Header Elements.');
+  throw new Error('Tutor page navigation could not find its header elements.');
 }
 
 const actions = document.createElement('div');
@@ -16,7 +16,7 @@ const backButton = document.createElement('button');
 backButton.type = 'button';
 backButton.className = 'tutor-navigation-link';
 backButton.textContent = '← Back';
-backButton.setAttribute('aria-label', 'Go Back To The Previous Page');
+backButton.setAttribute('aria-label', 'Go back to the previous page');
 backButton.addEventListener('click', () => {
   const referrer = document.referrer;
   const currentUrl = new URL(window.location.href);
@@ -37,7 +37,7 @@ const homeLink = document.createElement('a');
 homeLink.className = 'tutor-navigation-link';
 homeLink.href = './index.html';
 homeLink.textContent = 'Home';
-homeLink.setAttribute('aria-label', 'Go To Idilewa Home');
+homeLink.setAttribute('aria-label', 'Go to Idilewa home');
 
 const brandLink = document.createElement('a');
 brandLink.className = 'tutor-brand-link';
@@ -59,20 +59,20 @@ function createPortalLink(route, label) {
 }
 
 nav.querySelector('[data-go="tutor"]')?.replaceWith(createPortalLink('tutor-dashboard', 'Tutor Dashboard'));
-nav.querySelector('[data-go="apply"]')?.replaceWith(createPortalLink('tutor-signup', 'Become A Tutor'));
+nav.querySelector('[data-go="apply"]')?.replaceWith(createPortalLink('tutor-signup', 'Become a Tutor'));
 
 const signupPanel = document.createElement('div');
-signupPanel.className = 'Card Tutor-Signup-CTA';
+signupPanel.className = 'card tutor-signup-cta';
 const signupHeading = document.createElement('h3');
-signupHeading.textContent = 'Ready To Teach With Ìdíléwa?';
+signupHeading.textContent = 'Ready to teach with Ìdíléwa?';
 const signupDescription = document.createElement('p');
 signupDescription.className = 'muted';
-signupDescription.textContent = 'Create An Educator Account And Share Your Teaching Details In The Secure Tutor Portal.';
+signupDescription.textContent = 'Create an educator account and share your teaching details in the secure tutor portal.';
 const signupActions = document.createElement('div');
 signupActions.className = 'actions';
 signupActions.append(
   createPortalLink('tutor-signup', 'Create Tutor Account'),
-  createPortalLink('tutor-login', 'Already Registered? Sign In'),
+  createPortalLink('tutor-login', 'Already registered? Sign in'),
 );
 signupPanel.append(signupHeading, signupDescription, signupActions);
 applicationForm.replaceWith(signupPanel);

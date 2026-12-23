@@ -44,7 +44,7 @@ export async function getPlotweaverLanguages(service) {
   });
   if (!response.ok) throw await responseError(response);
   const languages = await response.json();
-  if (!Array.isArray(languages)) throw new Error('Idilewa Voice Service Returned An Invalid Language List.');
+  if (!Array.isArray(languages)) throw new Error('Idilewa voice service returned an invalid language list.');
   return languages.filter((language) => typeof language?.code === 'string'
     && typeof language?.name === 'string'
     && Array.isArray(language?.services));
@@ -60,7 +60,7 @@ export async function getPlotweaverVoices({ language, type } = {}) {
   });
   if (!response.ok) throw await responseError(response);
   const voices = await response.json();
-  if (!Array.isArray(voices)) throw new Error('Idilewa Voice Service Returned An Invalid Voice List.');
+  if (!Array.isArray(voices)) throw new Error('Idilewa voice service returned an invalid voice list.');
   return voices.filter((voice) => typeof voice?.voice_id === 'string'
     && typeof voice?.name === 'string');
 }
@@ -101,7 +101,7 @@ export function speakWithDeviceVoice(text, language) {
   const voiceWindow = typeof window === 'undefined' ? null : window;
   if (!voiceWindow?.speechSynthesis
     || typeof voiceWindow.SpeechSynthesisUtterance !== 'function') {
-    return Promise.reject(new Error('Device Speech Is Not Available In This Browser.'));
+    return Promise.reject(new Error('Device speech is not available in this browser.'));
   }
 
   const utterance = new voiceWindow.SpeechSynthesisUtterance(text);
@@ -109,7 +109,7 @@ export function speakWithDeviceVoice(text, language) {
   return new Promise((resolve, reject) => {
     utterance.onend = resolve;
     utterance.onerror = (event) => reject(new Error(
-      `Device Speech Could Not Play This Phrase${event?.error ? ` (${event.error})` : ''}.`,
+      `Device speech could not play this phrase${event?.error ? ` (${event.error})` : ''}.`,
     ));
     try {
       voiceWindow.speechSynthesis.cancel();
@@ -134,7 +134,7 @@ export async function translateWithPlotweaver({ text, sourceLanguage, targetLang
   if (!response.ok) throw await responseError(response);
   const result = await response.json();
   if (typeof result?.translated_text !== 'string' || !result.translated_text.trim()) {
-    throw new Error('Idilewa Voice Service Returned No Translated Text.');
+    throw new Error('Idilewa voice service returned no translated text.');
   }
   return result;
 }
@@ -154,7 +154,7 @@ export async function transcribeWithPlotweaver(audio, language) {
   });
   if (!response.ok) throw await responseError(response);
   const result = await response.json();
-  if (typeof result?.text !== 'string') throw new Error('Idilewa Voice Service Returned No Transcription.');
+  if (typeof result?.text !== 'string') throw new Error('Idilewa voice service returned no transcription.');
   return result;
 }
 

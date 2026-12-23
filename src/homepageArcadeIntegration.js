@@ -5,7 +5,7 @@ export const HOMEPAGE_ARCADE_GAMES = Object.freeze([
     id: 'turbo-racers',
     emoji: '🏎️',
     title: 'Turbo Racers',
-    description: 'Race, Solve And Celebrate Your Learning.',
+    description: 'Race, solve and celebrate your learning.',
     difficulty: 'Easy · Medium · Hard',
     path: '/games/turbo-racers?embed=1',
   }),
@@ -13,7 +13,7 @@ export const HOMEPAGE_ARCADE_GAMES = Object.freeze([
     id: 'balloon-ludo',
     emoji: '🎲',
     title: 'Balloon Ludo',
-    description: 'Play Together, Solve Timed Questions And Win Knowledge Stars.',
+    description: 'Play together, solve timed questions and win knowledge stars.',
     difficulty: 'Beginner · Intermediate · Advanced',
     path: '/games/balloon-ludo?embed=1',
   }),
@@ -85,7 +85,7 @@ export function installHomepageArcadeIntegration(documentRef, windowRef) {
     || !switcherHeading
     || !codeLab
   ) {
-    throw new Error('The Code Playground Is Missing A Required Game Directory Or Arcade View.');
+    throw new Error('The Code Playground is missing a required game directory or arcade view.');
   }
 
   for (const game of HOMEPAGE_ARCADE_GAMES) {
@@ -108,7 +108,7 @@ export function installHomepageArcadeIntegration(documentRef, windowRef) {
   const originalClose = windowRef.closeCodeGame;
   const originalNext = windowRef.nextCodeGame;
   if (typeof originalOpen !== 'function' || typeof originalClose !== 'function' || typeof originalNext !== 'function') {
-    throw new Error('The Code Playground Game Controls Are Unavailable.');
+    throw new Error('The Code Playground game controls are unavailable.');
   }
 
   let activeArcadeGame = null;
@@ -127,12 +127,12 @@ export function installHomepageArcadeIntegration(documentRef, windowRef) {
 
   const openArcadeGame = (game) => {
     if (typeof windowRef.go !== 'function') {
-      throw new Error('The Code Playground Navigation Is Unavailable.');
+      throw new Error('The Code Playground navigation is unavailable.');
     }
     activeArcadeGame = game;
     windowRef.go('codeLab');
     codeLab.classList.add('code-playing');
-    documentRef.querySelectorAll('#codeLab .Game-View-Pane').forEach((pane) => {
+    documentRef.querySelectorAll('#codeLab .game-view-pane').forEach((pane) => {
       pane.classList.remove('game-active');
     });
     gamePane.classList.add('game-active');
@@ -161,7 +161,7 @@ export function installHomepageArcadeIntegration(documentRef, windowRef) {
         if (allowed) openArcadeGame(game);
       })
       .catch((error) => {
-        console.error('[Credits] The Game Could Not Open.', error);
+        console.error('[credits] The game could not open.', error);
       })
       .finally(() => {
         creditAskPending = false;

@@ -93,16 +93,16 @@ test('the greeting is title case, never shouted', () => {
 
 test('each role is handed off to its own page', () => {
   const parent = gateMarkup('parent', 'Ada Obi');
-  assert.match(parent, /Taking You To Your Dashboard/);
-  assert.match(parent, /<a class="id-gate__primary" href="\/parents\.html#\/parent-dashboard"[^>]*>Open The Parent Dashboard<\/a>/);
+  assert.match(parent, /Taking you to your dashboard/);
+  assert.match(parent, /<a class="id-gate__primary" href="\/parents\.html#\/parent-dashboard"[^>]*>Open the parent dashboard<\/a>/);
 
   const tutor = gateMarkup('tutor', 'Ada Obi');
-  assert.match(tutor, /Taking You To The Tutor Portal/);
-  assert.match(tutor, /<a class="id-gate__primary" href="\/educator-portal\.html#\/tutor-dashboard"[^>]*>Open The Tutor Portal<\/a>/);
+  assert.match(tutor, /Taking you to the tutor portal/);
+  assert.match(tutor, /<a class="id-gate__primary" href="\/educator-portal\.html#\/tutor-dashboard"[^>]*>Open the tutor portal<\/a>/);
 
   const learner = gateMarkup('learner', 'Ada Obi');
-  assert.match(learner, /Your Lessons Are Ready/);
-  assert.match(learner, /<button class="id-gate__primary" type="button" data-gate-action="handoff">Start Learning<\/button>/);
+  assert.match(learner, /Your lessons are ready/);
+  assert.match(learner, /<button class="id-gate__primary" type="button" data-gate-action="handoff">Start learning<\/button>/);
   assert.doesNotMatch(learner, /href=/);
 
   assert.equal(gateMarkup('guest'), '');

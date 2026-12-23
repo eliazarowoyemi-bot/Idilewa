@@ -118,8 +118,8 @@ test('the migration carries the guardian gate and the double-booking guard', () 
 });
 
 test('the workspace offers the booking form and explains a switched-off state', () => {
-  assert.match(workspace, /id: 'book', label: 'Book A Lesson'/);
+  assert.match(workspace, /id: 'book', label: 'Book a Lesson'/);
   assert.match(workspace, /'book-lesson'/);
   assert.match(workspace, /bookingAvailable === false/);
-  assert.match(workspace, /Waiting For Your Guardian/);
+  assert.match(workspace, /Waiting for your guardian/);
 });

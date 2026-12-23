@@ -27,7 +27,7 @@ test('oral vowel soundboard presents only the three tone-marked seven-vowel sequ
   );
   assert.doesNotMatch(appSource, /oralVowelSounds|item\.toneExamples\.map|getOralVowelSpeechText/);
   assert.match(appSource, /class="voice-vowel-sequences"/);
-  assert.match(appSource, /<h3>Oral Vowels<\/h3>[\s\S]*?\$\{oralVowelSequences\}/);
+  assert.match(appSource, /<h3>Oral vowels<\/h3>[\s\S]*?\$\{oralVowelSequences\}/);
   assert.doesNotMatch(appSource, /voice-diphthong-note|Nasal vowels &amp; vowel pairs/);
 });
 
@@ -50,7 +50,7 @@ test('vowel sequence playback sends all seven vowels with the selected tone mark
   );
   assert.throws(() => getOralVowelSequenceSpeechText('unknown'), RangeError);
   assert.match(appSource, /getOralVowelSequenceSpeechText\(tone\.id\)/);
-  assert.match(appSource, /Listen For All Seven Vowel Sounds In Each Tone/);
+  assert.match(appSource, /Listen for all seven vowel sounds in each tone/);
   assert.match(appSource, /data-action="speak-yoruba-vowel-sequence"/);
   assert.match(appSource, /getRecommendedPlotweaverVoice\('yo'\)/);
   assert.match(appSource, /voiceId: voice\.voice_id,\s*allowDeviceFallback: false/);
