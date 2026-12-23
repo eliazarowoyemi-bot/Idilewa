@@ -11,6 +11,7 @@ const root = path.join(import.meta.dirname, '..');
 const page = readFileSync(path.join(root, 'app.js'), 'utf8');
 const server = readFileSync(path.join(root, 'src/server/childRegistration.js'), 'utf8');
 const router = readFileSync(path.join(root, 'api/guardian/[...path].js'), 'utf8');
+const vercel = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 
 const base = {
   childName: 'Ayo',
@@ -60,4 +61,17 @@ test('the family dashboard offers no consent prompt or cancel-request action', (
   assert.doesNotMatch(page, /withdraw-child-consent/);
   assert.doesNotMatch(page, /family-form-consent"><input type="checkbox" name="consent"/);
   assert.match(page, /The Profile Is Active Straight Away/);
+});
+
+test('old consent links land on the family page instead of a dead endpoint', () => {
+  for (const source of ['/consent', '/consent.html', '/api/guardian/consent']) {
+    const redirect = vercel.redirects.find((entry) => entry.source === source);
+    assert.ok(redirect, `${source} still needs a redirect`);
+    assert.equal(redirect.destination, '/parents.html');
+  }
+  assert.equal(Object.hasOwn(vercel, 'rewrites'), true);
+  for (const rewrite of vercel.rewrites) {
+    assert.doesNotMatch(rewrite.source, /consent/);
+    assert.doesNotMatch(rewrite.destination, /consent/);
+  }
 });

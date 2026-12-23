@@ -39,6 +39,21 @@
       "permanent": true
     },
     {
+      "source": "/consent",
+      "destination": "/parents.html",
+      "permanent": true
+    },
+    {
+      "source": "/consent.html",
+      "destination": "/parents.html",
+      "permanent": true
+    },
+    {
+      "source": "/api/guardian/consent",
+      "destination": "/parents.html",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [
         {
