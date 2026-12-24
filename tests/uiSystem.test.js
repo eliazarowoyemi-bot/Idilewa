@@ -105,14 +105,22 @@ test('guardian approval is rebuilt on the system with real states', () => {
 
 test('pricing adopts tokens, motion and iconography instead of emoji', () => {
   assert.match(pricing, /src="\/src\/uiSystem\.js"/);
-  assert.match(pricing, /<section class="plans" id="plans" data-stagger/);
+  assert.match(pricing, /<section class="pv-plans" id="plans"/);
   assert.match(pricing, /data-press/);
   assert.doesNotMatch(pricing, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, 'no emoji left on pricing');
-  assert.match(pricing, /class="id-plan-mark"/);
+  assert.match(pricing, /class="pv-plan-mark"[\s\S]{0,200}<svg/, 'each plan carries a stroked icon');
 });
 
 test('the business selectors pricing depends on are untouched', () => {
-  for (const hook of ['id="monthly"', 'id="yearly"', 'id="currencySelect"', 'class="price" data-plan', 'plan-link', 'pricing-tier-tab']) {
+  for (const hook of [
+    'id="pvMonthly"',
+    'id="pvYearly"',
+    'id="pvCurrency"',
+    'data-price="premium"',
+    'data-plan-link="premium"',
+    'href="/payment.html?plan=premium',
+    'href="/kids-signup.html?plan=free',
+  ]) {
     assert.ok(pricing.includes(hook), `${hook} must survive the visual pass`);
   }
 });

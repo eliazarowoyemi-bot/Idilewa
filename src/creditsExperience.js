@@ -1,4 +1,15 @@
 import { fetchCreditStatus, rememberCreditStatus, spendCredits } from './creditsClient.js';
+import { formatMoney, getPriceMinorUnits } from './billingCatalog.js';
+
+// The paywall sells Family Plus, so it quotes the same GBP prices as the
+// pricing page instead of a second, hand-typed set of numbers.
+const PAYWALL_CURRENCY = 'GBP';
+const familyMonthly = () => formatMoney(getPriceMinorUnits('family', 'monthly', PAYWALL_CURRENCY), PAYWALL_CURRENCY);
+const familyYearly = () => formatMoney(getPriceMinorUnits('family', 'yearly', PAYWALL_CURRENCY), PAYWALL_CURRENCY);
+const familyYearlyPerMonth = () => {
+  const yearly = getPriceMinorUnits('family', 'yearly', PAYWALL_CURRENCY);
+  return formatMoney(Math.round(yearly / 12), PAYWALL_CURRENCY);
+};
 
 const STYLE_ID = 'id-credits-styles';
 const RING_RADIUS = 54;
@@ -293,15 +304,15 @@ function openPaywall(status) {
       <h2 class="id-credits-title" id="id-credits-title">${title}</h2>
       <p class="id-credits-copy" id="id-credits-copy">${copy}</p>
       <div class="id-credits-plans">
-        <a class="id-credits-plan" href="/payment.html?plan=family&amp;billing=monthly">
-          <span class="id-credits-plan-tag">Monthly</span>
-          <span class="id-credits-plan-price">$29<small>/month</small></span>
-          <span class="id-credits-plan-note">Unlimited learning, cancel anytime</span>
+        <a class="id-credits-plan" href="/payment.html?plan=family&amp;billing=monthly&amp;currency=${PAYWALL_CURRENCY}">
+          <span class="id-credits-plan-tag">Family Plus · Monthly</span>
+          <span class="id-credits-plan-price">${familyMonthly()}<small>/month</small></span>
+          <span class="id-credits-plan-note">Up to 3 learners, cancel anytime</span>
         </a>
-        <a class="id-credits-plan id-plan-best" href="/payment.html?plan=family&amp;billing=yearly">
-          <span class="id-credits-plan-tag">Yearly</span>
-          <span class="id-credits-plan-price">$290<small>/year</small></span>
-          <span class="id-credits-plan-note">Works out at $24.17 a month</span>
+        <a class="id-credits-plan id-plan-best" href="/payment.html?plan=family&amp;billing=yearly&amp;currency=${PAYWALL_CURRENCY}">
+          <span class="id-credits-plan-tag">Family Plus · Yearly</span>
+          <span class="id-credits-plan-price">${familyYearly()}<small>/year</small></span>
+          <span class="id-credits-plan-note">Works out at ${familyYearlyPerMonth()} a month</span>
         </a>
       </div>
       <p class="id-credits-reset">${resetLine}</p>
