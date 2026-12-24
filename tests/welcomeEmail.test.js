@@ -247,3 +247,61 @@ test('welcome email still sends when APP_BASE_URL is not set on the deployment',
     }
   }
 });
+
+test('welcome email sends with the variable names the Supabase integration injects', async () => {
+  const envNames = [
+    'SUPABASE_URL', 'SUPABASE_PUBLIC_URL', 'VITE_SUPABASE_URL',
+    'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY',
+    'NEXT_PUBLIC_SUPABASE_URL', 'APP_BASE_URL',
+  ];
+  const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  // The production project carries these names and no SUPABASE_URL.
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_PUBLIC_URL;
+  delete process.env.VITE_SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://integration.supabase.co';
+  process.env.SUPABASE_SECRET_KEY = 'sb_secret_test_value';
+  process.env.APP_BASE_URL = 'https://idilewa.com';
+
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    requests.push({ url, body: init.body ? JSON.parse(init.body) : null, headers: init.headers });
+    if (url.includes('/auth/v1/admin/users/')) {
+      return new Response(JSON.stringify({
+        user: {
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          email: 'new-user@example.com',
+          created_at: new Date().toISOString(),
+          user_metadata: { name: 'Ayo' },
+        },
+      }), { status: 200 });
+    }
+    if (url === 'https://api.brevo.com/v3/smtp/email') {
+      return new Response(JSON.stringify({ messageId: 'test-email-id' }), { status: 201 });
+    }
+    throw new Error(`Unexpected request URL: ${url}`);
+  };
+
+  try {
+    const response = createResponse();
+    await welcomeHandler({
+      method: 'POST',
+      headers: {},
+      body: { userId: '550e8400-e29b-41d4-a716-446655440000' },
+    }, response);
+
+    assert.equal(response.statusCode, 202);
+    const lookup = requests.find(({ url }) => url.includes('/auth/v1/admin/users/'));
+    assert.ok(lookup.url.startsWith('https://integration.supabase.co'), 'the injected URL must be used');
+    assert.ok(requests.some(({ url }) => url.includes('api.brevo.com')), 'the welcome email must be sent');
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const name of envNames) {
+      if (previousEnv[name] === undefined) delete process.env[name];
+      else process.env[name] = previousEnv[name];
+    }
+  }
+});
