@@ -221,3 +221,18 @@ The hero carries the plan photo (`/assets/aistudio/v5-m-pricing_edcb14cf.webp`, 
 The plan cards stack below 960px and keep every part: flourish, price, period, savings, features and button. Verify at 375px, 390px and 1440px before shipping a change here.
 
 Plans and checkout exist only as standalone pages. The app shell redirects `#/pricing` to `/pricing.html` and `#/payment` to `/payment.html` in `render()` and has no pricing view of its own; `tests/pricingPage.test.js` fails if `app.js` renders one again. The FAQ and support-assistant knowledge carry the same three plans and prices, so a price change means updating `src/billingCatalog.js`, `src/faqKnowledge.js` and `src/supportAssistantKnowledge.js` together.
+
+## Shipping To Production
+
+`main` is the only deploy branch. Vercel builds every push to it and points `idilewa.com` at the result — project `idilewa`, team `idilewa1`, `prj_5fqiqzVLmDyVhIiieubEKiJJ7Tj7`. There is no GitHub Pages or Netlify deploy for the domain; the Cloudflare Workers and Netlify integrations build but do not serve it.
+
+Read the deployment, not the check mark. The `Vercel – idilewa` check on pull requests is red for an infrastructure reason (`BUILD_FAILED: Resource provisioning failed` on previews), and the check suite on `main` can sit at `queued` for an hour after the production build has already finished. Confirm a deploy through the API instead:
+
+```bash
+curl -s -H "Authorization: Bearer $VERCEL_OPENHANDS_TOKEN" \
+  "https://api.vercel.com/v6/deployments?projectId=prj_5fqiqzVLmDyVhIiieubEKiJJ7Tj7&teamId=team_jzWxJAvAEblhtwFiugbn6pYA&limit=3"
+```
+
+Asset hashes are not a deploy check either: Vercel injects `VITE_*` and observability env vars at build time, so a production chunk never matches a local `vite build` byte for byte. Compare content instead — CSS is env-free, so `md5sum dist/assets/index-*.css` must equal the live file, and route strings in the JS chunk must count the same. `app-shared-*.js` is the shared chunk; the portal menu and the gate live in `app-*.js` and `index-*.js`, so grep those two.
+
+Stacked pull requests cannot be squash-merged one after another: the first squash rewrites the parent commit and the next PR reports conflicts. Merge the bottom PR, then rebase the next branch onto the new `main` and force-push before merging it. When GitHub auto-closes a PR because its base branch was deleted, reopen the work as a fresh PR against `main` rather than retargeting.
