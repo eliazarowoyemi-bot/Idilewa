@@ -155,3 +155,20 @@ test('checkout is opened with the plan, period and currency the visitor chose', 
   assert.match(script, /url\.searchParams\.set\('currency', state\.currency\)/);
   assert.match(page, /href="\/payment\.html\?plan=premium&amp;billing=monthly&amp;currency=GBP"/);
 });
+
+test('no surface still tells visitors that every plan is free', () => {
+  const surfaces = ['app.js', 'src/faqKnowledge.js', 'src/supportAssistantKnowledge.js'];
+  for (const file of surfaces) {
+    const text = readFileSync(path.join(root, file), 'utf8');
+    assert.doesNotMatch(text, /All current learning plans are free/, `${file} still says every plan is free`);
+    assert.doesNotMatch(text, /no paid plans at present/i, `${file} still says there are no paid plans`);
+    assert.doesNotMatch(text, /\$0 USD/, `${file} still quotes a $0 USD plan price`);
+  }
+});
+
+test('the app shell sends the plans and checkout routes to the standalone pages', () => {
+  const app = readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /location\.page === 'pricing' \|\| location\.page === 'payment'/);
+  assert.match(app, /'\/payment\.html' : '\/pricing\.html'/);
+  assert.doesNotMatch(app, /renderPricing/);
+});

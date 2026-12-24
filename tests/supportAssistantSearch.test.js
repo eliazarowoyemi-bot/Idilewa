@@ -31,9 +31,9 @@ test('local FAQ search returns grounded answers about tutor booking and family a
 
   assert.ok(tutorResults.some((result) => result.answer.includes('not currently enabled')));
   assert.ok(familyResults.some((result) => result.answer.includes('points are added only after parent approval')));
-  assert.ok(pricingResults.some((result) => result.answer.includes('All current learning plans are free')));
+  assert.ok(pricingResults.some((result) => result.answer.includes('Premium Learner is £9.99 a month or £99.99 a year')));
   assert.ok(pricingResults.some((result) => result.url === '/pricing.html'));
-  assert.ok(planResults.some((result) => result.answer.includes('no paid plans at present')));
+  assert.ok(planResults.some((result) => result.answer.includes('Family Plus adds up to three learner profiles')));
 });
 
 test('local FAQ search returns no answer when the maintained dataset has no relevant match', () => {

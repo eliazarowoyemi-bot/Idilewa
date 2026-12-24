@@ -22,6 +22,6 @@ test('FAQ answers describe the current tutor availability and family approval fl
   const knowledge = await readFile(new URL('../src/faqKnowledge.js', import.meta.url), 'utf8');
   assert.match(knowledge, /not currently enabled/);
   assert.match(knowledge, /points are added only after parent approval/);
-  assert.match(knowledge, /All current learning plans are free/);
+  assert.match(knowledge, /Premium Learner is £9\.99 a month or £99\.99 a year/);
   assert.doesNotMatch(knowledge, /Yes! Ìdíléwa provides a student–tutor messaging experience/);
 });
