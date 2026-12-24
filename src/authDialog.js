@@ -274,7 +274,7 @@ function childForm() {
 function passwordRecoveryForm() {
   return `<form class="id-auth-form" data-auth-form="password-recovery" data-mode="recovery" aria-labelledby="id-auth-recovery-title" autocomplete="on">
     <h3 id="id-auth-recovery-title" tabindex="-1">Reset your password</h3>
-    <p class="id-auth-form-copy">Enter the recovery code sent to ${escapeHtml(state.pendingRecoveryEmail)}, then choose a new password.</p>
+    <p class="id-auth-form-copy">We emailed ${escapeHtml(state.pendingRecoveryEmail)}. Type the code from that email, or open its “Choose a new password” button on this device. Only the newest code works.</p>
     <div class="id-auth-fields">
       <label class="id-auth-field id-auth-span" for="id-auth-recovery-code">Recovery code
         <input id="id-auth-recovery-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="8" pattern="[0-9]{6,8}" placeholder="Enter your code" required />
@@ -905,7 +905,7 @@ async function resendRecoveryCode(button) {
 
 async function handlePasswordRecoverySubmit(form) {
   const formData = new FormData(form);
-  const code = String(formData.get('code') || '').trim();
+  const code = String(formData.get('code') || '').replace(/\s+/g, '');
   const password = String(formData.get('password') || '');
   const confirmPassword = String(formData.get('confirmPassword') || '');
   const submitButton = form.querySelector('button[type="submit"]');

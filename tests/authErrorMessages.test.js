@@ -11,14 +11,14 @@ test('family and tutor accounts require separate emails while adult learners use
 });
 
 test('authentication errors explain the next step for invalid credentials and unconfirmed email', () => {
-  assert.match(
-    normalizeAuthError({ code: 'invalid_credentials', message: 'Invalid login credentials', status: 400 }, 'signin'),
-    /could not verify this email and password/i,
+  const wrongPassword = normalizeAuthError(
+    { code: 'invalid_credentials', message: 'Invalid login credentials', status: 400 },
+    'signin',
   );
-  assert.match(
-    normalizeAuthError({ code: 'invalid_credentials', message: 'Invalid login credentials', status: 400 }, 'signin'),
-    /supabase error code: invalid_credentials/i,
-  );
+  assert.match(wrongPassword, /do not match an account/i);
+  assert.match(wrongPassword, /Forgot password/i);
+  // The raw provider code belongs in logs, not in front of a parent.
+  assert.doesNotMatch(wrongPassword, /supabase error code/i);
   assert.match(
     normalizeAuthError({ code: 'email_not_confirmed', message: 'Email not confirmed', status: 400 }, 'signin'),
     /confirm your email/i,

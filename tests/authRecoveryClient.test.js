@@ -42,3 +42,30 @@ test('password recovery validates email before contacting the service', async ()
     globalThis.fetch = originalFetch;
   }
 });
+
+test('a recovery link is recognised in both the query string and the hash', async () => {
+  const { readAuthCallbackParams } = await import('../src/supabaseClient.js');
+
+  const fromQuery = readAuthCallbackParams(
+    'https://idilewa.com/auth-callback.html?type=recovery&token_hash=pkce-hash-value',
+  );
+  assert.equal(fromQuery.type, 'recovery');
+  assert.equal(fromQuery.tokenHash, 'pkce-hash-value');
+  assert.equal(fromQuery.code, '');
+
+  const fromHash = readAuthCallbackParams(
+    'https://idilewa.com/auth-callback.html#access_token=abc&refresh_token=def&type=recovery',
+  );
+  assert.equal(fromHash.type, 'recovery');
+  assert.equal(fromHash.tokenHash, '');
+
+  const pkceCode = readAuthCallbackParams(
+    'https://idilewa.com/auth-callback.html?code=7d1f-code&type=recovery',
+  );
+  assert.equal(pkceCode.code, '7d1f-code');
+
+  const expired = readAuthCallbackParams(
+    'https://idilewa.com/auth-callback.html#error=access_denied&error_description=Email+link+is+invalid+or+has+expired',
+  );
+  assert.match(expired.error, /invalid or has expired/i);
+});

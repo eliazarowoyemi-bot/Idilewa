@@ -1,14 +1,18 @@
 import {
   createGuardianAdmin,
   getClientAddress,
+  getProductionOrigin,
   GuardianConsentError,
   hashGuardianValue,
   normalizeEmail,
   readJsonBody,
   sendGuardianJson,
 } from './guardianConsent.js';
+import { BrevoEmailError, sendBrevoEmail } from './brevoEmail.js';
+import { createAuthCodeEmail } from './authCodeEmail.js';
 
 const PURPOSES = new Set(['recovery']);
+const OTP_PATTERN = /^\d{6,8}$/;
 
 async function enforceEmailCodeLimit(admin, bucket, action, limit, windowSeconds) {
   const { data, error } = await admin.rpc('guardian_rate_limit', {
@@ -44,10 +48,44 @@ function readSupabaseConfig() {
   return { url: url.replace(/\/+$/, ''), key };
 }
 
-// Supabase Auth owns the recovery message. It sends the branded email, which
-// already shows the one-time code, through the project's authenticated SMTP.
-// This keeps recovery independent of the Brevo REST sender.
-async function sendRecoveryEmail(email) {
+// A recovery link must always resolve, so a deployment without APP_BASE_URL
+// falls back to the production site instead of failing the request.
+function resolveOrigin() {
+  try {
+    return getProductionOrigin();
+  } catch {
+    return 'https://idilewa.com';
+  }
+}
+
+function recoveryRedirect(origin) {
+  return `${origin}/auth-callback.html?type=recovery`;
+}
+
+function recoveryLink(origin, hashedToken) {
+  return `${origin}/auth-callback.html?type=recovery&token_hash=${encodeURIComponent(hashedToken)}`;
+}
+
+// Supabase Auth owns the one-time recovery token; this endpoint only chooses how
+// the message travels. generate_link mints the token without sending anything, so
+// a project whose Auth SMTP cannot send can still recover a password.
+async function generateRecoveryCode(admin, email, origin) {
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: 'recovery',
+    email,
+    options: { redirectTo: recoveryRedirect(origin) },
+  });
+  if (error) return { error };
+  const properties = data?.properties || {};
+  const code = typeof properties.email_otp === 'string' ? properties.email_otp.trim() : '';
+  const hashedToken = typeof properties.hashed_token === 'string' ? properties.hashed_token.trim() : '';
+  if (!OTP_PATTERN.test(code) || !hashedToken) return { error: null, incomplete: true };
+  return { code, hashedToken };
+}
+
+// Fallback for a deployment that cannot mint links server-side: ask Supabase to
+// send its own recovery message, now pointing at the page that finishes recovery.
+async function requestSupabaseRecovery(email, origin) {
   const config = readSupabaseConfig();
   if (!config) {
     throw new GuardianConsentError(503, 'Password recovery email is not configured yet.');
@@ -62,18 +100,46 @@ async function sendRecoveryEmail(email) {
         apikey: config.key,
         Authorization: `Bearer ${config.key}`,
       },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, redirect_to: recoveryRedirect(origin) }),
       signal: AbortSignal.timeout(10_000),
     });
   } catch (error) {
     throw new GuardianConsentError(503, 'The password recovery service is temporarily unavailable. Please try again shortly.');
   }
   if (!response.ok) {
+    const detail = await response.text().catch(() => '');
     console.error('[auth/email-code] Supabase recovery email request failed.', {
       status: response.status,
+      detail: detail.slice(0, 500),
     });
     throw new GuardianConsentError(502, 'The code email could not be sent. Please try again shortly.');
   }
+}
+
+async function deliverRecoveryCode({ admin, email, origin }) {
+  const generated = await generateRecoveryCode(admin, email, origin);
+  if (generated.error) {
+    const code = String(generated.error.code || '').toLowerCase();
+    const message = String(generated.error.message || '');
+    // Unknown addresses are answered exactly like known ones so this endpoint
+    // cannot be used to discover which emails have accounts.
+    if (code === 'user_not_found' || /user not found/i.test(message)) return { sent: false };
+    console.error('[auth/email-code] Recovery link generation failed, falling back to Supabase email.', {
+      status: generated.error.status,
+      code: generated.error.code,
+    });
+  }
+  if (generated.code) {
+    const content = createAuthCodeEmail({
+      code: generated.code,
+      purpose: 'recovery',
+      linkUrl: recoveryLink(origin, generated.hashedToken),
+    });
+    await sendBrevoEmail({ to: email, ...content });
+    return { sent: true, channel: 'brevo' };
+  }
+  await requestSupabaseRecovery(email, origin);
+  return { sent: true, channel: 'supabase' };
 }
 
 export default async function handleAuthEmailCode(req, res) {
@@ -84,6 +150,7 @@ export default async function handleAuthEmailCode(req, res) {
 
   try {
     const { email } = validateRequestBody(readJsonBody(req));
+    const origin = resolveOrigin();
     const admin = createGuardianAdmin();
     await enforceEmailCodeLimit(admin, email, 'request', 4, 3_600);
     const clientAddress = getClientAddress(req);
@@ -91,7 +158,7 @@ export default async function handleAuthEmailCode(req, res) {
       await enforceEmailCodeLimit(admin, clientAddress, 'request_ip', 20, 3_600);
     }
 
-    await sendRecoveryEmail(email);
+    await deliverRecoveryCode({ admin, email, origin });
 
     return sendGuardianJson(res, 202, {
       message: 'If the account exists and needs a code, an email will be sent.',
@@ -100,7 +167,14 @@ export default async function handleAuthEmailCode(req, res) {
     if (error instanceof GuardianConsentError) {
       return sendGuardianJson(res, error.statusCode, { error: error.message });
     }
-    console.error('[auth/email-code] Code email request failed.');
+    if (error instanceof BrevoEmailError) {
+      console.error('[auth/email-code] Brevo rejected the recovery email.', {
+        statusCode: error.statusCode,
+        reason: error.reason,
+      });
+      return sendGuardianJson(res, 502, { error: 'The code email could not be sent. Please try again shortly.' });
+    }
+    console.error('[auth/email-code] Code email request failed.', error);
 
     return sendGuardianJson(res, 500, { error: 'The code email could not be sent. Please try again shortly.' });
   }

@@ -166,7 +166,9 @@ export function normalizeAuthError(error, operation) {
     return withCode('Confirm your email using the link we sent before signing in. You can request a new confirmation link below.');
   }
   if (code === 'invalid_credentials' || /invalid login credentials|invalid password/.test(message)) {
-    return withCode('Supabase could not verify this email and password. If this is a new account, confirm its email first; otherwise use Forgot password to recover access.');
+    // The raw Supabase code stays out of the UI: it means "wrong password" to
+    // everyone except a developer, and it used to be appended to this sentence.
+    return 'That email and password do not match an account. Check the password, or choose Forgot password to set a new one.';
   }
   if (code === 'user_already_exists' || /user already registered|already registered/.test(message)) {
     return withCode('An account may already use this email. Sign in or use Forgot password to recover access.');
@@ -654,35 +656,61 @@ export async function restoreAuthSession() {
   }
 }
 
+/**
+ * Supabase returns callback values in the query string for PKCE links and in the
+ * hash for implicit links. A recovery link sent by this app also carries
+ * token_hash, which verifies without a PKCE verifier and therefore works when the
+ * email is opened on a different device from the one that asked for it.
+ */
+export function readAuthCallbackParams(callbackUrl) {
+  const url = new URL(callbackUrl);
+  const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+  return {
+    type: url.searchParams.get('type') || hashParams.get('type') || '',
+    code: url.searchParams.get('code') || hashParams.get('code') || '',
+    tokenHash: url.searchParams.get('token_hash') || hashParams.get('token_hash') || '',
+    error: url.searchParams.get('error_description')
+      || hashParams.get('error_description')
+      || url.searchParams.get('error')
+      || hashParams.get('error')
+      || '',
+  };
+}
+
 export async function completeAuthCallback(callbackUrl = window.location.href) {
   const client = requireSupabase();
-  const url = new URL(callbackUrl);
-  const callbackParams = new URLSearchParams(url.hash.replace(/^#/, ''));
-  const callbackError = url.searchParams.get('error_description')
-    || callbackParams.get('error_description')
-    || url.searchParams.get('error')
-    || callbackParams.get('error');
+  const { type, code, tokenHash, error: callbackError } = readAuthCallbackParams(callbackUrl);
   if (callbackError) throw new Error(callbackError);
 
   const { data: sessionData, error: sessionError } = await client.auth.getSession();
   if (sessionError) throw new Error('The sign-in link could not be checked.', { cause: sessionError });
   let session = sessionData.session;
-  const code = url.searchParams.get('code');
   if (!session && code) {
     const { data, error } = await client.auth.exchangeCodeForSession(code);
     if (error) throw new Error(normalizeAuthError(error, 'callback'), { cause: error });
+    session = data.session;
+  }
+  // The emailed token decides which account is being recovered, so it wins over
+  // any session already open in this browser (a shared family phone, say).
+  if (tokenHash) {
+    const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+    if (error) throw new Error(normalizeAuthError(error, 'password-recovery'), { cause: error });
     session = data.session;
   }
   if (!session?.user) {
     throw new Error('This sign-in link is invalid or has expired. Request a new link and try again.');
   }
 
+  // Recovery only needs the session: the password is still to be chosen, and the
+  // profile is loaded once the account signs in with its new password.
+  if (type === 'recovery') return { user: null, session, type };
+
   const userRecord = await loadAccountProfile(client, session.user);
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
   return {
     user: userRecord,
     session,
-    type: url.searchParams.get('type') || callbackParams.get('type') || '',
+    type,
   };
 }
 
