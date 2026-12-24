@@ -191,9 +191,9 @@ test('native entry pages retain their app and return home or voice links to cano
       assert.match(transformed, /href="\/development-center\.html"/);
       assert.match(transformed, /href="\/heritage-library"/);
       assert.doesNotMatch(transformed, /href="\/\?view=heritageLab"/);
-      assert.match(transformed, /<div class="hero-art"><img src="\/assets\/aistudio\/v5-m-about_2ff618e3\.webp"/);
+      assert.match(transformed, /<div class="hero-art"><img src="\/assets\/aistudio\/v5-scene-heritage-beads-480_7884b8f0\.webp"/);
       assert.match(transformed, /fetchpriority="high"/);
-      assert.match(transformed, /alt="A mother and children sharing an African heritage storybook"/);
+      assert.match(transformed, /alt="A mother and daughter threading a beaded bracelet together in a sunlit courtyard"/);
       assert.doesNotMatch(transformed, /href="https:\/\/idilewa\.com/);
       assert.match(transformed, /idilewa-about-header-navigation/);
       assert.match(transformed, /<nav id="nav" class="desktop-nav" aria-label="Main navigation"><a href="\/">Home<\/a><a href="\/voice_lessons\.html">Voice Lessons<\/a><a href="\/development-center\.html">Code<\/a><\/nav>/);

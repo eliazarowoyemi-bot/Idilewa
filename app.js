@@ -245,12 +245,20 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   };
 
+  // One approved photo scene per page, matched to what that page actually teaches.
+  const PAGE_HERO_SCENE = {
+    voice_lessons: 'sceneOralRecording',
+    adult: 'sceneCraftBuild',
+    about: 'sceneHeritageBeads',
+    kids: 'scenePlayBeads',
+  };
+
   const PAGE_META = {
     voice_lessons: {
       title: 'Master African Tonal Pitch with Interactive Voice Practice.',
       eyebrow: 'Voice Lessons',
       desc: 'Interactive speech studio with pitch detection, tone melody soundboards, and voice synthesis across African languages.',
-      icon: 'mic', image: 'listening-reader.jpg', imageAlt: 'A learner practicing voice pronunciation with interactive audio',
+      icon: 'mic', image: 'listening-reader.jpg', imageAlt: 'A boy listening to an elder’s story through headphones while a recorder captures his voice',
       active: 0, flow: ['Select Language', 'Hear Native Tones', 'Record & Analyze', 'Earn Certificate'],
       cta: 'Open Voice Lessons', ctaRoute: 'voice_lessons',
       cards: [
@@ -263,7 +271,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       title: 'Adult Learning',
       eyebrow: 'For independent adult learners',
       desc: 'Build practical confidence in African languages, coding, robotics and creative technology at your own pace.',
-      icon: 'compass', image: 'code-kids.jpg', imageAlt: 'Learners exploring creative technology',
+      icon: 'compass', image: 'code-kids.jpg', imageAlt: 'A mother and daughter building a cardboard weather vane together at a workbench',
       active: 1, flow: ['Choose a goal', 'Learn a concept', 'Build a project', 'Reflect and grow'],
       cta: 'Start a language path', ctaRoute: 'languages',
       cards: [
@@ -275,7 +283,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       title: 'Culture is not a chapter. It is the whole story.',
       eyebrow: 'About Idilewa',
       desc: 'A welcoming digital home where African languages, living heritage and future-facing skills grow together.',
-      icon: 'leaf', image: 'hero', imageAlt: 'A reader exploring an African language story',
+      icon: 'leaf', image: 'hero', imageAlt: 'A mother and daughter threading a beaded bracelet in a sunlit courtyard',
       active: 2, flow: ['Belong', 'Discover', 'Learn', 'Pass it on'],
       cta: 'Explore our approach', ctaRoute: 'about',
       cards: [
@@ -288,7 +296,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       title: 'Big worlds begin with a few good words.',
       eyebrow: 'A learning space for kids',
       desc: 'Short lessons, warm stories and creative challenges help young learners explore language, culture and technology.',
-      icon: 'sparkles', image: 'kids', imageAlt: 'Three children in Yorùbá traditional attire learning together',
+      icon: 'sparkles', image: 'kids', imageAlt: 'A mother and daughter laying a trail of coloured beads across a courtyard, counting as they go',
       active: 0, flow: ['Pick a language', 'Meet new words', 'Play and practice', 'Share a story'],
       cta: 'Start a kid-friendly path', ctaRoute: 'languages',
       cards: [
@@ -3502,12 +3510,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderGeneric(key) {
     const meta = PAGE_META[key];
     if (!meta) return renderHome();
-    const imageSrc = meta.image === 'code' ? '/assets/aistudio/v5-m-coding-800_dbf6bafc.webp' : meta.image === 'kids' ? '/assets/aistudio/v5-dest-language-800_8eb31546.webp' : meta.image === 'hero' ? '/assets/aistudio/v5-m-family-800_e9df5c13.webp' : '';
+    const heroScene = V5_ASSETS[PAGE_HERO_SCENE[key]] || null;
+    const imageSrc = heroScene ? heroScene.sm : meta.image === 'code' ? '/assets/aistudio/v5-m-coding-800_dbf6bafc.webp' : meta.image === 'kids' ? '/assets/aistudio/v5-dest-language-800_8eb31546.webp' : meta.image === 'hero' ? '/assets/aistudio/v5-m-family-800_e9df5c13.webp' : '';
     const cards = meta.cards.map((card) => `<a class="editorial-card tone-${card.tone || 'mint'}" href="#/${card.route}" data-route="${card.route}"><span class="editorial-card-icon">${icon(card.icon, 20)}</span><span class="editorial-card-overline">Explore</span><h3>${card.title}</h3><p>${card.text}</p><span class="editorial-card-go">Learn more ${icon('arrow', 14)}</span></a>`).join('');
     const interestForm = meta.form ? `<div class="interest-form"><span class="form-label">${meta.form === 'school' ? 'Get school updates' : 'Ask about guided learning'}</span><div><a class="button button-primary" href="mailto:idilewa2026@gmail.com?subject=${meta.form === 'school' ? 'Idilewa%20school%20updates' : 'Idilewa%20guided%20learning'}">${icon('send', 16)}<span>Email the Idilewa team</span></a></div><small>Write to idilewa2026@gmail.com and we will reply.</small></div>` : '';
     return `<div class="container route-page editorial-page page-${key}">
       <div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>${meta.eyebrow}</strong></div>
-      <section class="editorial-hero"><div class="editorial-copy"><span class="section-kicker">${meta.eyebrow}</span><h1>${meta.title}</h1><p>${meta.desc}</p><div class="editorial-actions">${routeLink(meta.ctaRoute, `${meta.cta} ${icon('arrow', 15)}`, 'button button-primary')}${key !== 'about' ? routeLink('about', 'About Idilewa', 'text-link') : ''}</div><div class="editorial-proof">${icon('shield', 16)} Warm, accessible and built to grow with learners.</div></div><div class="editorial-visual ${meta.image ? 'has-photo' : ''}">${imageSrc ? `<img src="${imageSrc}" alt="${meta.imageAlt}" />` : `<div class="editorial-illustration tone-mint">${icon(meta.icon || 'sparkles', 50)}<span class="editorial-spark">✦</span><span class="editorial-orbit">${meta.eyebrow}</span></div>`}<div class="visual-note">${icon(meta.icon || 'sparkles', 16)} <span>Rooted in language<br />open to the future</span></div>\n    </section>
+      <section class="editorial-hero"><div class="editorial-copy"><span class="section-kicker">${meta.eyebrow}</span><h1>${meta.title}</h1><p>${meta.desc}</p><div class="editorial-actions">${routeLink(meta.ctaRoute, `${meta.cta} ${icon('arrow', 15)}`, 'button button-primary')}${key !== 'about' ? routeLink('about', 'About Idilewa', 'text-link') : ''}</div><div class="editorial-proof">${icon('shield', 16)} Warm, accessible and built to grow with learners.</div></div><div class="editorial-visual ${meta.image ? 'has-photo' : ''}">${imageSrc ? `<img src="${imageSrc}"${heroScene ? ` srcset="${heroScene.srcset}" sizes="(max-width: 860px) 100vw, 520px" width="${heroScene.width}" height="${heroScene.height}"` : ''} alt="${meta.imageAlt}" />` : `<div class="editorial-illustration tone-mint">${icon(meta.icon || 'sparkles', 50)}<span class="editorial-spark">✦</span><span class="editorial-orbit">${meta.eyebrow}</span></div>`}<div class="visual-note">${icon(meta.icon || 'sparkles', 16)} <span>Rooted in language<br />open to the future</span></div>\n    </section>
       <div class="editorial-body"><div class="editorial-main"><section class="editorial-cards-section"><div class="section-heading"><div><span class="section-kicker">A thoughtful way to begin</span><h2>Explore what matters to you.</h2><p>Choose a next step or follow your curiosity.</p></div></div><div class="editorial-card-grid">${cards}</div></section>${interestForm}<section class="editorial-footer-note"><span>${icon('heart', 18)}</span><p>Idilewa is designed to be welcoming for children and useful for adults—with privacy, consent and cultural context in mind.</p></section></div><aside class="editorial-aside"><div class="aside-path-card"><span class="section-kicker">A clear journey</span><h3>See your next step.</h3>${renderStepper(meta.flow || ['Discover', 'Choose', 'Practice', 'Grow'], meta.active || 0)}<p>Each path keeps the next layer easy to find.</p>${routeLink('index', 'Back to Home ' + icon('arrow', 14), 'text-link')}</div><div class="aside-quote-card"><span>${icon(meta.icon || 'leaf', 19)}</span><p>“Language is a bridge between who we are and what we can imagine.”</p><small>Idilewa learning principle</small></div></aside></div>
     </div>`;
   }

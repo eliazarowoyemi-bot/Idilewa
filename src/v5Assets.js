@@ -18,7 +18,48 @@ function entry(fullFile, smFile) {
   });
 }
 
+// Photo scenes ship at their native size, so the srcset carries the real widths
+// and every use can reserve the right box before the file arrives.
+function scene(fullFile, smFile, width, height, smWidth, smHeight) {
+  const full = `${BASE}${fullFile}`;
+  const sm = `${BASE}${smFile}`;
+  return Object.freeze({
+    full,
+    sm,
+    width,
+    height,
+    smWidth,
+    smHeight,
+    srcset: `${sm} ${smWidth}w, ${full} ${width}w`,
+  });
+}
+
 export const V5_ASSETS = Object.freeze({
+  // Approved photo scenes. Each one has exactly one home, chosen for the page or
+  // moment it explains: see PAGE_HERO_SCENE in app.js, about.html, family-tasks.html,
+  // mathematics-champions.html and the celebration card in milestone-achievement.html.
+  sceneCraftBuild: scene(
+    'v5-scene-craft-build_7902af9f.webp', 'v5-scene-craft-build-480_7902af9f.webp', 626, 619, 480, 475,
+  ),
+  sceneHeritageBeads: scene(
+    'v5-scene-heritage-beads_7884b8f0.webp', 'v5-scene-heritage-beads-480_7884b8f0.webp', 626, 619, 480, 475,
+  ),
+  sceneCraftProud: scene(
+    'v5-scene-craft-proud_04f9454c.webp', 'v5-scene-craft-proud-480_04f9454c.webp', 626, 619, 480, 475,
+  ),
+  scenePlayBeads: scene(
+    'v5-scene-play-beads_c4e3a024.webp', 'v5-scene-play-beads-480_c4e3a024.webp', 626, 619, 480, 475,
+  ),
+  sceneRainMeasure: scene(
+    'v5-scene-rain-measure_4eb70158.webp', 'v5-scene-rain-measure-480_4eb70158.webp', 627, 619, 480, 474,
+  ),
+  sceneGardenLab: scene(
+    'v5-scene-garden-lab_ea6bdc69.webp', 'v5-scene-garden-lab-480_ea6bdc69.webp', 883, 439, 480, 239,
+  ),
+  sceneOralRecording: scene(
+    'v5-scene-oral-recording_dda19a86.webp', 'v5-scene-oral-recording-480_dda19a86.webp', 627, 619, 480, 474,
+  ),
+
   // Roles
   roleLearn: entry('v5-role-learn_dbe4ed4e.webp', 'v5-role-learn-800_cd745a13.webp'),
   roleTutor: entry('v5-role-tutor_f7aaa9f4.webp', 'v5-role-tutor-800_e8b802fd.webp'),

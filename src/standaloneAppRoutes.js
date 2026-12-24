@@ -212,14 +212,14 @@ function transformAboutHtml(html) {
   }
   let transformed = html.replace(
     heroPattern,
-    '<div class="hero-art"><img src="/assets/aistudio/v5-m-about_2ff618e3.webp" alt="A mother and children sharing an African heritage storybook" width="1600" height="900" fetchpriority="high" decoding="async"></div>',
+    '<div class="hero-art"><img src="/assets/aistudio/v5-scene-heritage-beads-480_7884b8f0.webp" srcset="/assets/aistudio/v5-scene-heritage-beads-480_7884b8f0.webp 480w, /assets/aistudio/v5-scene-heritage-beads_7884b8f0.webp 626w" sizes="(max-width: 800px) 100vw, 560px" alt="A mother and daughter threading a beaded bracelet together in a sunlit courtyard" width="626" height="619" fetchpriority="high" decoding="async"></div>',
   );
   const closingHeadIndex = transformed.toLowerCase().lastIndexOf('</head>');
   if (closingHeadIndex === -1) throw new Error('About page is missing its closing head tag.');
   transformed = transformed.slice(0, closingHeadIndex)
     .concat(`<style id="idilewa-about-hero-photo">
 .hero-art{padding:0;overflow:hidden}
-.hero-art img{display:block;width:100%;height:100%;min-height:340px;aspect-ratio:1264/848;object-fit:cover;object-position:center}
+.hero-art img{display:block;width:100%;height:100%;min-height:340px;aspect-ratio:626/619;object-fit:cover;object-position:center}
 @media(max-width:800px){.hero-art img{min-height:250px}}
 </style>`, transformed.slice(closingHeadIndex));
   for (const [source, destination] of destinations) {

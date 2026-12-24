@@ -85,8 +85,8 @@ a { color: var(--ft-green); text-underline-offset: .2em; }
 }
 .ft-hero h1 { max-width: 17ch; margin: 0; font-size: clamp(29px, 4vw, 44px); font-weight: 750; line-height: 1.12; letter-spacing: -.045em; text-wrap: balance; }
 .ft-hero p { max-width: 57ch; margin: 12px 0 0; color: #f0f7f2; font-size: 15px; }
-.ft-hero-mark { flex: 0 0 auto; width: 112px; height: 112px; display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 27%); border-radius: 50%; color: var(--ft-gold); }
-.ft-hero-mark svg { width: 76px; height: 76px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ft-hero-art { flex: 0 0 auto; width: min(300px, 100%); margin: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 26px rgb(4 26 14 / 28%); }
+.ft-hero-art img { display: block; width: 100%; height: auto; }
 
 .ft-workspace { width: min(1200px, calc(100% - 40px)); margin: 0 auto; flex: 1; }
 .ft-workspace-top { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--ft-line); }
@@ -201,9 +201,8 @@ a { color: var(--ft-green); text-underline-offset: .2em; }
   .ft-header-tools { gap: 8px; }
   .ft-role-label { max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ft-home-link { display: none; }
-  .ft-hero { min-height: 170px; padding: 28px 22px; }
-  .ft-hero-mark { width: 70px; height: 70px; }
-  .ft-hero-mark svg { width: 48px; height: 48px; }
+  .ft-hero { min-height: 170px; padding: 26px 20px; flex-wrap: wrap; }
+  .ft-hero-art { width: 100%; order: 2; }
   .ft-hero p { font-size: 14px; }
   .ft-workspace { width: min(100% - 28px, 620px); }
   .ft-workspace-top { min-height: 59px; }

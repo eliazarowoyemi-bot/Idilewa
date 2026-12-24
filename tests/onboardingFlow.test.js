@@ -45,7 +45,7 @@ test('all onboarding views use the v5 artwork set and preserve guardian approval
 
   const manifest = await readFile(new URL('../src/v5Assets.js', import.meta.url), 'utf8');
   const assetFiles = [...new Set([...manifest.matchAll(/'v5-[a-z0-9_-]+\.webp'/g)].map((match) => match[0].slice(1, -1)))];
-  assert.equal(assetFiles.length, 86, 'the v5 manifest should list 43 full and 43 card WebP files');
+  assert.equal(assetFiles.length, 100, 'the v5 manifest lists 50 scenes, each as a full and a card WebP file');
   for (const file of assetFiles) {
     const image = await readFile(new URL(`../public/assets/aistudio/${file}`, import.meta.url));
     assert.equal(image.subarray(0, 4).toString(), 'RIFF', `${file} is not a WebP asset`);
