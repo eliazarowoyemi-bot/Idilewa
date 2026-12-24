@@ -136,7 +136,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'voice-language', 'voice-grade', 'voice-audio', 'voice-practice',
     'voice-text-to-speech', 'voice-cloning', 'voice-speech-to-text', 'voice-translation',
     'families', 'parent-login', 'parent-signup', 'parent-dashboard', 'parent-children',
-    'parent-progress', 'parent-messages', 'parent-settings', 'parent-welcome',
+    'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings', 'parent-welcome',
     'tutor', 'tutor-login', 'tutor-signup', 'tutor-dashboard', 'tutor-find-child', 'tutor-students',
     'tutor-consent', 'tutor-lesson', 'tutor-messages', 'tutor-profile', 'tutor-availability', 'tutor-settings',
     'index', 'about', 'connect_students', 'connect_teachers', 'contact', 'privacy', 'course',
@@ -340,6 +340,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-dashboard': 'families',
     'parent-children': 'families',
     'parent-progress': 'families',
+    'parent-rewards': 'families',
     'parent-messages': 'families',
     'parent-settings': 'families',
     tutor: 'tutor',
@@ -394,6 +395,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-dashboard': 'Family Dashboard',
     'parent-children': 'My Children',
     'parent-progress': 'Learning Progress',
+    'parent-rewards': 'Rewards',
     'parent-messages': 'Tutorship',
     'parent-settings': 'Settings',
     tutor: 'Tutor Portal',
@@ -790,7 +792,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderMobileNav(page) {
     const currentUser = getCurrentUser();
     const parentPortal = currentUser?.role === 'parent'
-      && ['parent-dashboard', 'parent-children', 'parent-progress', 'parent-messages', 'parent-settings'].includes(page);
+      && ['parent-dashboard', 'parent-children', 'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings'].includes(page);
     const mobileNav = document.getElementById('mobile-nav');
     mobileNav.className = 'mobile-nav mobile-bottom-navigation';
     mobileNav.setAttribute('aria-label', 'Primary navigation');
@@ -4935,7 +4937,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-progress', label: 'Learning progress', icon: 'chart' },
     { route: 'parent-messages', label: 'Tutorship', icon: 'school' },
     { href: '/family-tasks.html', label: 'Family tasks', icon: 'check' },
-    { href: '/milestone-achievement.html', label: 'Rewards', icon: 'star' },
+    { route: 'parent-rewards', label: 'Rewards', icon: 'star' },
     { route: 'parent-settings', label: 'Parental controls', icon: 'shield' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
@@ -5505,7 +5507,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           <a href="/voice_lessons.html">Explore Ìdíléwa Learning ${icon('arrow', 13)}</a>
         </section>
         <section class="family-reference-panel" aria-labelledby="family-reference-achievements-heading">
-          <header class="family-reference-panel-heading"><h2 id="family-reference-achievements-heading">Recent Activity</h2><a href="/milestone-achievement.html" aria-label="View All Rewards">${icon('star', 16)}</a></header>
+          <header class="family-reference-panel-heading"><h2 id="family-reference-achievements-heading">Recent Activity</h2><a href="#/parent-rewards" data-route="parent-rewards" aria-label="View All Rewards">${icon('star', 16)}</a></header>
           ${renderParentRecentActivity(selected, hasDashboardData)}
         </section>
       </div>
@@ -5595,6 +5597,97 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ${loading}<div class="family-progress-detail"><section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Learning activity</span><h2>Practice at a glance</h2></div><a class="family-text-link" href="#/parent-children" data-route="parent-children">All children ${icon('arrow', 13)}</a></div>${metrics.map(([label, value]) => `<div class="family-progress-meter"><div><span>${label}</span><strong>${value}</strong></div><span class="family-progress-track"><i style="width:${Math.round(value / maxMetric * 100)}%"></i></span></div>`).join('')}</section>
       <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Latest updates</span><h2>Recent activity</h2></div></div>${activity.length ? `<ol class="family-activity-list">${activity.map((item) => `<li><span class="family-activity-dot">${icon('check', 12)}</span><div><strong>${esc(item.lessonType || 'Learning activity')}</strong><small>${esc(item.lessonId || 'Practice')} · ${formatDashboardDate(item.completedAt)}</small></div></li>`).join('')}</ol>` : '<p class="family-empty-inline">No saved lesson activity yet.</p>'}</section></div>
       <p class="family-privacy-note">${icon('lock', 14)} Progress is shared only after family approval. Report data reflects activity currently saved to this account.</p>`);
+  }
+
+  // Badges read the numbers the family dashboard already reports, so a learner
+  // only ever sees a badge they actually earned.
+  const PARENT_REWARD_BADGES = [
+    { label: 'First words', art: 'vocabulary', metric: 'completedLessons', target: 1, unit: ['lesson', 'lessons'] },
+    { label: 'Ten lessons in', art: 'academy', metric: 'completedLessons', target: 10, unit: ['lesson', 'lessons'] },
+    { label: 'Code starter', art: 'coding', metric: 'codingSessions', target: 1, unit: ['coding session', 'coding sessions'] },
+    { label: 'Brave speaker', art: 'presentation', metric: 'voicePractices', target: 5, unit: ['voice practice', 'voice practices'] },
+    { label: 'Steady streak', art: 'life', metric: 'streak', target: 3, unit: ['day', 'days'] },
+    { label: 'Star collector', art: 'money', metric: 'points', target: 100, unit: ['star', 'stars'] },
+  ];
+
+  function rewardCount(child, metric) {
+    const value = Math.floor(Number(child?.[metric]));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  function rewardStars(value) {
+    return value.toLocaleString('en-NG');
+  }
+
+  function renderParentRewards() {
+    const children = familyChildren();
+    const badgesFor = (child) => PARENT_REWARD_BADGES.map((badge) => ({
+      ...badge,
+      value: rewardCount(child, badge.metric),
+      earned: rewardCount(child, badge.metric) >= badge.target,
+    }));
+    const earnedBy = (child) => badgesFor(child).filter((badge) => badge.earned).length;
+    const totals = children.reduce((sum, child) => ({
+      stars: sum.stars + rewardCount(child, 'points'),
+      streak: Math.max(sum.streak, rewardCount(child, 'streak')),
+      badges: sum.badges + earnedBy(child),
+    }), { stars: 0, streak: 0, badges: 0 });
+    const heroArt = V5_ASSETS.sceneCraftProud;
+    const loading = parentDashboardLoading
+      ? '<div class="family-data-state" role="status">Loading your family’s rewards…</div>'
+      : parentDashboardError
+        ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
+        : '';
+    const badgeTile = (badge) => {
+      const art = V5_ASSETS[badge.art];
+      const remaining = Math.max(0, badge.target - badge.value);
+      const hint = badge.earned ? 'Earned' : `${remaining} more ${badge.unit[remaining === 1 ? 0 : 1]}`;
+      return `<article class="family-reward-badge${badge.earned ? ' is-earned' : ''}">
+        <span class="family-reward-badge-art"><img src="${art.sm}" srcset="${art.srcset}" sizes="72px" alt="" loading="lazy" decoding="async" width="72" height="72" /></span>
+        <strong>${esc(badge.label)}</strong>
+        <small>${esc(hint)}</small>
+      </article>`;
+    };
+    const childCard = (child) => {
+      const stars = rewardCount(child, 'points');
+      const streak = rewardCount(child, 'streak');
+      const earned = earnedBy(child);
+      const detail = [`${earned} of ${PARENT_REWARD_BADGES.length} badges`];
+      if (streak) detail.push(`${streak} day streak`);
+      return `<article class="family-reward-child">
+        <header class="family-reward-child-head">
+          <span class="family-child-avatar">${esc((child.name || 'L').trim().charAt(0).toUpperCase())}</span>
+          <div><h3>${esc(child.name || 'Learner')}</h3><small>${esc(detail.join(' · '))}</small></div>
+          <span class="family-reward-stars">${icon('star', 15)}<strong>${rewardStars(stars)}</strong><small>stars</small></span>
+        </header>
+        ${childHasLearning(child)
+          ? `<div class="family-reward-badges">${badgesFor(child).map(badgeTile).join('')}</div>`
+          : '<p class="family-empty-inline">Rewards begin once this child signs in on their own learner account.</p>'}
+      </article>`;
+    };
+    const emptyState = `<div class="family-empty-card"><span>${icon('star', 23)}</span><h2>Rewards appear here as your learners practise</h2><p>Stars and badges are saved to a child account once it is approved and the learner signs in.</p><a class="family-button family-button-outline" href="#/parent-children" data-route="parent-children">Go to my children</a></div>`;
+    return renderParentWorkspace('parent-rewards', `${renderParentHeading('Celebrate every step', 'Rewards', 'Stars, streaks and badges your family has earned together.', `<a class="family-button family-button-outline" href="#/parent-progress" data-route="parent-progress">${icon('chart', 14)} Learning progress</a>`)}
+      ${loading}${children.length ? `<section class="family-rewards-hero">
+        <div class="family-rewards-hero-copy">
+          <span class="family-eyebrow">Family rewards</span>
+          <h2>Every finished lesson leaves something worth keeping.</h2>
+          <p>Stars, streaks and badges come straight from the work your learners have finished. Nothing here is bought, guessed or shared outside your family.</p>
+          <div class="family-rewards-totals">
+            <span class="family-rewards-total"><strong>${rewardStars(totals.stars)}</strong><small>Stars earned</small></span>
+            <span class="family-rewards-total"><strong>${totals.streak}</strong><small>Best streak · days</small></span>
+            <span class="family-rewards-total"><strong>${totals.badges}</strong><small>Badges unlocked</small></span>
+          </div>
+        </div>
+        <figure class="family-rewards-hero-art"><img src="${heroArt.sm}" srcset="${heroArt.srcset}" sizes="(max-width: 760px) 92vw, 300px" width="${heroArt.smWidth}" height="${heroArt.smHeight}" alt="A learner holding up a finished craft, proud of the work" /></figure>
+      </section>
+      <div class="family-rewards-list">${children.map(childCard).join('')}</div>
+      <section class="family-rewards-note" aria-label="How rewards work">
+        <div><span class="family-insight-icon">${icon('star', 17)}</span><div><strong>Stars follow practice</strong><p>Each finished lesson, coding session and voice practice adds stars to your learner’s account.</p></div></div>
+        <div><span class="family-insight-icon">${icon('shield', 17)}</span><div><strong>Badges unlock on their own</strong><p>A badge appears the moment a learner reaches its goal — no one has to award it by hand.</p></div></div>
+        <div><span class="family-insight-icon">${icon('lock', 17)}</span><div><strong>Kept inside your family</strong><p>Rewards stay with the family account. There is nothing to buy and nothing to share.</p></div></div>
+      </section>`
+        : parentDashboardLoading || parentDashboardError ? '' : emptyState}
+      <p class="family-privacy-note">${icon('lock', 14)} Rewards are counted from saved learning activity only.</p>`);
   }
 
   function renderParentMessages() {
@@ -5719,6 +5812,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (page === 'parent-dashboard') return renderParentDashboard();
     if (page === 'parent-children') return renderParentChildren();
     if (page === 'parent-progress') return renderParentProgress(params);
+    if (page === 'parent-rewards') return renderParentRewards();
     if (page === 'parent-messages') return renderParentMessages();
     return renderParentSettings();
   }
@@ -7271,6 +7365,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'parent-dashboard':
       case 'parent-children':
       case 'parent-progress':
+      case 'parent-rewards':
       case 'parent-messages':
       case 'parent-settings': return renderParentPortal(page, params);
       case 'learn':

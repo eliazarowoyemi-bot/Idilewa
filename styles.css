@@ -10024,6 +10024,61 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
 .family-activity-list small { color: #839088; }
 .family-privacy-note { margin: 14px 0 0; display: block; color: #7e8d84; line-height: 1.55; }
 .family-privacy-note .icon { display: inline-block; margin-right: 6px; vertical-align: -2px; color: #168260; }
+
+/* Parent rewards */
+.family-rewards-hero { position: relative; padding: 20px; display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr); align-items: center; gap: 18px; border: 1px solid #e3ebe6; border-radius: 18px; background: linear-gradient(135deg,#f6fbf8 0%,#ffffff 58%,#f3f9f5 100%); box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 24px rgba(15,23,42,.035); }
+.family-rewards-hero-copy { min-width: 0; }
+.family-rewards-hero h2 { margin: 6px 0 8px; color: #14352a; font-family: var(--font-sans); font-size: 23px; letter-spacing: -.02em; line-height: 1.22; }
+.family-rewards-hero p { max-width: 52ch; margin: 0; color: #475569; font-size: 13px; line-height: 1.6; }
+.family-rewards-totals { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.family-rewards-total { min-width: 108px; padding: 10px 14px; display: grid; gap: 2px; border: 1px solid rgba(15,23,42,.07); border-radius: 14px; background: #ffffff; box-shadow: 0 1px 2px rgba(15,23,42,.03); }
+.family-rewards-total strong { color: #14352a; font-size: 22px; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.family-rewards-total small { color: #64748b; font-size: 11px; }
+.family-rewards-hero-art { margin: 0; justify-self: end; width: 100%; max-width: 300px; aspect-ratio: 1; overflow: hidden; border-radius: 16px; background: #eef5f0; }
+.family-rewards-hero-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.family-rewards-list { margin-top: 12px; display: grid; gap: 12px; }
+.family-reward-child { min-width: 0; padding: 16px; border: 1px solid #e5ece8; border-radius: 16px; background: #ffffff; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 18px rgba(15,23,42,.03); }
+.family-reward-child-head { display: flex; align-items: center; gap: 10px; }
+.family-reward-child-head > div { min-width: 0; display: grid; gap: 2px; flex: 1; }
+.family-reward-child-head h3 { margin: 0; color: #14352a; font-family: var(--font-sans); font-size: 15px; letter-spacing: -.01em; }
+.family-reward-child-head small { color: #64748b; font-size: 11.5px; }
+.family-reward-stars { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 9999px; color: #14352a; background: #eef7f1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.family-reward-stars .icon { color: #b08968; }
+.family-reward-stars strong { font-size: 14px; }
+.family-reward-stars small { color: #4b6b5b; font-size: 11px; }
+.family-reward-badges { margin-top: 14px; display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 8px; }
+.family-reward-badge { min-width: 0; padding: 10px 6px; display: grid; justify-items: center; align-content: start; gap: 6px; border: 1px solid rgba(15,23,42,.06); border-radius: 14px; background: #fbfdfc; text-align: center; }
+.family-reward-badge-art { width: 72px; height: 72px; display: block; overflow: hidden; border-radius: 16px; background: #eef3f0; }
+.family-reward-badge-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.family-reward-badge strong { color: #3b5b4c; font-size: 11.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.family-reward-badge small { color: #7b8b82; font-size: 10.5px; line-height: 1.35; }
+.family-reward-badge.is-earned { border-color: rgba(27,67,50,.16); background: #ffffff; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 14px rgba(27,67,50,.06); }
+.family-reward-badge.is-earned strong { color: #14352a; }
+.family-reward-badge.is-earned small { color: #1b6b4a; font-weight: 700; }
+.family-reward-badge:not(.is-earned) .family-reward-badge-art { filter: grayscale(.9); opacity: .5; }
+.family-rewards-note { margin-top: 12px; padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; border: 1px solid #e3ebe6; border-radius: 16px; background: #f9fcfa; }
+.family-rewards-note > div { min-width: 0; display: flex; align-items: flex-start; gap: 9px; }
+.family-rewards-note strong { display: block; color: #294a3d; font-size: 12.5px; }
+.family-rewards-note p { margin: 3px 0 0; color: #64748b; font-size: 11.5px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .family-rewards-hero { grid-template-columns: minmax(0,1fr); padding: 16px; gap: 14px; }
+  .family-rewards-hero-art { order: -1; justify-self: stretch; max-width: none; aspect-ratio: 16 / 10; border-radius: 14px; }
+  .family-rewards-hero h2 { font-size: 20px; }
+  .family-rewards-totals { gap: 7px; }
+  .family-rewards-total { min-width: 0; flex: 1 1 80px; padding: 8px 10px; }
+  .family-rewards-total strong { font-size: 18px; }
+  .family-rewards-total small { font-size: 10.5px; line-height: 1.3; }
+  .family-reward-child { padding: 13px; }
+  .family-reward-child-head { flex-wrap: wrap; }
+  .family-reward-child-head > div { flex: 1 1 120px; }
+  .family-reward-stars { margin-left: auto; }
+  .family-reward-badges { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .family-rewards-note { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 14px; }
+}
+@media (max-width: 380px) {
+  .family-reward-badge-art { width: 58px; height: 58px; }
+  .family-reward-badge strong { font-size: 11px; }
+}
 .family-message-layout { display: grid; grid-template-columns: 1.25fr .75fr; align-items: start; gap: 10px; }
 .family-message-requests { display: grid; gap: 8px; }
 .family-message-requests > article { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #edf2ee; }
