@@ -140,8 +140,25 @@
   text-underline-offset: .2em;
 }
 
+.heritage-journey-hero {
+  margin: 18px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #F3F4F6;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 12px rgba(0, 0, 0, .03);
+}
+
+.heritage-journey-hero img {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(132px, 18vw, 216px);
+  object-fit: cover;
+  object-position: center 46%;
+}
+
 .heritage-learning-panel {
-  margin-block-start: 30px;
+  margin-block-start: 18px;
   padding: clamp(20px, 3vw, 34px);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -166,7 +183,7 @@
   font-weight: 750;
 }
 
-.heritage-learning-heading h2 {
+.heritage-learning-heading h1 {
   max-inline-size: 27ch;
   margin-block: 0 8px;
   font-size: clamp(1.6rem, 2.8vw, 2.25rem);

@@ -33,9 +33,9 @@ export const HERITAGE_LIBRARY_DATA = {
       "correct": 0,
       "activity": "Draw yourself helping a friend, or practise saying “Màá ràn ẹ́ lọ́wọ́.”",
       "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
-      "alt": "Two children reading together",
-      "width": 1000,
-      "height": 500
+      "alt": "A mother reading a picture book with two children.",
+      "width": 800,
+      "height": 450
     },
     {
       "age": "6–8",
@@ -77,10 +77,10 @@ export const HERITAGE_LIBRARY_DATA = {
       ],
       "correct": 1,
       "activity": "Make a paper kite and describe a time you chose honesty over winning.",
-      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
-      "alt": "A child flying a colourful kite",
-      "width": 1000,
-      "height": 500
+      "src": "/assets/aistudio/v5-m-creative-800_d796c447.webp",
+      "alt": "A girl painting a picture with a brush and a palette.",
+      "width": 800,
+      "height": 450
     },
     {
       "age": "9–12",
@@ -138,10 +138,10 @@ export const HERITAGE_LIBRARY_DATA = {
       ],
       "correct": 0,
       "activity": "Create a three-step checklist for checking a rumour before sharing it.",
-      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
-      "alt": "A young investigator at a market",
-      "width": 1000,
-      "height": 500
+      "src": "/assets/aistudio/v5-m-market-maths-800_7c352c79.webp",
+      "alt": "A boy counting coins beside bowls of fruit at a market.",
+      "width": 800,
+      "height": 450
     },
     {
       "age": "13–15",
@@ -179,10 +179,10 @@ export const HERITAGE_LIBRARY_DATA = {
       "correct": 1,
       "activity": "Draft a five-point ethical agreement for a community festival committee.",
       "translationStatus": "Yorùbá manuscript pending — English available",
-      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
-      "alt": "A young festival organiser",
-      "width": 1000,
-      "height": 500
+      "src": "/assets/aistudio/v5-m-heritage-800_c52efde9.webp",
+      "alt": "An elder reading a story to two children beside a talking drum.",
+      "width": 800,
+      "height": 450
     },
     {
       "age": "16+",
@@ -220,10 +220,10 @@ export const HERITAGE_LIBRARY_DATA = {
       "correct": 1,
       "activity": "Write a 400-word analysis of consent, cultural stewardship and ethical leadership.",
       "translationStatus": "Yorùbá manuscript pending — English available",
-      "src": "/assets/aistudio/v5-m-academy-800_36aba4b8.webp",
-      "alt": "A thoughtful adult in a library",
-      "width": 1000,
-      "height": 500
+      "src": "/assets/aistudio/v5-m-learner-800_9e71cbc6.webp",
+      "alt": "A young woman studying with a notebook and headphones.",
+      "width": 800,
+      "height": 450
     }
   ],
   "categories": [
