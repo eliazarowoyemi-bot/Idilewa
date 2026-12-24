@@ -3,7 +3,7 @@ import handleAuthEmailCode from '../../src/server/authEmailCode.js';
 import handleAuthActivity from '../../src/server/authActivity.js';
 import { createWelcomeEmail } from '../../src/server/welcomeEmail.js';
 import { BrevoEmailError, sendBrevoEmail } from '../../src/server/brevoEmail.js';
-import { getProductionOrigin } from '../../src/server/guardianConsent.js';
+import { getProductionOrigin, readSupabaseAdminConfig } from '../../src/server/guardianConsent.js';
 import { guardApiRequest } from '../../src/server/requestGuard.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -56,16 +56,13 @@ async function completeGoogleParentSignup(req, res) {
     return sendJson(res, 401, { error: 'Sign in with Google before completing parent registration.' });
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL
-    || process.env.SUPABASE_PUBLIC_URL
-    || process.env.VITE_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceRoleKey) {
+  const config = readSupabaseAdminConfig();
+  if (!config) {
     return sendJson(res, 503, { error: 'Google parent registration is not configured yet.' });
   }
 
   try {
-    const admin = createClient(supabaseUrl, serviceRoleKey, {
+    const admin = createClient(config.url, config.key, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const { data: authData, error: authError } = await admin.auth.getUser(match[1]);
@@ -159,16 +156,13 @@ export default async function handler(req, res) {
   const userId = readUserId(req);
   if (!userId) return sendJson(res, 400, { error: 'A valid new account is required.' });
 
-  const supabaseUrl = process.env.SUPABASE_URL
-    || process.env.SUPABASE_PUBLIC_URL
-    || process.env.VITE_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const config = readSupabaseAdminConfig();
   const origin = getConfiguredOrigin();
-  if (!supabaseUrl || !serviceRoleKey || !origin) {
+  if (!config || !origin) {
     return sendJson(res, 503, { error: 'Welcome email delivery is not configured yet.' });
   }
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
+  const admin = createClient(config.url, config.key, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const { data, error } = await admin.auth.admin.getUserById(userId);

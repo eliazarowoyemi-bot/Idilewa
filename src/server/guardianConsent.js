@@ -34,18 +34,28 @@ export function normalizeEducatorInviteCode(value) {
   return code;
 }
 
-export function createGuardianAdmin() {
+// Every server route must read the same variable names. Deployments carry either
+// the legacy pair (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY) or the names the
+// Supabase/Vercel integration injects (NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY),
+// and a route that knows only one pair silently reports itself unconfigured.
+export function readSupabaseAdminConfig() {
   const url = process.env.SUPABASE_URL
     || process.env.SUPABASE_PUBLIC_URL
     || process.env.NEXT_PUBLIC_SUPABASE_URL
     || process.env.VITE_SUPABASE_PROJECT_URL
     || process.env.VITE_SUPABASE_URL;
-  const serverKey = process.env.SUPABASE_SECRET_KEY
+  const key = process.env.SUPABASE_SECRET_KEY
     || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serverKey) {
+  if (!url || !key) return null;
+  return { url: url.replace(/\/+$/, ''), key };
+}
+
+export function createGuardianAdmin() {
+  const config = readSupabaseAdminConfig();
+  if (!config) {
     throw new GuardianConsentError(503, 'Supabase server access is not configured yet.');
   }
-  return createClient(url, serverKey, {
+  return createClient(config.url, config.key, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
