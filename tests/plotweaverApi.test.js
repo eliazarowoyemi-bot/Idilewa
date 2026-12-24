@@ -673,3 +673,61 @@ test('the status route reports which voice services this deployment can use', as
     }),
   });
 });
+
+test('a plan without speech still speaks with the backup voice and says why', async () => {
+  const hosts = [];
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async (url) => {
+        const host = new URL(String(url)).host;
+        hosts.push(host);
+        if (host === 'api.plotweaver.app') {
+          return new Response(
+            JSON.stringify({ detail: 'Speech is not enabled for this plan.' }),
+            { status: 403, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return geminiTtsResponse();
+      },
+      run: async () => {
+        const response = createResponse();
+        const body = Buffer.from(JSON.stringify({ text: 'Báwo ni?', language: 'yo' }));
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), response);
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.headers['X-Voice-Provider'], 'idilewa');
+        assert.deepEqual(hosts, ['api.plotweaver.app', 'gemini.example.test']);
+      },
+    }),
+  });
+});
+
+test('a gated studio reports the provider reason when nothing can speak', async () => {
+  await withVoiceEnv({
+    gemini: false,
+    run: () => withMocks({
+      fetchMock: async () => new Response(
+        JSON.stringify({ detail: 'Speech is not enabled for this plan.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      ),
+      run: async () => {
+        const response = createResponse();
+        const body = Buffer.from(JSON.stringify({ text: 'Báwo ni?', language: 'yo' }));
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), response);
+        assert.equal(response.statusCode, 403);
+        assert.equal(response.body.providerStatus, 403);
+        assert.equal(response.body.providerMessage, 'Speech is not enabled for this plan.');
+        assert.match(response.body.error, /Plotweaver dashboard/);
+      },
+    }),
+  });
+});
