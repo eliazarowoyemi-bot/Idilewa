@@ -82,6 +82,21 @@ test('the comparison table answers every line of the approved table', () => {
   assert.equal((page.match(/<tr>/g) || []).length, rows.length + 1, 'one row per feature plus the header');
 });
 
+test('the hero shows the plan photo at every width', () => {
+  const img = page.match(/<img class="pv-hero-photo"[^>]*>/)?.[0] || '';
+  assert.ok(img, 'the hero carries the plan photo');
+  assert.match(img, /src="\/assets\/aistudio\/v5-m-pricing_edcb14cf\.webp"/);
+  assert.match(img, /srcset="[^"]*v5-m-pricing-800_5d985be2\.webp 800w[^"]*v5-m-pricing_edcb14cf\.webp 1600w"/,
+    'a phone should not download the 1600px file');
+  assert.match(img, /alt="[^"]{10,}"/, 'the photo needs real alt text, not a file name');
+  assert.match(img, /width="1600" height="900"/, 'intrinsic size stops the page jumping as the photo loads');
+
+  const rule = css.match(/\.pv-hero-photo \{[^}]*\}/)?.[0] || '';
+  assert.match(rule, /aspect-ratio: 16 \/ 9/, 'one ratio keeps the phone crop identical to the desktop crop');
+  assert.match(rule, /object-fit: cover/);
+  assert.doesNotMatch(css, /\.pv-hero-photo[^,{]*\{[^}]*display:\s*none/, 'the photo must not be hidden at any width');
+});
+
 test('the comparison table prices all three plans, free included', () => {
   for (const key of ['free', 'premium', 'family']) {
     for (const part of ['monthly', 'yearly', 'saving']) {

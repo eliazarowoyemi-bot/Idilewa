@@ -63,6 +63,21 @@
   color: var(--pv-muted);
 }
 
+/* The plan photo sits under the copy at every width: same frame, same 16:9
+   crop, so a phone shows the picture a desktop shows, not a crop of it. */
+.pv-hero-photo {
+  display: block;
+  width: min(100%, 680px);
+  aspect-ratio: 16 / 9;
+  height: auto;
+  margin: clamp(22px, 4vw, 34px) auto 0;
+  border: 1px solid var(--pv-line);
+  border-radius: var(--pv-radius);
+  box-shadow: var(--pv-shadow);
+  object-fit: cover;
+  object-position: center;
+}
+
 /* ---------- billing controls ---------- */
 
 .pv-controls {
