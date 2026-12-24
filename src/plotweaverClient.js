@@ -55,7 +55,12 @@ async function responseError(response) {
     const { reportCreditExhaustion } = await import('./creditsClient.js');
     reportCreditExhaustion(result);
   }
-  return new Error(result?.error || `Idilewa voice service request failed (${response.status}).`);
+  const reason = result?.providerMessage ? ` (${result.providerMessage})` : '';
+  return new Error(
+    result?.error
+      ? `${result.error}${reason}`
+      : `Idilewa voice service request failed (${response.status}).`,
+  );
 }
 
 export async function getPlotweaverLanguages(service) {

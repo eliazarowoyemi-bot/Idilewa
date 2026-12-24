@@ -209,7 +209,7 @@ async function parseMultipart(body, contentType, path) {
 function errorForUpstreamStatus(status) {
   if (status === 401) return 'Idilewa voice service rejected the configured account credentials.';
   if (status === 402) return 'Idilewa voice service billing or account setup is required.';
-  if (status === 403) return 'This Idilewa voice service is not enabled for the configured Plotweaver account. Enable it in the Plotweaver dashboard or upgrade the plan, then try again.';
+  if (status === 403) return 'The Plotweaver voice studio is not enabled for this account. Turn it on in the Plotweaver dashboard; lessons use the backup voice meanwhile.';
   if (status === 404) return 'The requested Idilewa voice or resource was not found.';
   if (status === 413) return 'The audio upload is too large for this deployment.';
   if (status === 429) return 'Idilewa reached a rate or usage limit. Try again later.';
@@ -296,11 +296,24 @@ async function callUpstream({ path, method, apiKey, body, contentType, searchPar
   }
 
   if (!upstream.ok) {
-    console.error('[plotweaver] Upstream rejected a request.', { path, upstreamStatus: upstream.status });
+    // Plotweaver explains gated plans and rejected keys in the body; keep it so
+    // the owner sees the real reason instead of a generic message.
+    let detail = '';
+    try {
+      detail = (await upstream.text()).slice(0, 400);
+    } catch {
+      detail = '';
+    }
+    console.error('[plotweaver] Upstream rejected a request.', {
+      path,
+      upstreamStatus: upstream.status,
+      upstreamDetail: detail,
+    });
     return {
       ok: false,
       status: upstream.status,
       retryAfter: upstream.headers.get('retry-after') || '',
+      detail,
     };
   }
 
@@ -340,12 +353,29 @@ function sendUpstreamResult(result, res, provider) {
   return sendJson(res, result.status, result.json);
 }
 
+// Only account-level refusals travel to the browser: they explain a plan or key
+// problem the owner can fix. Transient and validation errors stay in the logs.
+const EXPLAINED_STATUSES = new Set([401, 402, 403]);
+
+function providerMessageFrom(detail, status) {
+  if (!detail || !EXPLAINED_STATUSES.has(status)) return '';
+  try {
+    const parsed = JSON.parse(detail);
+    const message = parsed?.detail ?? parsed?.message ?? parsed?.error;
+    return typeof message === 'string' ? message.slice(0, 300) : '';
+  } catch {
+    return detail.slice(0, 300);
+  }
+}
+
 function sendUpstreamFailure(result, res) {
+  const providerMessage = providerMessageFrom(result.detail, result.status);
   return sendJson(res, result.status, {
     error: result.invalidResponse
       ? 'Idilewa voice service returned an invalid response.'
       : errorForUpstreamStatus(result.status),
     providerStatus: result.status,
+    ...(providerMessage ? { providerMessage } : {}),
   }, {
     ...(result.retryAfter ? { 'Retry-After': result.retryAfter } : {}),
   });
