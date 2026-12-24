@@ -181,7 +181,7 @@ export const supportPageKnowledge = Object.freeze([
     label: 'Pricing',
     url: '/pricing',
     keywords: 'pricing cost free plan family school payment billing subscription',
-    content: 'The current Family and School learning plans are $0 USD per month. No payment details are collected and no subscription is started. There are no paid plans at present. The Pricing page is the source for current plan features and availability.',
+    content: 'There are three plans. Free costs £0.00 and needs no card: one learner profile, basic lessons, selected games, introductory reading and limited daily practice. Premium Learner costs £9.99 a month or £99.99 a year, adding every language, reading and pronunciation practice, advanced activities, personalised progress tracking and fair-use AI tools. Family Plus costs £12.99 a month or £129.99 a year, adding up to three learner profiles, a parent dashboard, individual progress reports, family tasks and rewards, and priority support. Other currencies show a converted price. The Pricing page lists every feature in a comparison table.',
   },
   {
     title: 'Profile and learning progress',

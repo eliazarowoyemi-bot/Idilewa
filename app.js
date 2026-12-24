@@ -3521,10 +3521,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     </div>`;
   }
 
-  function renderPricing() {
-    return `<div class="container route-page pricing-page"><div class="breadcrumbs">${routeLink('index', 'Home')}<span class="breadcrumb-sep" aria-hidden="true"></span><strong>Plans</strong></div><section class="pricing-hero page-depth-reveal"><span class="section-kicker">Free to start · no checkout</span><h1>More language.<br /><em>More belonging.</em></h1><p>All current learning plans are free. No payment details are collected and no subscription is started.</p><div class="pricing-free-note">${icon('check', 16)} Family: $0 USD/month <span aria-hidden="true">·</span> School: $0 USD/month</div></section>${renderStepper(['Explore plans', 'Choose learning paths', 'Review as a family', 'Begin together'], 0)}<div class="pricing-grid"><article class="pricing-card"><span class="pricing-label">Begin here</span><h2>Explorer</h2><p>For learners ready to try a first path.</p><div class="pricing-cost"><strong>Free</strong><small>to get started</small></div><ul><li>${icon('check', 15)} Explore available languages</li><li>${icon('check', 15)} Try lessons & stories</li><li>${icon('check', 15)} Follow a personal learning path</li></ul>${routeLink('languages', 'Start exploring ' + icon('arrow', 15), 'button button-outline')}</article><article class="pricing-card pricing-featured"><span class="popular-pill">Made for together</span><span class="pricing-label">For home</span><h2>Family</h2><p>Free access to the current language, culture and story learning previews.</p><div class="pricing-cost"><strong>$0</strong><small>USD · per month</small></div><ul><li>${icon('check', 15)} Explore available family learning paths</li><li>${icon('check', 15)} Try stories and activities</li><li>${icon('check', 15)} Learn without a card</li></ul>${routeLink('parent-signup', `Create a free account ${icon('arrow', 15)}`, 'button button-primary')}</article><article class="pricing-card"><span class="pricing-label">For educators</span><h2>School</h2><p>Free preview of classroom learning paths; no school service or student roster is active.</p><div class="pricing-cost"><strong>$0</strong><small>USD · per month</small></div><ul><li>${icon('check', 15)} Explore language modules</li><li>${icon('check', 15)} Preview culture and coding activities</li><li>${icon('lock', 15)} Student connections are not available</li></ul>${routeLink('curriculum', 'Explore curriculum ' + icon('arrow', 15), 'button button-outline')}</article></div><p class="pricing-footnote">Current plan prices are $0. No Paystack checkout is started for free plans. ${routeLink('payment', 'View payment information ' + icon('arrow', 14), 'text-link')}. If prices change, confirm the new amount and billing terms before enabling payments.</p></div>`;
-  }
-
   let profilePhoto = (() => {
     try { return localStorage.getItem('idilewa-profile-photo') || ''; } catch (_) { return ''; }
   })();
@@ -7274,11 +7270,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'owe_detail': return renderOweDetail();
       case 'owe_story': return renderOweStory();
       case 'owe_reflection': return renderOweReflection();
-      case 'payment': return renderPricing();
       case 'connect_teachers': return renderConnectTeachers();
       case 'connect_students': return renderConnectStudents();
       case 'voices': return renderVoices();
-      case 'pricing': return renderPricing();
       case 'profile': return renderProfile();
       case 'contact': return renderContact();
       case 'privacy': return renderPrivacy();
@@ -7791,6 +7785,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     // A route change rebuilds the parent drawer, so its scroll lock must not outlive it.
     document.body.classList.remove('parent-drawer-open');
     const location = parseLocation();
+    // Plans and checkout are standalone pages; the app shell must not draw its own.
+    if (location.page === 'pricing' || location.page === 'payment') {
+      window.location.replace(location.page === 'payment' ? '/payment.html' : '/pricing.html');
+      return;
+    }
     if (location.removedRoute) {
       navigate('index', {}, true);
       return;

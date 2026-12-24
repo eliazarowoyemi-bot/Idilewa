@@ -219,3 +219,5 @@ Two rules keep the page honest. First, the comparison table's price rows carry a
 The hero carries the plan photo (`/assets/aistudio/v5-m-pricing_edcb14cf.webp`, 800px variant in the srcset): 680px wide on a desktop, the full card width on a phone, one `aspect-ratio: 16 / 9` and one `object-fit: cover` so both widths show the same photograph rather than a crop of it. Do not give it a fixed height; that is what turns one picture into two different ones.
 
 The plan cards stack below 960px and keep every part: flourish, price, period, savings, features and button. Verify at 375px, 390px and 1440px before shipping a change here.
+
+Plans and checkout exist only as standalone pages. The app shell redirects `#/pricing` to `/pricing.html` and `#/payment` to `/payment.html` in `render()` and has no pricing view of its own; `tests/pricingPage.test.js` fails if `app.js` renders one again. The FAQ and support-assistant knowledge carry the same three plans and prices, so a price change means updating `src/billingCatalog.js`, `src/faqKnowledge.js` and `src/supportAssistantKnowledge.js` together.
