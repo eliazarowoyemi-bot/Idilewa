@@ -48,8 +48,19 @@ export function generateWaveform(preset: SoundAsset['preset']): number[] {
 }
 
 export function playSoundAsset(sound: SoundAsset): void {
+  if (sound.muted) return;
+  // A real clip (an Idilewa voice line or a recording) plays as it was captured.
+  if (sound.src) {
+    if (typeof window === 'undefined') return;
+    const clip = new Audio(sound.src);
+    clip.playbackRate = Math.max(0.5, Math.min(2, sound.speedMultiplier || 1));
+    clip.volume = Math.max(0.05, Math.min(1, 0.85 * (sound.volumeMultiplier || 1)));
+    clip.play().catch(() => {});
+    return;
+  }
+
   const ctx = getAudioContext();
-  if (!ctx || sound.muted) return;
+  if (!ctx) return;
 
   const now = ctx.currentTime;
   const speed = Math.max(0.4, Math.min(2.5, sound.speedMultiplier || 1));

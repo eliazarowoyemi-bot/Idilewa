@@ -1,17 +1,29 @@
 /**
  * The browser's voice calls, in one place.
  *
- * Provider choice happens on the server: /api/plotweaver/speech and
- * /api/plotweaver/transcriptions try the free Ìdíléwa voice service first and
- * fall back to the configured studio provider, and /api/translate does the
- * same for translation. The browser only needs to know that these three
- * functions exist, so swapping providers never touches a page again.
+ * Provider choice happens on the server. /api/plotweaver/speech and
+ * /api/plotweaver/transcriptions ask the paid Plotweaver studio first, because
+ * that is what carries the native voices, voice cloning and STORM
+ * transcription, and fall back to the Ìdíléwa voice service on the chat key only
+ * when Plotweaver cannot answer. /api/translate keeps the same order. Pages call
+ * these three functions and never name a provider, so a page cannot go silent
+ * when one service is down.
  */
 import { reportCreditExhaustion } from './creditsClient.js';
 import { synthesizePlotweaverSpeech, transcribeWithPlotweaver } from './plotweaverClient.js';
 
 /**
- * Speak `text`. Resolves to an audio Blob.
+ * A parent-friendly name for whoever answered a voice call, so a page can say
+ * whose voice the learner is hearing.
+ */
+export function voiceProviderLabel(provider) {
+  if (provider === 'idilewa') return 'Idilewa backup voice';
+  if (provider === 'device') return 'this device\u2019s voice';
+  return 'Idilewa studio voice';
+}
+
+/**
+ * Speak `text`. Resolves to an audio Blob carrying `.provider`.
  */
 export async function synthesizeSpeech({ text, language = 'en', voiceId, signal } = {}) {
   const phrase = String(text ?? '').trim();
@@ -20,7 +32,7 @@ export async function synthesizeSpeech({ text, language = 'en', voiceId, signal 
 }
 
 /**
- * Transcribe a recorded Blob. Resolves to `{ text }`, the shape callers expect.
+ * Transcribe a recorded Blob. Resolves to `{ text, provider }`.
  */
 export async function transcribeSpeech(audio, language = 'en') {
   if (!audio || !audio.size) throw new Error('Record a phrase before asking for a transcription.');

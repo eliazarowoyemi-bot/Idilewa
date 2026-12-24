@@ -2186,6 +2186,37 @@ async function playLabSpeech(text, language) {
   }
 }
 
+const TUTOR_VOICE_KEY = 'idilewa:ijiroro-speaks-replies';
+let tutorSpeaksReplies = false;
+
+function readTutorVoicePreference() {
+  try {
+    tutorSpeaksReplies = window.localStorage?.getItem(TUTOR_VOICE_KEY) === 'on';
+  } catch {
+    tutorSpeaksReplies = false;
+  }
+  return tutorSpeaksReplies;
+}
+
+function setTutorVoicePreference(enabled) {
+  tutorSpeaksReplies = enabled;
+  try {
+    window.localStorage?.setItem(TUTOR_VOICE_KEY, enabled ? 'on' : 'off');
+  } catch {
+    // A private window cannot remember the choice; the toggle still works now.
+  }
+}
+
+/**
+ * Ìjìròrò speaking its own answers is what makes the tutor feel like a
+ * conversation, so the toggle replays every reply through the same voice
+ * service the lessons use.
+ */
+function speakTutorReply(text, language) {
+  if (!tutorSpeaksReplies) return;
+  void playLabSpeech(text, language).catch(() => {});
+}
+
 function appendTutorBubble(text, { mine = false, speech = null, pending = false } = {}) {
   const log = document.getElementById('chatLog');
   if (!log) return null;
@@ -2275,11 +2306,13 @@ async function sendTutorMessage(customText) {
     tutorConversationId = result.conversationId || tutorConversationId;
     tutorHistory.push({ role: 'assistant', text: result.reply });
     appendTutorBubble(result.reply, { speech: { text: result.reply, language } });
+    speakTutorReply(result.reply, language);
   } catch (error) {
     pending?.remove();
     const reply = buildTutorReply(value, { language, level });
     tutorHistory.push({ role: 'assistant', text: reply.text });
     appendTutorBubble(reply.text, { speech: reply.speech });
+    speakTutorReply(reply.speech?.text || reply.text, reply.speech?.language || language);
     appendTutorNote(
       `The live tutor is unavailable right now${error?.status === 429 ? ' (too many messages)' : ''}. `
       + 'This answer comes from the Ìdíléwa lesson notes.',
@@ -2354,6 +2387,29 @@ function wireTutorMicrophone() {
   controls.appendChild(button);
 }
 
+function wireTutorVoiceToggle() {
+  const controls = document.querySelector('#aiChat .chatControls');
+  if (!controls || controls.querySelector('[data-idilewa-voice-replies]')) return;
+  readTutorVoicePreference();
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.dataset.idilewaVoiceReplies = 'true';
+  const paint = () => {
+    button.setAttribute('aria-pressed', String(tutorSpeaksReplies));
+    button.textContent = tutorSpeaksReplies ? 'Voice replies: on' : 'Voice replies: off';
+    button.title = tutorSpeaksReplies
+      ? 'Ìjìròrò reads each answer aloud'
+      : 'Turn on to hear each answer in the lesson voice';
+  };
+  button.addEventListener('click', () => {
+    setTutorVoicePreference(!tutorSpeaksReplies);
+    paint();
+  });
+  paint();
+  controls.appendChild(button);
+}
+
 function wireTutor() {
   const section = document.getElementById('aiChat');
   if (!section || section.dataset.ready === 'true') return;
@@ -2361,6 +2417,7 @@ function wireTutor() {
   document.getElementById('aiLang')?.addEventListener('change', resetTutor);
   document.getElementById('aiLevel')?.addEventListener('change', resetTutor);
   wireTutorMicrophone();
+  wireTutorVoiceToggle();
   ensureTutorWelcome();
 }
 

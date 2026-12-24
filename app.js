@@ -35,7 +35,7 @@ import {
   speakWithDeviceVoice
 } from './src/plotweaverClient.js';
 import { loadAiChatConversation, sendAiChatMessage } from './src/aiChatClient.js';
-import { synthesizeSpeech, transcribeSpeech, translateWithService } from './src/voiceClient.js';
+import { synthesizeSpeech, transcribeSpeech, translateWithService, voiceProviderLabel } from './src/voiceClient.js';
 import {
   getVoicePracticeCompletionKey,
   hasVoicePracticeCompletion,
@@ -1769,7 +1769,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           delete output.dataset.translation;
           delete output.dataset.source;
         }
-        if (status) status.textContent = `Transcribed as ${result.language || language}. Select Translate to continue.`;
+        const heard = result.detected_language || result.language || language;
+        if (status) status.textContent = `Transcribed as ${heard} by ${voiceProviderLabel(result.provider)}. Select Translate to continue.`;
       } catch (error) {
         if (status) status.textContent = error instanceof Error
           ? error.message
@@ -2563,8 +2564,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const languageSelector = document.getElementById('plotweaver-clone-language');
     if (selector && !selector.dataset.voiceLookupStarted) {
       selector.dataset.voiceLookupStarted = 'true';
-      getPlotweaverVoices({ type: 'builtin' }).then((builtInVoices) => {
-        const voices = [...builtInVoices, ...state.trainer.clonedVoices];
+      Promise.all([
+        getPlotweaverVoices({ type: 'builtin' }),
+        getPlotweaverVoices({ type: 'cloned' }).catch(() => []),
+      ]).then(([builtInVoices, serverClones]) => {
+        // Clones live on the Plotweaver account, so a voice made on another
+        // device is offered here too, ahead of the ones saved in this browser.
+        const seen = new Set();
+        const voices = [...serverClones, ...state.trainer.clonedVoices, ...builtInVoices]
+          .filter((voice) => {
+            if (!voice?.voice_id || seen.has(voice.voice_id)) return false;
+            seen.add(voice.voice_id);
+            return true;
+          });
         const options = [new Option('Use Idilewa’s recommended voice', '')];
         for (const voice of voices) {
           options.push(new Option(
@@ -6639,7 +6651,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           }
         }, { once: true });
         await activePlotweaverAudio.play();
-        return 'plotweaver';
+        return blob.provider === 'idilewa' ? 'idilewa' : 'plotweaver';
       } catch (serviceError) {
         activePlotweaverAudio?.pause();
         activePlotweaverAudio = null;
@@ -6681,8 +6693,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         activePlotweaverAudio.playbackRate = translationSpeechSpeed;
         await activePlotweaverAudio.play();
       } else {
-        await playPlotweaverSpeech(output.dataset.translation, output.dataset.language || 'yo');
+        const source = await playPlotweaverSpeech(output.dataset.translation, output.dataset.language || 'yo');
         if (activePlotweaverAudio) activePlotweaverAudio.playbackRate = translationSpeechSpeed;
+        if (status) status.textContent = `Playing your translation with ${voiceProviderLabel(source)}.`;
+        return source;
       }
       if (status) status.textContent = 'Playing your translation.';
     }
@@ -8928,9 +8942,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         }
         if (status) status.textContent = 'Generating audio with Idilewa…';
         void playPlotweaverSpeech(text, language).then((source) => {
-          if (status) status.textContent = source === 'device'
-            ? 'Playing with your device voice. This audio is not saved.'
-            : 'Audio is playing. The generated audio is not saved.';
+          if (status) status.textContent = `Playing with ${voiceProviderLabel(source)}. The generated audio is not saved.`;
         }).catch((error) => {
           if (status) status.textContent = error instanceof Error ? error.message : 'Idilewa could not generate this audio.';
         });
@@ -9167,7 +9179,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         const phrase = el.dataset.phrase || '';
         const language = el.dataset.language || 'en';
         void playPlotweaverSpeech(phrase, language)
-          .then((source) => showToast(source === 'device' ? 'Using your device voice.' : 'Playing Idilewa-generated audio.'))
+          .then((source) => showToast(`Playing with ${voiceProviderLabel(source)}.`))
           .catch((error) => showToast(error instanceof Error ? error.message : 'Idilewa could not play this phrase.', 'error'));
         break;
       }

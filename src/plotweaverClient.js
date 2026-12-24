@@ -23,6 +23,27 @@ function endpoint(path) {
   return `${getApiBase()}/api/plotweaver/${path}`;
 }
 
+/**
+ * Which provider answered a voice call. The server tries the paid Plotweaver
+ * studio first and falls back to the Ìdíléwa voice service, and it names the
+ * winner in `X-Voice-Provider` so a page can say whose voice is speaking.
+ */
+function providerOf(response, fallback = 'plotweaver') {
+  const header = response?.headers?.get?.('x-voice-provider');
+  return header ? header.trim().toLowerCase() : fallback;
+}
+
+function withProvider(blob, provider) {
+  if (blob && typeof blob === 'object') {
+    try {
+      Object.defineProperty(blob, 'provider', { value: provider, enumerable: false });
+    } catch {
+      // A frozen Blob still plays; only the label is lost.
+    }
+  }
+  return blob;
+}
+
 async function responseError(response) {
   let result;
   try {
@@ -48,6 +69,26 @@ export async function getPlotweaverLanguages(service) {
   return languages.filter((language) => typeof language?.code === 'string'
     && typeof language?.name === 'string'
     && Array.isArray(language?.services));
+}
+
+/**
+ * Whether the deployment can speak, clone and transcribe. Used by the
+ * Development Centre to show a learner what the studio can do right now.
+ */
+export async function getPlotweaverStatus() {
+  const response = await fetch(endpoint('status'), {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  if (!response.ok) throw await responseError(response);
+  const status = await response.json();
+  return {
+    studioVoice: status?.studioVoice === true,
+    fallbackVoice: status?.fallbackVoice === true,
+    voiceCloning: status?.voiceCloning === true,
+    transcription: status?.transcription === true,
+    translation: status?.translation === true,
+  };
 }
 
 export async function getPlotweaverVoices({ language, type } = {}) {
@@ -94,7 +135,7 @@ export async function synthesizePlotweaverSpeech({ text, language, voiceId, sign
     signal,
   });
   if (!response.ok) throw await responseError(response);
-  return response.blob();
+  return withProvider(await response.blob(), providerOf(response));
 }
 
 export function speakWithDeviceVoice(text, language) {
@@ -155,7 +196,7 @@ export async function transcribeWithPlotweaver(audio, language) {
   if (!response.ok) throw await responseError(response);
   const result = await response.json();
   if (typeof result?.text !== 'string') throw new Error('Idilewa voice service returned no transcription.');
-  return result;
+  return { ...result, provider: result.provider || providerOf(response, 'plotweaver') };
 }
 
 export async function createPlotweaverVoice(formData) {
