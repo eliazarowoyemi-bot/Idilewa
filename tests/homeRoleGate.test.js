@@ -230,6 +230,38 @@ test('a parent who taps Home from the dashboard stays on the homepage', async ()
   disposeNext();
 });
 
+test('a homepage section link such as ?view=academy is not taken away from a parent', async () => {
+  const storage = fakeSessionStorage();
+  const { documentObject, created } = fakeDom();
+  const windowObject = { ...fakeWindow({ id: 'p1', role: 'parent', name: 'Ada Obi' }, '?view=academy'), sessionStorage: storage };
+
+  const dispose = installHomeRoleGate({
+    documentObject,
+    windowObject,
+    getUser: () => windowObject.user,
+    handoffDelayMs: 5,
+  });
+
+  assert.equal(created.length, 0);
+  await wait(30);
+  assert.deepEqual(windowObject.assigned, []);
+  dispose();
+
+  // The section link is not remembered, so a plain visit still greets them.
+  const plainDom = fakeDom();
+  const plainWindow = { ...fakeWindow({ id: 'p1', role: 'parent', name: 'Ada Obi' }, ''), sessionStorage: storage };
+  const disposePlain = installHomeRoleGate({
+    documentObject: plainDom.documentObject,
+    windowObject: plainWindow,
+    getUser: () => plainWindow.user,
+    handoffDelayMs: 5,
+  });
+  assert.equal(plainDom.created.length, 1);
+  await wait(30);
+  assert.deepEqual(plainWindow.assigned, ['/parents.html#/parent-dashboard']);
+  disposePlain();
+});
+
 test('every dashboard Home link asks the homepage to skip the hand-off card', () => {
   assert.match(appSource, /const PARENT_DASHBOARD_NAV = \[\s*\{ href: '\/\?visit=home', label: 'Home', icon: 'home' \}/);
   assert.match(appSource, /class="family-topbar-home" href="\/\?visit=home"/);

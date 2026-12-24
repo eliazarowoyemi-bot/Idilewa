@@ -146,16 +146,35 @@ test('Parent dashboard renders only live family data', () => {
 
 test('parent learning cards link to their working destination screens', () => {
   for (const [label, href] of [
-    ['Vocabulary Champions', '/voice_lessons.html'],
-    ['Presentation Champions', '/heritage-library'],
+    ['Language Academy', '/voice_lessons.html'],
+    ['Sounds and Vowels', '/voice_lessons.html#/voice-audio'],
+    ['AI Conversation', '/ai-conversation.html'],
+    ['Coding Academy', '/development-center.html'],
+    ['Unified Games Hub', '/kids.html'],
+    ['Vocabulary Champions', '/voice_lessons.html#/voice-translation'],
+    ['Presentation Champions', '/heritage-library.html'],
+    ['Heritage Stories', '/heritage-library.html'],
     ['Mathematics', '/mathematics-champions.html'],
-    ['World Builder', '/?view=academy'],
-    ['Life Adventures', '/?view=academy'],
-    ['African Farm', '/?view=academy'],
+    ['World Builder', '/creative-studio.html'],
+    ['Life Adventures', '/milestone-achievement.html'],
   ]) {
     assert.match(appSource, new RegExp(`label: '${label}'.*href: '${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
   }
   assert.match(appSource, /class="family-reference-module" href="\$\{item\.href\}"/);
+});
+
+test('parent learning cards never send a signed-in parent back to the dashboard', () => {
+  const modules = appSource.slice(appSource.indexOf('const PARENT_DASHBOARD_MODULES'));
+  const list = modules.slice(0, modules.indexOf('];'));
+  assert.doesNotMatch(list, /\/\?view=/);
+  assert.doesNotMatch(list, /href: '\/heritage-library'/);
+});
+
+test('modules without an interface yet read as coming soon instead of linking nowhere', () => {
+  assert.match(appSource, /label: 'African Farm', icon: 'leaf', soon: true/);
+  assert.match(appSource, /<span class="family-reference-module is-soon">/);
+  assert.match(appSource, /<small>Coming soon<\/small>/);
+  assert.match(styleSource, /\.family-reference-module\.is-soon\b/);
 });
 
 test('Parent views keep learner data behind guardian-approved authentication', () => {
