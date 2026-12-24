@@ -158,6 +158,8 @@ These are load-bearing. Do not remove them to make a change easier.
 
 The owner already stores every provider credential in OpenHands Secrets. Do not ask for new tokens; use these names.
 
+`docs/agent-access.md` records the same list with each token's scope, how to create or rotate one, and the three commands that prove all three providers still answer. Run those three first when a push, a deploy read or a SQL call fails.
+
 - `GITHUB_OPENHANDS_TOKEN` — classic PAT, scopes `admin:org`, `repo`, `workflow`, `write:packages`, expires **2027-03-16**. Use it for every git write and for `gh` (`GH_TOKEN="$GITHUB_OPENHANDS_TOKEN" gh ...`).
 - `GITHUB_TOKEN` — short-lived read-only broker token (no scopes, expires 2026-12-19). Reads only; a push with it returns 403.
 - `VERCEL_OPENHANDS_TOKEN` — team-scoped Vercel token. Project `prj_5fqiqzVLmDyVhIiieubEKiJJ7Tj7`, team `team_jzWxJAvAEblhtwFiugbn6pYA`. Reads project, deployments and env var names. There is no `VERCEL_TOKEN`.
