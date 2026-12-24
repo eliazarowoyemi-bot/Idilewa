@@ -3,6 +3,7 @@ import handleAuthEmailCode from '../../src/server/authEmailCode.js';
 import handleAuthActivity from '../../src/server/authActivity.js';
 import { createWelcomeEmail } from '../../src/server/welcomeEmail.js';
 import { BrevoEmailError, sendBrevoEmail } from '../../src/server/brevoEmail.js';
+import { getProductionOrigin } from '../../src/server/guardianConsent.js';
 import { guardApiRequest } from '../../src/server/requestGuard.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,17 +33,14 @@ function readUserId(req) {
   return typeof userId === 'string' && USER_ID_PATTERN.test(userId) ? userId : null;
 }
 
+// APP_BASE_URL is not set on every deployment, which made this endpoint answer
+// 503 and no welcome mail ever left. getProductionOrigin also accepts the URLs
+// Vercel injects, and the fallback keeps the sign-in link on the live site.
 function getConfiguredOrigin() {
-  const value = process.env.APP_BASE_URL;
-  if (!value) return null;
   try {
-    const url = new URL(value);
-    if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-      return null;
-    }
-    return url.origin;
+    return getProductionOrigin();
   } catch {
-    return null;
+    return 'https://idilewa.com';
   }
 }
 
