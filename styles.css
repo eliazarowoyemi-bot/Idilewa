@@ -10073,7 +10073,7 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
 .family-settings-subsection > .family-text-link { margin-top: 8px; }
 .family-consent-row { margin-top: 8px; display: flex; align-items: center; gap: 7px; }
 .family-account-security { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.family-account-security > .family-button { flex: 0 0 auto; white-space: nowrap; }
+.family-setting-row > .family-button, .family-account-security > .family-button { flex: 0 0 auto; white-space: nowrap; }
 .family-welcome-page, .family-access-page { min-height: 100vh; padding: 20px; display: grid; place-items: center; background: radial-gradient(ellipse at 12% 10%,#e9f5ec,transparent 34%),#f4f8f6; }
 .family-welcome-card, .family-access-card { width: min(440px,100%); padding: 27px; display: grid; justify-items: center; border: 1px solid #e3ece6; border-radius: 15px; background: #FFFFFF; box-shadow: 0 15px 40px rgba(23,55,43,.08); text-align: center; }
 .family-welcome-card .family-brand { margin-bottom: 22px; }
@@ -10127,6 +10127,8 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
   .family-payment-list { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 520px) {
+  .family-setting-row, .tutor-setting-row { flex-wrap: wrap; }
+  .family-setting-row > .family-button, .tutor-setting-row > .tutor-button { margin-left: auto; }
   .family-brand .idilewa-brand-lockup > img { width: 32px; height: 32px; }
   .family-brand > .idilewa-brand-lockup { display: inline-flex; }
   .family-public-header nav { gap: 8px; }
@@ -11673,6 +11675,7 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
 .tutor-settings-card { padding: clamp(16px, 3vw, 25px); }
 .tutor-setting-row { min-height: 66px; padding: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #edf1ef; }
 .tutor-setting-row > div { min-width: 0; }
+.tutor-setting-row > .tutor-button { flex: 0 0 auto; white-space: nowrap; }
 .tutor-setting-row strong { color: #38564a; }
 .tutor-setting-row p { margin: 4px 0 0; color: #7b8982; line-height: 1.5; }
 .tutor-toggle { width: 38px; height: 22px; padding: 2px; display: inline-flex; align-items: center; flex: 0 0 auto; border: 0; border-radius: 99px; background: #cbd5cf; cursor: pointer; transition: background var(--id-dur); }
