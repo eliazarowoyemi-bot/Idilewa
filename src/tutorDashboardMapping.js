@@ -137,6 +137,19 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
     reportVersion: 3,
     history,
     learners,
+    // Every child a parent created, so the tutor can pick who a meeting is for.
+    children: (Array.isArray(source.children) ? source.children : [])
+      .filter((child) => child && typeof child.id === 'string' && child.id)
+      .map((child) => ({
+        id: child.id,
+        name: child.name || 'Learner',
+        ageGroup: child.ageGroup || '',
+        guardianName: child.guardianName || '',
+        connectionStatus: child.connectionStatus || 'none',
+        connected: child.connected === true,
+        deliveryHint: child.deliveryHint || '',
+        canEmail: child.canEmail !== false,
+      })),
     families: Array.isArray(source.families) ? source.families : [],
     messages,
     bookings,

@@ -1,4 +1,9 @@
-import { decideEducatorTeachingRequest, getSessionAccessToken, signOut as signOutAccount } from './supabaseClient.js';
+import {
+  createEducatorZoomMeeting,
+  decideEducatorTeachingRequest,
+  getSessionAccessToken,
+  signOut as signOutAccount,
+} from './supabaseClient.js';
 import { mapTutorDashboard } from './tutorDashboardMapping.js';
 import { LAYOUT_FIX_CSS, installLayoutFixes } from './tutorLayoutFixes.js';
 
@@ -14,48 +19,9 @@ export { LAYOUT_FIX_CSS } from './tutorLayoutFixes.js';
  * can never pick up a tutor's data.
  */
 
-const STORAGE_KEY = 'idilewa_tutor_v3';
-const NOTES_KEY = 'idilewa_tutor_workspace_notes';
-
 let live = false;
 let tutorName = '';
 let tutorAvatarUrl = '';
-
-const LIVE_TOAST_REWRITES = [
-  [/^Proposal sent in demo$/, 'Saved to this workspace only · the family has not been emailed.'],
-  [/^Record saved$/, 'Saved to this workspace only.'],
-  [/^Demo concern recorded$/, 'Concern noted in this workspace only.'],
-  [/^Demo guardian approved invitation$/, 'Marked approved in this workspace only.'],
-  [/^Scheduled entry time simulated$/, 'Entry unlocked. Your room is ready when you are.'],
-  [/^Demo reset$/, 'Workspace reset.'],
-];
-
-function readNotes() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}');
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch (_) {
-    return {};
-  }
-}
-
-function keepOnlyWorkspaceNotes() {
-  const nativeSetItem = Storage.prototype.setItem;
-  Storage.prototype.setItem = function setItem(key, value) {
-    if (key === STORAGE_KEY && live) {
-      try {
-        const parsed = JSON.parse(value);
-        nativeSetItem.call(this, NOTES_KEY, JSON.stringify({
-          profile: parsed.profile,
-          plans: Array.isArray(parsed.plans) ? parsed.plans : [],
-          slots: Array.isArray(parsed.slots) ? parsed.slots : [],
-        }));
-      } catch (_) { /* ignore malformed writes */ }
-      return;
-    }
-    return nativeSetItem.call(this, key, value);
-  };
-}
 
 async function fetchLiveDashboard() {
   const token = await getSessionAccessToken();
@@ -97,9 +63,6 @@ function addRoomButtons() {
 function decorateLivePage() {
   if (!live) return;
   addRoomButtons();
-  document.querySelectorAll('main details.card > summary').forEach((summary) => {
-    if (summary.textContent.trim() === 'Prototype controls') summary.parentElement.hidden = true;
-  });
   const identity = document.querySelector('.identity b');
   if (identity && tutorName) identity.textContent = tutorName;
   const role = document.querySelector('.identity small');
@@ -130,25 +93,9 @@ async function hydrate() {
   tutorName = payload.educator?.name || '';
   tutorAvatarUrl = typeof payload.educator?.avatarUrl === 'string' ? payload.educator.avatarUrl : '';
   // eslint-disable-next-line no-global-assign
-  state = mapTutorDashboard(payload, readNotes());
+  state = mapTutorDashboard(payload, {});
   render();
   return true;
-}
-
-function rewriteToasts() {
-  const nativeToast = toast;
-  window.toast = function liveToast(message) {
-    let text = String(message ?? '');
-    if (live) {
-      for (const [pattern, replacement] of LIVE_TOAST_REWRITES) {
-        if (pattern.test(text)) {
-          text = replacement;
-          break;
-        }
-      }
-    }
-    return nativeToast(text);
-  };
 }
 
 function watchRender() {
@@ -281,12 +228,23 @@ function interceptLiveActions() {
   }, true);
 }
 
+/**
+ * The schedule form in the page hands its fields here: one real Zoom meeting,
+ * then the link is emailed to every chosen child and their guardian.
+ */
+function exposeScheduling() {
+  window.idilewaCreateMeeting = async (payload = {}) => {
+    const result = await createEducatorZoomMeeting(payload);
+    await hydrate();
+    return result;
+  };
+}
+
 async function boot() {
   if (typeof document === 'undefined') return;
   if (typeof state === 'undefined' || typeof render !== 'function' || typeof toast !== 'function') return;
   installLayoutFixes();
-  keepOnlyWorkspaceNotes();
-  rewriteToasts();
+  exposeScheduling();
   watchRender();
   interceptRoomEntry();
   wireAccountMenu();
@@ -301,5 +259,4 @@ async function boot() {
 
 void boot();
 
-export { LIVE_TOAST_REWRITES };
 export { mapTutorDashboard };
