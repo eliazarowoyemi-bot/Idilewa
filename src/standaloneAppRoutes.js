@@ -433,6 +433,42 @@ function transformCreativeStudioHtml(html) {
 .studio-menu-panel .studio-site-nav a:hover{border-color:var(--g);text-decoration:underline;text-underline-offset:3px}
 .studio-menu-panel .studio-site-nav a:focus-visible{outline:3px solid var(--g);outline-offset:3px}
 </style>`;
+  const mobileStyles = `<style id="idilewa-creative-studio-mobile">
+@media (max-width:640px){
+/* Header: brand and menu share the first line, actions become one compact row. */
+.top{padding:8px 10px;gap:8px;align-items:center}
+.top .brand{font-size:16px;line-height:1.15;min-width:0}
+.top .brand small{font-size:9px;letter-spacing:.6px;margin-top:2px}
+.studio-menu-toggle{margin-left:auto;min-height:44px;padding:7px 12px;font-size:13px}
+body:not(.id-app) .top .actions{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+body:not(.id-app) .top .actions button{width:auto;min-height:44px;padding:0 4px;border-width:1px;border-radius:11px;box-shadow:none;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The promise line stays, but as one calm sentence instead of a block. */
+.banner{padding:6px 12px;font-size:11px;line-height:1.45;color:#3f6350;background:#eff8f2;border-bottom:1px solid #dbe8df}
+body:has(.layout:not(.hidden)) .banner{display:none}
+/* Welcome */
+.welcome{margin:0;padding:10px 10px 0;max-width:none}
+.hero{padding:18px 16px;border-radius:16px;background:linear-gradient(150deg,#0f4a2b,#1c7a45);box-shadow:0 10px 26px #163a281f}
+.hero h1{font-size:23px;line-height:1.16;letter-spacing:-.02em}
+.hero p{margin:8px 0 0;font-size:14px;line-height:1.45;color:rgba(255,255,255,.88)}
+.hero .row{margin-top:12px;gap:8px;align-items:center}
+.hero .row>span{font-size:12px;font-weight:700;color:rgba(255,255,255,.86)}
+.hero select{min-height:44px;font-size:16px;padding:0 10px;border-radius:11px;border:0;background:#fff;color:#12301f;box-shadow:0 2px 8px #00000029}
+/* Cards become compact rows: mark on the left, title and promise on the right. */
+.cards{grid-template-columns:1fr;gap:8px;margin-top:10px}
+.card{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;column-gap:10px;row-gap:1px;min-height:0;padding:12px 14px;border-radius:14px;text-align:left;font-size:12.5px;line-height:1.35;color:#5c7165}
+.card .emoji{grid-row:1/span 2;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:11px;background:#eef8f1;font-size:18px;line-height:1}
+.card strong{grid-column:2;margin:0;font-size:15px;line-height:1.2;color:#12301f}
+.card:active{transform:scale(.995)}
+#welcome:not(.hidden)~.mobileTools{display:none}
+.mobileTools{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px 0}
+.mobileTools button{min-height:44px;font-size:13px}
+/* The paint canvas keeps its 1000x650 shape, so the sheet fills its card. */
+.canvaswrap:has(#paint:not(.hidden)){height:auto;min-height:0;aspect-ratio:1000/650}
+.canvaswrap:has(#paint:not(.hidden)) #paint{width:100%;height:100%}
+#app{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+}
+</style>`;
+
   const bridge = `<script>
 window.idilewaCreativeStudioBridge = {
   importScene(state, importedCamera, importedDialogue) {
@@ -472,7 +508,7 @@ window.idilewaCreativeStudioBridge = {
   }
 
   const styled = withNavigation.slice(0, closingHeadIndex)
-    .concat(navigationStyles, withNavigation.slice(closingHeadIndex));
+    .concat(navigationStyles, mobileStyles, withNavigation.slice(closingHeadIndex));
   const adjustedBodyIndex = styled.toLowerCase().lastIndexOf(bodyMarker);
   return styled.slice(0, adjustedBodyIndex)
     .concat(bridge, styled.slice(adjustedBodyIndex));
