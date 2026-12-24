@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildLearnerAnalytics } from '../src/server/dashboardData.js';
+import { buildLearnerAnalytics, mergeParentChildren } from '../src/server/dashboardData.js';
 
 test('learner analytics aggregates only approved learner activity and omits submissions', () => {
   const result = buildLearnerAnalytics({
@@ -78,4 +78,97 @@ test('weekly learner activity counts only valid completions in the latest seven 
     { date: '2026-10-17', completedLessons: 0 },
     { date: '2026-10-18', completedLessons: 1 },
   ]);
+});
+
+test('a child created from the family dashboard appears once, with its learning data', () => {
+  const merged = mergeParentChildren({
+    learners: [
+      {
+        id: 'signin-1',
+        name: 'Ayo',
+        points: 42,
+        streak: 4,
+        joinedAt: '2026-12-01T09:00:00Z',
+        completedLessons: 7,
+        codingSessions: 2,
+        voicePractices: 3,
+        averageVoiceScore: 88,
+        recentActivity: [],
+        weeklyActivity: [{ date: '2026-12-15', completedLessons: 2 }],
+      },
+      {
+        id: 'signin-2',
+        name: 'Tomi',
+        points: 5,
+        streak: 1,
+        joinedAt: '2026-11-01T09:00:00Z',
+        completedLessons: 1,
+        codingSessions: 0,
+        voicePractices: 0,
+        averageVoiceScore: null,
+        recentActivity: [],
+        weeklyActivity: [],
+      },
+    ],
+    managedChildren: [
+      {
+        id: 'profile-1',
+        name: 'Ayo Adeyemi',
+        ageGroup: '9_12',
+        preferredLanguages: ['yoruba'],
+        learningInterests: ['stories'],
+        profileStatus: 'active',
+        managedProfile: true,
+        points: 0,
+        streak: 0,
+        completedLessons: 0,
+        codingSessions: 0,
+        voicePractices: 0,
+        averageVoiceScore: null,
+      },
+      {
+        id: 'profile-3',
+        name: 'Sade',
+        ageGroup: '6_8',
+        preferredLanguages: ['igbo'],
+        learningInterests: [],
+        profileStatus: 'active',
+        managedProfile: true,
+        points: 0,
+        streak: 0,
+        completedLessons: 0,
+        codingSessions: 0,
+        voicePractices: 0,
+        averageVoiceScore: null,
+      },
+    ],
+    childIdByLearner: new Map([['signin-1', 'profile-1']]),
+  });
+
+  assert.equal(merged.length, 3, 'each child is listed exactly once');
+  assert.equal(merged.filter((child) => child.name === 'Ayo Adeyemi').length, 1, 'the guardian profile name wins over the alias');
+  assert.deepEqual(
+    merged.find((child) => child.id === 'profile-1'),
+    {
+      id: 'profile-1',
+      name: 'Ayo Adeyemi',
+      ageGroup: '9_12',
+      preferredLanguages: ['yoruba'],
+      learningInterests: ['stories'],
+      profileStatus: 'active',
+      managedProfile: true,
+      learnerId: 'signin-1',
+      points: 42,
+      streak: 4,
+      joinedAt: '2026-12-01T09:00:00Z',
+      completedLessons: 7,
+      codingSessions: 2,
+      voicePractices: 3,
+      averageVoiceScore: 88,
+      recentActivity: [],
+      weeklyActivity: [{ date: '2026-12-15', completedLessons: 2 }],
+    },
+  );
+  assert.ok(merged.some((child) => child.id === 'signin-2'), 'a learner without a guardian profile still shows');
+  assert.ok(merged.some((child) => child.id === 'profile-3'), 'a profile without a sign-in still shows');
 });

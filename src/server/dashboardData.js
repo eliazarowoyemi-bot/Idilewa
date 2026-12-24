@@ -74,3 +74,43 @@ export function buildLearnerAnalytics({ learners, progress, codeSubmissions, voi
     })),
   }));
 }
+
+/**
+ * A child created from the family dashboard is two rows: the guardian's
+ * `children` profile and the learner sign-in claimed through its approval. Both
+ * reach this module, so a parent would see the same child twice — once with the
+ * profile details, once with the analytics. Join them on the sign-in's profile
+ * link and hand back one card per child.
+ */
+export function mergeParentChildren({ learners = [], managedChildren = [], childIdByLearner = new Map() } = {}) {
+  const managedById = new Map(managedChildren.map((child) => [child.id, child]));
+  const merged = new Map();
+
+  for (const learner of learners) {
+    const managed = managedById.get(childIdByLearner.get(learner.id));
+    if (!managed) {
+      merged.set(learner.id, learner);
+      continue;
+    }
+    merged.set(managed.id, {
+      ...managed,
+      name: managed.name || learner.name,
+      learnerId: learner.id,
+      points: learner.points,
+      streak: learner.streak,
+      joinedAt: learner.joinedAt,
+      completedLessons: learner.completedLessons,
+      codingSessions: learner.codingSessions,
+      voicePractices: learner.voicePractices,
+      averageVoiceScore: learner.averageVoiceScore,
+      recentActivity: learner.recentActivity,
+      weeklyActivity: learner.weeklyActivity,
+    });
+  }
+
+  for (const managed of managedChildren) {
+    if (!merged.has(managed.id)) merged.set(managed.id, managed);
+  }
+
+  return [...merged.values()];
+}

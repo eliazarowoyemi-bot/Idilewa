@@ -184,11 +184,16 @@ body:not(.id-app) :is(.family-button-outline, .family-button-ghost) {
   box-shadow: none;
 }
 
-body:not(.id-app) .family-button-danger {
+body:not(.id-app) .family-button.family-button-danger {
   background: #b42318;
   border-color: #8f1c13;
   color: #ffffff;
   box-shadow: 0 4px 0 #8f1c13;
+}
+
+body:not(.id-app) .family-button.family-button-danger:hover {
+  background: #8f1c13;
+  color: #ffffff;
 }
 
 body:not(.id-app) button:disabled {
