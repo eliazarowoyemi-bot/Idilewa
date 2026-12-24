@@ -216,4 +216,6 @@ Keep the three parts together. The panel is glass — `backdrop-filter` over a t
 
 Two rules keep the page honest. First, the comparison table's price rows carry a cell for all three plans, free included: the free cells are priced by the same loop as the paid ones (`for (const planId of ['free', ...PAID_PLANS])`), so switching currency or period cannot leave a blank column. Second, the table fits a phone — below 640px it drops the 560px minimum width and lays out in four fixed columns so feature names wrap and values stay whole. A 560px table inside a 358px frame is clipped, not merely scrollable.
 
+The hero carries the plan photo (`/assets/aistudio/v5-m-pricing_edcb14cf.webp`, 800px variant in the srcset): 680px wide on a desktop, the full card width on a phone, one `aspect-ratio: 16 / 9` and one `object-fit: cover` so both widths show the same photograph rather than a crop of it. Do not give it a fixed height; that is what turns one picture into two different ones.
+
 The plan cards stack below 960px and keep every part: flourish, price, period, savings, features and button. Verify at 375px, 390px and 1440px before shipping a change here.
