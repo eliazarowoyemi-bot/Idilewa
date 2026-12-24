@@ -12,30 +12,30 @@ import { readStripePublishableKey, readStripeSecretKey, stripeSecretKeyStatus,
 } from '../src/server/billing.js';
 import { GuardianConsentError } from '../src/server/guardianConsent.js';
 
-test('server and page billing catalog prices are expressed in USD cents', () => {
-  assert.equal(getPlanQuote('premium', 'monthly').amountMinorUnits, 4_900);
-  assert.equal(getPlanQuote('premium', 'yearly').amountMinorUnits, 49_000);
-  assert.equal(getPlanQuote('family', 'monthly').amountMinorUnits, 2_900);
-  assert.equal(getPlanQuote('family', 'yearly').amountMinorUnits, 29_000);
-  assert.equal(formatUsd(4_900), '$49');
+test('the page and the server quote the same plan prices', () => {
+  assert.equal(getPlanQuote('premium', 'monthly').amountMinorUnits, 1_299);
+  assert.equal(getPlanQuote('premium', 'yearly').amountMinorUnits, 12_699);
+  assert.equal(getPlanQuote('family', 'monthly').amountMinorUnits, 1_699);
+  assert.equal(getPlanQuote('family', 'yearly').amountMinorUnits, 16_599);
+  assert.equal(formatUsd(1_299), '$12.99');
   assert.equal(getPlanQuote('family', 'monthly').currency, 'USD');
   assert.throws(() => validatePaidPlan('free', 'monthly'), GuardianConsentError);
-  assert.equal(validatePaidPlan('family', 'yearly').amountMinorUnits, 29_000);
+  assert.equal(validatePaidPlan('family', 'yearly').amountMinorUnits, 16_599);
 });
 
-test('families can price plans in seven currencies', () => {
+test('families can price plans in seven currencies, converted from the GBP price', () => {
   assert.equal(getPlanQuote('premium', 'monthly', 'GBP').currency, 'GBP');
-  assert.equal(getPlanQuote('premium', 'monthly', 'gbp').amountMinorUnits, 3_900);
+  assert.equal(getPlanQuote('premium', 'monthly', 'gbp').amountMinorUnits, 999);
   assert.equal(formatMoney(7_500, 'JPY'), '¥7,500');
   assert.equal(formatMoney(7_600_000, 'NGN'), '₦76,000');
-  assert.equal(formatMoney(4_900, 'USD'), '$49');
+  assert.equal(formatMoney(1_299, 'USD'), '$12.99');
   assert.equal(getPlanQuote('premium', 'monthly', 'ZZZ'), null);
   assert.throws(() => validatePaidPlan('premium', 'monthly', 'ZZZ'), GuardianConsentError);
 
   const naira = validatePaidPlan('premium', 'monthly', 'NGN');
   assert.equal(naira.currency, 'NGN');
   assert.equal(naira.chargeCurrency, 'USD');
-  assert.equal(naira.chargeAmountMinorUnits, 4_900);
+  assert.equal(naira.chargeAmountMinorUnits, 1_299);
 });
 
 test('stripe charges the currency the parent picked', () => {
@@ -51,8 +51,8 @@ test('stripe charges the currency the parent picked', () => {
     expiresAt: 1_900_000_000,
   });
   assert.equal(params.line_items[0].price_data.currency, 'eur');
-  assert.equal(params.line_items[0].price_data.unit_amount, 45_000);
-  assert.equal(params.metadata.amount_minor_units, '45000');
+  assert.equal(params.line_items[0].price_data.unit_amount, 11_599);
+  assert.equal(params.metadata.amount_minor_units, '11599');
   assert.equal(params.metadata.display_currency, 'EUR');
 });
 
@@ -131,7 +131,7 @@ test('checkout verification rejects any owner, plan, amount, or payment mismatch
     parent_user_id: 'parent-1',
     plan: 'premium',
     billing_period: 'monthly',
-    amount_minor_units: 4_900,
+    amount_minor_units: 1_299,
     currency: 'usd',
     stripe_checkout_session_id: 'cs_test_checkout',
   };
@@ -185,7 +185,7 @@ test('embedded subscription checkout uses USD and allows card, US bank account, 
   assert.deepEqual(params.allowed_payment_method_types, ['card', 'us_bank_account', 'link']);
   assert.equal(params.metadata.payment_method, 'other');
   assert.equal(params.line_items[0].price_data.currency, 'usd');
-  assert.equal(params.line_items[0].price_data.unit_amount, 4_900);
+  assert.equal(params.line_items[0].price_data.unit_amount, 1_299);
   assert.match(params.return_url, /session_id=\{CHECKOUT_SESSION_ID\}/);
 });
 

@@ -209,3 +209,11 @@ Three exceptions keep their own form: the Ìdíléwa wordmark stays as drawn, pr
 The pill in the welcome header is a custom listbox, not a native `<select>`: a native one drops the operating system's menu, which cannot be styled, so it always looked plain beside the rest of the page. The markup lives in `welcome.html` (`#langPicker`), the glass and motion in `styles/welcome.css`, and the open/close, keyboard and storage behaviour in `src/welcomePage.js`.
 
 Keep the three parts together. The panel is glass — `backdrop-filter` over a translucent sheet — so it needs something behind it to read as glass; do not replace it with a solid dropdown. The app-wide `html body :is(button, ...)` rule sets `text-transform: uppercase`, so the trigger carries an explicit `text-transform: none !important`; the copy is written, not shouted.
+
+## The Pricing Page
+
+`/pricing` is the V2 plan page (`pricing.html`, `src/pricingPlans.css`, `src/pricingPage.js`), shipped 2026-12-16. Prices come from `src/billingCatalog.js` — Free £0.00, Premium Learner £9.99/month, Family Plus £12.99/month — and every currency is a converted GBP price. The old `$0 / $49 / $29` page with tier tabs is gone; nothing else in the repo carries plan prices.
+
+Two rules keep the page honest. First, the comparison table's price rows carry a cell for all three plans, free included: the free cells are priced by the same loop as the paid ones (`for (const planId of ['free', ...PAID_PLANS])`), so switching currency or period cannot leave a blank column. Second, the table fits a phone — below 640px it drops the 560px minimum width and lays out in four fixed columns so feature names wrap and values stay whole. A 560px table inside a 358px frame is clipped, not merely scrollable.
+
+The plan cards stack below 960px and keep every part: flourish, price, period, savings, features and button. Verify at 375px, 390px and 1440px before shipping a change here.

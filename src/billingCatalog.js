@@ -17,27 +17,47 @@ export const CURRENCIES = Object.freeze([
   Object.freeze({ code: 'NGN', name: 'Nigerian naira', symbol: '₦', zeroDecimal: false, chargeCurrency: 'USD' }),
 ]);
 
-const PRICES = Object.freeze({
-  free: Object.freeze({ USD: [0, 0], GBP: [0, 0], EUR: [0, 0], JPY: [0, 0], CAD: [0, 0], AUD: [0, 0], NGN: [0, 0] }),
-  premium: Object.freeze({
-    USD: [4_900, 49_000],
-    GBP: [3_900, 39_000],
-    EUR: [4_500, 45_000],
-    JPY: [7_500, 75_000],
-    CAD: [6_700, 67_000],
-    AUD: [7_600, 76_000],
-    NGN: [7_600_000, 76_000_000],
-  }),
-  family: Object.freeze({
-    USD: [2_900, 29_000],
-    GBP: [2_400, 24_000],
-    EUR: [2_700, 27_000],
-    JPY: [4_500, 45_000],
-    CAD: [4_000, 40_000],
-    AUD: [4_500, 45_000],
-    NGN: [4_500_000, 45_000_000],
-  }),
+/**
+ * The plans are sold in GBP. Every other currency on the page is an indicative
+ * conversion of that GBP price, rounded to a price point a family expects to
+ * see, so a figure that was never reviewed can never reach a card.
+ */
+export const GBP_PLAN_PRICES = Object.freeze({
+  free: Object.freeze({ monthly: 0, yearly: 0 }),
+  premium: Object.freeze({ monthly: 999, yearly: 9_999 }),
+  family: Object.freeze({ monthly: 1_299, yearly: 12_999 }),
 });
+
+const INDICATIVE_RATES_FROM_GBP = Object.freeze({
+  USD: 1.27,
+  EUR: 1.16,
+  JPY: 195,
+  CAD: 1.72,
+  AUD: 1.95,
+  NGN: 1_990,
+});
+
+function roundToPricePoint(amountMinorUnits, meta) {
+  if (amountMinorUnits === 0) return 0;
+  // Zero-decimal currencies look wrong with pennies, and naira is quoted in
+  // thousands, so both round to a round figure instead of to ".99".
+  if (meta.zeroDecimal) return Math.round(amountMinorUnits / 1_000) * 1_000;
+  if (meta.code === 'NGN') return Math.round(amountMinorUnits / 100_000) * 100_000;
+  return Math.ceil(amountMinorUnits / 100) * 100 - 1;
+}
+
+const PRICES = Object.freeze(Object.fromEntries(
+  Object.entries(GBP_PLAN_PRICES).map(([planId, amounts]) => [
+    planId,
+    Object.freeze(Object.fromEntries(CURRENCIES.map((meta) => {
+      const rate = meta.code === 'GBP' ? 1 : INDICATIVE_RATES_FROM_GBP[meta.code];
+      return [meta.code, Object.freeze([
+        roundToPricePoint(amounts.monthly * rate, meta),
+        roundToPricePoint(amounts.yearly * rate, meta),
+      ])];
+    }))),
+  ]),
+));
 
 /**
  * A paid subscription carries no profile cap. The free plan carries three.
@@ -53,7 +73,7 @@ export function profileLimitLabel(limit) {
 export const BILLING_CATALOG = Object.freeze({
   free: Object.freeze({
     id: 'free',
-    name: 'Free Plan',
+    name: 'Free',
     profileLimit: UNLIMITED_CHILD_PROFILES,
     zoomLessons: false,
     familyTasks: false,
@@ -61,7 +81,7 @@ export const BILLING_CATALOG = Object.freeze({
   }),
   premium: Object.freeze({
     id: 'premium',
-    name: 'Premium Plan',
+    name: 'Premium Learner',
     profileLimit: UNLIMITED_CHILD_PROFILES,
     zoomLessons: false,
     familyTasks: false,
@@ -69,7 +89,7 @@ export const BILLING_CATALOG = Object.freeze({
   }),
   family: Object.freeze({
     id: 'family',
-    name: 'Family Plan',
+    name: 'Family Plus',
     profileLimit: UNLIMITED_CHILD_PROFILES,
     zoomLessons: true,
     familyTasks: true,
@@ -119,6 +139,24 @@ export function getPlanQuote(planId, billingPeriod, currency = 'USD') {
     profileLimit: Number.isFinite(plan.profileLimit) ? plan.profileLimit : null,
     profileLimitLabel: profileLimitLabel(plan.profileLimit),
   };
+}
+
+/**
+ * How much a year of yearly billing saves against twelve monthly payments, in
+ * the currency being shown. Null when the plan has no yearly price.
+ */
+export function yearlySavingMinorUnits(planId, currency = 'GBP') {
+  const monthly = getPriceMinorUnits(planId, 'monthly', currency);
+  const yearly = getPriceMinorUnits(planId, 'yearly', currency);
+  if (monthly === null || yearly === null || monthly === 0) return null;
+  return Math.max(0, monthly * 12 - yearly);
+}
+
+export function yearlySavingPercent(planId, currency = 'GBP') {
+  const monthly = getPriceMinorUnits(planId, 'monthly', currency);
+  const saving = yearlySavingMinorUnits(planId, currency);
+  if (!monthly || saving === null) return null;
+  return Math.round((saving / (monthly * 12)) * 100);
 }
 
 export function formatMoney(amountMinorUnits, currency = 'USD') {
