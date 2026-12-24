@@ -3,41 +3,43 @@ import test from 'node:test';
 import handler from '../src/server/dashboardEducator.js';
 
 const educatorId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const meetingRowId = '44444444-4444-4444-8444-444444444444';
+// Parent-created profiles, exactly as the guardian dashboard writes them.
 const childAda = '11111111-1111-4111-8111-111111111111';
 const childTunde = '22222222-2222-4222-8222-222222222222';
 const childNoMail = '33333333-3333-4333-8333-333333333333';
-const meetingRowId = '44444444-4444-4444-8444-444444444444';
-const approvalAda = '55555555-5555-4555-8555-555555555555';
-const approvalTunde = '66666666-6666-4666-8666-666666666666';
+const childTemi = '33333333-3333-4333-8333-333333333344';
+// The learner sign-ins those children claimed, which meetings link to.
+const learnerAda = '99999999-9999-4999-8999-999999999991';
+const learnerTunde = '99999999-9999-4999-8999-999999999992';
+const parentAda = '77777777-7777-4777-8777-777777777771';
+const parentTunde = '77777777-7777-4777-8777-777777777772';
+const parentNoMail = '77777777-7777-4777-8777-777777777773';
 
 const children = [
-  {
-    id: childAda,
-    name: 'Ada',
-    email: 'ada.okafor@gmail.com',
-    parent_consent_request_id: approvalAda,
-    created_at: '2026-02-01T10:00:00.000Z',
-  },
-  {
-    id: childTunde,
-    name: 'Tunde',
-    email: 'tunde.bello@gmail.com',
-    parent_consent_request_id: approvalTunde,
-    created_at: '2026-02-02T10:00:00.000Z',
-  },
-  {
-    id: childNoMail,
-    name: 'Bisi',
-    email: null,
-    parent_consent_request_id: null,
-    created_at: '2026-02-03T10:00:00.000Z',
-  },
+  { id: childAda, name: 'Ada', age_group: '9_12', status: 'active', parent_user_id: parentAda, created_at: '2026-02-01T10:00:00.000Z' },
+  { id: childTunde, name: 'Tunde', age_group: '6_8', status: 'active', parent_user_id: parentTunde, created_at: '2026-02-02T10:00:00.000Z' },
+  { id: childNoMail, name: 'Bisi', age_group: '6_8', status: 'pending_consent', parent_user_id: parentNoMail, created_at: '2026-02-03T10:00:00.000Z' },
+  { id: childTemi, name: 'Temi', age_group: '3_5', status: 'active', parent_user_id: parentAda, created_at: '2026-02-04T10:00:00.000Z' },
 ];
 
-const guardians = [
-  { id: approvalAda, parent_email: 'mrs.okafor@gmail.com', claimed_by: childAda },
-  { id: approvalTunde, parent_email: 'mr.bello@gmail.com', claimed_by: childTunde },
+const parents = [
+  { id: parentAda, role: 'parent', name: 'Mrs Okafor', email: 'mrs.okafor@gmail.com' },
+  { id: parentTunde, role: 'parent', name: 'Mr Bello', email: 'mr.bello@gmail.com' },
+  { id: parentNoMail, role: 'parent', name: 'Mrs Adeyemi', email: null },
 ];
+
+const learnerProfiles = [
+  { id: learnerAda, role: 'child', name: 'Ada', email: 'ada.okafor@gmail.com' },
+  { id: learnerTunde, role: 'child', name: 'Tunde', email: 'tunde.bello@gmail.com' },
+];
+
+const claims = [
+  { parent_email: 'mrs.okafor@gmail.com', learner_alias: 'Ada', child_email: 'ada.okafor@gmail.com', claimed_by: learnerAda, status: 'used' },
+  { parent_email: 'mr.bello@gmail.com', learner_alias: 'Tunde', child_email: 'tunde.bello@gmail.com', claimed_by: learnerTunde, status: 'used' },
+];
+
+const allProfiles = [...parents, ...learnerProfiles];
 
 function createResponse() {
   return {
@@ -86,32 +88,40 @@ function mockBackend({ connections = [] } = {}) {
       return jsonResponse({ id: educatorId, email: 'tutor@example.com', email_confirmed_at: '2026-01-01T00:00:00.000Z' });
     }
     if (path === '/rest/v1/profiles') {
+      const rawId = String(query.get('id') || '');
+      const ids = rawId.startsWith('in.(') ? rawId.replace(/^in\.\(/, '').replace(/\)$/, '').split(',') : [];
+      const wanted = ids.filter(Boolean);
       if (query.get('role') === 'eq.child') {
-        const ids = String(query.get('id') || '').replace(/^in\.\(/, '').replace(/\)$/, '').split(',');
-        const wanted = ids.filter(Boolean);
-        return jsonResponse(wanted.length ? children.filter((child) => wanted.includes(child.id)) : children);
+        return jsonResponse(wanted.length
+          ? learnerProfiles.filter((row) => wanted.includes(row.id))
+          : learnerProfiles);
       }
-      if (query.get('role') === 'eq.parent') {
-        return jsonResponse([
-          { name: 'Mrs Okafor', email: 'mrs.okafor@gmail.com' },
-          { name: 'Mr Bello', email: 'mr.bello@gmail.com' },
-        ]);
-      }
+      if (query.get('role') === 'eq.parent') return jsonResponse(parents);
       if (query.get('id') === `eq.${educatorId}`) {
         return jsonResponse({ id: educatorId, email: 'tutor@example.com', name: 'Tutor', role: 'educator', points: 0, streak: 0 });
       }
-      const single = /^eq\.(.+)$/.exec(String(query.get('id') || ''));
-      if (single) {
-        const child = children.find((entry) => entry.id === single[1]);
-        return jsonResponse(child ? { ...child, role: 'child' } : null);
+      if (wanted.length) {
+        return jsonResponse(allProfiles.filter((row) => wanted.includes(row.id)));
+      }
+      if (rawId.startsWith('eq.')) {
+        return jsonResponse(allProfiles.find((row) => row.id === rawId.slice(3)) || null);
       }
       return jsonResponse([]);
     }
+    if (path === '/rest/v1/children') {
+      const ids = String(query.get('id') || '').replace(/^in\.\(/, '').replace(/\)$/, '').split(',');
+      const wanted = ids.filter(Boolean);
+      return jsonResponse(wanted.length ? children.filter((child) => wanted.includes(child.id)) : children);
+    }
     if (path === '/rest/v1/guardian_access_requests') {
-      return jsonResponse(guardians);
+      return jsonResponse(claims);
     }
     if (path === '/rest/v1/educator_connection_requests') {
-      if (method === 'GET') return jsonResponse(connections);
+      if (method === 'GET') {
+        const ids = String(query.get('child_id') || '').replace(/^in\.\(/, '').replace(/\)$/, '').split(',');
+        const wanted = ids.filter(Boolean);
+        return jsonResponse(wanted.length ? connections.filter((row) => wanted.includes(row.child_id)) : connections);
+      }
       return jsonResponse([]);
     }
     if (path === '/rest/v1/educator_zoom_meetings') {
@@ -130,7 +140,7 @@ function mockBackend({ connections = [] } = {}) {
       return jsonResponse([]);
     }
     if (['/rest/v1/tutor_teaching_requests', '/rest/v1/tutor_messages', '/rest/v1/lesson_feedback',
-      '/rest/v1/progress', '/rest/v1/code_submissions', '/rest/v1/voice_submissions', '/rest/v1/children'].includes(path)) {
+      '/rest/v1/progress', '/rest/v1/code_submissions', '/rest/v1/voice_submissions'].includes(path)) {
       return jsonResponse([]);
     }
     if (url.hostname === 'zoom.us' && path === '/oauth/token') {
@@ -180,10 +190,9 @@ function postRequest(body) {
   };
 }
 
-const approvedConnection = (childId) => ({
-  id: `conn-${childId.slice(0, 4)}`,
-  child_id: childId,
-  guardian_request_id: childId === childAda ? approvalAda : approvalTunde,
+const approvedConnection = (learnerUserId) => ({
+  id: `conn-${learnerUserId.slice(-4)}`,
+  child_id: learnerUserId,
   status: 'approved',
   created_at: '2026-02-10T10:00:00.000Z',
 });
@@ -196,8 +205,12 @@ test('the tutor sees every child profile, with masked addresses only', async () 
     await handler({ method: 'GET', url: '/api/dashboard/educator', headers: { authorization: 'Bearer test-token' } }, response);
     assert.equal(response.statusCode, 200);
     const directory = response.body.children;
-    assert.equal(directory.length, 3);
-    assert.deepEqual(directory.map((child) => child.name).sort(), ['Ada', 'Bisi', 'Tunde']);
+    assert.equal(directory.length, 4);
+    assert.deepEqual(directory.map((child) => child.name).sort(), ['Ada', 'Bisi', 'Temi', 'Tunde']);
+    const temi = directory.find((child) => child.id === childTemi);
+    assert.equal(temi.guardianHint, 'm•••@gmail.com', 'a child without a sign-in still reaches their guardian');
+    assert.equal(temi.deliveryHint, '', 'no learner address exists yet');
+    assert.equal(temi.canEmail, true);
     const ada = directory.find((child) => child.id === childAda);
     assert.equal(ada.deliveryHint, 'a•••@gmail.com');
     assert.equal(ada.guardianHint, 'm•••@gmail.com');
@@ -217,7 +230,7 @@ test('the tutor sees every child profile, with masked addresses only', async () 
 
 test('one meeting is created for several children and every child is emailed at their own address', async () => {
   const restoreSecrets = withTestSecrets();
-  const backend = mockBackend({ connections: [approvedConnection(childAda), approvedConnection(childTunde)] });
+  const backend = mockBackend({ connections: [approvedConnection(learnerAda), approvedConnection(learnerTunde)] });
   try {
     const response = createResponse();
     await handler(postRequest({
@@ -260,7 +273,7 @@ test('one meeting is created for several children and every child is emailed at 
 
     assert.equal(backend.state.meetingInserts.length, 1);
     const saved = backend.state.meetingInserts[0];
-    assert.equal(saved.child_id, childAda);
+    assert.equal(saved.child_id, learnerAda, 'the meeting links to the learner sign-in the guardian dashboard reads');
     assert.equal(saved.learner_name, 'Ada, Tunde');
     assert.equal(saved.child_email, 'ada.okafor@gmail.com, tunde.bello@gmail.com');
     assert.equal(saved.parent_email, 'mrs.okafor@gmail.com, mr.bello@gmail.com');
@@ -276,7 +289,7 @@ test('one meeting is created for several children and every child is emailed at 
 
 test('a child the tutor is not connected with still reaches their guardian for approval', async () => {
   const restoreSecrets = withTestSecrets();
-  const backend = mockBackend({ connections: [approvedConnection(childAda)] });
+  const backend = mockBackend({ connections: [approvedConnection(learnerAda)] });
   try {
     const response = createResponse();
     await handler(postRequest({
@@ -290,7 +303,7 @@ test('a child the tutor is not connected with still reaches their guardian for a
 
     assert.equal(response.statusCode, 200, JSON.stringify(response.body));
     assert.equal(backend.state.guardianInvites.length, 1, 'only the unconnected family is asked');
-    assert.equal(backend.state.guardianInvites[0].learner_id, childTunde);
+    assert.equal(backend.state.guardianInvites[0].learner_id, learnerTunde);
     assert.equal(backend.state.guardianInvites[0].guardian_email, 'mr.bello@gmail.com');
     const invited = backend.state.brevo.map((mail) => mail.to[0].email);
     assert.ok(invited.includes('tunde.bello@gmail.com'), 'the child is emailed either way');
@@ -302,7 +315,7 @@ test('a child the tutor is not connected with still reaches their guardian for a
 
 test('a child without an address is reported instead of silently dropped', async () => {
   const restoreSecrets = withTestSecrets();
-  const backend = mockBackend({ connections: [approvedConnection(childAda)] });
+  const backend = mockBackend({ connections: [approvedConnection(learnerAda)] });
   try {
     const response = createResponse();
     await handler(postRequest({
@@ -363,6 +376,34 @@ test('resending reaches every address stored on the meeting', async () => {
     ]);
   } finally {
     globalThis.fetch = previousFetch;
+    restoreSecrets();
+  }
+});
+
+test('a child with no sign-in yet still reaches their guardian', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackend();
+  try {
+    const response = createResponse();
+    await handler(postRequest({
+      action: 'create-zoom-meeting',
+      childIds: [childTemi],
+      topic: 'First words',
+      details: 'Simple greetings for a first lesson.',
+      startAt: new Date(Date.now() + 3_600_000).toISOString(),
+      durationMinutes: 30,
+    }), response);
+
+    assert.equal(response.statusCode, 200, JSON.stringify(response.body));
+    assert.equal(backend.state.meetingInserts[0].child_id, null, 'no learner sign-in means no row to link');
+    assert.equal(backend.state.meetingInserts[0].parent_email, 'mrs.okafor@gmail.com');
+    const addresses = backend.state.brevo
+      .filter((mail) => /^Your Idilewa Zoom lesson:/.test(mail.subject))
+      .flatMap((mail) => mail.to.map((entry) => entry.email));
+    assert.deepEqual(addresses, ['mrs.okafor@gmail.com'], 'the guardian is the one who can act');
+    assert.deepEqual(response.body.withoutEmail, []);
+  } finally {
+    backend.restore();
     restoreSecrets();
   }
 });

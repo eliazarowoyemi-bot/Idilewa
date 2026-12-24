@@ -128,10 +128,11 @@ test('a signed-out visitor keeps the demo data', () => {
   assert.match(bridge, /const payload = await fetchLiveDashboard\(\);\s*\n\s*if \(!payload\) return false;/);
 });
 
-test('live learner data is never written to the demo storage key', () => {
-  assert.match(bridge, /if \(key === STORAGE_KEY && live\)/);
-  assert.match(bridge, /nativeSetItem\.call\(this, NOTES_KEY/);
-  assert.match(bridge, /profile: parsed\.profile,/);
+test('the workspace never stores tutor data in the browser', () => {
+  assert.doesNotMatch(page, /localStorage\.setItem/);
+  assert.doesNotMatch(page, /idilewa_tutor_v3/);
+  assert.doesNotMatch(bridge, /localStorage\.setItem/);
+  assert.doesNotMatch(bridge, /STORAGE_KEY/);
 });
 
 test('connection decisions reach the real API', () => {
@@ -146,11 +147,34 @@ test('a reply never pretends to be delivered', () => {
   assert.doesNotMatch(bridge, /by: 'Tutor'/);
 });
 
-test('demo wording is replaced once live data is on screen', () => {
-  assert.match(bridge, /Proposal sent in demo/);
-  assert.match(bridge, /Saved to this workspace only/);
-  assert.match(bridge, /'Prototype controls'/);
+test('the tutor dashboard carries no demo or simulated controls', () => {
+  for (const demo of [
+    /Prototype controls/,
+    /Simulate acceptance/,
+    /Simulate guardian approval/,
+    /Simulate scheduled time/,
+    /Add sample request/,
+    /Reset demo/,
+    /in demo/,
+    /Sample data and simulated services/,
+  ]) {
+    assert.doesNotMatch(page, demo);
+  }
   assert.match(bridge, /Approved tutor · Live data/);
+});
+
+test('the tutor dashboard lists live children and schedules a real meeting', () => {
+  assert.match(page, /Live child profiles/);
+  assert.match(page, /btn\('Schedule meeting','schedule',child\.id,'primary'\)/);
+  assert.match(page, /if\(a==='schedule'\)\{scheduleFor=id\|\|'';go\('Schedule'\);return\}/);
+  assert.match(page, /function scheduleForm\(picked\)/);
+  assert.match(page, /name="childIds"/);
+  assert.match(page, /What will you teach\?/);
+  assert.match(page, /How long will it last\?/);
+  assert.match(page, /Send Zoom link/);
+  assert.match(page, /window\.idilewaCreateMeeting/);
+  assert.match(bridge, /window\.idilewaCreateMeeting = async \(payload = \{\}\) => \{/);
+  assert.match(bridge, /const result = await createEducatorZoomMeeting\(payload\);/);
 });
 
 test('the page keeps the V3 layout and loses the prototype notice', () => {
@@ -277,7 +301,7 @@ test('live lessons render the price only when the data has one', () => {
 });
 
 test('a lesson without a linked learner still renders a card', () => {
-  assert.match(page, /function bookingCard\(b\)\{let p=person\(b\.learner\)\|\|\{id:b\.learner\|\|b\.id,name:b\.learnerName\|\|'Learner'/);
+  assert.match(page, /function bookingCard\(b\)\{let name=b\.learnerName\|\|person\(b\.learner\)\?\.name\|\|'Learner'/);
   assert.equal(page.includes("function bookingCard(b){let p=person(b.learner);if(!p)return '';"), false);
 });
 

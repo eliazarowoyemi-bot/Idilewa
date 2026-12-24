@@ -658,7 +658,10 @@ export default async function handler(req, res) {
           .from('educator_zoom_meetings')
           .insert({
             educator_id: profile.id,
-            child_id: audience[0]?.childId || null,
+            // The column points at the learner's sign-in, which is what the
+            // guardian dashboard filters on. A child without a sign-in yet has
+            // no row to link, and the guardian still receives the link.
+            child_id: audience[0]?.learnerUserId || null,
             guardian_request_id: null,
             zoom_meeting_id: zoomMeeting.id,
             join_url: zoomMeeting.join_url,
@@ -686,7 +689,7 @@ export default async function handler(req, res) {
         await requestGuardianMeetingAuthorisation(admin, {
           meetingId: persistedId,
           educatorId: profile.id,
-          learnerId: entry.childId,
+          learnerId: entry.learnerUserId || entry.childId,
           parentEmail: entry.guardianEmail,
           tutorName: profile.name,
           topic: lessonTitle,
