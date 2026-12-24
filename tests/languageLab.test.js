@@ -163,18 +163,55 @@ test('the tutor answers every domain with the five required parts', () => {
 test('heritage stories carry a proverb, both meanings, vocabulary and one correct answer', () => {
   for (const language of LAB_LANGUAGES) {
     const stories = getHeritageStories(language);
-    assert.ok(stories.length >= 2, `${language} needs at least two stories`);
+    assert.ok(stories.length >= 4, `${language} needs at least four proverbs`);
     for (const story of stories) {
-      assert.ok(story.native.length > 10);
+      assert.ok(story.native.length >= 8);
       assert.ok(story.literal && story.idiomatic && story.literal !== story.idiomatic);
       assert.ok(story.moral.length > 40);
       assert.equal(story.options.length, 3);
+      assert.equal(new Set(story.options).size, 3, `${language} “${story.native}” repeats an answer`);
       assert.ok(Number.isInteger(story.correct) && story.correct >= 0 && story.correct < 3);
       assert.ok(story.explanation.length > 40);
       assert.ok(story.vocabulary.length >= 3);
     }
   }
   assert.equal(Object.keys(HERITAGE_STORIES).length, 4);
+  const total = LAB_LANGUAGES.reduce((sum, language) => sum + getHeritageStories(language).length, 0);
+  assert.ok(total >= 24, `the four languages need at least twenty-four proverbs, found ${total}`);
+});
+
+test('every proverb is met before any proverb comes back', () => {
+  for (const language of LAB_LANGUAGES) {
+    const seeds = getHeritageStories(language);
+    const firstRound = Array.from({ length: seeds.length }, (_, index) => getEndlessHeritageStory(language, index).native);
+    assert.equal(new Set(firstRound).size, seeds.length, `${language} repeats a proverb inside its first round`);
+
+    const secondRound = Array.from({ length: seeds.length }, (_, offset) => getEndlessHeritageStory(language, seeds.length + offset).native);
+    assert.equal(new Set(secondRound).size, seeds.length, `${language} repeats a proverb inside its second round`);
+    assert.deepEqual([...secondRound].sort(), [...firstRound].sort(), `${language} must walk the whole corpus in each round`);
+
+    let previous = null;
+    for (let index = 0; index < seeds.length * 4; index += 1) {
+      const native = getEndlessHeritageStory(language, index).native;
+      assert.notEqual(native, previous, `${language} shows “${native}” twice in a row at page ${index + 1}`);
+      previous = native;
+    }
+  }
+});
+
+test('sixty clicks of Next story never repeat a page', () => {
+  for (const language of LAB_LANGUAGES) {
+    const seeds = getHeritageStories(language);
+    const pages = new Set();
+    for (let index = 0; index < 60; index += 1) {
+      const story = getEndlessHeritageStory(language, index);
+      const seed = seeds.find((entry) => entry.title === story.title);
+      pages.add([story.native, story.english, story.options.join('|'), story.correct].join('§'));
+      assert.ok(seed, `${language} page ${index + 1} lost its proverb`);
+      assert.equal(story.options[story.correct], seed.options[seed.correct], `${language} moved the correct answer at page ${index + 1}`);
+    }
+    assert.equal(pages.size, 60, `${language} repeated a page inside sixty clicks`);
+  }
 });
 
 test('heritage stories and tutor proverbs never run out', () => {
@@ -182,7 +219,7 @@ test('heritage stories and tutor proverbs never run out', () => {
     const seen = new Set();
     for (const index of [0, 1, 2, 7, 50, 250]) {
       const story = getEndlessHeritageStory(language, index);
-      assert.ok(story.native.length > 10);
+      assert.ok(story.native.length >= 8);
       assert.ok(story.literal && story.idiomatic && story.literal !== story.idiomatic);
       assert.ok(story.moral.length > 40);
       assert.equal(story.options.length, 3);

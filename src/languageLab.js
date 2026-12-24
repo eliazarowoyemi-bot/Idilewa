@@ -309,6 +309,109 @@ export const HERITAGE_STORIES = Object.freeze({
       correct: 0,
       explanation: 'The proverb joins àgbájọ (group) with ọwọ́ (hands): the bundle is beaten because many hands hold it. Cooperation is the value being taught.',
     },
+
+    {
+      title: 'Kékeré — bend the sapling early',
+      native: 'Kékeré ni à ń pẹ́ka ìrókò; bí ó bá dàgbà, á kọ̀wọ́.',
+      literal: 'It is while it is small that the ìrókò tree is bent; when it has grown it will refuse the hand.',
+      idiomatic: 'Habit is shaped in childhood; a grown character is hard to correct.',
+      english: 'A grandmother sends her grandson to greet the neighbour each morning. At first he forgets, so she walks with him until the greeting becomes his own habit.',
+      moral: 'Ìbà (respect) is taught by repetition while a child is young, not demanded suddenly when they are grown.',
+      vocabulary: [
+        { native: 'kékeré', english: 'small · young' },
+        { native: 'pẹ́ka', english: 'to bend' },
+        { native: 'ìrókò', english: 'iroko tree' },
+      ],
+      question: 'What does bending the young ìrókò tree teach?',
+      options: ['Teach good habits while the child is young', 'Cut the tree before it grows', 'Wait until the tree is tall'],
+      correct: 0,
+      explanation: 'Kékeré means “while small”. The sapling bends easily then; a grown trunk resists. The proverb applies the same logic to character.',
+    },
+    {
+      title: 'Ilé ni à ń wò — look at the home first',
+      native: 'Ilé ni à ń wò kí á tó sọ ọmọ lórúkọ.',
+      literal: 'It is the house that is examined before the child is named.',
+      idiomatic: 'A household is known by its conduct, and its children are read through it.',
+      english: 'Two families discuss a marriage. Before anyone praises the young man, the elders ask how his household greets visitors, shares food and settles quarrels.',
+      moral: 'Ìdílé (the family) is the first school. What a child learns at home is visible to the whole community.',
+      vocabulary: [
+        { native: 'ilé', english: 'house · household' },
+        { native: 'wò', english: 'to look at · examine' },
+        { native: 'orúkọ', english: 'name' },
+      ],
+      question: 'Why do the elders ask about the household?',
+      options: ['A family’s habits shape the child', 'The house is too small', 'The child has no name yet'],
+      correct: 0,
+      explanation: 'The proverb puts ilé (the household) before orúkọ (the name): the home is read before the child is judged.',
+    },
+    {
+      title: 'Àgbà kì í wà lọ́jà — an elder does not stand idle',
+      native: 'Àgbà kì í wà lọ́jà, kí orí ọmọ tuntun wọ́.',
+      literal: 'An elder is never in the market while a newborn’s head still hangs loose.',
+      idiomatic: 'Where elders are present, the young are guided; a community corrects its children instead of leaving them.',
+      english: 'At the market a small child wanders toward the road. Three traders stop what they are doing: one holds the child, one calls the mother, one blocks the path.',
+      moral: 'Ìtọ́jú (care) is shared. Every adult may guide a child, and every child belongs to more than one household.',
+      vocabulary: [
+        { native: 'àgbà', english: 'elder' },
+        { native: 'ọjà', english: 'market' },
+        { native: 'tuntun', english: 'new · young' },
+      ],
+      question: 'What does the market scene show?',
+      options: ['Adults guide a child together', 'Children should not enter markets', 'Only the mother may help'],
+      correct: 0,
+      explanation: 'The proverb expects elders to act rather than watch. In the story the traders share the care, which is what àgbà (elder) implies.',
+    },
+    {
+      title: 'Ìwà lẹ̀wà — character is beauty',
+      native: 'Ìwà lẹ̀wà.',
+      literal: 'Character is beauty.',
+      idiomatic: 'Good conduct, not appearance, is what makes a person truly beautiful.',
+      english: 'A girl is praised for her fine clothes at a wedding. Her mother smiles, then points to the older cousin who quietly serves the guests and remembers the names of the elders.',
+      moral: 'Ìwà (character) outlasts appearance. Kindness and respect are the beauty a family is proud of.',
+      vocabulary: [
+        { native: 'ìwà', english: 'character · conduct' },
+        { native: 'ẹ̀wà', english: 'beauty' },
+        { native: 'ọmọlúàbí', english: 'a well-raised child' },
+      ],
+      question: 'What does the mother want her daughter to notice?',
+      options: ['Quiet service and respect are the real beauty', 'Fine clothes matter most', 'Weddings are for elders only'],
+      correct: 0,
+      explanation: 'Ìwà lẹ̀wà joins ìwà (character) and ẹ̀wà (beauty) into one word-picture: the cousin’s conduct is what the mother calls beautiful.',
+    },
+    {
+      title: 'Ọwọ́ kan — one hand cannot lift the load',
+      native: 'Ọwọ́ kan kì í gbé ẹrù dé orí.',
+      literal: 'One hand does not lift a load onto the head.',
+      idiomatic: 'A person needs help; work done alone is slow and often unfinished.',
+      english: 'A trader tries to lift a sack of garri onto her head alone. A boy passing by takes one corner without being asked, and the sack settles.',
+      moral: 'Ìrànwọ́ (help) is ordinary, not charity. Asking for a hand is how work gets done.',
+      vocabulary: [
+        { native: 'ọwọ́', english: 'hand' },
+        { native: 'ẹrù', english: 'load · luggage' },
+        { native: 'orí', english: 'head' },
+      ],
+      question: 'What does the passing boy show?',
+      options: ['Offering a hand is ordinary help', 'The sack was too heavy to sell', 'Only family may help'],
+      correct: 0,
+      explanation: 'The proverb is literal about ọwọ́ (hand): two hands do what one cannot. The boy’s small help is the proverb in action.',
+    },
+    {
+      title: 'Àìsùúrù — haste spoils the pot',
+      native: 'Àìsùúrù ni ìbàjẹ́.',
+      literal: 'Impatience is spoilage.',
+      idiomatic: 'Rushing ruins the work; patience is what protects the result.',
+      english: 'A pot of ẹ̀wà (beans) is not soft yet. A hungry boy turns the fire high and walks away, and the beans burn at the bottom of the pot.',
+      moral: 'Sùúrù (patience) protects the work already done. Speed that spoils is not speed.',
+      vocabulary: [
+        { native: 'àìsùúrù', english: 'impatience' },
+        { native: 'ìbàjẹ́', english: 'spoiling · damage' },
+        { native: 'sùúrù', english: 'patience' },
+      ],
+      question: 'What spoiled the beans?',
+      options: ['Impatience with the cooking', 'Too little salt', 'The size of the pot'],
+      correct: 0,
+      explanation: 'Àìsùúrù (impatience) is named as ìbàjẹ́ (spoilage). The boy’s hurry, not the beans, caused the loss.',
+    },
     {
       title: 'Ọmọ tí a kò kọ́ — the child we do not train',
       native: 'Ọmọ tí a kò kọ́ ni yóò gbé ilé tí a kọ́ tà.',
@@ -362,6 +465,58 @@ export const HERITAGE_STORIES = Object.freeze({
       correct: 0,
       explanation: 'The saying is not only sympathy; it is a rule for shared work. The bridge opens for everyone because nobody was left out of the labour.',
     },
+
+    {
+      title: 'Chọọ ewu ojii — look while it is still light',
+      native: 'Chọọ ewu ojii ka chi dị.',
+      literal: 'Look for the black goat while there is still daylight.',
+      idiomatic: 'Do the hard thing while you still have time and choice; a black goat is hard to find after dark.',
+      english: 'A family needs a goat for a naming ceremony on Saturday. The father wants to wait until Friday; the mother sends the children to the market on Tuesday, while the good animals are still there.',
+      moral: 'Ịdị njikere (preparedness) is kindness to your future self: start early, while the light and the choice are still yours.',
+      vocabulary: [
+        { native: 'ewu ojii', english: 'black goat' },
+        { native: 'chi', english: 'daylight · day' },
+        { native: 'chọọ', english: 'look for · seek' },
+      ],
+      question: 'Why does the mother send the children on Tuesday?',
+      options: ['The choice is better while there is time', 'Goats are cheaper at night', 'The ceremony moved to Tuesday'],
+      correct: 0,
+      explanation: 'The proverb sets the task against chi (daylight): what is hard to find after dark is easy while the day is still open.',
+    },
+    {
+      title: 'Onye kwe, chi ya ekwe — consent opens the way',
+      native: 'Onye kwe, chi ya ekwe.',
+      literal: 'If a person agrees, their chi agrees.',
+      idiomatic: 'Determination is the first step; a person’s own yes makes the rest possible.',
+      english: 'A girl wants to learn the flute but is told the instrument is for boys. She asks the player to teach her one note each evening, and by the festival she leads the song.',
+      moral: 'Chi is a person’s own spirit and destiny. The proverb places the decision with the person: the yes comes first, then the help.',
+      vocabulary: [
+        { native: 'onye', english: 'person' },
+        { native: 'kwe', english: 'agree · consent' },
+        { native: 'chi', english: 'personal spirit · destiny' },
+      ],
+      question: 'What comes first in this proverb?',
+      options: ['The person’s own agreement', 'The elder’s permission', 'The festival date'],
+      correct: 0,
+      explanation: 'The two halves mirror each other: onye kwe (the person agrees) is answered by chi ya ekwe (their chi agrees).',
+    },
+    {
+      title: 'Ndụ bụ isi — life comes first',
+      native: 'Ndụ bụ isi.',
+      literal: 'Life is the head.',
+      idiomatic: 'Life is the first thing; everything else depends on it.',
+      english: 'A farmer’s barn catches fire at night. He runs for the family first and leaves the yams, and the neighbours agree he chose rightly.',
+      moral: 'Ndụ (life) is isi — the head, the first part. Property can be replaced; people cannot.',
+      vocabulary: [
+        { native: 'ndụ', english: 'life' },
+        { native: 'isi', english: 'head · first · main' },
+        { native: 'ụlọ', english: 'house · home' },
+      ],
+      question: 'Why does the farmer leave the yams?',
+      options: ['People matter more than property', 'The yams were already spoiled', 'The barn was empty'],
+      correct: 0,
+      explanation: 'Isi means head, and a body follows its head. The proverb puts ndụ (life) at the front of every decision.',
+    },
   ],
   Hausa: [
     {
@@ -397,6 +552,58 @@ export const HERITAGE_STORIES = Object.freeze({
       options: ['Distance does not break a person’s link to home', 'Throwing stones is a game for children', 'Travel should be avoided'],
       correct: 0,
       explanation: 'The stone always meets ƙasa (the ground). In the same way, the proverb says, a person’s origin still matters however far they travel.',
+    },
+
+    {
+      title: 'Rashin sani — darker than the night',
+      native: 'Rashin sani ya fi dare duhu.',
+      literal: 'Not knowing is darker than night.',
+      idiomatic: 'Ignorance hides the way forward more completely than darkness does.',
+      english: 'A mother signs a paper she cannot read. Her daughter reads it aloud that evening and finds a payment she never agreed to; the next week they start evening classes together.',
+      moral: 'Neman ilimi (seeking knowledge) is protection. Reading and asking questions are how a family keeps its own decisions.',
+      vocabulary: [
+        { native: 'rashin sani', english: 'ignorance · not knowing' },
+        { native: 'dare', english: 'night' },
+        { native: 'duhu', english: 'darkness' },
+      ],
+      question: 'What does the proverb compare ignorance to?',
+      options: ['A darkness worse than night', 'A long journey', 'A market day'],
+      correct: 0,
+      explanation: 'The comparison is explicit: rashin sani (not knowing) is darker than dare (night). The story shows what that darkness costs.',
+    },
+    {
+      title: 'Ilimi haske — knowledge is light',
+      native: 'Ilimi haske ne.',
+      literal: 'Knowledge is light.',
+      idiomatic: 'Learning shows a person what they could not see before, the way a lamp shows a room.',
+      english: 'A boy learns to read the numbers on a medicine bottle and stops his grandmother taking the wrong dose. The whole compound begins asking him to read labels aloud.',
+      moral: 'Ilimi (knowledge) is shared light: one person learning to read protects everyone around them.',
+      vocabulary: [
+        { native: 'ilimi', english: 'knowledge · education' },
+        { native: 'haske', english: 'light · brightness' },
+        { native: 'karatu', english: 'reading · study' },
+      ],
+      question: 'How does the story show “ilimi haske”?',
+      options: ['Reading the label prevents a mistake for everyone', 'The lamp was too dim', 'The boy wanted a reward'],
+      correct: 0,
+      explanation: 'Haske (light) lets a room be seen. In the story the boy’s reading lights up a danger nobody else could see.',
+    },
+    {
+      title: 'Gaskiya ta fi kwabo — truth outlasts a coin',
+      native: 'Gaskiya ta fi kwabo.',
+      literal: 'Truth is worth more than a kwabo.',
+      idiomatic: 'Honesty is worth more than the money a lie might win.',
+      english: 'A shopkeeper finds an extra note in the day’s takings. He walks to the customer’s house that evening to return it, and the customer becomes his steadiest buyer.',
+      moral: 'Gaskiya (truthfulness) is a form of wealth that keeps a household trusted.',
+      vocabulary: [
+        { native: 'gaskiya', english: 'truth · honesty' },
+        { native: 'kwabo', english: 'a small coin · penny' },
+        { native: 'amana', english: 'trust' },
+      ],
+      question: 'What does the shopkeeper gain by returning the note?',
+      options: ['Trust that keeps a customer', 'A larger shop', 'A cheaper price'],
+      correct: 0,
+      explanation: 'Kwabo is a coin of little value; the proverb says gaskiya (truth) is worth more than it. The story shows trust as the return.',
     },
   ],
   Kiswahili: [
@@ -434,6 +641,126 @@ export const HERITAGE_STORIES = Object.freeze({
       correct: 0,
       explanation: 'Umoja (unity) is set against utengano (division). The water point is repaired because the neighbours choose the first over the second.',
     },
+
+    {
+      title: 'Pole pole — the steady way',
+      native: 'Pole pole ndiyo mwendo.',
+      literal: 'Slowly, slowly is the walking.',
+      idiomatic: 'Steady, patient effort is how a long journey is actually completed.',
+      english: 'A grandmother teaches her granddaughter to weave a mat. The first row is crooked, so they unpick it and start again, one strand each evening, until the mat is straight.',
+      moral: 'Subira (patience) is not delay. It is the pace at which careful work gets finished.',
+      vocabulary: [
+        { native: 'pole pole', english: 'slowly · gently' },
+        { native: 'mwendo', english: 'pace · gait' },
+        { native: 'subira', english: 'patience' },
+      ],
+      question: 'What does the weaving show?',
+      options: ['Steady effort finishes careful work', 'Fast work is always better', 'Mats should be bought instead'],
+      correct: 0,
+      explanation: 'Mwendo is the pace of walking. The proverb says the slow, even pace is itself the way forward.',
+    },
+    {
+      title: 'Mtoto umleavyo — the way you raise a child',
+      native: 'Mtoto umleavyo ndivyo akuavyo.',
+      literal: 'As you raise the child, so the child grows.',
+      idiomatic: 'A child becomes what their upbringing practises.',
+      english: 'In one house the children are asked to greet visitors and to wait their turn at the table. Years later, guests still remark on how those children behave.',
+      moral: 'Malezi (upbringing) is daily practice, not a single lesson. What a household repeats, a child keeps.',
+      vocabulary: [
+        { native: 'mtoto', english: 'child' },
+        { native: 'kulea', english: 'to raise · bring up' },
+        { native: 'malezi', english: 'upbringing' },
+      ],
+      question: 'What does the proverb say about upbringing?',
+      options: ['Repeated practice shapes the adult', 'Children forget their home', 'Guests teach the children'],
+      correct: 0,
+      explanation: 'Umleavyo (as you raise) and akuavyo (as they grow) are the same act seen twice.',
+    },
+    {
+      title: 'Asiyesikia la mkuu — the warning ignored',
+      native: 'Asiyesikia la mkuu huvunjika guu.',
+      literal: 'One who does not listen to the elder breaks a leg.',
+      idiomatic: 'Ignoring sound advice brings a hurt that could have been avoided.',
+      english: 'An elder warns the children that the river path is slippery after rain. One boy takes it anyway, slips on the clay and limps home.',
+      moral: 'Kusikiliza (listening) is protection. Advice from those who know the ground is a warning, not a restriction.',
+      vocabulary: [
+        { native: 'mkuu', english: 'elder · senior' },
+        { native: 'huvunjika', english: 'gets broken' },
+        { native: 'guu', english: 'leg' },
+      ],
+      question: 'What does the boy’s fall show?',
+      options: ['Ignored advice brings avoidable harm', 'Rivers are always dangerous', 'Elders should walk first'],
+      correct: 0,
+      explanation: 'The proverb is blunt on purpose: guu (leg) is broken by not listening, not by bad luck.',
+    },
+    {
+      title: 'Penye nia — where the will is',
+      native: 'Penye nia ipo njia.',
+      literal: 'Where there is will, there is a way.',
+      idiomatic: 'Determination finds a route where none seems to exist.',
+      english: 'A learner has no books at home. She copies one page each evening at school and teaches her brother what she copied, and by the end of term both can read the notices at the clinic.',
+      moral: 'Nia (intention) is the start of every route. The way appears because someone kept walking.',
+      vocabulary: [
+        { native: 'nia', english: 'will · intention · purpose' },
+        { native: 'njia', english: 'way · path' },
+        { native: 'penye', english: 'where there is' },
+      ],
+      question: 'What made a way for the learner?',
+      options: ['Her determination to keep copying', 'A new library', 'Her brother’s books'],
+      correct: 0,
+      explanation: 'The proverb pairs nia (will) with njia (way): the path followed the decision.',
+    },
+    {
+      title: 'Akili ni mali — sense is wealth',
+      native: 'Akili ni mali.',
+      literal: 'Good sense is property.',
+      idiomatic: 'Understanding is a possession that cannot be stolen or spoiled.',
+      english: 'A trader’s stall is robbed of its stock. She borrows a scale, weighs honestly for her neighbours and rebuilds the business from the trust she kept.',
+      moral: 'Akili (good sense) is the wealth that survives loss. Reputation and judgement outlast stock.',
+      vocabulary: [
+        { native: 'akili', english: 'good sense · intelligence' },
+        { native: 'mali', english: 'wealth · property' },
+        { native: 'biashara', english: 'business · trade' },
+      ],
+      question: 'What wealth did the trader keep?',
+      options: ['Her good sense and the trust she earned', 'A hidden stock of goods', 'A loan from the bank'],
+      correct: 0,
+      explanation: 'Mali is property. The proverb calls akili (sense) property too — the kind that cannot be taken.',
+    },
+    {
+      title: 'Samaki mmoja — one fish spoils the basket',
+      native: 'Samaki mmoja akioza, wote wameoza.',
+      literal: 'If one fish rots, all have rotted.',
+      idiomatic: 'One careless member damages the reputation of the whole group.',
+      english: 'A football team trains well all season. One player argues with the referee every match, and the league begins to speak about the whole team as difficult.',
+      moral: 'Heshima (respect) is held together by everyone. A group’s name is shared, so careless conduct is never private.',
+      vocabulary: [
+        { native: 'samaki', english: 'fish' },
+        { native: 'kuoza', english: 'to rot · spoil' },
+        { native: 'wote', english: 'all of them' },
+      ],
+      question: 'What does the proverb warn a group about?',
+      options: ['One member’s conduct affects everyone', 'Fish should be eaten quickly', 'Referees decide matches'],
+      correct: 0,
+      explanation: 'The fish share one basket. The proverb uses that shared container to describe a shared reputation.',
+    },
+    {
+      title: 'Kila ndege — every bird its own wings',
+      native: 'Kila ndege huruka na mbawa zake.',
+      literal: 'Every bird flies with its own wings.',
+      idiomatic: 'Each person must do their own part; nobody grows on someone else’s effort.',
+      english: 'A father carries his son’s school bag every morning. The teacher asks the boy to pack it himself, and after a week he remembers his books without being told.',
+      moral: 'Kujitegemea (self-reliance) is learned by practice. Help that replaces effort keeps a child from flying.',
+      vocabulary: [
+        { native: 'ndege', english: 'bird' },
+        { native: 'kuruka', english: 'to fly' },
+        { native: 'mbawa', english: 'wings' },
+      ],
+      question: 'What does the teacher want the boy to learn?',
+      options: ['To do his own part', 'To fly like a bird', 'To leave his bag at home'],
+      correct: 0,
+      explanation: 'Mbawa (wings) belong to the bird that uses them. The proverb gives each person their own work.',
+    },
   ],
 });
 
@@ -452,6 +779,10 @@ const HERITAGE_SCENES = Object.freeze({
     ['At the festival', 'Before the festival, the drummers need help carrying chairs and water.'],
     ['On the farm', 'On the farm, one worker finishes early and sees the next row still waiting.'],
     ['At the community meeting', 'At the community meeting, two neighbours disagree about how to repair the well.'],
+    ['At the naming ceremony', 'At a naming ceremony, the youngest aunt is asked to welcome a guest she has never met.'],
+    ['At the well', 'At the well, the queue is long and an older woman arrives with two heavy buckets.'],
+    ['On the road to school', 'On the road to school, a younger child cannot cross where the gutter has flooded.'],
+    ['In the kitchen', 'In the kitchen, a pot of stew is ready but the youngest child wants to serve himself first.'],
   ],
   Igbo: [
     ['At the market', 'At the market, a trader drops a basket of yams just as customers arrive.'],
@@ -460,6 +791,10 @@ const HERITAGE_SCENES = Object.freeze({
     ['At the festival', 'Before the festival, the dancers need help carrying chairs and drums.'],
     ['On the farm', 'On the farm, one worker finishes early and sees the next row still waiting.'],
     ['At the community meeting', 'At the community meeting, two neighbours disagree about how to repair the well.'],
+    ['At the stream', 'At the stream, the water is low and the younger children cannot reach the clean part.'],
+    ['At the naming ceremony', 'At a naming ceremony, an elder asks the newest child’s sister to hand round the kola.'],
+    ['On the road to the farm', 'On the road to the farm, a boy finds the footbridge washed away after the rain.'],
+    ['By the evening fire', 'By the evening fire, a child asks why the family always greets visitors before eating.'],
   ],
   Hausa: [
     ['At the market', 'At the market, a trader drops a basket of grain just as customers arrive.'],
@@ -468,6 +803,10 @@ const HERITAGE_SCENES = Object.freeze({
     ['At the festival', 'Before the festival, the drummers need help carrying chairs and water.'],
     ['On the farm', 'On the farm, one worker finishes early and sees the next row still waiting.'],
     ['At the community meeting', 'At the community meeting, two neighbours disagree about how to repair the well.'],
+    ['At the well', 'At the well, the rope has frayed and the younger girls are waiting with their buckets.'],
+    ['At the naming ceremony', 'At a naming ceremony, a guest arrives late and the children must find him a place.'],
+    ['On the road to the market', 'On the road to the market, a boy’s load slips from the donkey and blocks the path.'],
+    ['By the evening fire', 'By the evening fire, a child asks why the household greets every visitor before business.'],
   ],
   Kiswahili: [
     ['At the market', 'At the market, a trader drops a basket of fruit just as customers arrive.'],
@@ -476,6 +815,10 @@ const HERITAGE_SCENES = Object.freeze({
     ['At the festival', 'Before the festival, the drummers need help carrying chairs and water.'],
     ['On the farm', 'On the farm, one worker finishes early and sees the next row still waiting.'],
     ['At the community meeting', 'At the community meeting, two neighbours disagree about how to repair the well.'],
+    ['At the well', 'At the well, the queue is long and a small boy is sent to fetch water alone.'],
+    ['At the naming ceremony', 'At a naming ceremony, the youngest cousin is asked to greet the guests at the door.'],
+    ['On the way to school', 'On the way to school, an older pupil sees a new child who cannot find the classroom.'],
+    ['In the evening', 'In the evening, a pot of rice is ready and the children argue about who serves first.'],
   ],
 });
 
@@ -484,6 +827,8 @@ const HERITAGE_CLOSERS = Object.freeze([
   'The group must decide what to do before the day ends.',
   'A younger child watches carefully to see what the adults choose.',
   'There is enough time to help if the group works together.',
+  'The elder waits to see what the youngest will choose.',
+  'By evening the whole household knows what happened.',
 ]);
 
 const HERITAGE_QUESTIONS = Object.freeze({
@@ -501,18 +846,22 @@ export function getEndlessHeritageStory(language, index = 0) {
   const resolved = normalizeLanguageName(language);
   const seeds = HERITAGE_STORIES[resolved] || HERITAGE_STORIES['Yorùbá'];
   const safeIndex = Number.isFinite(Number(index)) ? Math.max(0, Math.floor(Number(index))) : 0;
-  const seed = seeds[safeIndex % seeds.length];
-  if (safeIndex < seeds.length) return { ...seed, scene: '', index: safeIndex };
+  if (safeIndex < seeds.length) return { ...seeds[safeIndex], scene: '', index: safeIndex };
 
+  const scenes = HERITAGE_SCENES[resolved] || HERITAGE_SCENES['Yorùbá'];
   const variation = safeIndex - seeds.length;
-  const sceneRow = HERITAGE_SCENES[resolved] || HERITAGE_SCENES['Yorùbá'];
-  const [scene, opening] = sceneRow[variation % sceneRow.length];
-  const closer = HERITAGE_CLOSERS[Math.floor(variation / sceneRow.length) % HERITAGE_CLOSERS.length];
-  const shift = variation % seed.options.length;
+  // One round walks the whole proverb corpus through a single setting, so a
+  // reader meets every proverb in the language before any of them returns.
+  const round = Math.floor(variation / seeds.length);
+  // Each round starts one proverb further along, so consecutive rounds do not
+  // read as the same list twice.
+  const seed = seeds[(variation + round) % seeds.length];
+  const [scene, opening] = scenes[round % scenes.length];
+  const closer = HERITAGE_CLOSERS[Math.floor(round / scenes.length) % HERITAGE_CLOSERS.length];
+  const shift = (round + variation) % seed.options.length;
   const options = seed.options.map((_, position) => seed.options[(position - shift + seed.options.length) % seed.options.length]);
   return {
     ...seed,
-    title: seed.title,
     english: `${opening} ${seed.english} ${closer}`,
     question: seed.question || HERITAGE_QUESTIONS[resolved],
     options,
