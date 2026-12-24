@@ -5189,6 +5189,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return Array.isArray(parentDashboardData?.children) ? parentDashboardData.children : [];
   }
 
+  // A parent-created child arrives as one card holding both the guardian profile
+  // and the learner sign-in it belongs to, so learning data follows learnerId.
+  function childLearnerId(child) {
+    return typeof child?.learnerId === 'string' ? child.learnerId : '';
+  }
+
+  function childHasLearning(child) {
+    return child?.managedProfile !== true || Boolean(childLearnerId(child));
+  }
+
   function parentZoomMeetings() {
     return Array.isArray(parentDashboardData?.zoomMeetings) ? parentDashboardData.zoomMeetings : [];
   }
@@ -5291,7 +5301,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? `<span>${Number(child.points) || 0} learning points</span><a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`
       : paused
         ? `<span class="family-child-status family-child-status-paused">Sign-in paused</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="restore-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Restore profile</button><button type="button" class="family-text-link family-text-link-danger" data-action="delete-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Delete for good</button></span>`
-        : `<span class="family-child-status">Profile active</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`;
+        : `<span class="family-child-status">Profile active</span><span class="family-child-card-actions">${childLearnerId(child) ? `<a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>` : ''}<button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`;
     return `<article class="family-child-card${paused ? ' is-paused' : ''}"><div class="family-child-card-head"><span class="family-child-avatar">${esc(initials || 'L')}</span><div><span class="family-child-label">${managed ? profileLabel : 'Approved learner'}</span><h3>${esc(name)}</h3><small>${esc(detail || 'Parent-managed profile')}</small></div></div>
       <div class="family-child-stats">${stats}</div>
       <div class="family-child-card-footer">${footer}</div></article>`;
@@ -5301,7 +5311,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (!hasDashboardData) {
       return '<p class="family-empty-inline">Weekly learning activity will appear after your dashboard loads.</p>';
     }
-    const learners = children.filter((child) => child.managedProfile !== true);
+    const learners = children.filter(childHasLearning);
     if (!learners.length) {
       return '<p class="family-empty-inline">Daily lesson activity appears here after an approved learner starts learning.</p>';
     }
@@ -5340,7 +5350,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderParentRecentActivity(children, hasDashboardData) {
     if (!hasDashboardData) return '<p class="family-empty-inline">Recent learning activity will appear after your dashboard loads.</p>';
     const activity = children
-      .filter((child) => child.managedProfile !== true)
+      .filter(childHasLearning)
       .flatMap((child) => (Array.isArray(child.recentActivity) ? child.recentActivity : [])
         .filter((item) => Number.isFinite(Date.parse(item.completedAt)))
         .map((item) => ({ childName: child.name || 'Learner', item })))
@@ -5377,7 +5387,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function renderParentDashboard() {
     const allChildren = familyChildren();
-    const learners = allChildren.filter((child) => child.managedProfile !== true);
+    const learners = allChildren.filter(childHasLearning);
     const hasDashboardData = Boolean(parentDashboardData);
     const childKey = learners.some((child) => String(child.id) === String(parentDashboardChildFilter))
       ? String(parentDashboardChildFilter)
@@ -5589,12 +5599,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    const children = Array.isArray(parentDashboardData?.children) ? parentDashboardData.children.filter((child) => child.managedProfile !== true) : [];
+    const children = Array.isArray(parentDashboardData?.children) ? parentDashboardData.children.filter(childHasLearning) : [];
     const chatGroups = Array.isArray(parentDashboardData?.familyChat) ? parentDashboardData.familyChat : [];
     const chatFor = (childId) => chatGroups.find((group) => String(group.childId) === String(childId))?.messages || [];
     const familyChatPanel = children.length
       ? `<section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Family chat</span><h2>Chat with your learner</h2></div></div><div class="family-chat-list">${children.map((child) => {
-        const messages = chatFor(child.id);
+        const messages = chatFor(childLearnerId(child) || child.id);
         const thread = messages.length
           ? messages.map((message) => `<div class="family-chat-bubble${message.from === 'parent' ? ' is-mine' : ''}"><p>${esc(message.body)}</p><small>${message.from === 'parent' ? 'You' : esc(child.name || 'Learner')} · ${formatDashboardDate(message.createdAt)}</small></div>`).join('')
           : '<p class="family-empty-inline">No messages yet. Your learner can start a chat from their profile page.</p>';
@@ -9445,7 +9455,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (el.matches('[data-parent-dashboard-filter]')) {
       const filter = el.dataset.parentDashboardFilter;
-      const learners = familyChildren().filter((child) => child.managedProfile !== true);
+      const learners = familyChildren().filter(childHasLearning);
       if (filter !== 'child' || (el.value !== 'all' && !learners.some((child) => String(child.id) === el.value))) return;
       parentDashboardChildFilter = el.value;
       render();

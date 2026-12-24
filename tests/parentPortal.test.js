@@ -237,3 +237,35 @@ test('Parent Settings carry the only in-portal route to account deletion', () =>
     'the family dashboard must offer deletion from its settings',
   );
 });
+
+test('the delete action keeps its own label and its danger treatment', async () => {
+  const skinSource = await readFile(new URL('../src/dashboardSkin.css', import.meta.url), 'utf8');
+  assert.match(
+    styleSource,
+    /\.family-setting-row > \.family-button[^{]*\{[^}]*flex: 0 0 auto; white-space: nowrap/,
+    'a row button must not be squeezed into wrapping its label',
+  );
+  assert.match(
+    styleSource,
+    /\.family-setting-row, \.tutor-setting-row \{ flex-wrap: wrap; \}/,
+    'small screens must let the button drop below the copy instead of overflowing',
+  );
+  assert.match(
+    skinSource,
+    /body:not\(\.id-app\) \.family-button\.family-button-danger \{/,
+    'the danger skin must out-rank the shared button skin that :is() makes heavier',
+  );
+});
+
+test('the parent dashboard lists a child created in the portal only once', () => {
+  assert.match(
+    parentDashboardSource,
+    /mergeParentChildren\(\{ learners: learnerChildren, managedChildren, childIdByLearner \}\)/,
+    'the guardian profile and its learner sign-in must be joined into one card',
+  );
+  assert.doesNotMatch(
+    parentDashboardSource,
+    /\.\.\.metrics\.map\(\(child\) => \(\{ \.\.\.child, name: aliases/,
+    'listing the analytics copy beside the managed profile is what duplicated the child',
+  );
+});
