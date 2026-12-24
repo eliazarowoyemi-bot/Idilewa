@@ -78,7 +78,10 @@ export interface CostumeAsset {
 export interface SoundAsset {
   id: string;
   name: string;
-  preset: 'meow' | 'pop' | 'laser' | 'chime' | 'drum' | 'boing' | 'coin' | 'bite' | 'space';
+  /** `voice` plays `src`, a generated or recorded clip, instead of a synth preset. */
+  preset: 'meow' | 'pop' | 'laser' | 'chime' | 'drum' | 'boing' | 'coin' | 'bite' | 'space' | 'voice';
+  /** Object URL for a real clip (Idilewa voice or a recording). */
+  src?: string;
   duration: number;
   speedMultiplier: number;
   volumeMultiplier: number;

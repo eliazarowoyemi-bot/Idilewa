@@ -707,6 +707,13 @@ export default function App() {
                 setActiveSoundIndex((prev) => Math.max(0, prev - 1));
               }}
               onOpenSoundLibrary={() => setActiveModal('sound-library')}
+              onAddSound={(snd: SoundAsset) => {
+                if (!selectedSprite) return;
+                updateSprite(selectedSprite.id, (s) => ({
+                  ...s,
+                  sounds: [...s.sounds, snd],
+                }));
+              }}
             />
           )}
         </div>

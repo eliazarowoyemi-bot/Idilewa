@@ -1,9 +1,16 @@
-import { guardApiRequest } from '../../src/server/requestGuard.js';
+import { guardApiRequest, isSameOrigin } from '../../src/server/requestGuard.js';
 import { chargeAndRespond } from '../../src/server/learningCredits.js';
+import { getGeminiConfig } from '../../src/server/aiConversation.js';
 import { synthesizeSpeech, transcribeAudio } from '../../src/server/voiceService.js';
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
+// Only the fields each Plotweaver endpoint documents travel upstream.
+const MULTIPART_FIELDS = {
+  voices: new Set(['name', 'description', 'language', 'reference_text', 'start_s', 'end_s', 'consent_prompt_id', 'file']),
+  'speech/clone': new Set(['text', 'language', 'reference_text', 'model', 'fast', 'normalize', 'reference_audio']),
+  transcriptions: new Set(['language', 'timestamps', 'response_format', 'keyterms', 'domain', 'format', 'file']),
+};
 const ALLOWED_ORIGINS = new Set([
   'https://www.idilewa.com',
   'https://idilewa.com',
@@ -42,7 +49,12 @@ function applyCors(req, res) {
     .map((value) => value.trim())
     .filter(Boolean);
   if (!origin) return true;
-  if (!ALLOWED_ORIGINS.has(origin) && !configuredOrigins.includes(origin)) return false;
+  // isSameOrigin covers idilewa.com, every Vercel preview of this project and
+  // the deployment's own host, so a preview build is never locked out.
+  const allowed = ALLOWED_ORIGINS.has(origin)
+    || configuredOrigins.includes(origin)
+    || isSameOrigin(req);
+  if (!allowed) return false;
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -178,15 +190,19 @@ async function parseMultipart(body, contentType, path) {
     }
   }
 
+  const allowedFields = MULTIPART_FIELDS[path] || new Set(['file', 'language']);
   const outgoing = new FormData();
   for (const [name, value] of incoming.entries()) {
-    if (name === 'consent') continue;
+    if (!allowedFields.has(name)) continue;
     if (value instanceof File) {
       outgoing.append(name, value, value.name);
     } else {
       outgoing.append(name, value);
     }
   }
+  // Plotweaver records the permission on the voice itself; the browser's
+  // consent checkbox is the same promise, so it travels as rights_confirmed.
+  if (isClone) outgoing.append('rights_confirmed', 'true');
   return { formData: outgoing };
 }
 
@@ -203,11 +219,13 @@ function errorForUpstreamStatus(status) {
 
 
 /**
- * The Ìdíléwa voice service runs on the Gemini key the chat already uses, so
- * speech and transcription work without a Plotweaver entitlement. Plotweaver
- * stays the second choice: a deployment that pays for studio voices keeps them.
+ * The Ìdíléwa voice service runs on the Gemini key the chat already uses. It is
+ * the safety net for the paid Plotweaver studio: a subscriber's voice, cloning
+ * and transcription calls go to Plotweaver first, and this answers only when
+ * Plotweaver cannot (no key, outage, exhausted quota) so a lesson never goes
+ * silent.
  */
-async function serveWithFreeVoiceService({ path, body, res }) {
+async function serveWithFallbackVoiceService({ path, body, res }) {
   if (path === 'speech') {
     const payload = typeof body === 'string' ? JSON.parse(body) : null;
     if (!payload?.text) return false;
@@ -219,7 +237,7 @@ async function serveWithFreeVoiceService({ path, body, res }) {
     res.setHeader('Content-Type', result.mimeType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Voice-Provider', 'gemini');
+    res.setHeader('X-Voice-Provider', 'idilewa');
     res.status(200).send(result.audio);
     return true;
   }
@@ -233,20 +251,17 @@ async function serveWithFreeVoiceService({ path, body, res }) {
       mimeType: file.type || 'audio/webm',
       language,
     });
-    sendJson(res, 200, { text: result.text, model: result.model });
+    sendJson(res, 200, { text: result.text, model: result.model, provider: 'idilewa' });
     return true;
   }
 
   return false;
 }
 
-async function proxyRequest({ path, method, apiKey, body, contentType, searchParams, res }) {
+function upstreamUrlFor(path, searchParams) {
   const upstreamUrl = new URL(`${PLOTWEAVER_BASE_URL}/${path}`);
   if (path === 'languages') {
     const service = searchParams.get('service');
-    if (service && !['tts', 'tts_clone', 'asr', 'translation'].includes(service)) {
-      return sendJson(res, 400, { error: 'Choose a supported Idilewa voice service.' });
-    }
     if (service) upstreamUrl.searchParams.set('service', service);
   }
   if (path === 'voices') {
@@ -255,7 +270,15 @@ async function proxyRequest({ path, method, apiKey, body, contentType, searchPar
       if (value) upstreamUrl.searchParams.set(name, value);
     }
   }
+  return upstreamUrl;
+}
 
+/**
+ * One Plotweaver call. Resolves to `{ ok: true, status, contentType, audio, json }`
+ * or `{ ok: false, status, retryAfter }` so the caller can decide between
+ * reporting the failure and falling back.
+ */
+async function callUpstream({ path, method, apiKey, body, contentType, searchParams }) {
   const headers = { Accept: 'application/json' };
   if (apiKey) headers['X-API-Key'] = apiKey;
   if (contentType && !(body instanceof FormData)) headers['Content-Type'] = contentType;
@@ -264,46 +287,99 @@ async function proxyRequest({ path, method, apiKey, body, contentType, searchPar
 
   let upstream;
   try {
-    upstream = await fetch(upstreamUrl, options);
+    upstream = await fetch(upstreamUrlFor(path, searchParams), options);
   } catch (error) {
     console.error('[plotweaver] Upstream request failed.', {
       errorType: error instanceof Error ? error.name : 'UnknownError',
     });
-    return sendJson(res, 502, { error: 'Idilewa voice service is unavailable. Try again later.' });
+    return { ok: false, status: 502 };
   }
 
   if (!upstream.ok) {
-    console.error('[plotweaver] Upstream rejected a request.', { upstreamStatus: upstream.status });
-    return sendJson(res, upstream.status, {
-      error: errorForUpstreamStatus(upstream.status),
-      providerStatus: upstream.status,
-    }, {
-      ...(upstream.headers.get('retry-after')
-        ? { 'Retry-After': upstream.headers.get('retry-after') }
-        : {}),
-    });
+    console.error('[plotweaver] Upstream rejected a request.', { path, upstreamStatus: upstream.status });
+    return {
+      ok: false,
+      status: upstream.status,
+      retryAfter: upstream.headers.get('retry-after') || '',
+    };
   }
 
   const responseType = upstream.headers.get('content-type') || '';
   if (responseType.startsWith('audio/')) {
-    res.setHeader('Content-Type', responseType);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Cache-Control', 'no-store');
-    for (const name of ['x-model', 'x-voice', 'x-language', 'x-request-id']) {
-      const value = upstream.headers.get(name);
-      if (value) res.setHeader(name, value);
-    }
-    return res.status(upstream.status).send(Buffer.from(await upstream.arrayBuffer()));
+    return {
+      ok: true,
+      status: upstream.status,
+      contentType: responseType,
+      audio: Buffer.from(await upstream.arrayBuffer()),
+      headers: upstream.headers,
+    };
   }
 
-  let responseBody;
+  let json;
   try {
-    responseBody = await upstream.json();
+    json = await upstream.json();
   } catch {
-    return sendJson(res, 502, { error: 'Idilewa voice service returned an invalid response.' });
+    return { ok: false, status: 502, invalidResponse: true };
   }
-  return sendJson(res, upstream.status, responseBody);
+  return { ok: true, status: upstream.status, json };
 }
+
+function sendUpstreamResult(result, res, provider) {
+  if (result.audio) {
+    res.setHeader('Content-Type', result.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Voice-Provider', provider);
+    for (const name of ['x-model', 'x-voice', 'x-language', 'x-request-id']) {
+      const value = result.headers?.get?.(name);
+      if (value) res.setHeader(name, value);
+    }
+    return res.status(result.status).send(result.audio);
+  }
+  if (provider) res.setHeader('X-Voice-Provider', provider);
+  return sendJson(res, result.status, result.json);
+}
+
+function sendUpstreamFailure(result, res) {
+  return sendJson(res, result.status, {
+    error: result.invalidResponse
+      ? 'Idilewa voice service returned an invalid response.'
+      : errorForUpstreamStatus(result.status),
+    providerStatus: result.status,
+  }, {
+    ...(result.retryAfter ? { 'Retry-After': result.retryAfter } : {}),
+  });
+}
+
+async function proxyRequest({ path, method, apiKey, body, contentType, searchParams, res }) {
+  const result = await callUpstream({ path, method, apiKey, body, contentType, searchParams });
+  return result.ok
+    ? sendUpstreamResult(result, res, path === 'speech' ? 'plotweaver' : '')
+    : sendUpstreamFailure(result, res);
+}
+
+function hasFallbackVoiceService() {
+  try {
+    return Boolean(getGeminiConfig(process.env).apiKey);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A caller that names a voice wants that voice. Falling back to another
+ * provider would speak in the wrong voice, so the error is reported instead.
+ */
+function requestedVoiceId(body) {
+  if (typeof body !== 'string') return '';
+  try {
+    const value = JSON.parse(body);
+    return typeof value?.voice_id === 'string' ? value.voice_id.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
 
 export default async function handler(req, res) {
   if (!applyCors(req, res)) {
@@ -316,13 +392,16 @@ export default async function handler(req, res) {
     scope: 'plotweaver',
     limit: 60,
     windowSeconds: 60,
-    maxBodyBytes: 256 * 1024,
+    // Recordings and voice-clone samples are the point of this endpoint, so the
+    // guard allows the same 4 MB the route itself accepts.
+    maxBodyBytes: MAX_REQUEST_BYTES,
     skipOriginCheck: true,
   });
   if (guard === undefined) return undefined;
 
   const { path, searchParams } = getRoute(req);
   const supportedRoute = path === 'languages'
+    || path === 'status'
     || path === 'voices'
     || path === 'speech'
     || path === 'speech/clone'
@@ -330,7 +409,7 @@ export default async function handler(req, res) {
     || path === 'translations';
   if (!supportedRoute) return sendJson(res, 404, { error: 'Idilewa voice service resource not found.' });
 
-  const allowedMethods = path === 'languages'
+  const allowedMethods = path === 'languages' || path === 'status'
     ? ['GET']
     : path === 'voices'
       ? ['GET', 'POST']
@@ -346,7 +425,20 @@ export default async function handler(req, res) {
     if (await chargeAndRespond(req, res, 'voice', sendJson)) return undefined;
   }
 
-  const requiresKey = path !== 'languages';
+  if (path === 'status') {
+    const apiKey = getApiKey();
+    return sendJson(res, 200, {
+      studioVoice: Boolean(apiKey),
+      fallbackVoice: hasFallbackVoiceService(),
+      voiceCloning: Boolean(apiKey),
+      transcription: Boolean(apiKey) || hasFallbackVoiceService(),
+      translation: Boolean(apiKey) || hasFallbackVoiceService(),
+    }, { 'Cache-Control': 'no-store' });
+  }
+
+  // Speech and transcription still work on the fallback key alone, so only the
+  // studio-only routes insist on Plotweaver credentials here.
+  const requiresKey = !['languages', 'status', 'speech', 'transcriptions'].includes(path);
   const apiKey = getApiKey();
   if (requiresKey && !apiKey) {
     return sendJson(res, 503, { error: 'Idilewa voice service is not configured on this deployment.' });
@@ -381,21 +473,42 @@ export default async function handler(req, res) {
     if (language && !LANGUAGE_CODE_PATTERN.test(language)) {
       return sendJson(res, 400, { error: 'Choose a valid voice language.' });
     }
-    if (type && type !== 'builtin') {
-      return sendJson(res, 400, { error: 'The public voice library only lists built-in voices.' });
+    if (type && !['builtin', 'cloned'].includes(type)) {
+      return sendJson(res, 400, { error: 'Choose built-in or cloned voices.' });
     }
   }
 
+  // The paid Plotweaver studio answers first: studio voices, voice cloning and
+  // STORM transcription are what the subscription buys. The Ìdíléwa voice service
+  // on the chat key takes over only when Plotweaver cannot answer.
   if (req.method === 'POST' && (path === 'speech' || path === 'transcriptions')) {
-    try {
-      const served = await serveWithFreeVoiceService({ path, body, res });
-      if (served) return undefined;
-    } catch (error) {
-      console.error('[plotweaver] Free voice service could not answer; trying the configured provider.', {
+    let upstreamFailure = null;
+    if (apiKey) {
+      const upstream = await callUpstream({
         path,
-        errorType: error instanceof Error ? error.name : 'UnknownError',
+        method: req.method,
+        apiKey,
+        body,
+        contentType,
+        searchParams,
       });
-      if (!apiKey) {
+      if (upstream.ok) return sendUpstreamResult(upstream, res, 'plotweaver');
+      upstreamFailure = upstream;
+    }
+
+    // A named voice is a promise about whose voice the learner hears, so it is
+    // never swapped for another provider behind their back.
+    const keepRequestedVoice = path === 'speech' && requestedVoiceId(body);
+    if (!keepRequestedVoice && hasFallbackVoiceService()) {
+      try {
+        const served = await serveWithFallbackVoiceService({ path, body, res });
+        if (served) return undefined;
+      } catch (error) {
+        console.error('[plotweaver] The fallback voice service could not answer.', {
+          path,
+          errorType: error instanceof Error ? error.name : 'UnknownError',
+        });
+        if (upstreamFailure) return sendUpstreamFailure(upstreamFailure, res);
         return sendJson(res, 503, {
           error: error instanceof Error
             ? error.message
@@ -403,6 +516,11 @@ export default async function handler(req, res) {
         });
       }
     }
+
+    if (upstreamFailure) return sendUpstreamFailure(upstreamFailure, res);
+    return sendJson(res, 503, {
+      error: 'The Idilewa voice service is not configured on this deployment. Add PLOTWEAVER_API_KEY or GEMINI_API_KEY.',
+    });
   }
 
   return proxyRequest({

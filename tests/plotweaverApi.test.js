@@ -338,12 +338,12 @@ test('unsupported methods and origins are rejected', async () => {
       assert.equal(method.statusCode, 405);
       assert.equal(method.headers.Allow, 'POST');
 
-      const clonedVoices = createResponse();
+      const unknownType = createResponse();
       await plotweaverHandler(request({
-        path: 'voices?type=cloned',
-      }), clonedVoices);
-      assert.equal(clonedVoices.statusCode, 400);
-      assert.match(clonedVoices.body.error, /only lists built-in voices/i);
+        path: 'voices?type=celebrity',
+      }), unknownType);
+      assert.equal(unknownType.statusCode, 400);
+      assert.match(unknownType.body.error, /built-in or cloned/i);
 
       const privateVoice = createResponse();
       await plotweaverHandler(request({
@@ -380,5 +380,296 @@ test('local app preview origins can call the voice API proxy', async () => {
         assert.equal(response.headers['Access-Control-Allow-Origin'], origin);
       }
     },
+  });
+});
+
+
+function geminiTtsResponse(pcm = [1, 2, 3, 4]) {
+  return new Response(JSON.stringify({
+    candidates: [{
+      content: {
+        parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: Buffer.from(pcm).toString('base64') } }],
+      },
+    }],
+  }), { headers: { 'Content-Type': 'application/json' } });
+}
+
+async function withVoiceEnv({ gemini = true, run }) {
+  const previous = {
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    GEMINI_BASE_URL: process.env.GEMINI_BASE_URL,
+    GEMINI_TTS_MODEL: process.env.GEMINI_TTS_MODEL,
+  };
+  if (gemini) {
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    process.env.GEMINI_BASE_URL = 'https://gemini.example.test/v1beta';
+    process.env.GEMINI_TTS_MODEL = 'gemini-tts-test';
+  } else {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_BASE_URL;
+    delete process.env.GEMINI_TTS_MODEL;
+  }
+  try {
+    await run();
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+}
+
+test('the paid studio answers speech before the fallback voice service', async () => {
+  const hosts = [];
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async (url) => {
+        hosts.push(new URL(String(url)).host);
+        return new Response(new Uint8Array([9, 9, 9]), {
+          status: 200,
+          headers: { 'Content-Type': 'audio/wav' },
+        });
+      },
+      run: async () => {
+        const response = createResponse();
+        const body = Buffer.from(JSON.stringify({ text: 'Ẹ káàárọ̀', language: 'yo' }));
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), response);
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.headers['X-Voice-Provider'], 'plotweaver');
+        assert.deepEqual(hosts, ['api.plotweaver.app']);
+      },
+    }),
+  });
+});
+
+test('an outage at the studio falls back to the Idilewa voice service', async () => {
+  const hosts = [];
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async (url) => {
+        const host = new URL(String(url)).host;
+        hosts.push(host);
+        if (host === 'api.plotweaver.app') {
+          return new Response(JSON.stringify({ detail: 'service unavailable' }), { status: 503 });
+        }
+        return geminiTtsResponse();
+      },
+      run: async () => {
+        const response = createResponse();
+        const body = Buffer.from(JSON.stringify({ text: 'Báwo ni?', language: 'yo' }));
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), response);
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.headers['X-Voice-Provider'], 'idilewa');
+        assert.equal(response.headers['Content-Type'], 'audio/wav');
+        assert.deepEqual(hosts, ['api.plotweaver.app', 'gemini.example.test']);
+      },
+    }),
+  });
+});
+
+test('a named voice is never swapped for the fallback voice', async () => {
+  const hosts = [];
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async (url) => {
+        hosts.push(new URL(String(url)).host);
+        return new Response(JSON.stringify({ detail: 'voice not found' }), { status: 404 });
+      },
+      run: async () => {
+        const response = createResponse();
+        const body = Buffer.from(JSON.stringify({
+          text: 'Ẹ káàárọ̀',
+          language: 'yo',
+          voice_id: 'family-narrator',
+        }));
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), response);
+        assert.equal(response.statusCode, 404);
+        assert.deepEqual(hosts, ['api.plotweaver.app']);
+        assert.doesNotMatch(JSON.stringify(response.body), /detail/);
+      },
+    }),
+  });
+});
+
+test('transcription uploads larger than 256 KB reach the studio', async () => {
+  await withVoiceEnv({
+    gemini: false,
+    run: () => withMocks({
+      fetchMock: async (_url, options) => {
+        assert.ok(options.body instanceof FormData);
+        assert.ok(options.body.get('file').size > 256 * 1024);
+        return new Response(JSON.stringify({ text: 'Ẹ káàárọ̀', language: 'yo' }));
+      },
+      run: async () => {
+        const form = new FormData();
+        form.append('file', new Blob([new Uint8Array(600 * 1024)], { type: 'audio/webm' }), 'practice.webm');
+        form.append('language', 'yo');
+        const multipartRequest = new Request('https://idilewa.local/upload', { method: 'POST', body: form });
+        const body = Buffer.from(await multipartRequest.arrayBuffer());
+        const response = createResponse();
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'transcriptions',
+          headers: {
+            'content-type': multipartRequest.headers.get('content-type'),
+            'content-length': String(body.length),
+          },
+          body,
+        }), response);
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.body.text, 'Ẹ káàárọ̀');
+      },
+    }),
+  });
+});
+
+test('uploads beyond the 4 MB limit are refused before any provider is called', async () => {
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async () => {
+        throw new Error('An oversized upload must not reach a provider.');
+      },
+      run: async () => {
+        const form = new FormData();
+        form.append('file', new Blob([new Uint8Array(4 * 1024 * 1024 + 16)], { type: 'audio/webm' }), 'big.webm');
+        form.append('language', 'yo');
+        const multipartRequest = new Request('https://idilewa.local/upload', { method: 'POST', body: form });
+        const body = Buffer.from(await multipartRequest.arrayBuffer());
+        const response = createResponse();
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'transcriptions',
+          headers: {
+            'content-type': multipartRequest.headers.get('content-type'),
+            'content-length': String(body.length),
+          },
+          body,
+        }), response);
+        assert.equal(response.statusCode, 413);
+      },
+    }),
+  });
+});
+
+test('preview deployments of the project can call the voice API', async () => {
+  const previous = process.env.VERCEL_URL;
+  process.env.VERCEL_URL = 'idilewa-git-voice-idilewa1.vercel.app';
+  try {
+    await withMocks({
+      fetchMock: async () => new Response(JSON.stringify([{ code: 'yo', name: 'Yoruba', services: ['tts'] }])),
+      run: async () => {
+        for (const origin of [
+          'https://idilewa1.vercel.app',
+          'https://idilewa-git-voice-idilewa1.vercel.app',
+          'https://idilewa.com',
+        ]) {
+          const response = createResponse();
+          await plotweaverHandler(request({
+            path: 'languages?service=tts',
+            headers: { origin },
+          }), response);
+          assert.equal(response.statusCode, 200, `${origin} should be allowed`);
+          assert.equal(response.headers['Access-Control-Allow-Origin'], origin);
+        }
+      },
+    });
+  } finally {
+    if (previous === undefined) delete process.env.VERCEL_URL;
+    else process.env.VERCEL_URL = previous;
+  }
+});
+
+test('cloned voices are listed through the proxy', async () => {
+  await withMocks({
+    fetchMock: async (url) => {
+      assert.equal(String(url), 'https://api.plotweaver.app/v1/voices?type=cloned');
+      return new Response(JSON.stringify([{ voice_id: 'family-narrator', name: 'Family narrator', type: 'cloned' }]));
+    },
+    run: async () => {
+      const response = createResponse();
+      await plotweaverHandler(request({ path: 'voices?type=cloned' }), response);
+      assert.equal(response.statusCode, 200);
+      assert.equal(response.body[0].voice_id, 'family-narrator');
+    },
+  });
+});
+
+test('voice cloning tells Plotweaver the rights were confirmed', async () => {
+  await withMocks({
+    fetchMock: async (_url, options) => {
+      assert.equal(options.body.get('consent'), null);
+      assert.equal(options.body.get('rights_confirmed'), 'true');
+      return new Response(JSON.stringify({ id: 'cloned-voice-2' }), { status: 201 });
+    },
+    run: async () => {
+      const form = new FormData();
+      form.append('name', 'Family narrator');
+      form.append('language', 'yo');
+      form.append('file', new Blob(['audio bytes'], { type: 'audio/wav' }), 'voice.wav');
+      form.append('consent', 'yes');
+      const multipartRequest = new Request('https://idilewa.local/upload', { method: 'POST', body: form });
+      const response = createResponse();
+      await plotweaverHandler(request({
+        method: 'POST',
+        path: 'voices',
+        headers: { 'content-type': multipartRequest.headers.get('content-type') },
+        body: Buffer.from(await multipartRequest.arrayBuffer()),
+      }), response);
+      assert.equal(response.statusCode, 201);
+    },
+  });
+});
+
+test('the status route reports which voice services this deployment can use', async () => {
+  await withMocks({
+    fetchMock: async () => {
+      throw new Error('The status route must not call a provider.');
+    },
+    run: () => withVoiceEnv({
+      run: async () => {
+        const withStudio = createResponse();
+        await plotweaverHandler(request({ path: 'status' }), withStudio);
+        assert.equal(withStudio.statusCode, 200);
+        assert.deepEqual(withStudio.body, {
+          studioVoice: true,
+          fallbackVoice: true,
+          voiceCloning: true,
+          transcription: true,
+          translation: true,
+        });
+      },
+    }),
+  });
+
+  await withMocks({
+    apiKey: null,
+    fetchMock: async () => {
+      throw new Error('The status route must not call a provider.');
+    },
+    run: () => withVoiceEnv({
+      gemini: false,
+      run: async () => {
+        const bare = createResponse();
+        await plotweaverHandler(request({ path: 'status' }), bare);
+        assert.equal(bare.statusCode, 200);
+        assert.equal(bare.body.studioVoice, false);
+        assert.equal(bare.body.fallbackVoice, false);
+      },
+    }),
   });
 });
