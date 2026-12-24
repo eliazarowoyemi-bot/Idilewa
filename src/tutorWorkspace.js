@@ -25,6 +25,7 @@ const state = {
   user: null,
   educator: {},
   learners: [],
+  children: [],
   families: [],
   requests: [],
   teachingRequests: [],
@@ -156,7 +157,7 @@ function overview() {
     + card('Next lesson', next
       ? '<p><strong>' + esc(next.learner || 'Learner') + '</strong></p><p class="muted">' + esc(next.when ? fmt(next.when) : 'Scheduled lesson') + '</p><div class="actions">' + btn('Open classroom', 'nav', 'Live Classroom', 'primary') + '</div>'
       : '<p class="muted">No Zoom lessons have been created yet. Book a lesson from My Learners.</p><div class="actions">' + btn('Go to My Learners', 'nav', 'My Learners') + '</div>')
-    + card('Tutor actions', '<div class="actions">' + btn('Review requests', 'nav', 'Connection Requests') + btn('Open calendar', 'nav', 'Lesson Calendar') + btn('Refresh data', 'refresh') + '</div>');
+    + card('Tutor actions', '<div class="actions">' + btn('New Zoom lesson', 'new-lesson', '', 'primary') + btn('Review requests', 'nav', 'Connection Requests') + btn('Open calendar', 'nav', 'Lesson Calendar') + btn('Refresh data', 'refresh') + '</div>');
 }
 
 function requestsPage() {
@@ -244,13 +245,55 @@ function bookingPage() {
     + '</form></section>';
 }
 
+// Every child with an Idilewa profile, so the tutor picks the child the meeting
+// is for instead of being limited to approved learners.
+function childOptions() {
+  const rows = Array.isArray(state.children) ? state.children : [];
+  if (!rows.length) {
+    return '<p class="empty">No child profile is on Idilewa yet. A parent creates one from their family dashboard, and it appears here.</p>';
+  }
+  const option = (child) => '<label class="child-option">'
+    + '<input type="checkbox" name="childIds" value="' + esc(child.id) + '">'
+    + '<span class="child-copy"><strong>' + esc(child.name || 'Learner') + '</strong><small>'
+    + esc(child.deliveryHint || 'No email on file yet')
+    + (child.guardianName ? ' · guardian ' + esc(child.guardianName) : '')
+    + '</small></span>'
+    + '<span class="pill' + (child.connected ? '' : ' neutral') + '">' + (child.connected ? 'Your learner' : (child.canEmail === false ? 'No email yet' : 'Guardian asked to approve')) + '</span>'
+    + '</label>';
+  const connected = rows.filter((child) => child.connected);
+  const others = rows.filter((child) => !child.connected);
+  return (connected.length ? '<p class="child-group">Your learners</p>' + connected.map(option).join('') : '')
+    + (others.length ? '<p class="child-group">All children on Idilewa</p>' + others.map(option).join('') : '')
+    + '<p class="child-count" id="childCount">No child chosen yet.</p>';
+}
+
+function newLessonPage() {
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  return hero('New Zoom Lesson', 'Create one meeting, then send the link to the children you choose.')
+    + '<section class="card"><form id="newLessonForm">'
+    + '<fieldset class="child-picker"><legend>Which child do you want to send this meeting link to?</legend>'
+    + '<p class="muted">Every child with an Idilewa profile is listed. Tick one or more: they join the same meeting, and each child gets the link in their own inbox.</p>'
+    + childOptions()
+    + '</fieldset>'
+    + '<div class="field"><label for="newTopic">Lesson topic</label><input id="newTopic" name="topic" maxlength="120" required value="Conversation practice"></div>'
+    + '<div class="field"><label for="newDate">Date</label><input id="newDate" name="date" type="date" required value="' + tomorrow + '"></div>'
+    + '<div class="field"><label for="newTime">Start time</label><input id="newTime" name="time" type="time" required value="17:00"></div>'
+    + '<div class="field"><label for="newDuration">Duration</label><select id="newDuration" name="duration"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="15">15 minutes</option></select></div>'
+    + '<div class="field"><label for="newDetails">What will you teach?</label><textarea id="newDetails" name="details" rows="3" maxlength="800" required>Greetings, pronunciation and conversation practice.</textarea></div>'
+    + '<div class="actions"><button type="submit" class="primary">Create meeting and email the children</button>' + btn('Cancel', 'nav', 'Lesson Calendar') + '</div>'
+    + '<p class="muted" style="margin-top:10px">One Zoom meeting is created in your account. Each chosen child and their guardian get their own copy of the link, and you get one too.</p>'
+    + '</form></section>';
+}
+
 function calendarPage() {
   const list = meetings();
   if (!list.length) {
     return hero('Lesson Calendar', 'Your scheduled Zoom lessons.')
-      + card('No lessons scheduled', '<p class="muted">Book a lesson from My Learners to create your first Zoom meeting.</p>');
+      + '<div class="actions" style="margin-bottom:14px">' + btn('New Zoom lesson', 'new-lesson', '', 'primary') + '</div>'
+      + card('No lessons scheduled', '<p class="muted">Create a meeting and send the link to the children you choose.</p>');
   }
   return hero('Lesson Calendar', 'Your scheduled Zoom lessons.')
+    + '<div class="actions" style="margin-bottom:14px">' + btn('New Zoom lesson', 'new-lesson', '', 'primary') + '</div>'
     + card('Scheduled lessons', list.map((meeting) => '<div class="row"><div><strong>' + esc(meeting.learner || 'Learner') + '</strong><br><small>' + esc(meeting.when ? fmt(meeting.when) : 'Scheduled') + '</small></div>' + pill('Confirmed') + '</div>').join(''));
 }
 
@@ -404,6 +447,10 @@ function renderMain() {
     $('main').innerHTML = bookingPage();
     return;
   }
+  if (state.page === 'New Lesson') {
+    $('main').innerHTML = newLessonPage();
+    return;
+  }
   $('main').innerHTML = (pages[state.page] || overview)();
 }
 
@@ -460,6 +507,7 @@ async function loadDashboard() {
     state.requests = requests.filter((request) => request.status === 'pending' && !request.teachingDecision);
     state.teachingRequests = Array.isArray(data.teachingRequests) ? data.teachingRequests : [];
     state.families = Array.isArray(data.families) ? data.families : [];
+    state.children = Array.isArray(data.children) ? data.children : [];
   } catch (error) {
     state.error = error instanceof Error ? error.message : 'Your tutor workspace could not be loaded.';
   } finally {
@@ -552,6 +600,12 @@ document.addEventListener('click', (event) => {
     window.scrollTo(0, 0);
     return;
   }
+  if (action === 'new-lesson') {
+    state.page = 'New Lesson';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
   if (action === 'book') {
     state.bookingFor = id;
     state.page = 'Booking';
@@ -567,8 +621,68 @@ document.addEventListener('click', (event) => {
   }
 });
 
+document.addEventListener('change', (event) => {
+  if (!event.target.matches('input[name="childIds"]')) return;
+  const label = document.getElementById('childCount');
+  if (!label) return;
+  const count = document.querySelectorAll('input[name="childIds"]:checked').length;
+  label.textContent = count
+    ? count + ' child' + (count === 1 ? '' : 'ren') + ' chosen. They join the same meeting.'
+    : 'No child chosen yet.';
+});
+
 document.addEventListener('submit', async (event) => {
   const form = event.target;
+  if (form.id === 'newLessonForm') {
+    event.preventDefault();
+    if (state.busy) return;
+    const data = new FormData(form);
+    const childIds = data.getAll('childIds').map((value) => String(value || '').trim()).filter(Boolean);
+    const start = new Date(String(data.get('date')) + 'T' + String(data.get('time')));
+    if (!childIds.length) {
+      toast('Tick the child you want to send this meeting link to.');
+      return;
+    }
+    if (!Number.isFinite(start.getTime()) || start.getTime() < Date.now()) {
+      toast('Choose a start time in the future.');
+      return;
+    }
+    state.busy = true;
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Creating meeting…';
+    }
+    try {
+      const result = await createEducatorZoomMeeting({
+        childIds,
+        startAt: start.toISOString(),
+        durationMinutes: Number(data.get('duration')),
+        topic: String(data.get('topic') || 'Idilewa lesson'),
+        details: String(data.get('details') || ''),
+      });
+      const recipients = Array.isArray(result?.recipients) ? result.recipients : [];
+      const skipped = Array.isArray(result?.withoutEmail) ? result.withoutEmail : [];
+      if (recipients.length) {
+        toast('Meeting created. The link went to ' + recipients.length + ' inbox' + (recipients.length === 1 ? '' : 'es') + '.');
+      } else if (skipped.length) {
+        toast('Meeting created, but those children have no email on file yet.');
+      } else {
+        toast('Meeting created.');
+      }
+      state.page = 'Lesson Calendar';
+      await loadDashboard();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'The lesson could not be created.');
+    } finally {
+      state.busy = false;
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = 'Create meeting and email the children';
+      }
+    }
+    return;
+  }
   if (form.id === 'bookingForm') {
     event.preventDefault();
     if (state.busy) return;

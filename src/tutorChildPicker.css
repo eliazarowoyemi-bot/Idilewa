@@ -1,0 +1,127 @@
+/* Child picker for a shared Zoom lesson, used by the tutor workspace and the
+   educator portal. One row per child, hairline borders, 48px touch targets. */
+.child-picker {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 14px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  background: #F9FBFA;
+  min-width: 0;
+}
+
+.child-picker legend {
+  padding: 0 6px;
+  color: #1B4332;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.child-picker .muted {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.child-group {
+  margin: 6px 0 0;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.child-option {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 12px;
+  background: #FFFFFF;
+  cursor: pointer;
+  font-weight: 600;
+  transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.child-option:hover {
+  border-color: #B7D3C0;
+  background: #F3F8F4;
+}
+
+.child-option:focus-within {
+  outline: 2px solid rgba(27, 67, 50, 0.35);
+  outline-offset: 2px;
+}
+
+.child-option input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: #1B4332;
+}
+
+.child-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.child-copy strong,
+.child-copy small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.child-copy strong {
+  color: #0F172A;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.child-copy small {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.child-option .pill {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 10.5px;
+}
+
+.child-count {
+  margin: 8px 0 0;
+  padding: 9px 11px;
+  border: 1px dashed rgba(15, 23, 42, 0.14);
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #1B4332;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .child-option {
+    align-items: flex-start;
+  }
+
+  .child-option input[type="checkbox"] {
+    margin-top: 2px;
+  }
+}
