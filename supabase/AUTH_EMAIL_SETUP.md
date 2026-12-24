@@ -1,6 +1,10 @@
 # Branded authentication email setup
 
-Supabase Auth creates accounts and sends email-confirmation links to the callback page. Password-recovery requests from the Vercel `/api/auth/welcome?action=email-code` endpoint are sent by Supabase Auth itself, so the branded recovery email with its one-time code uses the project's SMTP settings below. The endpoint only adds rate limits; it does not use the Brevo REST client. Supabase-generated confirmation and other Auth emails use the branded templates declared in `supabase/config.toml`.
+Supabase Auth creates accounts and sends email-confirmation links to the callback page.
+
+Password recovery does not depend on Supabase SMTP. The Vercel `/api/auth/welcome?action=email-code` endpoint mints a recovery token with `admin.auth.admin.generateLink({ type: 'recovery' })` and sends the branded email through Brevo, so the message arrives even when the project's Auth SMTP is unconfigured or failing. The email carries both the six-digit code and a `token_hash` link back to `/auth-callback.html?type=recovery`, which verifies on any device. If link generation is unavailable, the endpoint falls back to Supabase's own `/auth/v1/recover` with `redirect_to` pointing at the same callback page. Confirmation and other Auth emails still use Supabase SMTP and the branded templates declared in `supabase/config.toml`.
+
+If recovery requests answer 502 in the logs, Brevo rejected the send (`IDILEWA_BREVO`, `BREVO_SENDER_EMAIL`). If they answer 503, the project is missing the rate-limit function or server credentials: run `supabase/manual/password_recovery_repair.sql`, which also backfills profile rows so a recovered account can finish signing in.
 
 ## Database deployment order
 

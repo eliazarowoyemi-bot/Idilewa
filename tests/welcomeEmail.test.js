@@ -196,3 +196,54 @@ The Ìdíléwa team
   assert.match(email.html, />004219</);
   assert.throws(() => createChildLoginCodeEmail({ parentName: 'Ayo', loginCode: '12345' }));
 });
+
+test('welcome email still sends when APP_BASE_URL is not set on the deployment', async () => {
+  const envNames = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'APP_BASE_URL', 'VERCEL_URL', 'VERCEL_PROJECT_PRODUCTION_URL'];
+  const previousEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  process.env.SUPABASE_URL = 'https://test-project.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+  delete process.env.APP_BASE_URL;
+  delete process.env.VERCEL_URL;
+  delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    requests.push({ url, body: init.body ? JSON.parse(init.body) : null });
+    if (url.includes('/auth/v1/admin/users/')) {
+      return new Response(JSON.stringify({
+        user: {
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          email: 'new-user@example.com',
+          created_at: new Date().toISOString(),
+          user_metadata: { name: 'Ayo' },
+        },
+      }), { status: 200 });
+    }
+    if (url === 'https://api.brevo.com/v3/smtp/email') {
+      return new Response(JSON.stringify({ messageId: 'test-email-id' }), { status: 201 });
+    }
+    throw new Error(`Unexpected request URL: ${url}`);
+  };
+
+  try {
+    const response = createResponse();
+    await welcomeHandler({
+      method: 'POST',
+      headers: {},
+      body: { userId: '550e8400-e29b-41d4-a716-446655440000' },
+    }, response);
+
+    assert.equal(response.statusCode, 202);
+    const brevo = requests.find(({ url }) => url.includes('api.brevo.com'));
+    assert.ok(brevo, 'the welcome email must still be sent');
+    assert.match(brevo.body.htmlContent, /https:\/\/idilewa\.com/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const name of envNames) {
+      if (previousEnv[name] === undefined) delete process.env[name];
+      else process.env[name] = previousEnv[name];
+    }
+  }
+});
