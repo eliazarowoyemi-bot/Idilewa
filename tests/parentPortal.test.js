@@ -256,3 +256,16 @@ test('the delete action keeps its own label and its danger treatment', async () 
     'the danger skin must out-rank the shared button skin that :is() makes heavier',
   );
 });
+
+test('the parent dashboard lists a child created in the portal only once', () => {
+  assert.match(
+    parentDashboardSource,
+    /mergeParentChildren\(\{ learners: learnerChildren, managedChildren, childIdByLearner \}\)/,
+    'the guardian profile and its learner sign-in must be joined into one card',
+  );
+  assert.doesNotMatch(
+    parentDashboardSource,
+    /\.\.\.metrics\.map\(\(child\) => \(\{ \.\.\.child, name: aliases/,
+    'listing the analytics copy beside the managed profile is what duplicated the child',
+  );
+});

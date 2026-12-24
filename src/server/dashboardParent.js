@@ -13,7 +13,7 @@ import {
   normalizeEmail,
   sendGuardianEmail,
 } from './guardianConsent.js';
-import { buildLearnerAnalytics } from './dashboardData.js';
+import { buildLearnerAnalytics, mergeParentChildren } from './dashboardData.js';
 import { avatarUrlFor, listRegisteredTutors, signProfileAvatars } from './profileDirectory.js';
 import { verificationStatusMap } from './verificationStore.js';
 import { lessonRoomUrl } from './lessonRoom.js';
@@ -81,6 +81,26 @@ async function approveGuardianRequest(admin, profile, res, body) {
   return sendApiJson(res, 200, {
     message: `Approval confirmed. A one-time sign-up code was emailed to ${issued.child_email} and your parent account.`,
   });
+}
+
+/**
+ * The guardian's `children` row and the learner's sign-in only know about each
+ * other through the sign-in's metadata, so a dashboard that shows both needs
+ * this link to put them on one card.
+ */
+async function childIdByLearnerId(admin, learnerIds) {
+  if (!learnerIds.length || typeof admin?.auth?.admin?.getUserById !== 'function') return new Map();
+  const pairs = await Promise.all(learnerIds.map(async (learnerId) => {
+    try {
+      const { data, error } = await admin.auth.admin.getUserById(learnerId);
+      if (error) return null;
+      const childId = data?.user?.user_metadata?.child_id;
+      return typeof childId === 'string' && childId ? [learnerId, childId] : null;
+    } catch {
+      return null;
+    }
+  }));
+  return new Map(pairs.filter(Boolean));
 }
 
 async function readFamilyChat(admin, parentId, childIds) {
@@ -428,10 +448,9 @@ export default async function handler(req, res) {
       voiceSubmissions: voiceSubmissions || [],
     });
     const aliases = new Map(guardianRequests.map((request) => [request.claimed_by, request.learner_alias]));
-    const children = [
-      ...metrics.map((child) => ({ ...child, name: aliases.get(child.id) || 'Learner' })),
-      ...managedChildren,
-    ];
+    const learnerChildren = metrics.map((child) => ({ ...child, name: aliases.get(child.id) || 'Learner' }));
+    const childIdByLearner = await childIdByLearnerId(admin, learnerChildren.map((child) => child.id));
+    const children = mergeParentChildren({ learners: learnerChildren, managedChildren, childIdByLearner });
 
     const educatorIds = [...new Set((connectionRequests || []).map((request) => request.educator_id))];
     let educators = [];
@@ -445,7 +464,10 @@ export default async function handler(req, res) {
     }
     const educatorNames = new Map(educators.map((educator) => [educator.id, educator.name || 'Educator']));
     const signedAvatars = await signProfileAvatars(admin, educators);
-    const childNames = new Map(children.map((child) => [child.id, child.name]));
+    const childNames = new Map([
+      ...learnerChildren.map((child) => [child.id, child.name]),
+      ...managedChildren.map((child) => [child.id, child.name]),
+    ]);
     const tutors = (connectionRequests || [])
       .filter((request) => request.status === 'approved')
       .map((request) => {
