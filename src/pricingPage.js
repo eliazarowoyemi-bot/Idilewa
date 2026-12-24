@@ -106,7 +106,7 @@ function renderComparison() {
     });
   };
 
-  for (const planId of PAID_PLANS) {
+  for (const planId of ['free', ...PAID_PLANS]) {
     set(`${planId}-monthly`, priceText(planId, 'monthly'));
     set(`${planId}-yearly`, priceText(planId, 'yearly'));
     const saving = yearlySavingMinorUnits(planId, state.currency);

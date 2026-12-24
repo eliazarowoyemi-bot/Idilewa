@@ -82,6 +82,28 @@ test('the comparison table answers every line of the approved table', () => {
   assert.equal((page.match(/<tr>/g) || []).length, rows.length + 1, 'one row per feature plus the header');
 });
 
+test('the comparison table prices all three plans, free included', () => {
+  for (const key of ['free', 'premium', 'family']) {
+    for (const part of ['monthly', 'yearly', 'saving']) {
+      assert.ok(page.includes(`data-cell="${key}-${part}"`), `the table needs the ${key} ${part} cell`);
+    }
+  }
+  const priceRows = page.split('\n').filter((line) => /Monthly price|Yearly price|Annual savings/.test(line));
+  for (const row of priceRows) {
+    assert.equal((row.match(/<td/g) || []).length, 3, `every plan gets a cell: ${row.slice(0, 60)}`);
+  }
+  assert.match(script, /for \(const planId of \['free', \.\.\.PAID_PLANS\]\)/,
+    'the free column is priced by the same code as the paid ones');
+});
+
+test('the comparison table fits a phone instead of scrolling sideways', () => {
+  const phone = css.slice(css.indexOf('@media (max-width: 640px)'));
+  assert.match(phone, /\.pv-table \{[^}]*min-width: 0/, 'the table must fit the phone width');
+  assert.match(phone, /\.pv-table \{[^}]*table-layout: fixed/, 'fixed columns keep the values whole');
+  assert.doesNotMatch(phone, /min-width: 5[0-9]0px/, 'a 560px table would be clipped on a 390px screen');
+  assert.doesNotMatch(phone, /\.pv-table tbody td \{[^}]*white-space: nowrap/, 'values wrap rather than run off the card');
+});
+
 test('the questions the plan asks are all answered', () => {
   const questions = [
     'Can I start for free?', 'How does yearly billing work?', 'Can my children learn together?',
