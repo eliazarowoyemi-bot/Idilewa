@@ -11478,6 +11478,18 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
 .zoom-lesson-form label, .zoom-lesson-copy-label { color: #2c3f34; font-size: 13px; font-weight: 700; }
 .zoom-lesson-form label small { color: #6b7d72; font-weight: 500; }
 .zoom-lesson-hint { margin: 0 0 4px; color: #53675d; font-size: 12px; line-height: 1.4; }
+.zoom-child-picker { display: grid; gap: 8px; margin: 4px 0 10px; padding: 12px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 14px; background: #F9FBFA; }
+.zoom-child-picker legend { padding: 0 6px; color: #1B4332; font-size: 13px; font-weight: 800; letter-spacing: -0.01em; }
+.zoom-child-group { margin: 6px 0 0; color: #475569; font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+.zoom-child-option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 12px; background: #FFFFFF; cursor: pointer; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1); }
+.zoom-child-option:hover { border-color: #B7D3C0; background: #F3F8F4; }
+.zoom-child-picker .zoom-child-option input { flex: none; width: 20px; min-width: 20px; height: 20px; min-height: 20px; margin: 0; padding: 0; accent-color: #1B4332; }
+.zoom-child-copy { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.zoom-child-copy strong { color: #0F172A; font-size: 14px; font-weight: 700; }
+.zoom-child-copy small { color: #475569; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+.zoom-child-pill { flex: none; border-radius: 999px; padding: 4px 9px; background: #E5F1E8; color: #1B4332; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+.zoom-child-pill.is-muted { background: #F3F4F6; color: #475569; }
+.zoom-child-count { margin: 8px 0 0; padding: 9px 11px; border: 1px dashed rgba(15, 23, 42, 0.14); border-radius: 10px; background: #FFFFFF; color: #1B4332; font-size: 12.5px; font-weight: 700; line-height: 1.45; }
 .zoom-lesson-form input, .zoom-lesson-form select, .zoom-lesson-form textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d9e4dc; border-radius: 11px; background: #FFFFFF; color: #14261c; font: inherit; }
 .zoom-lesson-form textarea { min-height: 96px; resize: vertical; }
 .zoom-lesson-schedule { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }

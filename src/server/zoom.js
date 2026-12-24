@@ -139,6 +139,14 @@ export async function createZoomMeeting({
           waiting_room: true,
           mute_upon_entry: true,
           auto_recording: 'none',
+          // A classroom lesson is one meeting several learners join together.
+          // No registration step, no personal meeting room, so the single join
+          // link works for every invited child until the host admits them.
+          approval_type: 2,
+          use_pmi: false,
+          audio: 'both',
+          host_video: true,
+          participant_video: true,
         },
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

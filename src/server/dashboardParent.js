@@ -17,6 +17,7 @@ import { buildLearnerAnalytics, mergeParentChildren } from './dashboardData.js';
 import { avatarUrlFor, listRegisteredTutors, signProfileAvatars } from './profileDirectory.js';
 import { verificationStatusMap } from './verificationStore.js';
 import { lessonRoomUrl } from './lessonRoom.js';
+import { emailMatchPatterns } from './lessonAudience.js';
 import { createChildLoginCodeEmail } from './welcomeEmail.js';
 
 async function approveGuardianRequest(admin, profile, res, body) {
@@ -355,13 +356,42 @@ export default async function handler(req, res) {
     }));
     let zoomMeetings = [];
     if (childIds.length) {
+      const meetingColumns = 'id,child_id,zoom_meeting_id,join_url,start_url,meeting_password,start_at,duration_minutes,topic,details,learner_name,parent_email,child_email,created_at,started_at,ended_at,start_notified_at,end_notified_at';
       const { data: meetingRows } = await admin
         .from('educator_zoom_meetings')
-        .select('id,child_id,zoom_meeting_id,join_url,start_url,meeting_password,start_at,duration_minutes,topic,details,learner_name,parent_email,child_email,created_at,started_at,ended_at,start_notified_at,end_notified_at')
+        .select(meetingColumns)
         .in('child_id', childIds)
         .order('start_at', { ascending: false })
         .limit(25);
-      zoomMeetings = (meetingRows || []).map((meeting) => ({
+      // One meeting can be shared by several children, so a family also sees the
+      // lessons their learner was invited to by address.
+      const { data: childProfiles } = await admin
+        .from('profiles')
+        .select('id,email')
+        .in('id', childIds);
+      const childEmails = [...new Set((childProfiles || [])
+        .map((child) => String(child.email || '').trim().toLowerCase())
+        .filter(Boolean))];
+      const merged = Array.isArray(meetingRows) ? [...meetingRows] : [];
+      if (childEmails.length) {
+        // child_email holds a comma-separated list, so match whole entries only:
+        // a plain substring match would hand one family another family's lesson.
+        const { data: sharedRows } = await admin
+          .from('educator_zoom_meetings')
+          .select(meetingColumns)
+          .or(emailMatchPatterns(childEmails).join(','))
+          .order('start_at', { ascending: false })
+          .limit(25);
+        const seen = new Set(merged.map((meeting) => meeting.id));
+        for (const row of sharedRows || []) {
+          if (!seen.has(row.id)) {
+            seen.add(row.id);
+            merged.push(row);
+          }
+        }
+        merged.sort((a, b) => new Date(b.start_at).getTime() - new Date(a.start_at).getTime());
+      }
+      zoomMeetings = merged.map((meeting) => ({
         id: meeting.id,
         childId: meeting.child_id,
         zoomMeetingId: meeting.zoom_meeting_id,

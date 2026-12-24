@@ -21,6 +21,12 @@ import {
 import { randomBytes } from 'node:crypto';
 import { isMissingTable } from './lessonBooking.js';
 import { mapFeedback, normalizeFeedback } from './lessonFeedback.js';
+import {
+  audienceRecipients,
+  listChildDirectory,
+  resolveLessonAudience,
+  splitEmails,
+} from './lessonAudience.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -291,6 +297,9 @@ export default async function handler(req, res) {
     }
 
     const families = await listRegisteredFamilies(admin);
+    // Every child profile on Idilewa, so the tutor can choose who a meeting
+    // link goes to. Emails are masked; the addresses stay on the server.
+    const children = await listChildDirectory(admin, profile.id);
 
     return sendApiJson(res, 200, {
       educator: {
@@ -306,6 +315,7 @@ export default async function handler(req, res) {
       feedbackAvailable,
       learners: analytics,
       families,
+      children,
       requests: validConnections.map((connection) => {
         const teaching = teachingByConnection.get(connection.id);
         return {
@@ -454,74 +464,73 @@ export default async function handler(req, res) {
       });
     }
 
-    async function resolveLearnerEmails(childId) {
-      if (typeof childId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(childId)) {
-        return { childId: null, learnerName: '', parentEmail: '', childEmail: '' };
-      }
-      const { data: connection } = await admin
-        .from('educator_connection_requests')
-        .select('id,child_id,guardian_request_id,status')
-        .eq('educator_id', profile.id)
-        .eq('child_id', childId)
-        .eq('status', 'approved')
-        .maybeSingle();
-      if (!connection) return { childId: null, learnerName: '', parentEmail: '', childEmail: '' };
-      let parentEmail = '';
-      let childEmail = '';
-      let learnerName = '';
-      if (connection.guardian_request_id) {
-        const { data: guardian } = await admin
-          .from('guardian_access_requests')
-          .select('learner_alias,parent_email,child_email')
-          .eq('id', connection.guardian_request_id)
-          .maybeSingle();
-        if (guardian) {
-          parentEmail = typeof guardian.parent_email === 'string' ? guardian.parent_email.trim() : '';
-          childEmail = typeof guardian.child_email === 'string' ? guardian.child_email.trim() : '';
-          learnerName = typeof guardian.learner_alias === 'string' ? guardian.learner_alias.trim() : '';
-        }
-      }
-      if (!learnerName) {
-        const { data: childProfile } = await admin
-          .from('profiles')
-          .select('name')
-          .eq('id', childId)
-          .maybeSingle();
-        if (childProfile?.name) learnerName = String(childProfile.name).trim();
-      }
-      return { childId, learnerName, parentEmail, childEmail };
-    }
-
-    async function sendZoomLessonEmails(meeting, recipients, options = {}) {
-      const emails = [...new Set([recipients.parentEmail, recipients.childEmail]
-        .filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || '')))];
-      if (!emails.length) return { sent: false, recipients: [] };
+    function buildLessonEmail(meeting, recipient, options = {}) {
       const roomUrl = typeof options.roomUrl === 'string' ? options.roomUrl : '';
       const joinUrl = roomUrl || meeting.joinUrl;
-      const subject = `Your Idilewa Zoom lesson: ${meeting.topic}`;
       const when = new Date(meeting.startAt).toLocaleString('en-GB', {
         weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
       });
+      const greeting = recipient.role === 'guardian'
+        ? `Hello,`
+        : `Hello ${escapeHtml(recipient.name || 'there')},`;
+      const who = recipient.role === 'guardian'
+        ? `<strong>${escapeHtml(recipient.name || 'Your child')}</strong> has a live lesson booked on Idilewa.`
+        : 'Your tutor booked a live lesson for you on Idilewa.';
+      const shared = Number(meeting.joinerCount) > 1
+        ? `<p><strong>${Number(meeting.joinerCount)} learners</strong> join this one meeting. Everyone waits in the lobby until the tutor starts the lesson.</p>`
+        : '';
+      const subject = `Your Idilewa Zoom lesson: ${meeting.topic}`;
       const html = `
-        <p>Hello,</p>
-        <p>A Zoom lesson has been scheduled on Idilewa.</p>
+        <p>${greeting}</p>
+        <p>${who}</p>
         <p><strong>Lesson:</strong> ${escapeHtml(meeting.topic)}</p>
-        ${recipients.learnerName ? `<p><strong>Learner:</strong> ${escapeHtml(recipients.learnerName)}</p>` : ''}
-        <p><strong>When:</strong> ${escapeHtml(when)} (${meeting.durationMinutes} minutes)</p>
         ${meeting.details ? `<p><strong>What will be taught:</strong> ${escapeHtml(meeting.details)}</p>` : ''}
-        <p><strong>Lesson room:</strong> <a href="${escapeHtml(joinUrl)}">${escapeHtml(joinUrl)}</a></p>
+        <p><strong>When:</strong> ${escapeHtml(when)} (${meeting.durationMinutes} minutes)</p>
+        ${shared}
+        <p><strong>Join here:</strong> <a href="${escapeHtml(joinUrl)}">${escapeHtml(joinUrl)}</a></p>
         ${meeting.password ? `<p><strong>Passcode:</strong> ${escapeHtml(meeting.password)}</p>` : ''}
-        <p>Open the lesson room at the start time. The room opens Zoom for the lesson.</p>
         ${roomUrl ? `<p><strong>Direct Zoom link:</strong> <a href="${escapeHtml(meeting.joinUrl)}">${escapeHtml(meeting.joinUrl)}</a></p>` : ''}
+        <p>Open the link at the start time. The room opens Zoom for the lesson.</p>
+        ${recipient.role === 'guardian'
+          ? '<p>You can review this invitation in your family dashboard. The link is also emailed to your child’s own address.</p>'
+          : '<p>Your parent or guardian got the same link, so they know about the lesson.</p>'}
+        <p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p>
       `;
-      const text = `Your Idilewa Zoom lesson: ${meeting.topic}\nLearner: ${recipients.learnerName || 'Learner'}\nWhen: ${when} (${meeting.durationMinutes} minutes)\n${meeting.details ? `What will be taught: ${meeting.details}\n` : ''}Lesson room: ${joinUrl}\n${meeting.password ? `Passcode: ${meeting.password}\n` : ''}Open the lesson room at the start time. The room opens Zoom for the lesson.${roomUrl ? `\nDirect Zoom link: ${meeting.joinUrl}` : ''}`;
-      try {
-        await sendBrevoEmail({ to: emails, subject, html, text });
-        return { sent: true, recipients: emails };
-      } catch (error) {
-        console.error('[dashboard/educator] Zoom lesson email could not be sent.', error);
-        return { sent: false, recipients: emails, error: error instanceof Error ? error.message : 'Email could not be sent.' };
+      const text = [
+        recipient.role === 'guardian' ? 'Hello,' : `Hello ${recipient.name || 'there'},`,
+        recipient.role === 'guardian'
+          ? `${recipient.name || 'Your child'} has a live lesson booked on Idilewa.`
+          : 'Your tutor booked a live lesson for you on Idilewa.',
+        `Lesson: ${meeting.topic}`,
+        meeting.details ? `What will be taught: ${meeting.details}` : '',
+        `When: ${when} (${meeting.durationMinutes} minutes)`,
+        Number(meeting.joinerCount) > 1 ? `${Number(meeting.joinerCount)} learners join this one meeting. Everyone waits in the lobby until the tutor starts the lesson.` : '',
+        `Join here: ${joinUrl}`,
+        meeting.password ? `Passcode: ${meeting.password}` : '',
+        roomUrl ? `Direct Zoom link: ${meeting.joinUrl}` : '',
+        'Open the link at the start time. The room opens Zoom for the lesson.',
+      ].filter(Boolean).join('\n');
+      return { subject, html, text };
+    }
+
+    // Each address gets its own private copy, so no family ever sees another
+    // family's inbox in the recipient list.
+    async function sendZoomLessonEmails(meeting, recipients, options = {}) {
+      const list = Array.isArray(recipients) ? recipients : [];
+      if (!list.length) return { sent: false, recipients: [], failed: [] };
+      const sentTo = [];
+      const failed = [];
+      for (const recipient of list) {
+        const { subject, html, text } = buildLessonEmail(meeting, recipient, options);
+        try {
+          await sendBrevoEmail({ to: recipient.email, subject, html, text });
+          sentTo.push(recipient.email);
+        } catch (error) {
+          console.error('[dashboard/educator] Zoom lesson email could not be sent.', error);
+          failed.push(recipient.email);
+        }
       }
+      return { sent: sentTo.length > 0, recipients: sentTo, failed };
     }
 
     // The tutor also gets a copy, so the meeting is confirmed in their inbox.
@@ -537,7 +546,7 @@ export default async function handler(req, res) {
       const subject = `Your Idilewa Zoom lesson is ready: ${meeting.topic}`;
       const html = `
         <p>Hello,</p>
-        <p>Your Zoom lesson is created. The meeting link was sent to the parent and the child.</p>
+        <p>Your Zoom lesson is created. Each invited child got the link in their own inbox, and their guardian got a copy.</p>
         <p><strong>Lesson:</strong> ${escapeHtml(meeting.topic)}</p>
         <p><strong>When:</strong> ${escapeHtml(when)} (${meeting.durationMinutes} minutes)</p>
         ${meeting.details ? `<p><strong>What you will teach:</strong> ${escapeHtml(meeting.details)}</p>` : ''}
@@ -605,7 +614,8 @@ export default async function handler(req, res) {
       });
     }
 
-    if (zoomActions.has(action) || action.includes('zoom')) {
+    // The resend action carries 'zoom' in its name but is handled further down.
+    if (action !== 'send-zoom-meeting-email' && (zoomActions.has(action) || action.includes('zoom'))) {
       const startAtRaw = body.startAt || body.startTime || body.start || body.scheduledAt;
       const startAt = startAtRaw ? new Date(startAtRaw) : new Date(Date.now() + 5 * 60 * 1000);
       if (!Number.isFinite(startAt.getTime())) throw new GuardianConsentError(400, 'Choose a valid meeting start time.');
@@ -621,13 +631,25 @@ export default async function handler(req, res) {
         throw new GuardianConsentError(400, 'Choose a start time in the future.');
       }
       const learner = typeof body.learner === 'string' ? body.learner.trim().slice(0, 60) : '';
-      const requestedChildId = typeof body.childId === 'string' ? body.childId.trim() : '';
-      const recipients = await resolveLearnerEmails(requestedChildId);
-      const learnerName = recipients.learnerName || learner;
+      const requestedIds = [
+        ...(Array.isArray(body.childIds) ? body.childIds : []),
+        ...(typeof body.childId === 'string' && body.childId.trim() ? [body.childId] : []),
+      ].filter((value) => typeof value === 'string');
+      const { audience, withoutEmail, unknown } = await resolveLessonAudience(admin, requestedIds, { educatorId: profile.id });
+      if (requestedIds.length && !audience.length && !learner) {
+        throw new GuardianConsentError(400, 'Choose the child this lesson is for.');
+      }
+      if (unknown.length && !audience.length && !learner) {
+        throw new GuardianConsentError(404, 'That child profile was not found. Refresh the page and choose again.');
+      }
+      const learnerNames = audience.map((entry) => entry.name).join(', ');
+      const learnerName = learnerNames || learner;
+      const joinerCount = audience.length || (learner ? 1 : 0);
+      const lessonTitle = (learnerName ? `${topic} · ${learnerName}` : topic).slice(0, 200);
       const zoomMeeting = await createZoomMeeting({
         startAt: startAt.toISOString(),
         durationMinutes,
-        topic: learnerName ? `${topic} · ${learnerName}` : topic,
+        topic: lessonTitle,
         agenda: details,
       });
       let persistedId = null;
@@ -636,7 +658,7 @@ export default async function handler(req, res) {
           .from('educator_zoom_meetings')
           .insert({
             educator_id: profile.id,
-            child_id: recipients.childId,
+            child_id: audience[0]?.childId || null,
             guardian_request_id: null,
             zoom_meeting_id: zoomMeeting.id,
             join_url: zoomMeeting.join_url,
@@ -644,11 +666,11 @@ export default async function handler(req, res) {
             meeting_password: zoomMeeting.password,
             start_at: startAt.toISOString(),
             duration_minutes: durationMinutes,
-            topic: learnerName ? `${topic} · ${learnerName}` : topic,
+            topic: lessonTitle,
             details,
-            learner_name: learnerName || null,
-            parent_email: recipients.parentEmail || null,
-            child_email: recipients.childEmail || null,
+            learner_name: learnerName ? learnerName.slice(0, 120) : null,
+            parent_email: [...new Set(audience.map((entry) => entry.guardianEmail).filter(Boolean))].join(', ') || null,
+            child_email: [...new Set(audience.map((entry) => entry.email).filter(Boolean))].join(', ') || null,
           })
           .select('id')
           .single();
@@ -657,26 +679,38 @@ export default async function handler(req, res) {
       } catch (saveError) {
         console.error('[dashboard/educator] Zoom meeting was created but could not be saved.', saveError);
       }
-      await requestGuardianMeetingAuthorisation(admin, {
-        meetingId: persistedId,
-        educatorId: profile.id,
-        learnerId: recipients.childId,
-        parentEmail: recipients.parentEmail,
-        tutorName: profile.name,
-        topic: learnerName ? `${topic} · ${learnerName}` : topic,
-        details,
-        startsAt: startAt.toISOString(),
-        durationMinutes,
-      });
+      // A family the tutor is not connected with yet still gets the signed
+      // invitation, so a tutor cannot put a child into a classroom unseen.
+      for (const entry of audience) {
+        if (entry.connected || !entry.guardianEmail) continue;
+        await requestGuardianMeetingAuthorisation(admin, {
+          meetingId: persistedId,
+          educatorId: profile.id,
+          learnerId: entry.childId,
+          parentEmail: entry.guardianEmail,
+          tutorName: profile.name,
+          topic: lessonTitle,
+          details,
+          startsAt: startAt.toISOString(),
+          durationMinutes,
+        });
+      }
       const roomUrl = persistedId ? lessonRoomUrl(persistedId) : '';
-      const lessonTopic = learnerName ? `${topic} · ${learnerName}` : topic;
       const emailResult = await sendZoomLessonEmails(
-        { topic: lessonTopic, startAt: startAt.toISOString(), durationMinutes, details, joinUrl: zoomMeeting.join_url, password: zoomMeeting.password },
-        recipients,
+        {
+          topic: lessonTitle,
+          startAt: startAt.toISOString(),
+          durationMinutes,
+          details,
+          joinUrl: zoomMeeting.join_url,
+          password: zoomMeeting.password,
+          joinerCount,
+        },
+        audienceRecipients(audience),
         { roomUrl },
       );
       const tutorEmailResult = await sendZoomTutorEmail(
-        { topic: lessonTopic, startAt: startAt.toISOString(), durationMinutes, details, joinUrl: zoomMeeting.join_url, password: zoomMeeting.password },
+        { topic: lessonTitle, startAt: startAt.toISOString(), durationMinutes, details, joinUrl: zoomMeeting.join_url, password: zoomMeeting.password },
         profile.email,
         { roomUrl, startUrl: zoomMeeting.start_url, sentTo: emailResult.recipients },
       );
@@ -685,9 +719,12 @@ export default async function handler(req, res) {
         meetingId: persistedId,
         roomUrl,
         recipients: emailResult.recipients,
+        failedRecipients: emailResult.failed,
         emailSent: emailResult.sent,
-        emailError: emailResult.error,
         tutorEmailSent: tutorEmailResult.sent,
+        joinerCount,
+        audience: audience.map((entry) => ({ childId: entry.childId, name: entry.name })),
+        withoutEmail,
       });
     }
 
@@ -701,11 +738,39 @@ export default async function handler(req, res) {
       const { data: meeting, error } = await query.eq('educator_id', profile.id).maybeSingle();
       if (error) throw new GuardianConsentError(503, 'The saved Zoom meeting could not be loaded.');
       if (!meeting) throw new GuardianConsentError(404, 'That Zoom meeting was not found.');
-      const recipients = { parentEmail: meeting.parent_email || '', childEmail: meeting.child_email || '', learnerName: meeting.learner_name || '' };
       const roomUrl = lessonRoomUrl(meeting.id);
+      // The addresses are stored one family per child, comma separated, so a
+      // resend reaches every child who was invited.
+      const recipients = [
+        ...splitEmails(meeting.child_email).map((email) => ({
+          email,
+          name: meeting.learner_name || 'Learner',
+          role: 'child',
+        })),
+        ...splitEmails(meeting.parent_email).map((email) => ({
+          email,
+          name: meeting.learner_name || 'Your child',
+          role: 'guardian',
+        })),
+      ];
+      const unique = [];
+      const seen = new Set();
+      for (const recipient of recipients) {
+        if (seen.has(recipient.email)) continue;
+        seen.add(recipient.email);
+        unique.push(recipient);
+      }
       const emailResult = await sendZoomLessonEmails(
-        { topic: meeting.topic, startAt: meeting.start_at, durationMinutes: meeting.duration_minutes, details: meeting.details || '', joinUrl: meeting.join_url, password: meeting.meeting_password },
-        recipients,
+        {
+          topic: meeting.topic,
+          startAt: meeting.start_at,
+          durationMinutes: meeting.duration_minutes,
+          details: meeting.details || '',
+          joinUrl: meeting.join_url,
+          password: meeting.meeting_password,
+          joinerCount: splitEmails(meeting.child_email).length,
+        },
+        unique,
         { roomUrl },
       );
       const tutorEmailResult = await sendZoomTutorEmail(
@@ -716,7 +781,7 @@ export default async function handler(req, res) {
       return sendApiJson(res, 200, {
         sent: emailResult.sent,
         recipients: emailResult.recipients,
-        error: emailResult.error,
+        failedRecipients: emailResult.failed,
         roomUrl,
         tutorEmailSent: tutorEmailResult.sent,
       });
