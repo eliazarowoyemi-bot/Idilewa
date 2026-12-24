@@ -4938,9 +4938,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-messages', label: 'Tutorship', icon: 'school' },
     { href: '/family-tasks.html', label: 'Family tasks', icon: 'check' },
     { route: 'parent-rewards', label: 'Rewards', icon: 'star' },
-    { route: 'parent-settings', label: 'Parental controls', icon: 'shield' },
+    { route: 'parent-settings', section: 'controls', label: 'Parental controls', icon: 'shield' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
+  // Each menu entry owns one destination; the section keeps the two settings
+  // entries from sharing a highlight.
+  function parentNavKey(item) {
+    return item.section ? `${item.route}:${item.section}` : item.route || item.href;
+  }
+  function parentNavHref(item) {
+    if (item.href) return item.href;
+    return `#/${item.route}${item.section ? `?section=${item.section}` : ''}`;
+  }
   const PARENT_DASHBOARD_MODULES = [
     { label: 'Language Academy', icon: 'book', href: '/voice_lessons.html' },
     { label: 'Sounds and Vowels', icon: 'volume', href: '/voice_lessons.html#/voice-audio' },
@@ -5097,26 +5106,21 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return avatarUrl ? `<img src="${esc(avatarUrl)}" alt="" aria-hidden="true" />` : esc(initial);
   }
 
-  function renderParentWorkspace(page, content) {
+  function renderParentWorkspace(page, content, { activeKey = page, crumb } = {}) {
     const user = getCurrentUser();
     const name = user?.name || 'Parent';
     const firstName = name.trim().split(/\s+/)[0] || 'Parent';
-    const active = page === 'parent-progress' ? 'parent-progress' : page;
-    const links = PARENT_DASHBOARD_NAV.map((item) => {
-      const isActive = item.route === active && (active !== 'parent-settings' || item.label === 'Settings');
-      const href = item.href || `#/${item.route}`;
-      const routeAttribute = item.route ? `data-route="${item.route}"` : '';
-      return `<a href="${href}" ${routeAttribute} class="family-sidebar-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 17)}<span>${item.label}</span></a>`;
-    }).join('');
-    const drawerLinks = PARENT_DASHBOARD_NAV.map((item) => {
-      const isActive = item.route === active && (active !== 'parent-settings' || item.label === 'Settings');
-      const href = item.href || `#/${item.route}`;
+    const navLink = (item, size, className) => {
+      const isActive = Boolean(item.route) && parentNavKey(item) === activeKey;
       const routeAttribute = item.route ? ` data-route="${item.route}"` : '';
-      return `<a href="${href}"${routeAttribute} class="family-drawer-link ${isActive ? 'is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, 18)}<span>${item.label}</span></a>`;
-    }).join('');
+      const sectionAttribute = item.section ? ` data-section="${item.section}"` : '';
+      return `<a href="${parentNavHref(item)}"${routeAttribute}${sectionAttribute} class="${className}${isActive ? ' is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, size)}<span>${item.label}</span></a>`;
+    };
+    const links = PARENT_DASHBOARD_NAV.map((item) => navLink(item, 17, 'family-sidebar-link')).join('');
+    const drawerLinks = PARENT_DASHBOARD_NAV.map((item) => navLink(item, 18, 'family-drawer-link')).join('');
     const topbarTitle = page === 'parent-dashboard'
       ? `<div class="family-dashboard-welcome"><span class="family-welcome-line"><span class="family-welcome-greet">Welcome back,</span><strong>${esc(firstName)}</strong><a class="family-welcome-toggle" href="#/parent-settings" data-route="parent-settings" aria-label="Open your parent account settings">${icon('chevronDown', 16)}</a></span><small>Your family’s learning, in one place.</small></div>`
-      : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(LABELS[page] || 'Dashboard')}</strong></div>`;
+      : `<div class="family-topbar-crumbs"><a href="#/parent-dashboard" data-route="parent-dashboard">Family Portal</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(crumb || LABELS[page] || 'Dashboard')}</strong></div>`;
     const parentMeetingCount = parentZoomMeetings().filter(meetingIsActive).length;
     const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="parent" aria-label="Zoom lesson notifications${parentMeetingCount ? `, ${parentMeetingCount} to join` : ''}">${icon('bell', 18)}${parentMeetingCount ? `<span>${parentMeetingCount}</span>` : ''}</button><a href="#/parent-settings" data-route="parent-settings" class="family-topbar-profile" aria-label="Open parent settings"><span class="family-topbar-avatar">${renderParentAvatarContent(name)}</span><span><strong>Parent Account</strong><small>Family workspace</small></span></a></div>`;
     const topbarHome = `<a class="family-topbar-home" href="/?visit=home" aria-label="Ìdíléwa home">${brandLogo()}</a>`;
@@ -5767,7 +5771,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     </section>`;
   }
 
-  function renderParentSettings() {
+  function renderParentSettings(params = {}) {
+    const controlsView = params.section === 'controls';
     const user = getCurrentUser() || {};
     const preferences = getParentPreferences();
     const requests = Array.isArray(parentDashboardData?.connectionRequests) ? parentDashboardData.connectionRequests : [];
@@ -5781,7 +5786,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : requests.length
       ? requests.map((request) => `<article class="family-consent-row"><span class="family-request-icon">${icon('school', 15)}</span><div><strong>${esc(request.educator || 'Educator')}</strong><small>${esc(request.learner || 'Learner')} · ${esc(consentStatusLabel(request.status))}</small></div>${request.status === 'approved' ? `<button type="button" class="family-text-link" data-action="parent-withdraw-consent" data-id="${esc(request.id)}">Withdraw consent</button>` : ''}</article>`).join('')
       : '<p class="family-empty-inline">No active educator connections.</p>';
-    return renderParentWorkspace('parent-settings', `${renderParentHeading('Manage your account and preferences', 'Settings', 'Keep your family account details up to date.')}
+    const heading = controlsView
+      ? renderParentHeading('Parental controls', 'Who can teach your children', 'Approve a tutor before they reach your child, and withdraw consent whenever you want.')
+      : renderParentHeading('Manage your account and preferences', 'Settings', 'Keep your family account details up to date.');
+    return renderParentWorkspace('parent-settings', `${heading}
       <div class="family-settings-layout"><section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Profile information</span><h2>Account details</h2></div></div>
         <section class="family-profile-media" aria-label="Profile picture">
           <span class="family-profile-avatar-preview">${renderParentAvatarContent(user.name || 'Parent')}</span>
@@ -5797,11 +5805,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <form class="family-profile-form" data-form="parent-profile"><label>Full Name<input name="name" value="${esc(user.name || '')}" maxlength="60" autocomplete="name" required /></label><label>Email Address<input type="email" value="${esc(user.email || '')}" readonly /></label><label>Phone Number<input name="phone" type="tel" value="${esc(user.phone || '')}" maxlength="24" autocomplete="tel" /></label><p class="family-auth-error" role="alert" hidden></p><sakuga-button type="submit" class="family-auth-submit">${icon('check', 14)} Save Changes</sakuga-button></form>
       </section><section class="family-panel family-settings-card"><div class="family-section-heading"><div><span class="family-eyebrow">Personal preferences</span><h2>Notifications</h2></div></div>
         ${toggler('emailUpdates', 'Email updates', 'Receive important account and family connection updates.')}${toggler('learningReminders', 'Learning reminders', 'Keep a local preference for family learning reminders.')}${toggler('weeklySummary', 'Weekly summary', 'Choose whether you would like a weekly learning summary.')}
-        <div class="family-settings-subsection"><span class="family-eyebrow">Privacy And Safety</span>${connectionRows}</div>
         <div class="family-settings-subsection family-account-security"><div><strong>Account security</strong><p>Sign out of your family account on this device.</p></div><button type="button" class="family-button family-button-outline family-button-small" data-action="profile-sign-out">Sign out</button></div>
         <div class="family-setting-row"><div><strong>Delete Account</strong><p>Permanently Delete Your Family Account And The Child Profiles Linked To It. You Will Be Asked To Sign In Again.</p></div><a class="family-button family-button-danger" href="/delete-account.html">Delete Account</a></div>
         <p class="family-privacy-note">${icon('lock', 14)} Preferences Are Saved In This Browser. Notification Switches Do Not Subscribe You To Emails.</p>
-      </section>${renderParentBilling()}</div>`);
+      </section><section class="family-panel family-controls-panel${controlsView ? ' is-target' : ''}" id="family-parental-controls" tabindex="-1"><div class="family-section-heading"><div><span class="family-eyebrow">Connections</span><h2>Who can teach your children</h2></div></div><p class="family-controls-note">Approve a tutor before they can reach your child. Withdraw consent at any time and the connection closes straight away.</p>${connectionRows}</section>${renderParentBilling()}</div>`, {
+      activeKey: controlsView ? 'parent-settings:controls' : 'parent-settings',
+      crumb: controlsView ? 'Parental controls' : undefined,
+    });
   }
 
   function renderParentPortal(page, params = {}) {
@@ -5814,7 +5824,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (page === 'parent-progress') return renderParentProgress(params);
     if (page === 'parent-rewards') return renderParentRewards();
     if (page === 'parent-messages') return renderParentMessages();
-    return renderParentSettings();
+    const settings = renderParentSettings(params);
+    if (params.section === 'controls') {
+      requestAnimationFrame(() => {
+        document.getElementById('family-parental-controls')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+    }
+    return settings;
   }
 
   async function loadParentPortalData() {
