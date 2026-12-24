@@ -83,14 +83,22 @@ export function gateMarkup(kind, name = '') {
  * Dashboard Home links add ?visit=home. Remember that choice for the tab so
  * signed-in parents and tutors can browse the homepage without the hand-off
  * card carrying them back to their dashboard.
+ *
+ * A `?view=` link is a deliberate request for one homepage section (the module
+ * cards and the site nav use them), so it skips the hand-off for that page
+ * load only — a plain visit to `/` later still greets the visitor.
  */
 export function homeVisitRequested(windowObject) {
   const search = windowObject?.location?.search || '';
   let requested = false;
+  let sectionRequested = false;
   try {
-    requested = new URLSearchParams(search).get(HOME_VISIT_PARAM) === HOME_VISIT_VALUE;
+    const params = new URLSearchParams(search);
+    requested = params.get(HOME_VISIT_PARAM) === HOME_VISIT_VALUE;
+    sectionRequested = Boolean(params.get('view'));
   } catch {
     requested = false;
+    sectionRequested = false;
   }
   try {
     const storage = windowObject?.sessionStorage;
@@ -98,9 +106,9 @@ export function homeVisitRequested(windowObject) {
       storage?.setItem?.(HOME_VISIT_KEY, '1');
       return true;
     }
-    return storage?.getItem?.(HOME_VISIT_KEY) === '1';
+    return sectionRequested || storage?.getItem?.(HOME_VISIT_KEY) === '1';
   } catch {
-    return requested;
+    return requested || sectionRequested;
   }
 }
 

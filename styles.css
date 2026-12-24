@@ -14880,6 +14880,17 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
 }
 .family-reference-module > span .icon { width: 22px; height: 22px; }
 .family-reference-module strong { max-width: 12ch; font-weight: 550; overflow-wrap: anywhere; }
+.family-reference-module.is-soon { color: #6b7d72; background: #fbfcfb; cursor: default; }
+.family-reference-module.is-soon:hover { background: #fbfcfb; }
+.family-reference-module.is-soon > span { color: #6f8a7c; background: #f3f4f6; }
+.family-reference-module.is-soon small {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  color: #6b7d72;
+  background: #f3f4f6;
+  font-size: 10.5px;
+  font-weight: 650;
+}
 .family-reference-guidance { align-content: start; }
 .family-reference-guidance .family-reference-panel-heading { margin-bottom: 10px; }
 .family-reference-demo-tag {

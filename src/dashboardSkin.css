@@ -1000,6 +1000,36 @@ body:not(.id-app) .family-reference-module strong {
   font-weight: 650;
 }
 
+body:not(.id-app) .family-reference-module.is-soon {
+  color: #6b7d72;
+  background: #fbfcfb;
+  border-color: rgba(15, 23, 42, 0.06);
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+}
+
+body:not(.id-app) .family-reference-module.is-soon:hover {
+  border-color: rgba(15, 23, 42, 0.06);
+  transform: none;
+  box-shadow: none;
+}
+
+body:not(.id-app) .family-reference-module.is-soon > span {
+  color: #6f8a7c;
+  background: #f3f4f6;
+}
+
+body:not(.id-app) .family-reference-module.is-soon small {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  color: #6b7d72;
+  background: #f3f4f6;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
 /* Guidance and achievements */
 body:not(.id-app) .family-reference-guidance p {
   color: #4b5f55;

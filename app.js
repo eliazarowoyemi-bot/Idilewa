@@ -4940,18 +4940,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
   const PARENT_DASHBOARD_MODULES = [
-    { label: 'Language Academy', icon: 'book', href: '/?view=academy' },
-    { label: 'Sounds and Vowels', icon: 'volume', href: '/voice_lessons.html' },
+    { label: 'Language Academy', icon: 'book', href: '/voice_lessons.html' },
+    { label: 'Sounds and Vowels', icon: 'volume', href: '/voice_lessons.html#/voice-audio' },
     { label: 'AI Conversation', icon: 'mic', href: '/ai-conversation.html' },
     { label: 'Coding Academy', icon: 'code', href: '/development-center.html' },
     { label: 'Unified Games Hub', icon: 'sparkles', href: '/kids.html' },
-    { label: 'Vocabulary Champions', icon: 'book', href: '/voice_lessons.html' },
-    { label: 'Presentation Champions', icon: 'mic', href: '/heritage-library' },
-    { label: 'Heritage Stories', icon: 'quote', href: '/heritage-library' },
+    { label: 'Vocabulary Champions', icon: 'book', href: '/voice_lessons.html#/voice-translation' },
+    { label: 'Presentation Champions', icon: 'mic', href: '/heritage-library.html' },
+    { label: 'Heritage Stories', icon: 'quote', href: '/heritage-library.html' },
     { label: 'Mathematics', icon: 'chart', href: '/mathematics-champions.html' },
-    { label: 'World Builder', icon: 'globe', href: '/?view=academy' },
-    { label: 'Life Adventures', icon: 'heart', href: '/?view=academy' },
-    { label: 'African Farm', icon: 'leaf', href: '/?view=academy' },
+    { label: 'World Builder', icon: 'globe', href: '/creative-studio.html' },
+    { label: 'Life Adventures', icon: 'heart', href: '/milestone-achievement.html' },
+    { label: 'African Farm', icon: 'leaf', soon: true },
   ];
   let parentDashboardChildFilter = 'all';
   const PARENT_PREFERENCES_KEY = 'idilewa-parent-preferences';
@@ -5455,7 +5455,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ? `<p class="family-empty-inline" role="alert">${esc(parentDashboardError)}</p>`
         : '';
     const modules = PARENT_DASHBOARD_MODULES
-      .map((item) => `<a class="family-reference-module" href="${item.href}"><span>${icon(item.icon, 21)}</span><strong>${item.label}</strong></a>`)
+      .map((item) => (item.soon
+        ? `<span class="family-reference-module is-soon"><span>${icon(item.icon, 21)}</span><strong>${item.label}</strong><small>Coming soon</small></span>`
+        : `<a class="family-reference-module" href="${item.href}"><span>${icon(item.icon, 21)}</span><strong>${item.label}</strong></a>`))
       .join('');
     return renderParentWorkspace('parent-dashboard', `<div class="family-reference-dashboard">
       ${renderParentMeetingAlerts()}
@@ -5492,7 +5494,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           ${upcomingLesson}
         </section>
         <section class="family-reference-panel family-reference-explore-panel" aria-labelledby="family-reference-modules-heading">
-          <header class="family-reference-panel-heading"><h2 id="family-reference-modules-heading">Explore Ìdíléwa Learning</h2><a href="/?view=academy">All modules ${icon('arrow', 13)}</a></header>
+          <header class="family-reference-panel-heading"><h2 id="family-reference-modules-heading">Explore Ìdíléwa Learning</h2><a href="/voice_lessons.html">All modules ${icon('arrow', 13)}</a></header>
           <div class="family-reference-modules">${modules}</div>
         </section>
       </div>
@@ -5500,7 +5502,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <section class="family-reference-panel family-reference-guidance" aria-labelledby="family-reference-guidance-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-guidance-heading">A Little Guidance</h2></header>
           <p>Short, Steady Practice Beats Long Sessions. Ten Minutes A Day Builds Confidence, And Every Finished Lesson Is Worth Celebrating Together.</p>
-          <a href="/?view=academy">Explore Ìdíléwa Learning ${icon('arrow', 13)}</a>
+          <a href="/voice_lessons.html">Explore Ìdíléwa Learning ${icon('arrow', 13)}</a>
         </section>
         <section class="family-reference-panel" aria-labelledby="family-reference-achievements-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-achievements-heading">Recent Activity</h2><a href="/milestone-achievement.html" aria-label="View All Rewards">${icon('star', 16)}</a></header>
