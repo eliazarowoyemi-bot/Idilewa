@@ -41,6 +41,20 @@ function validAge(age) {
   return DATA.ageStories.some((story) => story.age === age);
 }
 
+// The journey is its own screen, so its age lives in the URL: #/heritage-library?journey=6–8
+function requestedJourneyAge() {
+  if (typeof window === 'undefined') return '';
+  const match = String(window.location?.hash || '').match(/[?&]journey=([^&]*)/);
+  if (!match) return '';
+  let age = match[1];
+  try {
+    age = decodeURIComponent(age.replace(/\+/g, ' '));
+  } catch {
+    return '';
+  }
+  return validAge(age) ? age : '';
+}
+
 function ensureProgressLoaded() {
   if (progressLoaded) return;
   progressLoaded = true;
@@ -192,7 +206,7 @@ function renderStageContent(story, progress) {
         <p>You completed your Ìwà l'ẹwà learning journey.</p>
         <span class="heritage-completion-mark">Wisdom Star · Ages ${escapeHtml(story.age)}</span>
         <p class="heritage-muted">Good character grows through the choices we make. This learning marker is not a verified credential.</p>
-        <a class="button button-outline" href="#heritage-age-paths">Explore another age</a>
+        <a class="button button-outline" href="#/heritage-library" data-route="heritage-library">Explore another age</a>
       </div>`;
     default:
       return '';
@@ -207,10 +221,10 @@ function renderLearningJourney() {
     <header class="heritage-learning-heading">
       <div>
         <p class="heritage-age-label">Ages ${escapeHtml(story.age)} · ${STEPS[progress.step]}</p>
-        <h2 id="heritage-learning-title" tabindex="-1">${escapeHtml(progress.lang === 'yo' && Array.isArray(story.yo) ? story.yoTitle : story.title)}</h2>
+        <h1 id="heritage-learning-title" tabindex="-1">${escapeHtml(progress.lang === 'yo' && Array.isArray(story.yo) ? story.yoTitle : story.title)}</h1>
         <p class="heritage-proverb" lang="yo">Ìwà l'ẹwà · Good character is beauty</p>
       </div>
-      <a class="heritage-change-age" href="#heritage-age-paths">Choose another age</a>
+      <a class="heritage-change-age" href="#/heritage-library" data-route="heritage-library">← All age journeys</a>
     </header>
     <nav class="heritage-stage-nav" aria-label="Learning stages">
       <ol>${STEPS.map((label, index) => `<li>
@@ -398,6 +412,11 @@ function renderCatalogue() {
 
 export function renderHeritageLibrary() {
   ensureProgressLoaded();
+  const journeyAge = requestedJourneyAge();
+  if (journeyAge) {
+    activeAge = journeyAge;
+    return renderAgeJourney();
+  }
   const ages = DATA.ageStories;
   const ageCards = ages.map((story) => `<button type="button" class="heritage-age-card" data-action="heritage-select-age" data-age="${escapeHtml(story.age)}" aria-pressed="${story.age === activeAge}">
     <img src="${story.src}" alt="${escapeHtml(story.alt)}" width="${story.width}" height="${story.height}" ${story.age === DEFAULT_AGE ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
@@ -418,11 +437,22 @@ export function renderHeritageLibrary() {
       </header>
       <div class="heritage-age-grid">${ageCards}</div>
     </section>
-    ${renderLearningJourney()}
     ${renderCatalogue()}
   </div>`;
   requestAnimationFrame(updateHeritageCatalogue);
   return markup;
+}
+
+// One journey fills the screen; the age grid and catalogue belong to the index.
+function renderAgeJourney() {
+  const story = currentStory();
+  return `<div class="container route-page heritage-library-page heritage-journey-page">
+    <div class="breadcrumbs"><a href="#/index" data-route="index">Home</a><span class="breadcrumb-sep" aria-hidden="true"></span><a href="#/heritage-library" data-route="heritage-library">Heritage Library</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>Ages ${escapeHtml(story.age)}</strong></div>
+    <figure class="heritage-journey-hero">
+      <img src="${story.src}" alt="${escapeHtml(story.alt)}" width="${story.width}" height="${story.height}" fetchpriority="high" decoding="async">
+    </figure>
+    ${renderLearningJourney()}
+  </div>`;
 }
 
 export function handleHeritageFieldChange(element) {

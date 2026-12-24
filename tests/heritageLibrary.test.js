@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   filterHeritageRecords,
   getHeritageCollectionCounts,
+  renderHeritageLibrary,
 } from '../src/heritageLibrary.js';
+import { HERITAGE_LIBRARY_DATA } from '../src/heritageLibraryData.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const heritageSource = await readFile(new URL('../src/heritageLibrary.js', import.meta.url), 'utf8');
 const heritageCssSource = await readFile(new URL('../src/heritageLibrary.css', import.meta.url), 'utf8');
@@ -72,4 +79,50 @@ test('collection counts use the records actually available', () => {
     History: 1,
     Poetry: 0,
   });
+});
+
+test('every age card shows a photo of its own', () => {
+  const stories = HERITAGE_LIBRARY_DATA.ageStories;
+  const sources = stories.map((story) => story.src);
+  assert.equal(new Set(sources).size, sources.length, 'two age cards share one photo');
+  for (const story of stories) {
+    const file = path.join(root, 'public', story.src.replace(/^\//, ''));
+    assert.ok(existsSync(file), `${story.age} points at a missing file: ${story.src}`);
+    assert.ok(story.alt && story.alt.length > 10, `${story.age} needs alt text describing its photo`);
+    assert.match(story.src, /-800_/, `${story.age} should use the 800px variant in a card`);
+    assert.equal(story.width, 800, `${story.age} width must match the 800px file`);
+    assert.equal(story.height, 450, `${story.age} height must match the 800px file`);
+  }
+});
+
+function renderWithHash(hash) {
+  globalThis.window = { location: { hash }, localStorage: { getItem: () => null, setItem: () => {} } };
+  globalThis.requestAnimationFrame = () => {};
+  try {
+    return renderHeritageLibrary();
+  } finally {
+    delete globalThis.window;
+    delete globalThis.requestAnimationFrame;
+  }
+}
+
+test('a journey link opens that journey as its own screen', () => {
+  const html = renderWithHash(`#/heritage-library?journey=${encodeURIComponent('6–8')}`);
+  assert.match(html, /heritage-learning-panel/, 'the journey must render');
+  assert.match(html, /The Colourful Kite/, 'the journey must be the one the URL asked for');
+  assert.doesNotMatch(html, /heritage-age-grid/, 'the age cards belong to the library index');
+  assert.match(html, /href="#\/heritage-library"[^>]*>← All age journeys/, 'the journey must lead back to the index');
+});
+
+test('the library index links to journeys instead of embedding one', () => {
+  const html = renderWithHash('#/heritage-library');
+  assert.match(html, /heritage-age-grid/, 'the index shows the age cards');
+  assert.match(html, /data-action="heritage-select-age"/, 'a card opens a journey');
+  assert.doesNotMatch(html, /heritage-learning-panel/, 'the index must not embed a journey below the cards');
+});
+
+test('an unknown journey age falls back to the library index', () => {
+  const html = renderWithHash(`#/heritage-library?journey=${encodeURIComponent('99–100')}`);
+  assert.match(html, /heritage-age-grid/);
+  assert.doesNotMatch(html, /heritage-learning-panel/);
 });

@@ -8352,13 +8352,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (action.startsWith('aichat-')) { handleAiConversationAction(action, el); return; }
     if (action.startsWith('heritage-')) {
       if (handleHeritageAction(action, el)) {
+        if (action === 'heritage-select-age') {
+          // A journey opens on its own screen, so it gets its own URL.
+          navigate('heritage-library', { journey: el.dataset.age });
+          // navigate() sets the hash, so the hashchange listener paints the journey on the next task.
+          setTimeout(() => document.getElementById('heritage-learning-title')?.focus({ preventScroll: true }), 0);
+          return;
+        }
         render();
         requestAnimationFrame(() => {
-          const target = action === 'heritage-select-age'
-            ? document.querySelector('.heritage-age-card[aria-pressed="true"]')
-            : action === 'heritage-step'
-              ? document.querySelector('[data-action="heritage-step"][aria-current="step"]')
-              : document.getElementById('heritage-learning-title');
+          const target = action === 'heritage-step'
+            ? document.querySelector('[data-action="heritage-step"][aria-current="step"]')
+            : document.getElementById('heritage-learning-title');
           target?.focus({ preventScroll: true });
         });
       }
