@@ -5,7 +5,8 @@
 --   Project jimiykxrjetomvpeoaeu -> SQL Editor -> New query -> Run
 --
 -- It is safe to run more than once. Nothing here is destructive.
--- Step 1 only reads. Steps 2-4 repair data. Step 5 is optional and commented.
+-- Step 1 only reads. Step 2 adds a column that a pending migration would add.
+-- Steps 3-5 repair data. Step 6 is optional and commented.
 --
 -- What this cannot fix: Supabase's own Auth SMTP. The live project answers
 -- /auth/v1/recover with "Error sending recovery email", so no message leaves
@@ -46,7 +47,49 @@ WHERE p.id IS NULL AND u.email IS NOT NULL;
 
 
 -- ----------------------------------------------------------------------------
--- 2. REPAIR: create the missing profile rows.
+-- 2. SCHEMA GUARD: profiles.gender arrives with migration
+--    20261220120000_tutor_gender.sql. A project that has not run it rejects any
+--    insert that names the column, including the repair below.
+-- ----------------------------------------------------------------------------
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS gender TEXT;
+
+ALTER TABLE public.profiles
+  DROP CONSTRAINT IF EXISTS profiles_gender_check;
+
+ALTER TABLE public.profiles
+  ADD CONSTRAINT profiles_gender_check
+  CHECK (gender IS NULL OR gender IN ('female', 'male'));
+
+-- Fail with a readable list instead of Postgres error 42703 when this project
+-- is further behind than one migration.
+DO $$
+DECLARE
+  missing TEXT;
+BEGIN
+  SELECT string_agg(c, ', ' ORDER BY c)
+    INTO missing
+  FROM unnest(ARRAY[
+    'id', 'email', 'name', 'role', 'avatar_url', 'points', 'streak',
+    'parent_consent_request_id', 'gender'
+  ]) AS c
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'profiles'
+      AND column_name = c
+  );
+
+  IF missing IS NOT NULL THEN
+    RAISE EXCEPTION 'public.profiles is missing: %. Apply the pending migrations in supabase/migrations first.', missing;
+  END IF;
+END;
+$$;
+
+
+-- ----------------------------------------------------------------------------
+-- 3. REPAIR: create the missing profile rows.
 --    Mirrors public.handle_new_user() so a repaired row looks like a new one.
 -- ----------------------------------------------------------------------------
 INSERT INTO public.profiles (
@@ -79,7 +122,7 @@ ON CONFLICT (id) DO NOTHING;
 
 
 -- ----------------------------------------------------------------------------
--- 3. REPAIR: guarantee the sign-up trigger exists, so no new account can
+-- 4. REPAIR: guarantee the sign-up trigger exists, so no new account can
 --    arrive without a profile row. Same body as the latest migration.
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -163,7 +206,7 @@ CREATE TRIGGER on_auth_user_created
 
 
 -- ----------------------------------------------------------------------------
--- 4. CHECK: the rate-limit function the recovery endpoint calls must exist,
+-- 5. CHECK: the rate-limit function the recovery endpoint calls must exist,
 --    or every "Forgot password?" request answers 503.
 -- ----------------------------------------------------------------------------
 SELECT
@@ -189,7 +232,7 @@ SELECT
 
 
 -- ----------------------------------------------------------------------------
--- 5. OPTIONAL: mark a legacy account's email as confirmed.
+-- 6. OPTIONAL: mark a legacy account's email as confirmed.
 --    Only run this when step 1 shows email_confirmed = false for an address you
 --    know belongs to a real person. Password reset itself does not need it, but
 --    sign-in refuses an unconfirmed account.
