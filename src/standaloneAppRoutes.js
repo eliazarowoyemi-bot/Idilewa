@@ -460,6 +460,11 @@ body:has(.layout:not(.hidden)) .banner{display:none}
 .card strong{grid-column:2;margin:0;font-size:15px;line-height:1.2;color:#12301f}
 .card:active{transform:scale(.995)}
 #welcome:not(.hidden)~.mobileTools{display:none}
+.mobileTools{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px 0}
+.mobileTools button{min-height:44px;font-size:13px}
+/* The paint canvas keeps its 1000x650 shape, so the sheet fills its card. */
+.canvaswrap:has(#paint:not(.hidden)){height:auto;min-height:0;aspect-ratio:1000/650}
+.canvaswrap:has(#paint:not(.hidden)) #paint{width:100%;height:100%}
 #app{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 }
 </style>`;
