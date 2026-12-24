@@ -86,38 +86,34 @@ test('the greeting is title case, never shouted', () => {
   assert.equal(displayName('  samuel   owoyemi '), 'Samuel Owoyemi');
   assert.equal(displayName("o'brien mcdonald"), "O'Brien Mcdonald");
   assert.equal(displayName(''), '');
-  assert.match(gateMarkup('parent', 'Hammedy Oni'), /<p class="id-gate__eyebrow">Signed In As Hammedy Oni<\/p>/);
-  assert.match(gateMarkup('tutor', 'samuel owoyemi'), />Signed In As Samuel Owoyemi</);
+  assert.match(gateMarkup('parent', 'Hammedy Oni'), /<span class="id-gate__eyebrow">Signed in as Hammedy Oni<\/span>/);
+  assert.match(gateMarkup('tutor', 'samuel owoyemi'), />Signed in as Samuel Owoyemi</);
   assert.doesNotMatch(gateStyles, /\.id-gate__eyebrow \{[^}]*text-transform: uppercase/);
 });
 
-test('each role is handed off to its own page', () => {
+test('each role is offered its own page and is never moved there unasked', () => {
   const parent = gateMarkup('parent', 'Ada Obi');
-  assert.match(parent, /Taking you to your dashboard/);
-  assert.match(parent, /<a class="id-gate__primary" href="\/parents\.html#\/parent-dashboard"[^>]*>Open the parent dashboard<\/a>/);
+  assert.match(parent, /<a class="id-gate__primary" href="\/parents\.html#\/parent-dashboard"[^>]*>Open dashboard<\/a>/);
 
   const tutor = gateMarkup('tutor', 'Ada Obi');
-  assert.match(tutor, /Taking you to the tutor portal/);
-  assert.match(tutor, /<a class="id-gate__primary" href="\/educator-portal\.html#\/tutor-dashboard"[^>]*>Open the tutor portal<\/a>/);
+  assert.match(tutor, /<a class="id-gate__primary" href="\/educator-portal\.html#\/tutor-dashboard"[^>]*>Open tutor portal<\/a>/);
 
   const learner = gateMarkup('learner', 'Ada Obi');
-  assert.match(learner, /Your lessons are ready/);
-  assert.match(learner, /<button class="id-gate__primary" type="button" data-gate-action="handoff">Start learning<\/button>/);
-  assert.doesNotMatch(learner, /href=/);
+  assert.match(learner, /<a class="id-gate__primary" href="#learning"[^>]*>Go to my lessons<\/a>/);
 
   assert.equal(gateMarkup('guest'), '');
 });
 
-test('the card never offers a sign-out', () => {
+test('the card never offers a sign-out and always offers a way to stay', () => {
   for (const kind of ['parent', 'tutor', 'learner']) {
     const markup = gateMarkup(kind, 'Ada Obi');
     assert.doesNotMatch(markup, /Sign out/i);
     assert.doesNotMatch(markup, /use-child-account/);
-    assert.equal((markup.match(/id-gate__progress/g) || []).length, 1);
+    assert.equal((markup.match(/data-gate-action="dismiss"/g) || []).length, 1);
   }
 });
 
-test('a parent is carried to the dashboard on its own after the hand-off delay', async () => {
+test('a signed-in parent reads the homepage with a card, and is never carried away', async () => {
   const { documentObject, classes, created, elements } = fakeDom();
   const windowObject = fakeWindow({ id: 'p1', role: 'parent', name: 'Ada Obi' });
 
@@ -125,39 +121,40 @@ test('a parent is carried to the dashboard on its own after the hand-off delay',
     documentObject,
     windowObject,
     getUser: () => windowObject.user,
-    handoffDelayMs: 5,
   });
 
   assert.equal(created.length, 1);
   assert.equal(created[0].dataset.role, 'parent');
-  assert.match(created[0].innerHTML, /Signed In As Ada Obi/);
-  assert.equal(elements['site-header'].attributes.inert, true);
-  assert.equal(classes.has('id-gate-lock'), true);
-  assert.deepEqual(windowObject.assigned, []);
+  assert.match(created[0].innerHTML, /Signed in as Ada Obi/);
+  assert.equal(elements['site-header'].attributes.inert, undefined, 'the page is never blocked');
+  assert.equal(classes.has('id-gate-lock'), false);
+  assert.equal(documentObject.body.appended[0].className, 'id-gate');
 
-  await wait(30);
-  assert.deepEqual(windowObject.assigned, ['/parents.html#/parent-dashboard']);
+  await wait(60);
+  assert.deepEqual(windowObject.assigned, [], 'nothing moves the page on its own');
 
   dispose();
 });
 
-test('a tutor is carried to the tutor portal', async () => {
-  const { documentObject } = fakeDom();
+test('a tutor reads the homepage with a card that opens the tutor portal', async () => {
+  const { documentObject, created } = fakeDom();
   const windowObject = fakeWindow({ id: 't1', role: 'educator', name: 'Samuel Owoyemi' });
 
   const dispose = installHomeRoleGate({
     documentObject,
     windowObject,
     getUser: () => windowObject.user,
-    handoffDelayMs: 5,
   });
 
-  await wait(30);
-  assert.deepEqual(windowObject.assigned, ['/educator-portal.html#/tutor-dashboard']);
+  assert.equal(created.length, 1);
+  assert.match(created[0].innerHTML, /href="\/educator-portal\.html#\/tutor-dashboard"/);
+
+  await wait(60);
+  assert.deepEqual(windowObject.assigned, []);
   dispose();
 });
 
-test('a learner stays on the learning space and the card steps aside', async () => {
+test('a learner is offered the lessons on the same page', async () => {
   const { documentObject, created, elements, classes } = fakeDom();
   const windowObject = fakeWindow({ id: 'c1', role: 'child', name: 'Ada Obi' });
 
@@ -165,21 +162,20 @@ test('a learner stays on the learning space and the card steps aside', async () 
     documentObject,
     windowObject,
     getUser: () => windowObject.user,
-    handoffDelayMs: 5,
   });
 
   assert.equal(created.length, 1);
   assert.equal(created[0].dataset.role, 'learner');
+  assert.match(created[0].innerHTML, /href="#learning"/);
 
   await wait(30);
   assert.deepEqual(windowObject.assigned, []);
-  assert.equal(created[0].removed, true);
+  assert.equal(created[0].removed, false, 'the learner keeps the card until they dismiss it');
   assert.equal(elements['site-header'].attributes.inert, undefined);
   assert.equal(classes.has('id-gate-lock'), false);
-  assert.equal(elements.learning.scrolled?.block, 'start');
 
   windowObject.listeners.get('idilewa:auth-state-changed')();
-  assert.equal(created.length, 1, 'the card does not come back for the same learner');
+  assert.equal(created.length, 1, 'the card is not duplicated on an auth event');
 
   dispose();
 });
@@ -191,7 +187,6 @@ test('a guest never sees the card', () => {
       documentObject,
       windowObject: fakeWindow(user),
       getUser: () => user,
-      handoffDelayMs: 5,
     });
     assert.equal(created.length, 0);
   }
@@ -206,7 +201,6 @@ test('a parent who taps Home from the dashboard stays on the homepage', async ()
     documentObject,
     windowObject,
     getUser: () => windowObject.user,
-    handoffDelayMs: 5,
   });
 
   assert.equal(created.length, 0);
@@ -222,7 +216,6 @@ test('a parent who taps Home from the dashboard stays on the homepage', async ()
     documentObject: nextDom.documentObject,
     windowObject: nextWindow,
     getUser: () => nextWindow.user,
-    handoffDelayMs: 5,
   });
   assert.equal(nextDom.created.length, 0);
   await wait(30);
@@ -239,7 +232,6 @@ test('a homepage section link such as ?view=academy is not taken away from a par
     documentObject,
     windowObject,
     getUser: () => windowObject.user,
-    handoffDelayMs: 5,
   });
 
   assert.equal(created.length, 0);
@@ -254,11 +246,10 @@ test('a homepage section link such as ?view=academy is not taken away from a par
     documentObject: plainDom.documentObject,
     windowObject: plainWindow,
     getUser: () => plainWindow.user,
-    handoffDelayMs: 5,
   });
   assert.equal(plainDom.created.length, 1);
   await wait(30);
-  assert.deepEqual(plainWindow.assigned, ['/parents.html#/parent-dashboard']);
+  assert.deepEqual(plainWindow.assigned, [], 'a plain visit is greeted, never redirected');
   disposePlain();
 });
 

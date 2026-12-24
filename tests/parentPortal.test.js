@@ -72,8 +72,9 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /family-reference-module/);
   assert.match(appSource, /const parentPortal = currentUser\?\.role === 'parent'/);
   assert.match(appSource, /route: 'parent-dashboard', label: 'Overview'/);
-  assert.match(appSource, /const links = PARENT_DASHBOARD_NAV\.map\(\(item\) => \{/);
-  assert.match(appSource, /const href = item\.href \|\| `#\/\$\{item\.route\}`;/);
+  assert.match(appSource, /const links = PARENT_DASHBOARD_NAV\.map\(\(item\) => navLink\(item, 17, 'family-sidebar-link'\)\)\.join\(''\);/);
+  assert.match(appSource, /const drawerLinks = PARENT_DASHBOARD_NAV\.map\(\(item\) => navLink\(item, 18, 'family-drawer-link'\)\)\.join\(''\);/);
+  assert.match(appSource, /function parentNavHref\(item\) \{\s*if \(item\.href\) return item\.href;\s*return `#\/\$\{item\.route\}\$\{item\.section \? `\?section=\$\{item\.section\}` : ''\}`;/);
   assert.match(dashboardDataSource, /weeklyActivity/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-sidebar \{[^}]*background: #FFFFFF;/i);
   assert.match(styleSource, /\.family-reference-metrics \{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
@@ -161,6 +162,37 @@ test('parent learning cards link to their working destination screens', () => {
     assert.match(appSource, new RegExp(`label: '${label}'.*href: '${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
   }
   assert.match(appSource, /class="family-reference-module" href="\$\{item\.href\}"/);
+});
+
+test('every parent menu entry opens a destination of its own', () => {
+  const navStart = appSource.indexOf('const PARENT_DASHBOARD_NAV = [');
+  assert.ok(navStart > -1, 'the parent menu is declared');
+  const navEnd = appSource.indexOf('\n  ];', navStart);
+  assert.ok(navEnd > navStart, 'the parent menu closes before the modules');
+  const entries = [...appSource.slice(navStart, navEnd).matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
+  assert.equal(entries.length, 9, 'nine menu entries');
+  const destinations = entries.map((entry) => {
+    const href = entry.match(/href: '([^']+)'/)?.[1];
+    const route = entry.match(/route: '([^']+)'/)?.[1];
+    const section = entry.match(/section: '([^']+)'/)?.[1];
+    return href || `${route}${section ? `:${section}` : ''}`;
+  });
+  assert.equal(new Set(destinations).size, destinations.length, 'no two entries open the same screen');
+  assert.ok(destinations.includes('/?visit=home'), 'Home opens the public homepage');
+  assert.ok(destinations.includes('/family-tasks.html'), 'Family tasks opens its own page');
+  assert.ok(destinations.includes('parent-settings:controls'), 'Parental controls opens its own panel');
+});
+
+test('Parental controls is a real destination inside settings, not a copy of Settings', () => {
+  assert.match(appSource, /\{ route: 'parent-settings', section: 'controls', label: 'Parental controls', icon: 'shield' \}/);
+  assert.doesNotMatch(appSource, /\{ route: 'parent-settings', label: 'Parental controls'/);
+  assert.match(appSource, /function renderParentSettings\(params = \{\}\) \{\s*const controlsView = params\.section === 'controls';/);
+  assert.match(appSource, /id="family-parental-controls"/);
+  assert.match(appSource, /activeKey: controlsView \? 'parent-settings:controls' : 'parent-settings'/);
+  assert.match(appSource, /crumb: controlsView \? 'Parental controls' : undefined/);
+  assert.match(appSource, /data-section="\$\{item\.section\}"/);
+  assert.match(appSource, /document\.getElementById\('family-parental-controls'\)\?\.scrollIntoView/);
+  assert.match(styleSource, /\.family-controls-panel \{ grid-column: 1 \/ -1; padding: 16px 15px 6px; scroll-margin-top: 88px; \}/);
 });
 
 test('parent learning cards never send a signed-in parent back to the dashboard', () => {
