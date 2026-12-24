@@ -168,9 +168,9 @@ function readInitialCurrency() {
   try {
     const stored = localStorage.getItem(CURRENCY_STORAGE_KEY) || '';
     const match = getCurrency(stored);
-    return match ? match.code : 'USD';
+    return match ? match.code : 'GBP';
   } catch {
-    return 'USD';
+    return 'GBP';
   }
 }
 
@@ -898,12 +898,13 @@ export function initPhase2FunnelAndInfo({
         id: 'free',
         eyebrow: 'Everyone',
         featured: false,
-        ctaLabel: 'Start Free',
+        ctaLabel: 'Get started free',
         features: [
-          '20-stage Language Academy path',
-          'Yorùbá, Igbo, Hausa & Kiswahili',
-          'All 11 Code Playground quests',
-          'Heritage Stories & offline tutor',
+          '1 learner profile',
+          'Basic language lessons',
+          'Selected learning games',
+          'Introductory reading activities',
+          'Limited daily practice',
         ],
       },
       {
@@ -912,10 +913,12 @@ export function initPhase2FunnelAndInfo({
         featured: true,
         ctaLabel: 'Choose Family',
         features: [
-          'Unlimited learner profiles',
-          'Family Tasks & parent approval',
-          'Live Zoom language lessons',
-          'Shared heritage progress tracking',
+          'Up to 3 learner profiles',
+          'All Premium features',
+          'Dedicated parent dashboard',
+          'Individual progress reports',
+          'Family tasks and rewards',
+          'Priority support',
         ],
       },
       {
@@ -924,10 +927,13 @@ export function initPhase2FunnelAndInfo({
         featured: false,
         ctaLabel: 'Choose Premium',
         features: [
-          'Unlimited learner profiles',
-          'Full audio & pronunciation drills',
-          'Priority access to new labs',
-          'Cross-device progress sync',
+          '1 learner profile',
+          'All Free features',
+          'All available languages',
+          'Reading and pronunciation',
+          'Advanced learning activities',
+          'Personalised progress tracking',
+          'Fair-use AI learning tools',
         ],
       },
     ];
