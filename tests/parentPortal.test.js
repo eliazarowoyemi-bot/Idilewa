@@ -15,7 +15,7 @@ const parentAvatarMigrationSource = await readFile(new URL('../supabase/migratio
 test('Family portal exposes landing, account, dashboard, learning and settings routes', () => {
   for (const route of [
     'families', 'parent-login', 'parent-signup', 'parent-dashboard', 'parent-children',
-    'parent-progress', 'parent-messages', 'parent-settings'
+    'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings'
   ]) {
     assert.match(appSource, new RegExp(`'${route}'`));
     assert.match(appSource, new RegExp(`case '${route}':`));
@@ -168,6 +168,37 @@ test('parent learning cards never send a signed-in parent back to the dashboard'
   const list = modules.slice(0, modules.indexOf('];'));
   assert.doesNotMatch(list, /\/\?view=/);
   assert.doesNotMatch(list, /href: '\/heritage-library'/);
+});
+
+test('the Rewards menu item opens the family rewards view, not the Life Adventures game', () => {
+  assert.match(appSource, /'parent-progress', 'parent-rewards', 'parent-messages'/);
+  assert.match(appSource, /'parent-rewards': 'Rewards'/);
+  assert.match(appSource, /case 'parent-rewards':/);
+  assert.match(appSource, /if \(page === 'parent-rewards'\) return renderParentRewards\(\);/);
+  assert.match(appSource, /\{ route: 'parent-rewards', label: 'Rewards', icon: 'star' \}/);
+  assert.doesNotMatch(appSource, /\{ href: '\/milestone-achievement\.html', label: 'Rewards'/);
+  assert.match(appSource, /<a href="#\/parent-rewards" data-route="parent-rewards" aria-label="View All Rewards">/);
+});
+
+test('rewards artwork comes from the approved scene set and badges count saved activity only', () => {
+  assert.match(appSource, /const heroArt = V5_ASSETS\.sceneCraftProud;/);
+  assert.match(appSource, /<img src="\$\{heroArt\.sm\}" srcset="\$\{heroArt\.srcset\}"/);
+  for (const art of ['vocabulary', 'academy', 'coding', 'presentation', 'life', 'money']) {
+    assert.match(appSource, new RegExp(`art: '${art}'`));
+  }
+  assert.match(appSource, /const value = Math\.floor\(Number\(child\?\.\[metric\]\)\);/);
+  assert.match(appSource, /earned: rewardCount\(child, badge\.metric\) >= badge\.target/);
+  assert.match(appSource, /<article class="family-reward-badge\$\{badge\.earned \? ' is-earned' : ''\}">/);
+  assert.match(appSource, /Rewards begin once this child signs in on their own learner account\./);
+  assert.match(appSource, /Rewards are counted from saved learning activity only\./);
+});
+
+test('rewards stay readable on a phone', () => {
+  assert.match(styleSource, /\.family-reward-badges \{ margin-top: 14px; display: grid; grid-template-columns: repeat\(6, minmax\(0,1fr\)\); gap: 8px; \}/);
+  assert.match(styleSource, /@media \(max-width: 760px\) \{\s*\.family-rewards-hero \{ grid-template-columns: minmax\(0,1fr\); padding: 16px; gap: 14px; \}/);
+  assert.match(styleSource, /\.family-reward-badges \{ grid-template-columns: repeat\(3, minmax\(0,1fr\)\); \}/);
+  assert.match(styleSource, /\.family-rewards-hero-art \{ order: -1;/);
+  assert.match(styleSource, /\.family-rewards-note \{ grid-template-columns: minmax\(0,1fr\);/);
 });
 
 test('modules without an interface yet read as coming soon instead of linking nowhere', () => {
