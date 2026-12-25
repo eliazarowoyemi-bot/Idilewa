@@ -20,7 +20,7 @@ import {
 import { V5_ASSETS, V5_UNITS } from './v5Assets.js';
 import { playCelebrateFanfare, playCorrectChime, playTapPop, playWrongThud } from './uiSoundEffects.js';
 import { getPronunciationGuide } from './legacyLearningEngine.js';
-import { speakOnDevice } from './deviceVoice.js';
+import { speakPhrase as speakPhraseAudio } from './phraseSpeech.js';
 
 const STAGES = [
   'Welcome & greetings',
@@ -305,13 +305,7 @@ function toggleSavePhrase(lang, nativeText, englishText) {
 function speakPhrase(text, lang, rate = 0.95) {
   const clean = String(text || '').trim();
   if (!clean) return;
-  const code = VOICE_CODES[lang] || 'en-US';
-  // Speaking with a voice the device does not have read Yorùbá in English, and
-  // the tone contour underneath it only made the muddle louder.
-  const spoke = speakOnDevice(clean, code, { rate }) === 'device';
-  if (!spoke && rate <= 1 && typeof window.IdilewaVoice?.playPhrase === 'function') {
-    window.IdilewaVoice.playPhrase(clean, lang);
-  }
+  void speakPhraseAudio(clean, VOICE_CODES[lang] || lang, { rate });
 }
 
 function shuffleDeterministic(list, seed) {

@@ -21,7 +21,7 @@ import {
   getCurrency,
   getPriceMinorUnits,
 } from './billingCatalog.js';
-import { speakOnDevice } from './deviceVoice.js';
+import { speakPhrase } from './phraseSpeech.js';
 
 const ONBOARDING_KEY = 'idilewa_onboarding_complete';
 const ONBOARDING_PREFS_KEY = 'idilewa-onboarding-preferences';
@@ -115,9 +115,7 @@ function speakSample(text, speechLang, buttonEl = null) {
     buttonEl.classList.add('is-speaking');
     window.setTimeout(() => buttonEl.classList.remove('is-speaking'), 900);
   }
-  // A device with no voice for this language stays quiet rather than reading
-  // Yorùbá with an English voice.
-  speakOnDevice(text, speechLang, { rate: 0.85 });
+  void speakPhrase(text, speechLang, { rate: 0.85 });
 }
 
 function loadPrefs() {

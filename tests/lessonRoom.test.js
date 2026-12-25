@@ -145,15 +145,44 @@ test('only the tutor who created the lesson may share a screen', () => {
   assert.equal(canShareScreen(), false);
 
   // The control is built by one function, and that function asks the rule.
-  assert.match(room, /const canShare = canShareScreen\(\{ isHost: state\.isHost, supported: screenSupported\(\) \}\)/);
-  assert.match(room, /if \(!canShare\) return '';/);
+  assert.match(room, /const supported = screenSupported\(\);/);
+  assert.match(room, /const canShare = canShareScreen\(\{ isHost: state\.isHost, supported \}\)/);
+  assert.match(room, /if \(canShare\) \{/);
   assert.match(room, /Only the tutor who created this lesson can share the screen/);
+});
+
+test('the host cannot miss the screen control once the lesson is live', () => {
+  // A banner with the action inside it, not only a small toolbar icon.
+  assert.match(room, /function hostScreenBanner\(\)/);
+  assert.match(room, /if \(!state\.isHost \|\| !screenSupported\(\) \|\| state\.phase !== 'live'\) return '';/);
+  assert.match(room, /<strong>You are the tutor for this lesson\.<\/strong> Share your screen so the learner can follow along\./);
+  assert.match(room, /data-room-action="screen">Share my screen<\/button>/);
+  assert.match(room, /<strong>You are sharing your screen\.<\/strong>/);
+  assert.match(room, /\$\{hostScreenBanner\(\)\}/);
+
+  // The lobby offers to join and share in one press.
+  assert.match(room, /data-room-action="join-share">Join and share my screen<\/button>/);
+  assert.match(room, /async function joinThenShare\(\) \{\n  await join\(\);/);
+  assert.match(room, /case 'join-share': void joinThenShare\(\); break;/);
+
+  // A signed-in tutor the room did not recognise gets the reason, not silence.
+  assert.match(room, /case 'screen-explain': \{/);
+  assert.match(room, /if \(!state\.me\.userId\) return '';/);
+  assert.match(room, /data-room-action="screen-explain"/);
+});
+
+test('the booking owner counts as the host when the meeting row disagrees', () => {
+  assert.match(server, /async function hostIdsFor\(admin, meeting\)/);
+  assert.match(server, /\.from\('lesson_bookings'\)/);
+  assert.match(server, /\.eq\('meeting_id', meeting\.id\)/);
+  assert.match(server, /return hosts\.has\(userId\);/);
+  assert.match(server, /const isHost = await callerIsHost\(admin, req, meeting\);/);
 });
 
 test('the room learns who the host is from the server, not from the browser', () => {
   assert.match(room, /Authorization: `Bearer \$\{token\}`/);
   assert.match(room, /state\.isHost = payload\.room\.isHost === true;/);
-  assert.match(server, /callerIsHost\(admin, req, meeting\.educator_id\)/);
+  assert.match(server, /const isHost = await callerIsHost\(admin, req, meeting\);/);
   assert.match(server, /\.select\('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at,educator_id'\)/);
   // The host id decides the answer; it is never handed to the browser.
   assert.doesNotMatch(server, /educator_id:\s*meeting\.educator_id/);

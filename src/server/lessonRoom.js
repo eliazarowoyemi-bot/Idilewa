@@ -15,9 +15,34 @@ export function lessonRoomUrl(meetingId) {
  * A room link is public, so the host check has to come from a real session token.
  * No token, an expired token or a different tutor all answer "not the host".
  */
-async function callerIsHost(admin, req, educatorId) {
-  const host = typeof educatorId === 'string' ? educatorId.trim() : '';
-  if (!host) return false;
+/**
+ * The tutor who created the lesson owns the screen. A lesson booked through the
+ * family flow records the same tutor on lesson_bookings, so both places count:
+ * one missing column should not strip the tutor of the only way to present.
+ */
+async function hostIdsFor(admin, meeting) {
+  const ids = new Set();
+  const owner = typeof meeting?.educator_id === 'string' ? meeting.educator_id.trim() : '';
+  if (owner) ids.add(owner);
+  if (meeting?.id) {
+    try {
+      const { data } = await admin
+        .from('lesson_bookings')
+        .select('educator_id')
+        .eq('meeting_id', meeting.id)
+        .maybeSingle();
+      const booked = typeof data?.educator_id === 'string' ? data.educator_id.trim() : '';
+      if (booked) ids.add(booked);
+    } catch {
+      // The meeting owner above is still enough to answer.
+    }
+  }
+  return ids;
+}
+
+async function callerIsHost(admin, req, meeting) {
+  const hosts = meeting instanceof Set ? meeting : await hostIdsFor(admin, meeting);
+  if (!hosts.size) return false;
   const header = req.headers?.authorization || req.headers?.Authorization || '';
   const match = typeof header === 'string' ? header.match(/^Bearer ([A-Za-z0-9._~-]+)$/) : null;
   if (!match) return false;
@@ -25,7 +50,7 @@ async function callerIsHost(admin, req, educatorId) {
     const { data, error } = await admin.auth.getUser(match[1]);
     const userId = data?.user?.id;
     if (error || !userId) return false;
-    return userId === host;
+    return hosts.has(userId);
   } catch {
     return false;
   }
@@ -80,7 +105,7 @@ export default async function handler(req, res) {
   // Who created the lesson decides who owns the screen, so the caller's identity
   // is checked here rather than trusted from the browser. The tutor's id never
   // leaves this endpoint: only the answer comes back.
-  const isHost = await callerIsHost(admin, req, meeting.educator_id);
+  const isHost = await callerIsHost(admin, req, meeting);
 
   // The room never hands out an external meeting link or passcode: the lesson
   // itself happens inside idilewa.com.

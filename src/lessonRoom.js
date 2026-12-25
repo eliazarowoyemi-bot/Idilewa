@@ -189,6 +189,10 @@ function injectStyle() {
     .room-card h1{margin:0 0 8px;font-size:24px;letter-spacing:-0.02em;line-height:1.25}
     .room-card p{margin:0 0 14px;color:var(--id-muted);font-size:15px}
     .room-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .room-host-banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 auto 14px;max-width:1080px;padding:12px 16px;border-radius:14px;border:1px solid rgba(27,67,50,0.18);background:rgba(27,67,50,0.06);color:var(--id-ink)}
+    .room-host-banner p{margin:0;font-size:14px;line-height:1.45}
+    .room-host-banner .btn{min-height:44px;padding:0 18px}
+    @media (max-width:520px){.room-host-banner{align-items:stretch}.room-host-banner .btn{width:100%}}
     .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--id-line);background:var(--id-card);color:var(--id-ink);font-size:15px;font-weight:650;text-decoration:none;cursor:pointer;transition:transform 150ms var(--id-ease),background 150ms var(--id-ease)}
     .btn.primary{background:var(--id-forest);border-color:var(--id-forest);color:#fff}
     .btn:active{transform:scale(0.98)}
@@ -499,9 +503,31 @@ function renderPanel() {
  */
 function hostHint() {
   if (!state.isHost) return '';
-  return screenSupported()
-    ? '<p class="note">You are the tutor for this lesson. Once you are inside, press <strong>Share screen</strong> to show a worksheet, a book page or your whole screen.</p>'
-    : '<p class="note">You are the tutor for this lesson. Screen sharing needs a computer, so open this room on a laptop or desktop to share your screen.</p>';
+  if (!screenSupported()) {
+    return '<p class="note">You are the tutor for this lesson. Screen sharing needs a computer, so open this room on a laptop or desktop to share your screen.</p>';
+  }
+  return `<div class="room-host-actions">
+      <p class="note">You are the tutor for this lesson. Share a worksheet, a book page or your whole screen so the learner can follow along.</p>
+      <button type="button" class="btn" data-room-action="join-share">Join and share my screen</button>
+    </div>`;
+}
+
+/**
+ * The tutor should never have to hunt for the screen control once the lesson is
+ * live, so the host gets a named banner with the action inside it.
+ */
+function hostScreenBanner() {
+  if (!state.isHost || !screenSupported() || state.phase !== 'live') return '';
+  if (state.me.screen) {
+    return `<div class="room-host-banner" role="status">
+        <p><strong>You are sharing your screen.</strong> Everyone in the room can see it.</p>
+        <button type="button" class="btn" data-room-action="screen">Stop sharing</button>
+      </div>`;
+  }
+  return `<div class="room-host-banner" role="status">
+      <p><strong>You are the tutor for this lesson.</strong> Share your screen so the learner can follow along.</p>
+      <button type="button" class="btn primary" data-room-action="screen">Share my screen</button>
+    </div>`;
 }
 
 /** Screen sharing is a browser feature on computers, not on most phones. */
@@ -514,10 +540,19 @@ function screenSupported() {
  * opened the same link sees the shared screen, never the button.
  */
 function shareControlMarkup() {
-  const canShare = canShareScreen({ isHost: state.isHost, supported: screenSupported() });
-  if (!canShare) return '';
+  const supported = screenSupported();
+  const canShare = canShareScreen({ isHost: state.isHost, supported });
   const sharing = Boolean(state.me.screen);
-  return `<button type="button" class="ctrl ${sharing ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${sharing}">${ICONS.screen}<span class="label">${sharing ? 'Stop sharing' : 'Share screen'}</span></button>`;
+  if (canShare) {
+    return `<button type="button" class="ctrl ${sharing ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${sharing}">${ICONS.screen}<span class="label">${sharing ? 'Stop sharing' : 'Share screen'}</span></button>`;
+  }
+  // A signed-in tutor whose account the room did not recognise would otherwise
+  // see nothing at all and assume the feature is missing.
+  if (!state.me.userId) return '';
+  const reason = supported
+    ? 'Only the tutor who created this lesson can share the screen. Sign in as that tutor to share.'
+    : 'Screen sharing needs a computer. Open this room on a laptop or desktop.';
+  return `<button type="button" class="ctrl" data-room-action="screen-explain" disabled title="${reason}">${ICONS.screen}<span class="label">Screen</span></button>`;
 }
 
 function controlsMarkup() {
@@ -546,6 +581,7 @@ function renderRoom() {
       ${roomHeader()}
       ${mediaNotice()}
       ${blockedNotice()}
+      ${hostScreenBanner()}
       <div id="roomPresenter"></div>
       <div class="room-body no-panel" id="roomBody">
         <div class="stage" id="roomStage" aria-label="Lesson participants"></div>
@@ -1157,6 +1193,16 @@ function startTimer() {
   }, 1000);
 }
 
+/**
+ * A tutor who pressed the lobby button expects the screen picker to open once
+ * the lesson is live, not to have to find the control again.
+ */
+async function joinThenShare() {
+  await join();
+  if (state.phase !== 'live') return;
+  await toggleScreen();
+}
+
 async function join() {
   const input = document.getElementById('roomNameInput');
   state.me.name = sanitizeName(input?.value || state.me.name, 'Guest');
@@ -1643,6 +1689,14 @@ function onAction(action) {
     case 'retry-media': void retryMedia(); break;
     case 'reconnect': reconnectPeers(); break;
     case 'screen': void toggleScreen(); break;
+    case 'join-share': void joinThenShare(); break;
+    case 'screen-explain': {
+      const supported = screenSupported();
+      toast(supported
+        ? 'Only the tutor who created this lesson can share the screen. Sign in as that tutor to share.'
+        : 'Screen sharing needs a computer. Open the lesson room in Chrome, Edge or Safari on a laptop or desktop.');
+      break;
+    }
     case 'people': togglePanel('people'); break;
     case 'chat': togglePanel('chat'); break;
     case 'invite': void copyInvite(); break;
