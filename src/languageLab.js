@@ -2462,7 +2462,7 @@ function renderHeritage() {
   hear.type = 'button';
   hear.className = 'secondary';
   hear.textContent = 'Hear the proverb';
-  hear.addEventListener('click', () => speakPhrase(story.native, heritageLanguage, 0.85));
+  hear.addEventListener('click', () => { void playLabSpeech(story.native, heritageLanguage); });
 
   const question = document.createElement('h3');
   question.textContent = story.question;

@@ -64,8 +64,11 @@ test('the speaking helpers use the shared rule', async () => {
     readFile(new URL('../src/phase2InfoAndFunnel.js', import.meta.url), 'utf8'),
     readFile(new URL('../src/phase2LearningPath.js', import.meta.url), 'utf8'),
   ]);
+  // Every phrase now goes through the studio voice first, and the device voice
+  // is reached only through the one helper that owns it.
   for (const source of [engine, funnel, path]) {
-    assert.match(source, /import \{ speakOnDevice \} from '\.\/deviceVoice\.js';/);
+    assert.match(source, /import \{ speakPhrase( as \w+)? \} from '\.\/phraseSpeech\.js';/);
+    assert.doesNotMatch(source, /import \{ speakOnDevice \} from/);
     assert.doesNotMatch(source, /new (window\.)?SpeechSynthesisUtterance\(/);
   }
 });
