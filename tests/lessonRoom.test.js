@@ -97,6 +97,8 @@ test('names, initials, timer and peer states read well', () => {
   assert.equal(sanitizeName('x'.repeat(80)).length, 40);
   assert.equal(initials('Adé Ọlá'), 'AỌ');
   assert.equal(initials(''), '·');
+  // The room labels the local tile "(you)"; that label is not a name.
+  assert.equal(initials('Guest (you)'), 'GY');
   assert.equal(formatDuration(0), '00:00');
   assert.equal(formatDuration(65), '01:05');
   assert.equal(formatDuration(3725), '1:02:05');
@@ -171,6 +173,55 @@ test('the host cannot miss the screen control once the lesson is live', () => {
   assert.match(room, /data-room-action="screen-explain"/);
 });
 
+test('no media button can be swallowed by a request that never ends', () => {
+  assert.match(room, /const MEDIA_WAIT_MS = 15000;/);
+  assert.match(room, /function mediaBusy\(what = 'camera'\)/);
+  assert.match(room, /if \(Date\.now\(\) - state\.pendingSince <= MEDIA_WAIT_MS\) return true;/);
+  assert.match(room, /state\.me\.error = `Your \$\{what\} did not start\. Try again\.`;/);
+  // Every media control answers the press, even while a device is starting.
+  for (const label of ['microphone', 'camera']) {
+    assert.match(room, new RegExp(`if \\(mediaBusy\\('${label}'\\)\\) \\{\\n    toast\\('Your ${label} is still starting`));
+  }
+  assert.equal((room.match(/if \(state\.me\.pending\) return;/g) || []).length, 0);
+  // Two captures in flight make the second wait behind the first prompt.
+  assert.match(room, /if \(state\.mediaRequest\) return state\.mediaRequest;/);
+  assert.match(room, /state\.pendingSince = Date\.now\(\);/);
+});
+
+test('the room asks again for the host when the session arrives late', () => {
+  assert.match(room, /async function refreshHost\(\)/);
+  assert.match(room, /state\.me\.userId = session\.user\.id;\n      void refreshHost\(\);/);
+  assert.match(room, /await supabase\.auth\.refreshSession\(\);/);
+  assert.match(room, /You are the tutor for this lesson\. Share your screen when you are ready\./);
+});
+
+test('the room lists the cameras, so a dead default one is not the end', () => {
+  assert.match(room, /async function listDevices\(\)/);
+  assert.match(room, /async function switchDevice\(kind, deviceId\)/);
+  assert.match(room, /deviceIds: state\.deviceIds,/);
+  assert.match(room, /deviceIds: storedDeviceIds\(\),/);
+  assert.match(room, /const DEVICE_STORE = 'idilewa-room-devices';/);
+  assert.match(room, /data-room-device="\$\{kind\}"/);
+  assert.match(room, /void switchDevice\(select\.dataset\.roomDevice, select\.value\)/);
+  assert.match(room, /'devicechange'/);
+  assert.match(room, /data-device-slot="room"/);
+  assert.match(room, /data-device-slot="prejoin"/);
+});
+
+test('tiles follow the call-app grid, with my own view floating once someone joins', () => {
+  assert.match(room, /\.stage\[data-count="2"\]\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(room, /\.stage\[data-count="3"\],\.stage\[data-count="4"\]\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(room, /\.stage\.has-peers \.tile\.is-self\{position:absolute/);
+  assert.match(room, /@media \(max-width:820px\)\{\.stage\[data-count\]\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(room, /\.ctrl\{width:48px;min-height:48px;padding:0;border-radius:9999px/);
+  assert.match(room, /tile\.classList\.toggle\('is-self', Boolean\(local\)\);/);
+  assert.match(room, /stage\.classList\.toggle\('has-peers', hasPeers\);/);
+  assert.match(room, /stage\.dataset\.count = String\(hasPeers \? Math\.max\(1, tiles - 1\) : tiles \|\| 1\);/);
+  // On a phone the far side fills the screen and my own card stays a picture.
+  assert.match(room, /\.stage\.has-peers \.tile:not\(\.is-self\)\{aspect-ratio:auto;min-height:clamp\(240px,52dvh,520px\);max-width:100%\}/);
+  assert.match(room, /\.stage\.has-peers \.tile\.is-self \.tile-bar\{display:none\}/);
+});
+
 test('the booking owner counts as the host when the meeting row disagrees', () => {
   assert.match(server, /async function hostIdsFor\(admin, meeting\)/);
   assert.match(server, /\.from\('lesson_bookings'\)/);
@@ -181,7 +232,7 @@ test('the booking owner counts as the host when the meeting row disagrees', () =
 
 test('the room learns who the host is from the server, not from the browser', () => {
   assert.match(room, /Authorization: `Bearer \$\{token\}`/);
-  assert.match(room, /state\.isHost = payload\.room\.isHost === true;/);
+  assert.match(room, /state\.isHost = room\?\.isHost === true;/);
   assert.match(server, /const isHost = await callerIsHost\(admin, req, meeting\);/);
   assert.match(server, /\.select\('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at,educator_id'\)/);
   // The host id decides the answer; it is never handed to the browser.
@@ -262,7 +313,7 @@ test('a camera or microphone switched back on is asked for again, not just un-mu
   // Turning a device on only worked while its track existed. A refused or busy
   // camera had no track at all, so the button did nothing for the rest of the
   // lesson. Both toggles now capture on demand.
-  assert.match(room, /import \{ ensureTracks, releaseTracks, trackOf \} from '\.\/lessonMedia\.js'/);
+  assert.match(room, /import \{ ensureTracks, mostUsefulError, releaseTracks, trackOf, videoInputs \} from '\.\/lessonMedia\.js'/);
   assert.match(room, /await requestMedia\(\['video'\]\)/);
   assert.match(room, /await requestMedia\(\['audio'\]\)/);
   assert.match(room, /requestMedia\(\['audio', 'video'\]\)/, 'joining asks for both devices');

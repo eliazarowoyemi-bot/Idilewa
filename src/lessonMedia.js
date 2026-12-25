@@ -11,11 +11,132 @@
 
 const KINDS = ['audio', 'video'];
 
-export function mediaConstraints(kind) {
+/**
+ * A capture request that never settles is worse than a refusal: it leaves the
+ * room in "starting your camera…" for the rest of the lesson and every media
+ * button silently does nothing. Every request gets a deadline.
+ */
+const DEFAULT_TIMEOUT_MS = 12000;
+
+// A plain request is the last resort before walking the camera list: some
+// machines refuse every hint and still open the default lens.
+const PLAIN_VIDEO = { video: true, audio: false };
+
+function withTimeout(promise, ms, kind) {
+  if (!Number.isFinite(ms) || ms <= 0) return promise;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const error = new Error(`The ${kind} took too long to answer.`);
+      error.name = 'TimeoutError';
+      reject(error);
+    }, ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); },
+    );
+  });
+}
+
+const AUDIO_TUNING = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+export function mediaConstraints(kind, deviceId = '') {
+  const exact = typeof deviceId === 'string' && deviceId.trim();
   if (kind === 'video') {
-    return { video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false };
+    // A chosen camera and a facing hint fight each other: the hint can pull the
+    // browser back to the wrong lens, which is how a picked webcam stops working.
+    const video = exact
+      ? { deviceId: { exact: exact.trim() }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' };
+    return { video, audio: false };
   }
-  return { video: false, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
+  const audio = exact ? { deviceId: { exact: exact.trim() }, ...AUDIO_TUNING } : { ...AUDIO_TUNING };
+  return { video: false, audio };
+}
+
+/** Every camera the browser will admit to having, in a stable order. */
+export function videoInputs(devices = []) {
+  return (Array.isArray(devices) ? devices : [])
+    .filter((device) => device?.kind === 'videoinput' && device.deviceId)
+    .filter((device, index, list) => list.findIndex((item) => item.deviceId === device.deviceId) === index);
+}
+
+/**
+ * The cameras to try, the chosen one first. A laptop often exposes a virtual or
+ * infrared camera that answers but sends nothing, so a failure on one is not a
+ * failure of the device: the next one very often works.
+ */
+export function cameraOrder(devices = [], preferredId = '') {
+  const ids = videoInputs(devices).map((device) => device.deviceId);
+  const preferred = typeof preferredId === 'string' ? preferredId.trim() : '';
+  if (!preferred) return ids;
+  return [preferred, ...ids.filter((id) => id !== preferred)];
+}
+
+const ERROR_PRIORITY = [
+  'NotAllowedError', 'SecurityError',
+  'NotReadableError', 'TrackStartError',
+  'NoLiveTrackError',
+  'TimeoutError',
+  'NotFoundError', 'DevicesNotFoundError', 'OverconstrainedError',
+];
+
+/** The most actionable failure, not just the last one tried. */
+export function mostUsefulError(errors = []) {
+  for (const name of ERROR_PRIORITY) {
+    const found = errors.find((error) => error?.name === name);
+    if (found) return found;
+  }
+  return errors[0] || null;
+}
+
+function deadTrackError(kind) {
+  const dead = new Error(`The ${kind} gave no live track.`);
+  dead.name = 'NoLiveTrackError';
+  return dead;
+}
+
+/**
+ * Asks for one device, trying every camera the machine has before giving up.
+ * The order is: the camera the family picked, the default camera, a plain
+ * request, then each other camera by id.
+ */
+export async function captureDevice({
+  kind,
+  getUserMedia,
+  deviceId = '',
+  devices = [],
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxCameras = 4,
+} = {}) {
+  const attempts = [];
+  if (kind === 'video') {
+    if (deviceId) attempts.push(mediaConstraints('video', deviceId));
+    attempts.push(mediaConstraints('video'));
+    attempts.push(PLAIN_VIDEO);
+    for (const id of cameraOrder(devices, deviceId).slice(0, maxCameras)) {
+      attempts.push({ video: { deviceId: { exact: id } }, audio: false });
+    }
+  } else {
+    if (deviceId) attempts.push(mediaConstraints('audio', deviceId));
+    attempts.push(mediaConstraints('audio'));
+    attempts.push({ video: false, audio: true });
+  }
+
+  const errors = [];
+  let last;
+  for (const constraints of attempts) {
+    try {
+      const captured = await withTimeout(getUserMedia(constraints), timeoutMs, kind);
+      const track = trackOf(captured, kind);
+      if (track) return { captured, track, errors };
+      errors.push(deadTrackError(kind));
+      last = captured;
+      captured?.getTracks?.().forEach((item) => { try { item.stop(); } catch (_) { /* already gone */ } });
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  return { captured: last || null, track: null, errors };
 }
 
 /** A live track of that kind, or null. A track the browser has ended is gone. */
@@ -58,6 +179,10 @@ export async function ensureTracks({
   want = [],
   getUserMedia = null,
   createStream = defaultCreateStream,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  deviceId = '',
+  devices = [],
+  deviceIds = {},
 } = {}) {
   const errors = [];
   const added = {};
@@ -73,8 +198,10 @@ export async function ensureTracks({
       continue;
     }
     try {
-      const captured = await getUserMedia(mediaConstraints(kind));
-      const track = trackOf(captured, kind);
+      const chosen = deviceId || deviceIds?.[kind] || '';
+      const attempted = await captureDevice({ kind, getUserMedia, deviceId: chosen, devices, timeoutMs });
+      errors.push(...attempted.errors);
+      const track = attempted.track;
       if (!track) continue;
       if (!target) target = createStream();
       if (!target) {

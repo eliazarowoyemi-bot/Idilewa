@@ -37,6 +37,8 @@ export function initials(name) {
   const parts = String(name || '')
     .trim()
     .split(/\s+/)
+    // "(you)" is a label, not a name: it must not become an initial.
+    .map((part) => part.replace(/[^\p{L}\p{N}]+/gu, ''))
     .filter(Boolean)
     .slice(0, 2);
   if (!parts.length) return '·';
@@ -148,7 +150,13 @@ export function describeMediaError(error) {
     return 'No camera or microphone was found. You can still join and listen.';
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return 'Another app is using your camera or microphone. Close it, then try again.';
+    return 'Another app is using your camera or microphone. Close it, or pick another device below, then try again.';
+  }
+  if (name === 'TimeoutError') {
+    return 'Your camera or microphone did not answer. Check that it is not held by another app, then try again.';
+  }
+  if (name === 'NoLiveTrackError') {
+    return 'The device answered but sent no picture or sound. Another app may be using it.';
   }
   return 'Your camera and microphone could not start. You can still join and listen.';
 }

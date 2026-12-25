@@ -48,7 +48,9 @@ test('a retry waits longer each time and then gives up', () => {
 });
 
 test('a refused camera keeps its switch on so the next try asks again', () => {
-  const request = body('requestMedia');
+  // The work lives in runMediaRequest; requestMedia only shares one request
+  // between the join and the buttons.
+  const request = body('runMediaRequest');
   assert.doesNotMatch(request, /state\.me\.(cam|mic) = false/, 'a failure never switches the device off');
   assert.match(request, /broadcastMedia\(\)/, 'a track that arrives late is announced');
 });

@@ -30,7 +30,7 @@ import {
   pickMimeType,
   recorderSupported,
 } from './lessonRecorder.js';
-import { ensureTracks, releaseTracks, trackOf } from './lessonMedia.js';
+import { ensureTracks, mostUsefulError, releaseTracks, trackOf, videoInputs } from './lessonMedia.js';
 
 // The bundler only inlines import.meta.env.VITE_* when each name is read
 // statically. Handing the whole import.meta.env object to iceServers() ships an
@@ -57,6 +57,11 @@ const state = {
   screenTrack: null,
   screenStream: null,
   isHost: false,
+  hostRequest: null,
+  devices: { video: [], audio: [] },
+  deviceIds: storedDeviceIds(),
+  pendingSince: 0,
+  mediaRequest: null,
   channel: null,
   timer: 0,
   record: {
@@ -135,7 +140,15 @@ function injectStyle() {
     .room-timer{font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;color:var(--id-forest);background:#ecfdf3;border-radius:9999px;padding:6px 12px}
     .room-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px 20px 20px;box-sizing:border-box;max-width:1440px;width:100%;margin:0 auto}
     .room-body.no-panel{grid-template-columns:minmax(0,1fr)}
-    .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;align-content:start;min-width:0}
+    .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;align-content:start;min-width:0;position:relative}
+    .stage[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stage[data-count="3"],.stage[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stage[data-count="5"],.stage[data-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .stage.has-peers .tile.is-self{position:absolute;right:12px;bottom:12px;width:min(30%,210px);aspect-ratio:16/9;min-height:0;z-index:3;border:1px solid rgba(255,255,255,0.16);box-shadow:0 8px 28px rgba(0,0,0,0.32)}
+    .stage.has-peers .tile.is-self .tile-bar{left:6px;right:6px;bottom:6px;padding:4px 7px;font-size:11px;background:rgba(6,24,15,0.55)}
+    .stage.has-peers .tile.is-self .tile-avatar span{width:38px;height:38px;font-size:13px}
+    .stage.has-peers .tile.is-self .tile-status{display:none}
+    .stage.is-presenting .tile.is-self{position:static;width:auto}
     .tile{position:relative;background:#0d2318;border-radius:18px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;min-height:180px;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.03)}
     .tile video{width:100%;height:100%;object-fit:cover;display:block;background:#0d2318}
     /* A shared screen is the lesson: full width, uncropped, with the faces below. */
@@ -189,6 +202,10 @@ function injectStyle() {
     .room-card h1{margin:0 0 8px;font-size:24px;letter-spacing:-0.02em;line-height:1.25}
     .room-card p{margin:0 0 14px;color:var(--id-muted);font-size:15px}
     .room-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .device-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;flex:1 1 100%;min-width:0}
+    .device-row label{flex:1 1 160px;min-width:0;display:grid;gap:6px;font-size:13px;font-weight:650;color:var(--id-muted);overflow:hidden}
+    .device-row select{min-height:46px;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;border-radius:12px;border:1px solid var(--id-line);background:var(--id-card);color:var(--id-ink);padding:0 12px;font-size:16px}
+    .device-row select:focus-visible{outline:2px solid rgba(27,67,50,0.35);outline-offset:2px}
     .room-host-banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 auto 14px;max-width:1080px;padding:12px 16px;border-radius:14px;border:1px solid rgba(27,67,50,0.18);background:rgba(27,67,50,0.06);color:var(--id-ink)}
     .room-host-banner p{margin:0;font-size:14px;line-height:1.45}
     .room-host-banner .btn{min-height:44px;padding:0 18px}
@@ -212,7 +229,7 @@ function injectStyle() {
     .hint.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
     .note{margin:14px 0 0;font-size:12.5px;color:var(--id-muted)}
     .room-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:var(--id-forest);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:20;max-width:calc(100vw - 32px);box-sizing:border-box}
-    .room-media-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 20px 0;padding:12px 16px;border:1px solid #fde68a;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px;line-height:1.45}
+    .room-media-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 20px 0;padding:12px 16px;border:1px solid #fde68a;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
     .room-media-notice span{flex:1 1 240px;min-width:0}
     .room-media-notice .btn{min-height:40px;padding:0 14px;font-size:13.5px;background:#fff;border-color:#fcd34d;color:#7c2d12}
     .ctrl[disabled]{opacity:.65;cursor:progress}
@@ -220,6 +237,24 @@ function injectStyle() {
     @keyframes roomPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
     @media (max-width:900px){.room-body{grid-template-columns:minmax(0,1fr);padding:12px}.room-side{max-height:44dvh}.prejoin{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 12px;margin:12px auto}.prejoin-side{padding:18px}}
     @media (max-width:560px){.room-top{padding:10px 12px;gap:8px}.room-brand small{display:none}.room-timer{font-size:12px;padding:5px 10px}.ctrl .label{display:none}.ctrl{padding:0 14px}.stage{grid-template-columns:minmax(0,1fr)}.tile{min-height:160px}.room-card{margin:16px auto;padding:18px}}
+    @media (max-width:820px){.stage[data-count]{grid-template-columns:minmax(0,1fr)}.stage.has-peers .tile.is-self{top:10px;right:10px;bottom:auto;width:min(34%,150px)}}
+    @media (max-width:560px){
+      .stage{grid-template-columns:minmax(0,1fr);gap:10px}
+      .tile{border-radius:16px}
+      /* On a phone the person you are talking to gets the screen, not a strip. */
+      /* A 16:9 ratio plus a tall minimum would push the tile wider than the phone. */
+      .stage.has-peers .tile:not(.is-self){aspect-ratio:auto;min-height:clamp(240px,52dvh,520px);max-width:100%}
+      .controls{gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+      .ctrl{width:48px;min-height:48px;padding:0;border-radius:9999px;justify-content:center}
+      .ctrl .label{display:none}
+      .tile-bar{left:8px;right:8px;bottom:8px;font-size:12px}
+      /* My own corner card stays a picture, without a name bar squeezed to dots. */
+      .stage.has-peers .tile.is-self .tile-bar{display:none}
+      .room-media-notice{margin:8px 10px 0;padding:10px 12px;gap:8px}
+      .device-row{gap:8px}
+      .device-row label{flex:1 1 120px;font-size:12px}
+      .device-row select{min-height:44px;padding:0 8px}
+    }
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   `;
   document.head.appendChild(style);
@@ -245,10 +280,7 @@ async function sessionToken() {
   }
 }
 
-async function loadRoom(roomId) {
-  // The room decides who owns the screen from a real session, not from the
-  // browser's word, so the token travels with the request.
-  const token = await sessionToken();
+async function fetchRoom(roomId, token) {
   const response = await fetch(`/api/dashboard/lesson-room?room=${encodeURIComponent(roomId)}`, {
     headers: {
       Accept: 'application/json',
@@ -259,8 +291,55 @@ async function loadRoom(roomId) {
   if (!response.ok || !payload?.room) {
     throw new Error(payload?.error || 'This lesson room was not found.');
   }
-  state.isHost = payload.room.isHost === true;
   return payload.room;
+}
+
+async function loadRoom(roomId) {
+  // The room decides who owns the screen from a real session, not from the
+  // browser's word, so the token travels with the request.
+  let room = await fetchRoom(roomId, await sessionToken());
+  if (room?.isHost !== true && isSupabaseConfigured && supabase) {
+    // The browser can hold a session the server no longer accepts. One refresh
+    // is cheaper than the tutor losing the screen for the whole lesson.
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data?.session) {
+        await supabase.auth.refreshSession();
+        room = await fetchRoom(roomId, await sessionToken());
+      }
+    } catch (_) {
+      // Keep the first answer when the refresh cannot be made.
+    }
+  }
+  state.isHost = room?.isHost === true;
+  return room;
+}
+
+/**
+ * A session can arrive after the room was loaded — a slow token refresh, a
+ * sign-in in another tab — and the tutor would then spend the lesson without
+ * the screen control. Ask once more, quietly, when that happens.
+ */
+async function refreshHost() {
+  if (state.isHost || !state.roomId || state.hostRequest) return state.hostRequest;
+  state.hostRequest = (async () => {
+    try {
+      const room = await fetchRoom(state.roomId, await sessionToken());
+      if (room?.isHost !== true) return;
+      state.isHost = true;
+      if (state.phase === 'live') {
+        renderRoom();
+        toast('You are the tutor for this lesson. Share your screen when you are ready.');
+      } else if (state.phase === 'prejoin') {
+        renderPrejoin(state.me.error);
+      }
+    } catch (_) {
+      // The room still works without a confirmed host; it just has no screen.
+    } finally {
+      state.hostRequest = null;
+    }
+  })();
+  return state.hostRequest;
 }
 
 async function suggestedName() {
@@ -344,6 +423,7 @@ function applyTile(id, { name, stream, mic, cam, screen = false, status, local }
     tile.querySelector('.tile-needs-tap')?.remove();
   }
   tile.classList.toggle('is-hidden', !showVideo);
+  tile.classList.toggle('is-self', Boolean(local));
   tile.querySelector('.name').textContent = name;
   tile.querySelector('.tile-avatar span').textContent = initials(name);
   tile.querySelector('.tile-badges').innerHTML = badgeMarkup({ mic, cam, screen });
@@ -382,6 +462,14 @@ function syncStage() {
     const id = tile.dataset.tile;
     if (id === state.me.id) continue;
     if (!state.peers.has(id)) tile.remove();
+  }
+  const stage = document.getElementById('roomStage');
+  if (stage) {
+    const hasPeers = state.peers.size > 0;
+    // With someone else here my own tile floats, the way a call app shows it.
+    stage.classList.toggle('has-peers', hasPeers);
+    const tiles = stage.querySelectorAll('.tile').length;
+    stage.dataset.count = String(hasPeers ? Math.max(1, tiles - 1) : tiles || 1);
   }
   layoutPresentation();
   renderPanel();
@@ -531,7 +619,95 @@ function hostScreenBanner() {
 }
 
 /** Screen sharing is a browser feature on computers, not on most phones. */
+const DEVICE_STORE = 'idilewa-room-devices';
+
+function storedDeviceIds() {
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(DEVICE_STORE) || '{}');
+    return {
+      video: typeof saved?.video === 'string' ? saved.video : '',
+      audio: typeof saved?.audio === 'string' ? saved.audio : '',
+    };
+  } catch (_) {
+    return { video: '', audio: '' };
+  }
+}
+
+function rememberDevice(kind, deviceId) {
+  state.deviceIds = { ...state.deviceIds, [kind]: deviceId };
+  try {
+    globalThis.localStorage?.setItem(DEVICE_STORE, JSON.stringify(state.deviceIds));
+  } catch (_) {
+    /* a private window simply forgets the choice */
+  }
+}
+
+/**
+ * Labels only exist after permission, so this runs at boot, after every capture
+ * and whenever the machine gains or loses a device.
+ */
+async function listDevices() {
+  const media = globalThis.navigator?.mediaDevices;
+  if (!media?.enumerateDevices) return;
+  try {
+    const all = await media.enumerateDevices();
+    state.devices = {
+      video: videoInputs(all),
+      audio: (all || []).filter((device) => device?.kind === 'audioinput'),
+    };
+    renderDeviceRows();
+  } catch (_) {
+    /* a browser that will not list devices still gets the default one */
+  }
+}
+
+function deviceRow() {
+  const cameras = state.devices.video;
+  const mics = state.devices.audio;
+  const pick = (kind, list, label) => {
+    if (list.length < 2) return '';
+    const chosen = state.deviceIds[kind] || list[0].deviceId;
+    const options = list.map((device, index) => {
+      const name = device.label || `${label} ${index + 1}`;
+      return `<option value="${escapeHtml(device.deviceId)}"${device.deviceId === chosen ? ' selected' : ''}>${escapeHtml(name)}</option>`;
+    }).join('');
+    return `<label>${label}<select data-room-device="${kind}" aria-label="Choose your ${label.toLowerCase()}">${options}</select></label>`;
+  };
+  const row = `${pick('video', cameras, 'Camera')}${pick('audio', mics, 'Microphone')}`;
+  return row ? `<div class="device-row">${row}</div>` : '';
+}
+
+function renderDeviceRows() {
+  for (const row of document.querySelectorAll('[data-device-slot]')) {
+    row.innerHTML = deviceRow();
+  }
+}
+
+/**
+ * Switching a device mid-lesson replaces one track and keeps the call alive.
+ * This is the escape hatch when the machine's default camera is a virtual or
+ * infrared one that answers but shows nothing.
+ */
+async function switchDevice(kind, deviceId) {
+  if (!kind || !deviceId) return;
+  rememberDevice(kind, deviceId);
+  const stale = trackOf(state.me.stream, kind);
+  if (stale) {
+    try { stale.stop(); } catch (_) { /* already gone */ }
+    try { state.me.stream?.removeTrack?.(stale); } catch (_) { /* older streams */ }
+  }
+  if (kind === 'video') state.me.cam = true;
+  else state.me.mic = true;
+  toast(kind === 'video' ? 'Switching camera…' : 'Switching microphone…');
+  await requestMedia([kind]);
+  broadcastMedia();
+  renderMediaUi();
+}
+
 function screenSupported() {
+  // Capture only exists in a secure context, and a browser without it must say
+  // so rather than hide the reason behind a dead button.
+  if (globalThis.isSecureContext === false) return false;
   return Boolean(globalThis.navigator?.mediaDevices?.getDisplayMedia);
 }
 
@@ -606,6 +782,7 @@ function mediaNotice() {
   return `<div class="room-media-notice" role="status">
       <span>${escapeHtml(state.me.error)}</span>
       ${retry}
+      <div data-device-slot="room">${deviceRow()}</div>
     </div>`;
 }
 
@@ -644,6 +821,7 @@ function renderPrejoin(hint = '') {
             <button type="button" class="ctrl ${state.me.mic ? 'is-on' : 'is-off'}" data-room-action="preview-mic" aria-pressed="${state.me.mic}" ${state.me.pending.includes('audio') ? 'disabled' : ''}>${state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${state.me.pending.includes('audio') ? 'Starting microphone…' : state.me.mic ? 'Microphone on' : 'Microphone off'}</span></button>
             <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="preview-cam" aria-pressed="${state.me.cam}" ${state.me.pending.includes('video') ? 'disabled' : ''}>${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${state.me.pending.includes('video') ? 'Starting camera…' : state.me.cam ? 'Camera on' : 'Camera off'}</span></button>
           </div>
+          <div data-device-slot="prejoin">${deviceRow()}</div>
           ${hint ? `<p class="hint warn">${escapeHtml(hint)}<button type="button" class="btn" data-room-action="retry-media" style="min-height:40px;padding:0 14px;margin-left:10px">Try again</button></p>` : ''}
           <div class="room-actions">
             <button type="button" class="btn primary" data-room-action="join">Join lesson</button>
@@ -690,12 +868,39 @@ function showLeft() {
   });
 }
 
+// Long enough for a real permission prompt, short enough that a request the
+// browser never answers cannot own the buttons for the rest of the lesson.
+const MEDIA_WAIT_MS = 15000;
+
+/**
+ * A capture request that never settled used to leave `pending` set forever, so
+ * the camera, microphone and screen buttons all returned before doing anything.
+ * That is the "I click the camera and nothing happens" report.
+ */
+function mediaBusy(what = 'camera') {
+  if (!state.me.pending) return false;
+  if (Date.now() - state.pendingSince <= MEDIA_WAIT_MS) return true;
+  state.me.pending = '';
+  state.pendingSince = 0;
+  state.me.error = `Your ${what} did not start. Try again.`;
+  renderMediaUi();
+  return false;
+}
+
 /**
  * Asks the browser for whichever device is still missing and wires the result
  * into the live call. Called at join, from the pre-join preview, and again every
  * time someone switches a device back on after it was off or had failed.
+ * Two callers share one request: two captures in flight make the second hang
+ * behind the first permission prompt.
  */
 async function requestMedia(kinds = ['audio', 'video']) {
+  if (state.mediaRequest) return state.mediaRequest;
+  state.mediaRequest = runMediaRequest(kinds).finally(() => { state.mediaRequest = null; });
+  return state.mediaRequest;
+}
+
+async function runMediaRequest(kinds = ['audio', 'video']) {
   const want = kinds.filter((kind) => (kind === 'video' ? state.me.cam : state.me.mic));
   if (!want.length) return state.me.stream;
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -703,6 +908,7 @@ async function requestMedia(kinds = ['audio', 'video']) {
     return state.me.stream;
   }
   state.me.pending = want.join('+');
+  state.pendingSince = Date.now();
   refreshMediaButtons();
   let failure = '';
   try {
@@ -710,9 +916,16 @@ async function requestMedia(kinds = ['audio', 'video']) {
       stream: state.me.stream,
       want,
       getUserMedia: (constraints) => navigator.mediaDevices.getUserMedia(constraints),
+      deviceIds: state.deviceIds,
+      devices: state.devices.video,
     });
     state.me.stream = stream;
-    state.me.error = errors.length ? describeMediaError(errors[0]) : '';
+    // A camera that only answered on the second or third try is a success, so
+    // the warning is for the device that is still missing, not for the tries.
+    const stillMissing = want.filter((kind) => !trackOf(stream, kind));
+    state.me.error = stillMissing.length && errors.length
+      ? describeMediaError(mostUsefulError(errors))
+      : '';
     failure = state.me.error;
     for (const kind of Object.keys(added)) {
       const track = added[kind];
@@ -722,9 +935,13 @@ async function requestMedia(kinds = ['audio', 'video']) {
     }
     // A refused device keeps its switch on, so the next try asks again instead
     // of leaving the room muted with no way back.
-    if (Object.keys(added).length) broadcastMedia();
+    if (Object.keys(added).length) {
+      broadcastMedia();
+      void listDevices();
+    }
   } finally {
     state.me.pending = '';
+    state.pendingSince = 0;
   }
   renderMediaUi();
   if (failure) toast(failure);
@@ -1230,7 +1447,10 @@ async function join() {
 }
 
 async function toggleMic() {
-  if (state.me.pending) return;
+  if (mediaBusy('microphone')) {
+    toast('Your microphone is still starting. Give it a moment.');
+    return;
+  }
   const track = trackOf(state.me.stream, 'audio');
   // No microphone yet: the button means "start it", not "mute nothing".
   if (!track) {
@@ -1249,7 +1469,10 @@ async function toggleMic() {
 }
 
 async function toggleCam() {
-  if (state.me.pending) return;
+  if (mediaBusy('camera')) {
+    toast('Your camera is still starting. Give it a moment.');
+    return;
+  }
   const track = trackOf(state.me.stream, 'video');
   // No camera yet: the button means "start it", not "hide nothing".
   if (!track) {
@@ -1304,7 +1527,10 @@ async function toggleScreen() {
     toast('Screen sharing needs a computer. Open the lesson room in Chrome, Edge or Safari on a laptop or desktop.');
     return;
   }
-  if (state.me.pending) return;
+  if (mediaBusy('camera')) {
+    toast('Your camera is still starting. Give it a moment.');
+    return;
+  }
   let display;
   try {
     display = await navigator.mediaDevices.getDisplayMedia({
@@ -1446,7 +1672,10 @@ async function sessionAccessToken() {
   try {
     const { data } = await supabase.auth.getSession();
     const session = data?.session;
-    if (session?.user?.id) state.me.userId = session.user.id;
+    if (session?.user?.id) {
+      state.me.userId = session.user.id;
+      void refreshHost();
+    }
     return session?.access_token || '';
   } catch (_) {
     return '';
@@ -1737,12 +1966,21 @@ function bind() {
     event.preventDefault();
     onAction(target.dataset.roomAction);
   });
+  // A chosen camera or microphone is a decision, so it travels with a change
+  // event rather than a click and it is remembered for the next lesson.
+  document.addEventListener('change', (event) => {
+    const select = event.target instanceof Element ? event.target.closest('[data-room-device]') : null;
+    if (!select) return;
+    void switchDevice(select.dataset.roomDevice, select.value);
+  });
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => { void listDevices(); });
   window.addEventListener('pagehide', () => leave({ silent: true }));
 }
 
 async function boot() {
   injectStyle();
   state.record.supported = recorderSupported();
+  void listDevices();
   const node = root();
   if (!node) return;
   state.roomId = readRoomId(window.location.search);
