@@ -466,7 +466,6 @@ export default async function handler(req, res) {
 
     function buildLessonEmail(meeting, recipient, options = {}) {
       const roomUrl = typeof options.roomUrl === 'string' ? options.roomUrl : '';
-      const joinUrl = roomUrl || meeting.joinUrl;
       const when = new Date(meeting.startAt).toLocaleString('en-GB', {
         weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
       });
@@ -477,9 +476,14 @@ export default async function handler(req, res) {
         ? `<strong>${escapeHtml(recipient.name || 'Your child')}</strong> has a live lesson booked on Idilewa.`
         : 'Your tutor booked a live lesson for you on Idilewa.';
       const shared = Number(meeting.joinerCount) > 1
-        ? `<p><strong>${Number(meeting.joinerCount)} learners</strong> join this one meeting. Everyone waits in the lobby until the tutor starts the lesson.</p>`
+        ? `<p><strong>${Number(meeting.joinerCount)} learners</strong> join this one lesson. Everyone meets in the same room.</p>`
         : '';
-      const subject = `Your Idilewa Zoom lesson: ${meeting.topic}`;
+      const subject = `Your Idilewa lesson: ${meeting.topic}`;
+      // The room is the only door. A family sent to a meeting link on another
+      // site waits in a lobby that nobody is hosting.
+      const joinLine = roomUrl
+        ? `<p><strong>Join here:</strong> <a href="${escapeHtml(roomUrl)}">${escapeHtml(roomUrl)}</a></p>`
+        : '<p><strong>Join here:</strong> your tutor will send the room link before the lesson.</p>';
       const html = `
         <p>${greeting}</p>
         <p>${who}</p>
@@ -487,10 +491,8 @@ export default async function handler(req, res) {
         ${meeting.details ? `<p><strong>What will be taught:</strong> ${escapeHtml(meeting.details)}</p>` : ''}
         <p><strong>When:</strong> ${escapeHtml(when)} (${meeting.durationMinutes} minutes)</p>
         ${shared}
-        <p><strong>Join here:</strong> <a href="${escapeHtml(joinUrl)}">${escapeHtml(joinUrl)}</a></p>
-        ${meeting.password ? `<p><strong>Passcode:</strong> ${escapeHtml(meeting.password)}</p>` : ''}
-        ${roomUrl ? `<p><strong>Direct Zoom link:</strong> <a href="${escapeHtml(meeting.joinUrl)}">${escapeHtml(meeting.joinUrl)}</a></p>` : ''}
-        <p>Open the link at the start time. The room opens Zoom for the lesson.</p>
+        ${joinLine}
+        <p>Open that link at the start time. The lesson happens inside Idilewa: your camera and microphone work in the room, and your tutor is already there waiting for you.</p>
         ${recipient.role === 'guardian'
           ? '<p>You can review this invitation in your family dashboard. The link is also emailed to your child’s own address.</p>'
           : '<p>Your parent or guardian got the same link, so they know about the lesson.</p>'}
@@ -504,11 +506,9 @@ export default async function handler(req, res) {
         `Lesson: ${meeting.topic}`,
         meeting.details ? `What will be taught: ${meeting.details}` : '',
         `When: ${when} (${meeting.durationMinutes} minutes)`,
-        Number(meeting.joinerCount) > 1 ? `${Number(meeting.joinerCount)} learners join this one meeting. Everyone waits in the lobby until the tutor starts the lesson.` : '',
-        `Join here: ${joinUrl}`,
-        meeting.password ? `Passcode: ${meeting.password}` : '',
-        roomUrl ? `Direct Zoom link: ${meeting.joinUrl}` : '',
-        'Open the link at the start time. The room opens Zoom for the lesson.',
+        Number(meeting.joinerCount) > 1 ? `${Number(meeting.joinerCount)} learners join this one lesson. Everyone meets in the same room.` : '',
+        roomUrl ? `Join here: ${roomUrl}` : 'Join here: your tutor will send the room link before the lesson.',
+        'Open that link at the start time. The lesson happens inside Idilewa: your camera and microphone work in the room, and your tutor is already there waiting for you.',
       ].filter(Boolean).join('\n');
       return { subject, html, text };
     }
@@ -543,21 +543,20 @@ export default async function handler(req, res) {
       const when = new Date(meeting.startAt).toLocaleString('en-GB', {
         weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
       });
-      const subject = `Your Idilewa Zoom lesson is ready: ${meeting.topic}`;
+      const subject = `Your Idilewa lesson room is ready: ${meeting.topic}`;
       const html = `
         <p>Hello,</p>
-        <p>Your Zoom lesson is created. Each invited child got the link in their own inbox, and their guardian got a copy.</p>
+        <p>Your lesson is created. Each invited child got the room link in their own inbox, and their guardian got a copy.</p>
         <p><strong>Lesson:</strong> ${escapeHtml(meeting.topic)}</p>
         <p><strong>When:</strong> ${escapeHtml(when)} (${meeting.durationMinutes} minutes)</p>
         ${meeting.details ? `<p><strong>What you will teach:</strong> ${escapeHtml(meeting.details)}</p>` : ''}
         ${sentTo.length ? `<p><strong>Sent to:</strong> ${escapeHtml(sentTo.join(', '))}</p>` : '<p>Choose an approved learner to send the link to the family.</p>'}
         <p><strong>Status:</strong> Waiting for others to join.</p>
-        <p><strong>Start the lesson as host:</strong> <a href="${escapeHtml(startUrl)}">${escapeHtml(startUrl)}</a></p>
-        ${roomUrl ? `<p><strong>Lesson room:</strong> <a href="${escapeHtml(roomUrl)}">${escapeHtml(roomUrl)}</a></p>` : ''}
-        ${meeting.password ? `<p><strong>Passcode:</strong> ${escapeHtml(meeting.password)}</p>` : ''}
-        <p>Open your tutor dashboard to start the lesson when the family is ready.</p>
+        ${roomUrl ? `<p><strong>Open the lesson room:</strong> <a href="${escapeHtml(roomUrl)}">${escapeHtml(roomUrl)}</a></p>` : ''}
+        <p>This is where the lesson happens: your camera and microphone work in the room, and the children you invited join the same one. Start it from your tutor dashboard when the family is ready.</p>
+        ${startUrl && startUrl !== roomUrl ? `<p style="font-size:13px;color:#718076"><strong>Zoom backup, only if the room will not open:</strong> <a href="${escapeHtml(startUrl)}">${escapeHtml(startUrl)}</a></p>` : ''}
       `;
-      const text = `Your Idilewa Zoom lesson is ready: ${meeting.topic}\nWhen: ${when} (${meeting.durationMinutes} minutes)\n${meeting.details ? `What you will teach: ${meeting.details}\n` : ''}${sentTo.length ? `Sent to: ${sentTo.join(', ')}\n` : ''}Status: Waiting for others to join.\nStart the lesson as host: ${startUrl}\n${roomUrl ? `Lesson room: ${roomUrl}\n` : ''}${meeting.password ? `Passcode: ${meeting.password}\n` : ''}Open your tutor dashboard to start the lesson when the family is ready.`;
+      const text = `Your Idilewa lesson room is ready: ${meeting.topic}\nWhen: ${when} (${meeting.durationMinutes} minutes)\n${meeting.details ? `What you will teach: ${meeting.details}\n` : ''}${sentTo.length ? `Sent to: ${sentTo.join(', ')}\n` : ''}Status: Waiting for others to join.\n${roomUrl ? `Open the lesson room: ${roomUrl}\n` : ''}This is where the lesson happens: your camera and microphone work in the room, and the children you invited join the same one. Start it from your tutor dashboard when the family is ready.\n${startUrl && startUrl !== roomUrl ? `Zoom backup, only if the room will not open: ${startUrl}\n` : ''}`;
       try {
         await sendBrevoEmail({ to: email, subject, html, text });
         return { sent: true };
@@ -681,6 +680,11 @@ export default async function handler(req, res) {
         persistedId = saved?.id || null;
       } catch (saveError) {
         console.error('[dashboard/educator] Zoom meeting was created but could not be saved.', saveError);
+      }
+      if (!persistedId) {
+        // Without the saved row there is no room to open, and the Zoom link is
+        // not where the lesson happens, so nothing is emailed.
+        throw new GuardianConsentError(503, 'The lesson room could not be saved, so no link was sent. Please try again.');
       }
       // A family the tutor is not connected with yet still gets the signed
       // invitation, so a tutor cannot put a child into a classroom unseen.

@@ -25,6 +25,7 @@ import {
   pickMimeType,
   recorderSupported,
 } from './lessonRecorder.js';
+import { ensureTracks, releaseTracks, trackOf } from './lessonMedia.js';
 
 const STYLE_ID = 'id-lesson-room-style';
 const RETENTION_DAYS = 30;
@@ -37,7 +38,7 @@ const state = {
   panel: 'none',
   chat: [],
   joinedAt: 0,
-  me: { id: createPeerId(), userId: '', name: 'Guest', mic: true, cam: true, screen: false, stream: null, error: '' },
+  me: { id: createPeerId(), userId: '', name: 'Guest', mic: true, cam: true, screen: false, stream: null, error: '', pending: '' },
   peers: new Map(),
   screenTrack: null,
   channel: null,
@@ -180,6 +181,11 @@ function injectStyle() {
     .hint.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
     .note{margin:14px 0 0;font-size:12.5px;color:var(--id-muted)}
     .room-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:var(--id-forest);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:20;max-width:calc(100vw - 32px);box-sizing:border-box}
+    .room-media-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 20px 0;padding:12px 16px;border:1px solid #fde68a;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px;line-height:1.45}
+    .room-media-notice span{flex:1 1 240px;min-width:0}
+    .room-media-notice .btn{min-height:40px;padding:0 14px;font-size:13.5px;background:#fff;border-color:#fcd34d;color:#7c2d12}
+    .ctrl[disabled]{opacity:.65;cursor:progress}
+    @media (max-width:560px){.room-media-notice{margin:10px 12px 0;padding:11px 13px}}
     @keyframes roomPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
     @media (max-width:900px){.room-body{grid-template-columns:minmax(0,1fr);padding:12px}.room-side{max-height:44dvh}.prejoin{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 12px;margin:12px auto}.prejoin-side{padding:18px}}
     @media (max-width:560px){.room-top{padding:10px 12px;gap:8px}.room-brand small{display:none}.room-timer{font-size:12px;padding:5px 10px}.ctrl .label{display:none}.ctrl{padding:0 14px}.stage{grid-template-columns:minmax(0,1fr)}.tile{min-height:160px}.room-card{margin:16px auto;padding:18px}}
@@ -378,9 +384,13 @@ function renderPanel() {
 }
 
 function controlsMarkup() {
+  const busyCam = state.me.pending.includes('video');
+  const busyMic = state.me.pending.includes('audio');
+  const camLabel = busyCam ? 'Starting camera…' : state.me.cam ? 'Stop video' : 'Start video';
+  const micLabel = busyMic ? 'Starting microphone…' : state.me.mic ? 'Mute' : 'Unmute';
   return `
-    <button type="button" class="ctrl ${state.me.mic ? 'is-on' : 'is-off'}" data-room-action="mic" aria-pressed="${state.me.mic}">${state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${state.me.mic ? 'Mute' : 'Unmute'}</span></button>
-    <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="cam" aria-pressed="${state.me.cam}">${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${state.me.cam ? 'Stop video' : 'Start video'}</span></button>
+    <button type="button" class="ctrl ${state.me.mic ? 'is-on' : 'is-off'}" data-room-action="mic" aria-pressed="${state.me.mic}" ${busyMic ? 'disabled' : ''}>${state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${micLabel}</span></button>
+    <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="cam" aria-pressed="${state.me.cam}" ${busyCam ? 'disabled' : ''}>${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${camLabel}</span></button>
     <button type="button" class="ctrl ${state.me.screen ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${state.me.screen}">${ICONS.screen}<span class="label">${state.me.screen ? 'Stop share' : 'Share'}</span></button>
     <button type="button" class="ctrl ${state.panel === 'people' ? 'is-on' : ''}" data-room-action="people" aria-pressed="${state.panel === 'people'}">${ICONS.people}<span class="label">People</span></button>
     <button type="button" class="ctrl ${state.panel === 'chat' ? 'is-on' : ''}" data-room-action="chat" aria-pressed="${state.panel === 'chat'}">${ICONS.chat}<span class="label">Chat</span></button>
@@ -395,6 +405,7 @@ function renderRoom() {
   node.innerHTML = `
     <div class="room-root">
       ${roomHeader()}
+      ${mediaNotice()}
       <div class="room-body no-panel" id="roomBody">
         <div class="stage" id="roomStage" aria-label="Lesson participants"></div>
         <aside class="room-side" id="roomPanel" aria-label="Lesson panel" hidden></aside>
@@ -405,15 +416,34 @@ function renderRoom() {
   syncStage();
 }
 
+/**
+ * A refused camera must never look like a working one. The message stays on
+ * screen with the one action that fixes it.
+ */
+function mediaNotice() {
+  if (!state.me.error) return '';
+  const missing = ['audio', 'video'].filter((kind) => !trackOf(state.me.stream, kind));
+  const retry = missing.length
+    ? `<button type="button" class="btn" data-room-action="retry-media">Try again</button>`
+    : '';
+  return `<div class="room-media-notice" role="status">
+      <span>${escapeHtml(state.me.error)}</span>
+      ${retry}
+    </div>`;
+}
+
 function attachPreview() {
   const video = document.getElementById('previewVideo');
   const off = document.getElementById('previewOff');
   if (!video) return;
   const stream = state.me.stream;
-  const show = Boolean(stream) && state.me.cam;
+  const show = Boolean(trackOf(stream, 'video')) && state.me.cam;
   video.srcObject = show ? stream : null;
   if (show) video.play().catch(() => {});
-  if (off) off.hidden = show;
+  if (off) {
+    off.hidden = show;
+    off.textContent = state.me.pending.includes('video') ? 'Starting your camera…' : 'Camera is off';
+  }
   video.style.visibility = show ? 'visible' : 'hidden';
 }
 
@@ -434,10 +464,10 @@ function renderPrejoin(hint = '') {
           <p class="sub">${escapeHtml(room.learnerName ? `Lesson with ${room.learnerName}` : 'Your Idilewa lesson')}${room.durationMinutes ? ` · ${Number(room.durationMinutes)} minutes` : ''}</p>
           <label class="field">Your name<input id="roomNameInput" maxlength="40" autocomplete="name" value="${escapeHtml(state.me.name === 'Guest' ? '' : state.me.name)}" placeholder="How others will see you" /></label>
           <div class="prejoin-toggles">
-            <button type="button" class="ctrl ${state.me.mic ? 'is-on' : 'is-off'}" data-room-action="preview-mic" aria-pressed="${state.me.mic}">${state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${state.me.mic ? 'Microphone on' : 'Microphone off'}</span></button>
-            <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="preview-cam" aria-pressed="${state.me.cam}">${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${state.me.cam ? 'Camera on' : 'Camera off'}</span></button>
+            <button type="button" class="ctrl ${state.me.mic ? 'is-on' : 'is-off'}" data-room-action="preview-mic" aria-pressed="${state.me.mic}" ${state.me.pending.includes('audio') ? 'disabled' : ''}>${state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${state.me.pending.includes('audio') ? 'Starting microphone…' : state.me.mic ? 'Microphone on' : 'Microphone off'}</span></button>
+            <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="preview-cam" aria-pressed="${state.me.cam}" ${state.me.pending.includes('video') ? 'disabled' : ''}>${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${state.me.pending.includes('video') ? 'Starting camera…' : state.me.cam ? 'Camera on' : 'Camera off'}</span></button>
           </div>
-          ${hint ? `<p class="hint warn">${escapeHtml(hint)}</p>` : ''}
+          ${hint ? `<p class="hint warn">${escapeHtml(hint)}<button type="button" class="btn" data-room-action="retry-media" style="min-height:40px;padding:0 14px;margin-left:10px">Try again</button></p>` : ''}
           <div class="room-actions">
             <button type="button" class="btn primary" data-room-action="join">Join lesson</button>
             <a class="btn" href="/">Back to Idilewa</a>
@@ -482,35 +512,132 @@ function showLeft() {
   });
 }
 
-async function ensureMedia({ video = true, audio = true } = {}) {
-  if (state.me.stream) return state.me.stream;
+/**
+ * Asks the browser for whichever device is still missing and wires the result
+ * into the live call. Called at join, from the pre-join preview, and again every
+ * time someone switches a device back on after it was off or had failed.
+ */
+async function requestMedia(kinds = ['audio', 'video']) {
+  const want = kinds.filter((kind) => (kind === 'video' ? state.me.cam : state.me.mic));
+  if (!want.length) return state.me.stream;
   if (!navigator.mediaDevices?.getUserMedia) {
     state.me.error = 'This browser cannot share a camera or microphone.';
-    return null;
+    return state.me.stream;
   }
+  state.me.pending = want.join('+');
+  refreshMediaButtons();
+  let failure = '';
   try {
-    state.me.stream = await navigator.mediaDevices.getUserMedia({
-      video: video ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } : false,
-      audio: audio ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true } : false,
+    const { stream, added, errors } = await ensureTracks({
+      stream: state.me.stream,
+      want,
+      getUserMedia: (constraints) => navigator.mediaDevices.getUserMedia(constraints),
     });
-  } catch (error) {
-    state.me.error = describeMediaError(error);
-    state.me.cam = false;
-    try {
-      state.me.stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
-    } catch (_) {
-      state.me.stream = null;
+    state.me.stream = stream;
+    state.me.error = errors.length ? describeMediaError(errors[0]) : '';
+    failure = state.me.error;
+    for (const kind of Object.keys(added)) {
+      const track = added[kind];
+      track.enabled = true;
+      watchTrack(kind, track);
+      await sendTrackToPeers(kind, track);
     }
+    if (!trackOf(state.me.stream, 'video')) state.me.cam = false;
+    if (!trackOf(state.me.stream, 'audio')) state.me.mic = false;
+  } finally {
+    state.me.pending = '';
   }
-  if (state.me.stream) {
-    const audioTrack = state.me.stream.getAudioTracks()[0];
-    const videoTrack = state.me.stream.getVideoTracks()[0];
-    if (audioTrack) audioTrack.enabled = state.me.mic;
-    if (videoTrack) videoTrack.enabled = state.me.cam;
-    else state.me.cam = false;
-  }
+  renderMediaUi();
+  if (failure) toast(failure);
   return state.me.stream;
 }
+
+/** Hands a track that arrived late to every call already open. */
+async function sendTrackToPeers(kind, track) {
+  // While a screen is shared it owns the video sender; the camera waits.
+  if (kind === 'video' && state.me.screen) return;
+  for (const peer of state.peers.values()) {
+    const sender = kind === 'video' ? peer.videoSender : peer.audioSender;
+    if (!sender) continue;
+    try {
+      await sender.replaceTrack(track);
+    } catch (_) {
+      /* a peer that left mid-swap needs nothing */
+    }
+  }
+}
+
+/**
+ * A camera can be taken away mid-lesson: another app grabs it, the tablet locks,
+ * a headset is unplugged. Say so and switch that device off instead of leaving a
+ * frozen tile that looks like the lesson is still running.
+ */
+function watchTrack(kind, track) {
+  track.addEventListener?.('ended', () => {
+    if (kind === 'video') state.me.cam = false;
+    else state.me.mic = false;
+    state.me.error = kind === 'video'
+      ? 'Your camera stopped. Start it again when you are ready.'
+      : 'Your microphone stopped. Start it again when you are ready.';
+    broadcastMedia();
+    renderMediaUi();
+    toast(state.me.error);
+  });
+}
+
+function captureDraftName() {
+  const input = document.getElementById('roomNameInput');
+  if (!input) return;
+  state.me.name = sanitizeName(input.value, state.me.name);
+}
+
+/** The one action offered with a media warning: ask for the missing devices again. */
+async function retryMedia() {
+  state.me.error = '';
+  const want = [];
+  if (!trackOf(state.me.stream, 'audio')) {
+    state.me.mic = true;
+    want.push('audio');
+  }
+  if (!trackOf(state.me.stream, 'video')) {
+    state.me.cam = true;
+    want.push('video');
+  }
+  if (!want.length) {
+    renderMediaUi();
+    return;
+  }
+  await requestMedia(want);
+  broadcastMedia();
+}
+
+/**
+ * The "Starting camera…" state only touches the buttons, so a lesson in progress
+ * never has its tiles rebuilt just because a device is warming up.
+ */
+function refreshMediaButtons() {
+  if (state.phase === 'prejoin') {
+    captureDraftName();
+    renderPrejoin(state.me.error);
+    return;
+  }
+  const bar = document.querySelector('.controls');
+  if (bar) bar.innerHTML = controlsMarkup();
+}
+
+function renderMediaUi() {
+  if (state.phase === 'prejoin') {
+    captureDraftName();
+    renderPrejoin(state.me.error);
+    return;
+  }
+  if (state.phase === 'live') {
+    renderRoom();
+    return;
+  }
+  syncStage();
+}
+
 
 function sendSignal(payload) {
   const channel = state.channel;
@@ -779,8 +906,9 @@ async function join() {
     button.disabled = true;
     button.textContent = 'Joining…';
   }
+  state.phase = 'joining';
   try {
-    await ensureMedia({ video: state.me.cam, audio: state.me.mic });
+    await requestMedia(['audio', 'video']);
     await connectChannel();
     state.phase = 'live';
     state.joinedAt = Date.now();
@@ -788,34 +916,61 @@ async function join() {
     startTimer();
     if (state.me.error) toast(state.me.error);
   } catch (error) {
-    if (button) {
-      button.disabled = false;
-      button.textContent = 'Join lesson';
-    }
+    state.phase = 'prejoin';
+    renderPrejoin(state.me.error);
     toast(error instanceof Error ? error.message : 'The lesson room could not be opened.');
   }
 }
 
-function toggleMic() {
+async function toggleMic() {
+  if (state.me.pending) return;
   state.me.mic = !state.me.mic;
-  const track = state.me.stream?.getAudioTracks()[0];
-  if (track) track.enabled = state.me.mic;
-  broadcastMedia();
+  const track = trackOf(state.me.stream, 'audio');
+  if (!state.me.mic) {
+    if (track) track.enabled = false;
+    broadcastMedia();
+    renderRoom();
+    return;
+  }
+  if (track) {
+    track.enabled = true;
+    state.me.error = '';
+    broadcastMedia();
+    renderRoom();
+    return;
+  }
   renderRoom();
+  await requestMedia(['audio']);
+  broadcastMedia();
 }
 
-function toggleCam() {
+async function toggleCam() {
+  if (state.me.pending) return;
   state.me.cam = !state.me.cam;
-  const track = state.me.stream?.getVideoTracks()[0];
-  if (track) track.enabled = state.me.cam;
-  broadcastMedia();
+  const track = trackOf(state.me.stream, 'video');
+  if (!state.me.cam) {
+    if (track) track.enabled = false;
+    broadcastMedia();
+    renderRoom();
+    return;
+  }
+  if (track) {
+    track.enabled = true;
+    state.me.error = '';
+    broadcastMedia();
+    renderRoom();
+    return;
+  }
+  // No camera yet: the join may have been audio-only, or the camera was busy.
   renderRoom();
+  await requestMedia(['video']);
+  broadcastMedia();
 }
 
 function stopScreen() {
   const track = state.screenTrack;
   state.screenTrack = null;
-  const camera = state.me.stream?.getVideoTracks()[0] || null;
+  const camera = trackOf(state.me.stream, 'video');
   for (const peer of state.peers.values()) {
     if (peer.videoSender) void peer.videoSender.replaceTrack(camera);
   }
@@ -864,9 +1019,10 @@ function leave({ silent = false } = {}) {
   }
   if (state.screenTrack) state.screenTrack.stop();
   state.screenTrack = null;
-  for (const track of state.me.stream?.getTracks() || []) track.stop();
+  releaseTracks(state.me.stream);
   state.me.stream = null;
   state.me.screen = false;
+  state.me.pending = '';
   if (!silent) showLeft();
 }
 
@@ -1186,8 +1342,9 @@ async function onRecordClick() {
 function onAction(action) {
   switch (action) {
     case 'join': void join(); break;
-    case 'mic': toggleMic(); break;
-    case 'cam': toggleCam(); break;
+    case 'mic': void toggleMic(); break;
+    case 'cam': void toggleCam(); break;
+    case 'retry-media': void retryMedia(); break;
     case 'screen': void toggleScreen(); break;
     case 'people': togglePanel('people'); break;
     case 'chat': togglePanel('chat'); break;
@@ -1201,18 +1358,21 @@ function onAction(action) {
     case 'rejoin': void boot(); break;
     case 'reload': window.location.reload(); break;
     case 'preview-mic': {
+      if (state.me.pending) break;
       state.me.mic = !state.me.mic;
-      const track = state.me.stream?.getAudioTracks()[0];
+      const track = trackOf(state.me.stream, 'audio');
       if (track) track.enabled = state.me.mic;
-      renderPrejoin(state.me.error);
+      if (state.me.mic && !track) void requestMedia(['audio']);
+      else renderMediaUi();
       break;
     }
     case 'preview-cam': {
+      if (state.me.pending) break;
       state.me.cam = !state.me.cam;
-      const track = state.me.stream?.getVideoTracks()[0];
+      const track = trackOf(state.me.stream, 'video');
       if (track) track.enabled = state.me.cam;
-      if (state.me.cam && !state.me.stream) void ensureMedia().then(() => renderPrejoin(state.me.error));
-      else renderPrejoin(state.me.error);
+      if (state.me.cam && !track) void requestMedia(['video']);
+      else renderMediaUi();
       break;
     }
     default: break;
@@ -1259,9 +1419,7 @@ async function boot() {
   void sessionAccessToken();
   state.phase = 'prejoin';
   renderPrejoin();
-  void ensureMedia().then(() => {
-    if (state.phase === 'prejoin') renderPrejoin(state.me.error);
-  });
+  void requestMedia(['audio', 'video']);
 }
 
 bind();
