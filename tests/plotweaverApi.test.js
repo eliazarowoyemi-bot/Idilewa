@@ -420,11 +420,17 @@ async function withVoiceEnv({ gemini = true, run }) {
 }
 
 test('the paid studio answers speech before the fallback voice service', async () => {
-  const hosts = [];
+  const calls = [];
   await withVoiceEnv({
     run: () => withMocks({
-      fetchMock: async (url) => {
-        hosts.push(new URL(String(url)).host);
+      fetchMock: async (url, options) => {
+        const path = new URL(String(url)).pathname;
+        calls.push({ path, body: options?.body ? JSON.parse(String(options.body)) : null });
+        if (new URL(String(url)).pathname.endsWith('/languages')) {
+          return new Response(JSON.stringify([
+            { code: 'yo', name: 'Yoruba', services: ['tts'], default_voice_id: 'aderonke' },
+          ]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
         return new Response(new Uint8Array([9, 9, 9]), {
           status: 200,
           headers: { 'Content-Type': 'audio/wav' },
@@ -441,7 +447,44 @@ test('the paid studio answers speech before the fallback voice service', async (
         }), response);
         assert.equal(response.statusCode, 200);
         assert.equal(response.headers['X-Voice-Provider'], 'plotweaver');
-        assert.deepEqual(hosts, ['api.plotweaver.app']);
+        const speech = calls.filter((call) => call.path === '/v1/speech');
+        assert.equal(speech.length, 1);
+        // Yorùbá text must not be read by the account's English default voice.
+        assert.equal(speech[0].body.voice_id, 'aderonke');
+        assert.equal(speech[0].body.language, 'yo');
+      },
+    }),
+  });
+});
+
+test('a caller who names a voice keeps it', async () => {
+  const calls = [];
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async (url, options) => {
+        const path = new URL(String(url)).pathname;
+        calls.push({ path, body: options?.body ? JSON.parse(String(options.body)) : null });
+        if (new URL(String(url)).pathname.endsWith('/languages')) {
+          return new Response(JSON.stringify([
+            { code: 'yo', name: 'Yoruba', services: ['tts'], default_voice_id: 'aderonke' },
+          ]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response(new Uint8Array([7]), {
+          status: 200,
+          headers: { 'Content-Type': 'audio/wav' },
+        });
+      },
+      run: async () => {
+        const response = createResponse();
+        const body = Buffer.from(JSON.stringify({ text: 'Ẹ káàárọ̀', language: 'yo', voice_id: 'abiola' }));
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), response);
+        const speech = calls.filter((call) => call.path === '/v1/speech');
+        assert.equal(speech[0].body.voice_id, 'abiola');
       },
     }),
   });
@@ -454,6 +497,11 @@ test('an outage at the studio falls back to the Idilewa voice service', async ()
       fetchMock: async (url) => {
         const host = new URL(String(url)).host;
         hosts.push(host);
+        if (new URL(String(url)).pathname.endsWith('/languages')) {
+          return new Response(JSON.stringify([
+            { code: 'yo', name: 'Yoruba', services: ['tts'], default_voice_id: 'aderonke' },
+          ]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
         if (host === 'api.plotweaver.app') {
           return new Response(JSON.stringify({ detail: 'service unavailable' }), { status: 503 });
         }
@@ -645,13 +693,21 @@ test('the status route reports which voice services this deployment can use', as
         const withStudio = createResponse();
         await plotweaverHandler(request({ path: 'status' }), withStudio);
         assert.equal(withStudio.statusCode, 200);
-        assert.deepEqual(withStudio.body, {
+        assert.deepEqual({
+          studioVoice: withStudio.body.studioVoice,
+          fallbackVoice: withStudio.body.fallbackVoice,
+          voiceCloning: withStudio.body.voiceCloning,
+          transcription: withStudio.body.transcription,
+          translation: withStudio.body.translation,
+        }, {
           studioVoice: true,
           fallbackVoice: true,
           voiceCloning: true,
           transcription: true,
           translation: true,
         });
+        assert.equal(withStudio.body.urls.speech.url, 'https://api.plotweaver.app/v1/speech');
+        assert.equal(withStudio.body.urls.translations.url, 'https://api.plotweaver.app/v1/translations');
       },
     }),
   });
@@ -681,6 +737,11 @@ test('a plan without speech still speaks with the backup voice and says why', as
       fetchMock: async (url) => {
         const host = new URL(String(url)).host;
         hosts.push(host);
+        if (new URL(String(url)).pathname.endsWith('/languages')) {
+          return new Response(JSON.stringify([
+            { code: 'yo', name: 'Yoruba', services: ['tts'], default_voice_id: 'aderonke' },
+          ]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
         if (host === 'api.plotweaver.app') {
           return new Response(
             JSON.stringify({ detail: 'Speech is not enabled for this plan.' }),
@@ -700,7 +761,8 @@ test('a plan without speech still speaks with the backup voice and says why', as
         }), response);
         assert.equal(response.statusCode, 200);
         assert.equal(response.headers['X-Voice-Provider'], 'idilewa');
-        assert.deepEqual(hosts, ['api.plotweaver.app', 'gemini.example.test']);
+        assert.ok(hosts.includes('api.plotweaver.app'));
+        assert.ok(hosts.includes('gemini.example.test'));
       },
     }),
   });

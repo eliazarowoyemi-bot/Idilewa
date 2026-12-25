@@ -82,13 +82,14 @@ function messageForUpstreamStatus(status) {
   return 'The translation service could not complete this request. Check the selected language and input.';
 }
 
-async function readPlotweaverResponse(response) {
+async function readPlotweaverResponse(response, url = '') {
   let payload;
   try {
     payload = await response.json();
   } catch {
     throw Object.assign(new Error('Idilewa voice service returned an invalid response.'), {
       statusCode: 502,
+      ...(url ? { url } : {}),
     });
   }
 
@@ -96,6 +97,7 @@ async function readPlotweaverResponse(response) {
     throw Object.assign(new Error(messageForUpstreamStatus(response.status)), {
       statusCode: statusForUpstream(response.status),
       upstreamStatus: response.status,
+      ...(url ? { url } : {}),
     });
   }
   return payload;
@@ -117,7 +119,7 @@ async function listLanguages(apiKey) {
     headers: plotweaverHeaders(apiKey),
     signal: AbortSignal.timeout(10_000),
   });
-  const payload = await readPlotweaverResponse(response);
+  const payload = await readPlotweaverResponse(response, String(url));
   if (!Array.isArray(payload)) {
     throw Object.assign(new Error('Idilewa voice service returned an invalid language list.'), {
       statusCode: 502,
@@ -132,7 +134,8 @@ async function listLanguages(apiKey) {
 }
 
 async function translateText({ apiKey, text, source, target }) {
-  const response = await fetch(`${PLOTWEAVER_BASE_URL}/translations`, {
+  const url = `${PLOTWEAVER_BASE_URL}/translations`;
+  const response = await fetch(url, {
     method: 'POST',
     headers: plotweaverHeaders(apiKey, { 'Content-Type': 'application/json; charset=utf-8' }),
     body: JSON.stringify({
@@ -142,7 +145,7 @@ async function translateText({ apiKey, text, source, target }) {
     }),
     signal: AbortSignal.timeout(15_000),
   });
-  const payload = await readPlotweaverResponse(response);
+  const payload = await readPlotweaverResponse(response, url);
   const translated = typeof payload?.translated_text === 'string' ? payload.translated_text.trim() : '';
   if (!translated) {
     throw Object.assign(new Error('Idilewa voice service returned no translated text.'), {
@@ -231,6 +234,11 @@ export default async function handler(req, res) {
         // With no free provider configured, the Plotweaver reason is the
         // actionable one, so surface that instead of a generic 503.
         if (freeError?.code === 'AI_PROVIDER_NOT_CONFIGURED') throw providerError;
+        // Keep both refusals: one names the plan problem, the other the outage.
+        freeError.plotweaver = {
+          status: providerError.upstreamStatus,
+          ...(providerError.url ? { url: providerError.url } : {}),
+        };
         throw freeError;
       }
     }
@@ -246,12 +254,18 @@ export default async function handler(req, res) {
         error: 'Machine translation is not configured on this deployment. Add GEMINI_API_KEY or PLOTWEAVER_API_KEY.',
       });
     }
+    const plotweaver = error?.plotweaver;
+    const message = status === 429
+      ? 'The translation service quota or rate limit was reached. Try again later.'
+      : error instanceof Error && Number.isInteger(error.statusCode)
+        ? error.message
+        : 'The translation service is temporarily unavailable. Try again later.';
     return sendJson(res, status, {
-      error: status === 429
-        ? 'The translation service quota or rate limit was reached. Try again later.'
-        : error instanceof Error && Number.isInteger(error.statusCode)
-          ? error.message
-          : 'The translation service is temporarily unavailable. Try again later.',
+      error: plotweaver
+        ? `Plotweaver translation was refused (${plotweaver.status}) and the backup translator could not answer: ${message}`
+        : message,
+      ...(typeof error?.url === 'string' && error.url ? { url: error.url } : {}),
+      ...(plotweaver ? { plotweaver } : {}),
     });
   }
 }

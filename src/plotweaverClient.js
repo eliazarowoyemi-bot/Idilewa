@@ -56,11 +56,17 @@ async function responseError(response) {
     reportCreditExhaustion(result);
   }
   const reason = result?.providerMessage ? ` (${result.providerMessage})` : '';
-  return new Error(
+  const error = new Error(
     result?.error
       ? `${result.error}${reason}`
       : `Idilewa voice service request failed (${response.status}).`,
   );
+  error.status = response.status;
+  // Which address refused the call, so a failure can be traced without guessing.
+  if (typeof result?.url === 'string' && result.url) error.url = result.url;
+  if (typeof result?.provider === 'string' && result.provider) error.provider = result.provider;
+  if (result?.backup) error.backup = result.backup;
+  return error;
 }
 
 export async function getPlotweaverLanguages(service) {
@@ -111,21 +117,47 @@ export async function getPlotweaverVoices({ language, type } = {}) {
     && typeof voice?.name === 'string');
 }
 
+/**
+ * A voice speaks a language natively when it lists that language and was not
+ * marked as a cross-lingual stand-in. Plotweaver leaves `is_native` and
+ * `recommended` null on the public list, so requiring `true` found no voice at
+ * all and Yorùbá fell through to the browser's English voice.
+ */
+function isNativeVoiceFor(voice, language) {
+  if (voice?.is_native === false) return false;
+  const native = Array.isArray(voice?.native_languages) ? voice.native_languages : [];
+  if (native.length) return native.includes(language);
+  return Array.isArray(voice?.languages) && voice.languages.includes(language);
+}
+
 export async function getRecommendedPlotweaverVoice(language) {
-  const voices = await getPlotweaverVoices({ language, type: 'builtin' });
-  const supportsLanguage = (voice) => Array.isArray(voice.languages)
-    && voice.languages.includes(language);
-  const isNative = (voice) => voice.is_native === true
-    && Array.isArray(voice.native_languages)
-    && voice.native_languages.includes(language);
-  const voice = voices.find((item) => item.recommended === true
-      && isNative(item) && supportsLanguage(item))
-    || voices.find((item) => isNative(item) && supportsLanguage(item));
+  const [voices, languages] = await Promise.all([
+    getPlotweaverVoices({ language, type: 'builtin' }),
+    getPlotweaverLanguages('tts').catch(() => []),
+  ]);
+  const defaultVoiceId = languages.find((entry) => entry?.code === language)?.default_voice_id || '';
+  const nativeVoices = voices.filter((voice) => isNativeVoiceFor(voice, language));
+  const voice = nativeVoices.find((item) => item.voice_id === defaultVoiceId)
+    || nativeVoices.find((item) => item.recommended === true)
+    || nativeVoices[0];
 
   if (!voice) {
     throw new Error(`No native Plotweaver voice is available for ${language}.`);
   }
   return voice;
+}
+
+/**
+ * What this deployment can reach: the key variable in play, every exact
+ * upstream address, and — with `probe` — what each address answers right now.
+ */
+export async function getPlotweaverDiagnostics({ probe = false } = {}) {
+  const response = await fetch(endpoint(`diagnostics${probe ? '?probe=1' : ''}`), {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  if (!response.ok) throw await responseError(response);
+  return response.json();
 }
 
 export async function synthesizePlotweaverSpeech({ text, language, voiceId, signal }) {
