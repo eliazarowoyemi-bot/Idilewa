@@ -175,6 +175,35 @@ export function roomPhase(room, now = Date.now()) {
   return 'scheduled';
 }
 
+/**
+ * The screen belongs to the tutor who created the lesson. A learner joining the
+ * room never gets the control, so a lesson cannot turn into two people fighting
+ * over the same video sender.
+ */
+export function canShareScreen({ isHost = false, supported = true } = {}) {
+  return Boolean(isHost) && Boolean(supported);
+}
+
+/**
+ * Who is presenting right now: me when I share, otherwise the first peer who
+ * does. The presenter owns the big tile, so the lookup has to be stable.
+ */
+export function presenterOf(me = {}, peers = []) {
+  if (me?.screen) return String(me.id || '');
+  for (const peer of Array.isArray(peers) ? peers : []) {
+    if (peer?.screen) return String(peer?.id || '');
+  }
+  return '';
+}
+
+/**
+ * A shared screen has to play even when the sharer's camera is off, which is the
+ * normal way to present: the picture is not the camera.
+ */
+export function showsVideo({ cam = false, screen = false, hasVideoTrack = false } = {}) {
+  return Boolean(hasVideoTrack) && (Boolean(cam) || Boolean(screen));
+}
+
 export function describeRoomPhase(phase) {
   switch (phase) {
     case 'ended': return 'Lesson ended';

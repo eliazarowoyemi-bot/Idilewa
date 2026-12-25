@@ -23,6 +23,23 @@ export function voiceProviderLabel(provider) {
 }
 
 /**
+ * Why a phrase sounds different. A learner who hears the backup voice must be
+ * told it is a stand-in, because its Yorùbá tones are an approximation and a
+ * wrong tone teaches the wrong word.
+ */
+export function voiceProviderNote(provider, language = '') {
+  if (provider === 'idilewa') {
+    return String(language).toLowerCase().startsWith('yo')
+      ? 'The studio voice is offline, so this is the backup voice and its Yorùbá tones are approximate.'
+      : 'The studio voice is offline, so this is the backup voice.';
+  }
+  if (provider === 'device') {
+    return 'The device is reading it because the studio voice is offline.';
+  }
+  return '';
+}
+
+/**
  * Speak `text`. Resolves to an audio Blob carrying `.provider`.
  */
 export async function synthesizeSpeech({ text, language = 'en', voiceId, signal } = {}) {
