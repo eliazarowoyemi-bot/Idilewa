@@ -126,7 +126,7 @@ test('the room is a real call: camera, microphone, screen share and peer connect
   assert.match(room, /new RTCPeerConnection\(/);
   assert.match(room, /replaceTrack\(/);
   assert.match(room, /addIceCandidate\(/);
-  assert.match(room, /restartIce\(\)/);
+  assert.match(room, /createOffer\(iceRestart \? \{ iceRestart: true \} : undefined\)/, 'a dropped call offers fresh candidates');
   assert.match(room, /supabase\.channel\(roomChannelName\(state\.roomId\)/);
   assert.match(room, /channel\.track\(/);
   assert.match(room, /data-room-action="join"/);
@@ -178,7 +178,7 @@ test('a camera or microphone switched back on is asked for again, not just un-mu
   assert.match(room, /import \{ ensureTracks, releaseTracks, trackOf \} from '\.\/lessonMedia\.js'/);
   assert.match(room, /await requestMedia\(\['video'\]\)/);
   assert.match(room, /await requestMedia\(\['audio'\]\)/);
-  assert.match(room, /await requestMedia\(\['audio', 'video'\]\)/);
+  assert.match(room, /requestMedia\(\['audio', 'video'\]\)/, 'joining asks for both devices');
   assert.match(room, /await sender\.replaceTrack\(track\)/, 'a late track reaches every open call');
   assert.match(room, /data-room-action="retry-media"/);
   assert.match(room, /addEventListener\?\.\('ended'/, 'a camera taken away mid-lesson is noticed');

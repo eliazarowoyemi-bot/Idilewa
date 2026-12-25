@@ -9,8 +9,10 @@ import {
   describeRoomPhase,
   formatDuration,
   iceServers,
+  iceRetryDelay,
   initials,
   isRoomMessage,
+  politeFor,
   readRoomId,
   roomChannelName,
   roomPhase,
@@ -26,6 +28,15 @@ import {
   recorderSupported,
 } from './lessonRecorder.js';
 import { ensureTracks, releaseTracks, trackOf } from './lessonMedia.js';
+
+// The bundler only inlines import.meta.env.VITE_* when each name is read
+// statically. Handing the whole import.meta.env object to iceServers() ships an
+// empty object instead, so the relay silently disappears from a production build.
+const mediaEnv = {
+  VITE_TURN_URL: import.meta.env?.VITE_TURN_URL,
+  VITE_TURN_USERNAME: import.meta.env?.VITE_TURN_USERNAME,
+  VITE_TURN_CREDENTIAL: import.meta.env?.VITE_TURN_CREDENTIAL,
+};
 
 const STYLE_ID = 'id-lesson-room-style';
 const RETENTION_DAYS = 30;
@@ -137,6 +148,7 @@ function injectStyle() {
     .person-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--id-line);font-size:14px}
     .person-row:last-child{border-bottom:0}
     .person-avatar{width:34px;height:34px;border-radius:9999px;background:var(--id-well);color:var(--id-forest);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+    .person-state{display:block;font-size:12px;color:var(--id-muted);line-height:1.3}
     .person-row .badges{margin-left:auto;display:flex;gap:6px;color:var(--id-muted)}
     .person-row .badges svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
     .chat-list{display:flex;flex-direction:column;gap:10px}
@@ -304,12 +316,13 @@ function applyTile(id, { name, stream, mic, cam, status, local }) {
 
 function syncStage() {
   if (!document.getElementById('roomStage')) return;
+  const camLive = Boolean(trackOf(state.me.stream, 'video')) && state.me.cam;
   applyTile(state.me.id, {
     name: `${state.me.name} (you)`,
-    stream: state.me.cam || state.me.screen ? state.me.stream : null,
-    mic: state.me.mic,
-    cam: state.me.cam || state.me.screen,
-    status: '',
+    stream: camLive || state.me.screen ? state.me.stream : null,
+    mic: Boolean(trackOf(state.me.stream, 'audio')) && state.me.mic,
+    cam: camLive || state.me.screen,
+    status: state.me.pending ? 'Starting your devices…' : '',
     local: true,
   });
   for (const peer of state.peers.values()) {
@@ -330,12 +343,26 @@ function syncStage() {
   renderPanel();
 }
 
-function personRow(name, { mic, cam, me }) {
+function personRow(name, { mic, cam, me, status }) {
   return `<div class="person-row">
     <span class="person-avatar" aria-hidden="true">${escapeHtml(initials(name))}</span>
-    <span>${escapeHtml(name)}${me ? ' (you)' : ''}</span>
+    <span>${escapeHtml(name)}${me ? ' (you)' : ''}${status ? `<small class="person-state">${escapeHtml(status)}</small>` : ''}</span>
     <span class="badges">${mic ? ICONS.mic : ICONS.micOff}${cam ? ICONS.cam : ICONS.camOff}</span>
   </div>`;
+}
+
+/**
+ * A call that cannot connect is a network problem, not a broken button. Say so
+ * once, in plain words, with the one thing that usually fixes it.
+ */
+function blockedNotice() {
+  const blocked = [...state.peers.values()].filter((peer) => peer.connectionState === 'failed');
+  if (!blocked.length) return '';
+  const names = blocked.map((peer) => peer.name).join(', ');
+  return `<div class="room-media-notice" role="status">
+      <span>We could not reach ${escapeHtml(names)}. A strict Wi-Fi or work network can block video. Try mobile data, then press Reconnect.</span>
+      <button type="button" class="btn" data-room-action="reconnect">Reconnect</button>
+    </div>`;
 }
 
 function renderPanel() {
@@ -351,8 +378,12 @@ function renderPanel() {
     panel.innerHTML = `
       <h2>In this lesson · ${peers.length + 1}</h2>
       <div class="room-side-body">
-        ${personRow(state.me.name, { mic: state.me.mic, cam: state.me.cam, me: true })}
-        ${peers.map((peer) => personRow(peer.name, { mic: peer.mic, cam: peer.cam })).join('')}
+        ${personRow(state.me.name, { ...liveMediaState(), me: true })}
+        ${peers.map((peer) => personRow(peer.name, {
+          mic: peer.mic,
+          cam: peer.cam,
+          status: peer.connectionState === 'connected' ? '' : describePeerState(peer.connectionState),
+        })).join('')}
         ${peers.length ? '' : '<p class="hint" style="padding-top:12px">Waiting for the others to join. Copy the room link to invite them.</p>'}
         ${peers.length + 1 > ROOM_CAPACITY ? `<p class="hint warn">This room is busy. Up to ${ROOM_CAPACITY} people join smoothly.</p>` : ''}
       </div>`;
@@ -386,11 +417,13 @@ function renderPanel() {
 function controlsMarkup() {
   const busyCam = state.me.pending.includes('video');
   const busyMic = state.me.pending.includes('audio');
-  const camLabel = busyCam ? 'Starting camera…' : state.me.cam ? 'Stop video' : 'Start video';
-  const micLabel = busyMic ? 'Starting microphone…' : state.me.mic ? 'Mute' : 'Unmute';
+  const camLive = Boolean(trackOf(state.me.stream, 'video'));
+  const micLive = Boolean(trackOf(state.me.stream, 'audio'));
+  const camLabel = busyCam ? 'Starting camera…' : camLive && state.me.cam ? 'Stop video' : 'Start video';
+  const micLabel = busyMic ? 'Starting microphone…' : micLive && state.me.mic ? 'Mute' : 'Unmute';
   return `
-    <button type="button" class="ctrl ${state.me.mic ? 'is-on' : 'is-off'}" data-room-action="mic" aria-pressed="${state.me.mic}" ${busyMic ? 'disabled' : ''}>${state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${micLabel}</span></button>
-    <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="cam" aria-pressed="${state.me.cam}" ${busyCam ? 'disabled' : ''}>${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${camLabel}</span></button>
+    <button type="button" class="ctrl ${micLive && state.me.mic ? 'is-on' : 'is-off'}" data-room-action="mic" aria-pressed="${state.me.mic}" ${busyMic ? 'disabled' : ''}>${micLive && state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${micLabel}</span></button>
+    <button type="button" class="ctrl ${camLive && state.me.cam ? 'is-on' : 'is-off'}" data-room-action="cam" aria-pressed="${state.me.cam}" ${busyCam ? 'disabled' : ''}>${camLive && state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${camLabel}</span></button>
     <button type="button" class="ctrl ${state.me.screen ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${state.me.screen}">${ICONS.screen}<span class="label">${state.me.screen ? 'Stop share' : 'Share'}</span></button>
     <button type="button" class="ctrl ${state.panel === 'people' ? 'is-on' : ''}" data-room-action="people" aria-pressed="${state.panel === 'people'}">${ICONS.people}<span class="label">People</span></button>
     <button type="button" class="ctrl ${state.panel === 'chat' ? 'is-on' : ''}" data-room-action="chat" aria-pressed="${state.panel === 'chat'}">${ICONS.chat}<span class="label">Chat</span></button>
@@ -406,6 +439,7 @@ function renderRoom() {
     <div class="room-root">
       ${roomHeader()}
       ${mediaNotice()}
+      ${blockedNotice()}
       <div class="room-body no-panel" id="roomBody">
         <div class="stage" id="roomStage" aria-label="Lesson participants"></div>
         <aside class="room-side" id="roomPanel" aria-label="Lesson panel" hidden></aside>
@@ -542,8 +576,9 @@ async function requestMedia(kinds = ['audio', 'video']) {
       watchTrack(kind, track);
       await sendTrackToPeers(kind, track);
     }
-    if (!trackOf(state.me.stream, 'video')) state.me.cam = false;
-    if (!trackOf(state.me.stream, 'audio')) state.me.mic = false;
+    // A refused device keeps its switch on, so the next try asks again instead
+    // of leaving the room muted with no way back.
+    if (Object.keys(added).length) broadcastMedia();
   } finally {
     state.me.pending = '';
   }
@@ -589,6 +624,13 @@ function captureDraftName() {
   const input = document.getElementById('roomNameInput');
   if (!input) return;
   state.me.name = sanitizeName(input.value, state.me.name);
+}
+
+/** Rebuild every call that gave up, without making anyone rejoin the room. */
+function reconnectPeers() {
+  const stuck = [...state.peers.keys()].filter((id) => state.peers.get(id)?.connectionState !== 'connected');
+  for (const id of stuck) resetPeer(id);
+  if (!stuck.length) syncStage();
 }
 
 /** The one action offered with a media warning: ask for the missing devices again. */
@@ -645,8 +687,21 @@ function sendSignal(payload) {
   void channel.send({ type: 'broadcast', event: 'signal', payload: { ...payload, from: state.me.id } });
 }
 
+/**
+ * What other people see has to match what the room really carries: a switch
+ * that is on while no track exists would show a camera icon over an empty tile.
+ */
+function liveMediaState() {
+  return {
+    mic: Boolean(trackOf(state.me.stream, 'audio')) && state.me.mic,
+    cam: Boolean(trackOf(state.me.stream, 'video')) && state.me.cam,
+    screen: state.me.screen,
+  };
+}
+
 function broadcastMedia() {
-  sendSignal({ type: 'media', mic: state.me.mic, cam: state.me.cam, screen: state.me.screen });
+  const live = liveMediaState();
+  sendSignal({ type: 'media', ...live });
 }
 
 function peerEntry(id, extra = {}) {
@@ -664,16 +719,49 @@ function peerEntry(id, extra = {}) {
     stream: null,
     connectionState: 'connecting',
     pendingIce: [],
+    retries: 0,
+    retryTimer: 0,
     ...extra,
   };
   state.peers.set(id, entry);
   return entry;
 }
 
+function clearPeerTimer(entry) {
+  if (entry?.retryTimer) window.clearTimeout(entry.retryTimer);
+  if (entry) entry.retryTimer = 0;
+}
+
+/**
+ * A call that has not connected is not always dead: a network can drop the
+ * first few attempts and still allow the next one. The peer that started the
+ * call offers again with fresh network candidates, a few times, then stops and
+ * says so.
+ */
+function scheduleIceRetry(id) {
+  const entry = state.peers.get(id);
+  if (!entry || !entry.pc) return;
+  if (entry.pc.connectionState === 'connected') return;
+  if (!shouldInitiate(state.me.id, id)) return;
+  const delay = iceRetryDelay(entry.retries);
+  if (!delay) {
+    entry.connectionState = 'failed';
+    syncStage();
+    return;
+  }
+  clearPeerTimer(entry);
+  entry.retryTimer = window.setTimeout(() => {
+    const current = state.peers.get(id);
+    if (!current || current.pc?.connectionState === 'connected') return;
+    current.retries += 1;
+    void offerTo(id, { iceRestart: true });
+  }, delay);
+}
+
 function peerConnection(id) {
   const entry = peerEntry(id);
   if (entry.pc) return entry.pc;
-  const pc = new RTCPeerConnection({ iceServers: iceServers(import.meta.env || {}) });
+  const pc = new RTCPeerConnection({ iceServers: iceServers(mediaEnv) });
   entry.pc = pc;
   const audioTrack = state.me.stream?.getAudioTracks()[0] || null;
   const videoTrack = state.me.stream?.getVideoTracks()[0] || null;
@@ -690,26 +778,65 @@ function peerConnection(id) {
     sendSignal({ type: 'ice', to: id, candidate: event.candidate.toJSON ? event.candidate.toJSON() : event.candidate });
   };
   pc.ontrack = (event) => {
-    const [stream] = event.streams;
-    entry.stream = stream || new MediaStream([event.track]);
+    // Sound and picture can arrive in separate events, and a browser may hand
+    // back a fresh stream each time. Keep one stream per peer so a later track
+    // never replaces the one already playing.
+    const incoming = event.streams && event.streams[0] ? event.streams[0] : null;
+    if (!entry.stream) entry.stream = incoming || new MediaStream();
+    if (incoming && incoming !== entry.stream) {
+      for (const track of incoming.getTracks()) {
+        if (!entry.stream.getTracks().includes(track)) entry.stream.addTrack(track);
+      }
+    }
+    if (!entry.stream.getTracks().includes(event.track)) entry.stream.addTrack(event.track);
+    const refresh = () => syncStage();
+    event.track.addEventListener?.('mute', refresh);
+    event.track.addEventListener?.('unmute', refresh);
     syncStage();
   };
   pc.onconnectionstatechange = () => {
     entry.connectionState = pc.connectionState;
-    if (pc.connectionState === 'failed') {
-      try { pc.restartIce(); } catch (_) { /* the browser keeps retrying */ }
+    if (pc.connectionState === 'connected') {
+      entry.retries = 0;
+      clearPeerTimer(entry);
+    } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+      scheduleIceRetry(id);
     }
     syncStage();
   };
   return pc;
 }
 
-async function offerTo(id) {
+async function offerTo(id, { iceRestart = false } = {}) {
   const pc = peerConnection(id);
   if (pc.signalingState !== 'stable') return;
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  sendSignal({ type: 'offer', to: id, sdp: pc.localDescription });
+  try {
+    const offer = await pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
+    await pc.setLocalDescription(offer);
+    sendSignal({ type: 'offer', to: id, sdp: pc.localDescription });
+    scheduleIceRetry(id);
+  } catch (_) {
+    /* the retry timer asks again */
+  }
+}
+
+/** Rebuild a call that wedged half-negotiated, keeping the person on screen. */
+function resetPeer(id) {
+  const entry = state.peers.get(id);
+  if (!entry) return;
+  clearPeerTimer(entry);
+  try { entry.pc?.close(); } catch (_) { /* already closed */ }
+  entry.pc = null;
+  entry.audioSender = null;
+  entry.videoSender = null;
+  entry.pendingIce = [];
+  entry.stream = null;
+  entry.connectionState = 'connecting';
+  entry.retries = 0;
+  if (shouldInitiate(state.me.id, id)) {
+    window.setTimeout(() => { void offerTo(id, { iceRestart: true }); }, 400);
+  }
+  syncStage();
 }
 
 async function flushIce(peer) {
@@ -725,6 +852,7 @@ async function flushIce(peer) {
 function dropPeer(id) {
   const peer = state.peers.get(id);
   if (!peer) return;
+  clearPeerTimer(peer);
   try { peer.pc?.close(); } catch (_) { /* already closed */ }
   state.peers.delete(id);
   syncStage();
@@ -806,20 +934,35 @@ async function handleSignal(message) {
   if (message.type === 'offer') {
     peerEntry(from);
     const pc = peerConnection(from);
-    await pc.setRemoteDescription(message.sdp);
-    await flushIce(state.peers.get(from));
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    sendSignal({ type: 'answer', to: from, sdp: pc.localDescription });
-    syncStage();
+    try {
+      if (pc.signalingState !== 'stable') {
+        // Both sides offered at once. The one that did not start the call
+        // drops its own offer; the other keeps theirs, so nobody answers twice.
+        if (!politeFor(state.me.id, from)) return;
+        await pc.setLocalDescription({ type: 'rollback' });
+      }
+      await pc.setRemoteDescription(message.sdp);
+      await flushIce(state.peers.get(from));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      sendSignal({ type: 'answer', to: from, sdp: pc.localDescription });
+      syncStage();
+    } catch (_) {
+      // A half-applied description wedges the call, so start that one again.
+      resetPeer(from);
+    }
     return;
   }
   if (message.type === 'answer') {
     const peer = state.peers.get(from);
     if (!peer?.pc || peer.pc.signalingState !== 'have-local-offer') return;
-    await peer.pc.setRemoteDescription(message.sdp);
-    await flushIce(peer);
-    syncStage();
+    try {
+      await peer.pc.setRemoteDescription(message.sdp);
+      await flushIce(peer);
+      syncStage();
+    } catch (_) {
+      resetPeer(from);
+    }
     return;
   }
   if (message.type === 'ice') {
@@ -882,7 +1025,7 @@ async function connectChannel() {
     });
   });
 
-  await channel.track({ name: state.me.name, mic: state.me.mic, cam: state.me.cam, screen: state.me.screen });
+  await channel.track({ name: state.me.name, ...liveMediaState() });
   sendSignal({ type: 'hello', name: state.me.name });
 }
 
@@ -908,7 +1051,9 @@ async function join() {
   }
   state.phase = 'joining';
   try {
-    await requestMedia(['audio', 'video']);
+    // A phone that is still asking about the camera must not keep the room
+    // waiting: join now, and hand the picture over when it arrives.
+    await Promise.race([requestMedia(['audio', 'video']), new Promise((resolve) => { window.setTimeout(resolve, 8000); })]);
     await connectChannel();
     state.phase = 'live';
     state.joinedAt = Date.now();
@@ -924,47 +1069,40 @@ async function join() {
 
 async function toggleMic() {
   if (state.me.pending) return;
-  state.me.mic = !state.me.mic;
   const track = trackOf(state.me.stream, 'audio');
-  if (!state.me.mic) {
-    if (track) track.enabled = false;
-    broadcastMedia();
-    renderRoom();
-    return;
-  }
-  if (track) {
-    track.enabled = true;
+  // No microphone yet: the button means "start it", not "mute nothing".
+  if (!track) {
+    state.me.mic = true;
     state.me.error = '';
-    broadcastMedia();
     renderRoom();
+    await requestMedia(['audio']);
+    broadcastMedia();
     return;
   }
-  renderRoom();
-  await requestMedia(['audio']);
+  state.me.mic = !state.me.mic;
+  track.enabled = state.me.mic;
+  if (state.me.mic) state.me.error = '';
   broadcastMedia();
+  renderRoom();
 }
 
 async function toggleCam() {
   if (state.me.pending) return;
-  state.me.cam = !state.me.cam;
   const track = trackOf(state.me.stream, 'video');
-  if (!state.me.cam) {
-    if (track) track.enabled = false;
-    broadcastMedia();
-    renderRoom();
-    return;
-  }
-  if (track) {
-    track.enabled = true;
+  // No camera yet: the button means "start it", not "hide nothing".
+  if (!track) {
+    state.me.cam = true;
     state.me.error = '';
-    broadcastMedia();
     renderRoom();
+    await requestMedia(['video']);
+    broadcastMedia();
     return;
   }
-  // No camera yet: the join may have been audio-only, or the camera was busy.
-  renderRoom();
-  await requestMedia(['video']);
+  state.me.cam = !state.me.cam;
+  track.enabled = state.me.cam;
+  if (state.me.cam) state.me.error = '';
   broadcastMedia();
+  renderRoom();
 }
 
 function stopScreen() {
@@ -1008,6 +1146,7 @@ function leave({ silent = false } = {}) {
   stopRecording(true, '');
   sendSignal({ type: 'bye' });
   for (const peer of state.peers.values()) {
+    clearPeerTimer(peer);
     try { peer.pc?.close(); } catch (_) { /* already closed */ }
   }
   state.peers.clear();
@@ -1345,6 +1484,7 @@ function onAction(action) {
     case 'mic': void toggleMic(); break;
     case 'cam': void toggleCam(); break;
     case 'retry-media': void retryMedia(); break;
+    case 'reconnect': reconnectPeers(); break;
     case 'screen': void toggleScreen(); break;
     case 'people': togglePanel('people'); break;
     case 'chat': togglePanel('chat'); break;
