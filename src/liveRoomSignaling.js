@@ -51,6 +51,23 @@ export function shouldInitiate(myId, theirId) {
   return mine < theirs;
 }
 
+/** The peer that does not start the call gives way when two offers cross. */
+export function politeFor(myId, theirId) {
+  if (!myId || !theirId || myId === theirId) return false;
+  return !shouldInitiate(myId, theirId);
+}
+
+/**
+ * A call that never connects is usually a network that blocks direct media.
+ * Retry a few times with a growing gap, then stop and say so instead of
+ * spinning forever behind a "Connecting…" label.
+ */
+export function iceRetryDelay(attempt) {
+  const count = Math.max(0, Math.floor(Number(attempt) || 0));
+  if (count >= 5) return 0;
+  return Math.min(20000, 4000 * (count + 1));
+}
+
 export function iceServers(env = {}) {
   const servers = [{ urls: DEFAULT_STUN }];
   const urls = String(env.VITE_TURN_URL || '')
