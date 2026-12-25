@@ -178,6 +178,14 @@ test('a shared screen is the big picture, even with the camera off', () => {
   assert.match(room, /is sharing a screen\. It is on the big screen below\./);
 });
 
+test('stopping a screen twice does not toast twice', () => {
+  // The button, the browser bar and the track ending all call this.
+  assert.match(room, /if \(!state\.screenStream && !state\.me\.screen\) return;/);
+  const stopBody = room.slice(room.indexOf('function stopScreen()'));
+  const toastCount = (stopBody.slice(0, stopBody.indexOf('\n}')).match(/toast\(/g) || []).length;
+  assert.equal(toastCount, 1);
+});
+
 test('my own tile plays the screen I am sending, so I can see it arrive', () => {
   assert.match(room, /const mine = state\.screenStream \|\| \(camLive \? state\.me\.stream : null\)/);
   assert.match(room, /state\.screenStream = display;/);
