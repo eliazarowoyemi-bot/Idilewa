@@ -205,6 +205,11 @@ button.app-stat {
   border-top: 2px solid var(--app-line);
 }
 
+a.app-tab,
+a.app-subtab {
+  text-decoration: none;
+}
+
 .app-tab {
   appearance: none;
   position: relative;

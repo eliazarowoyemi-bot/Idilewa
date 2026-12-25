@@ -54,7 +54,7 @@ const TABS = [
 const DESKTOP_NAV = [
   { id: 'learning', label: 'Learn', icon: 'learn' },
   { id: 'studio', label: 'Translate & Listen', icon: 'practise' },
-  { id: 'aiChat', label: 'Ìjìròrò Tutor', icon: 'tutor' },
+  { id: 'aiChat', label: 'AI conversation', icon: 'tutor', href: '/ai-conversation' },
   { id: 'codeLab', label: 'Code Lab', icon: 'code' },
   { id: 'heritageLab', label: 'Heritage Stories', icon: 'stories' },
   { id: 'tutors', label: 'Live Tutors', icon: 'people' },
@@ -75,7 +75,6 @@ const SECTION_TAB = {
   'hide-seek-game': 'code',
   'arcade-merged-pane': 'code',
   studio: 'practise',
-  aiChat: 'practise',
   heritageLab: 'stories',
   testimonials: 'stories',
   tutors: 'more',
@@ -89,7 +88,7 @@ const SECTION_TAB = {
 const SUBVIEWS = {
   practise: [
     { id: 'studio', label: 'Translate & Listen' },
-    { id: 'aiChat', label: 'Ìjìròrò Tutor' },
+    { id: 'aiChat', label: 'AI conversation', href: '/ai-conversation' },
   ],
   stories: [
     { id: 'heritageLab', label: 'Heritage Stories' },
@@ -348,7 +347,9 @@ function buildRail() {
   rail.innerHTML = `
     <a class="app-rail__brand" href="/" aria-label="Ìdíléwa home">${createSiteBrandMarkup()}</a>
     <nav class="app-rail__nav" aria-label="Main sections">
-      ${DESKTOP_NAV.map((item) => `<button type="button" class="app-tab app-rail__tab" data-app-nav="${item.id}" data-app-goto="${item.id}"><span class="app-tab__icon">${svg(item.icon)}</span><span class="app-tab__label">${item.label}</span></button>`).join('')}
+      ${DESKTOP_NAV.map((item) => (item.href
+        ? `<a class="app-tab app-rail__tab" href="${item.href}" data-app-nav="${item.id}"><span class="app-tab__icon">${svg(item.icon)}</span><span class="app-tab__label">${item.label}</span></a>`
+        : `<button type="button" class="app-tab app-rail__tab" data-app-nav="${item.id}" data-app-goto="${item.id}"><span class="app-tab__icon">${svg(item.icon)}</span><span class="app-tab__label">${item.label}</span></button>`)).join('')}
     </nav>
     <div class="app-rail__foot">
       <a class="app-btn app-btn--ghost" href="/login">Sign in</a>
@@ -385,7 +386,7 @@ function buildMoreView() {
     <div class="p1-more-grid">
       <button type="button" class="p1-more-card" data-app-goto="progress"><span class="p1-more-card__art">${v5Img('learner', { decorative: true, sizes: '320px' })}</span><strong>My Progress</strong><span>XP, streaks &amp; saved words</span></button>
       <button type="button" class="p1-more-card" data-app-goto="tutors"><span class="p1-more-card__art">${v5Img('tutorMarket', { decorative: true, sizes: '320px' })}</span><strong>Live Tutors</strong><span>Real tutors, real languages</span></button>
-      <button type="button" class="p1-more-card" data-app-goto="aiChat"><span class="p1-more-card__art">${v5Img('conversation', { decorative: true, sizes: '320px' })}</span><strong>Ìjìròrò Tutor</strong><span>Offline tones &amp; proverbs</span></button>
+      <a class="p1-more-card" href="/ai-conversation"><span class="p1-more-card__art">${v5Img('conversation', { decorative: true, sizes: '320px' })}</span><strong>AI conversation</strong><span>Speak and chat with your AI guide</span></a>
       <button type="button" class="p1-more-card" data-app-goto="testimonials"><span class="p1-more-card__art">${v5Img('presentation', { decorative: true, sizes: '320px' })}</span><strong>Learner Stories</strong><span>Tọ́yìn, Túndé, Zainab, Amina</span></button>
       <button type="button" class="p1-more-card" data-app-goto="appAboutView"><span class="p1-more-card__art">${v5Img('about', { decorative: true, sizes: '320px' })}</span><strong>About Ìdíléwa</strong><span>Our mission &amp; heritage</span></button>
       <button type="button" class="p1-more-card" data-app-goto="appFaqView"><span class="p1-more-card__art">${v5Img('faq', { decorative: true, sizes: '320px' })}</span><strong>FAQ</strong><span>Common learner questions</span></button>
@@ -417,15 +418,15 @@ function buildSidebar() {
         <div class="p1-progress-track" role="progressbar" aria-label="Daily quest progress"><span class="p1-progress-fill" id="p1QuestFill" style="--p1-progress:0.08"></span></div>
       </div>
     </section>
-    <section class="app-side-card p1-tutor-card" aria-label="Ìjìròrò Quick Tutor">
+    <section class="app-side-card p1-tutor-card" aria-label="AI conversation">
       ${createAnimatedMascotMarkup({
         id: 'p1RailMascot',
         src: V5_ASSETS.conversation.sm,
         state: 'idle',
         size: 'sm',
-        message: 'Ask Ìjìròrò about tones, proverbs, or code!',
+        message: 'Ask the AI guide about tones, proverbs, or code!',
       })}
-      <button type="button" class="app-btn app-btn--primary" data-app-goto="aiChat">Open Quick Tutor</button>
+      <a class="app-btn app-btn--primary" href="/ai-conversation">Start an AI conversation</a>
     </section>
     <section class="app-side-card" aria-label="Live Tutorship Preview">
       <div class="app-side-head"><h2>Live Tutors</h2><span class="app-side-chip" data-live-tutor-languages>Live</span></div>
@@ -561,8 +562,9 @@ function syncSubnav(tab, currentId) {
     return;
   }
   nav.hidden = false;
-  nav.innerHTML = views.map((view) => (
-    `<button type="button" class="app-subtab${view.id === currentId ? ' is-active' : ''}" data-app-goto="${view.id}"${view.id === currentId ? ' aria-current="page"' : ''}>${view.label}</button>`
+  nav.innerHTML = views.map((view) => (view.href
+    ? `<a class="app-subtab" href="${view.href}">${view.label}</a>`
+    : `<button type="button" class="app-subtab${view.id === currentId ? ' is-active' : ''}" data-app-goto="${view.id}"${view.id === currentId ? ' aria-current="page"' : ''}>${view.label}</button>`
   )).join('');
 }
 
