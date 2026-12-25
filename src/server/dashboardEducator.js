@@ -38,6 +38,10 @@ function escapeHtml(value) {
 }
 
 const BOOKING_DURATIONS = new Set([30, 45, 60, 90]);
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// A tutor clears their own dashboard a batch at a time, so the batch stays small
+// enough to check and delete in one round trip.
+const MAX_LESSON_BATCH = 200;
 
 /**
  * Stage 10. A classroom invitation for a child is not authorised until a
@@ -386,6 +390,7 @@ export default async function handler(req, res) {
       'create-zoom-meeting', 'create-zoom', 'start-zoom-meeting',
       'schedule-zoom-meeting', 'zoom-meeting', 'create-meeting',
     ]);
+    const lessonDeleteActions = new Set(['delete-lessons', 'delete-zoom-meetings', 'clear-zoom-meetings']);
 
     const normalizeDecision = (value) => {
       if (value === true) return 'approved';
@@ -613,8 +618,10 @@ export default async function handler(req, res) {
       });
     }
 
-    // The resend action carries 'zoom' in its name but is handled further down.
-    if (action !== 'send-zoom-meeting-email' && (zoomActions.has(action) || action.includes('zoom'))) {
+    // Clearing lessons and resending an invitation carry 'zoom' in their name but
+    // are handled further down, so they never create a meeting.
+    if (!lessonDeleteActions.has(action) && action !== 'send-zoom-meeting-email'
+      && (zoomActions.has(action) || action.includes('zoom'))) {
       const startAtRaw = body.startAt || body.startTime || body.start || body.scheduledAt;
       const startAt = startAtRaw ? new Date(startAtRaw) : new Date(Date.now() + 5 * 60 * 1000);
       if (!Number.isFinite(startAt.getTime())) throw new GuardianConsentError(400, 'Choose a valid meeting start time.');
@@ -791,6 +798,37 @@ export default async function handler(req, res) {
         failedRecipients: emailResult.failed,
         roomUrl,
         tutorEmailSent: tutorEmailResult.sent,
+      });
+    }
+
+    if (lessonDeleteActions.has(action)) {
+      const requested = Array.isArray(body.meetingIds) ? body.meetingIds : [];
+      const ids = [...new Set(requested.map((value) => String(value ?? '').trim().toLowerCase()))]
+        .filter((id) => UUID_PATTERN.test(id));
+      if (!ids.length) throw new GuardianConsentError(400, 'Choose at least one lesson to delete.');
+      if (ids.length > MAX_LESSON_BATCH) {
+        throw new GuardianConsentError(400, `Delete up to ${MAX_LESSON_BATCH} lessons at a time.`);
+      }
+      // Only the tutor's own lessons are ever touched, whatever the page sends.
+      const { data: owned, error: findError } = await admin
+        .from('educator_zoom_meetings')
+        .select('id')
+        .in('id', ids)
+        .eq('educator_id', profile.id);
+      if (findError) throw new GuardianConsentError(503, 'Those lessons could not be checked. Please try again.');
+      const ownedIds = (owned || []).map((row) => row.id).filter(Boolean);
+      if (!ownedIds.length) throw new GuardianConsentError(404, 'Those lessons were not found on your dashboard.');
+      // Feedback rows cascade with the lesson they describe, so nothing is left behind.
+      const { error: deleteError } = await admin
+        .from('educator_zoom_meetings')
+        .delete()
+        .in('id', ownedIds)
+        .eq('educator_id', profile.id);
+      if (deleteError) throw new GuardianConsentError(503, 'Those lessons could not be deleted. Please try again.');
+      return sendApiJson(res, 200, {
+        deleted: ownedIds.length,
+        deletedIds: ownedIds,
+        skipped: ids.length - ownedIds.length,
       });
     }
 

@@ -8,6 +8,18 @@
 .summary-tile strong{font-size:32px;line-height:1.15;color:var(--green)}.summary-tile .indicator{position:absolute;right:14px;top:16px;color:var(--green)}.summary-tile[aria-expanded=true]{border:2px solid var(--green);background:#e8f6ec}
 .section-reveal{margin-bottom:20px}.section-reveal[hidden]{display:none!important}.section-reveal .grid .card{display:flex;flex-direction:column;height:100%}.section-reveal .grid .actions{margin-top:auto;padding-top:12px}
 .skill-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.skill{background:#f3f9f4;border:1px solid var(--line);border-radius:14px;padding:14px}.skill .bar{height:10px}.skill .row{border:0;padding:0}
+.lesson-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(15,23,42,.08);border-radius:14px;background:#f7faf8}
+.lesson-toolbar__count{margin:0;font-size:13.5px;font-weight:700;color:#14532d;font-variant-numeric:tabular-nums}
+.lesson-toolbar__actions{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+.lesson-toolbar button{min-height:44px}
+.lesson-toolbar .danger{background:#fff;border-color:#f3c9c9;color:#a32c32}
+.lesson-toolbar .danger:hover{background:#fdf0f0;border-color:#e6a8a8}
+.lesson-toolbar.is-selecting{background:#fffbeb;border-color:#fde68a}
+.lesson-toolbar.is-selecting .lesson-toolbar__count{color:#92400e}
+.lesson-pick{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 12px;border:1px dashed #cfdcd3;border-radius:12px;background:#fbfdfb;font-size:13.5px;font-weight:650;color:#3f5a4c;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lesson-pick input{width:20px;height:20px;margin:0;flex:none;accent-color:#087744}
+.lesson-pick.is-picked{background:#eef7f0;border-color:#95caaa;border-style:solid}
+@media(max-width:600px){.lesson-toolbar{padding:9px 10px}.lesson-toolbar__actions{width:100%}.lesson-toolbar__actions button{flex:1 1 auto}}
 .history-row{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,2fr) auto;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .report-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.report-stats .card{margin:0}.report-stats strong{font-size:25px;color:var(--green);display:block}
 @media(max-width:1050px){.summary-grid,.report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -143,6 +155,9 @@ const contextReplies=[
 function seed(){return {reportVersion:3,history:{},learners:[],children:[],messages:{},bookings:[],plans:[],events:[],profile:{subjects:'',rate:'',zone:'',hours:''},slots:[]}}
 let state = seed();
 let expanded=null;
+// Lessons are deleted in a batch: the tutor picks them, then clears them once.
+let lessonsSelecting=false;
+let lessonsSelected=new Set();
 let page='Overview',selected='',familyId='',filter='All',month=new Date(),session=null;
 function log(s){state.events.unshift(s)}
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.add('hidden'),2600)}
@@ -172,18 +187,51 @@ function families(){let list=Array.isArray(state.families)?state.families:[];if(
 function familyPage(){let family=familyById(familyId);if(!family)return hero('Registered Families','Choose a family to open.')+card('Family not found','<p class="muted">That family is no longer listed. Refresh the workspace to load the latest families.</p>')+actions(btn('Back to families','nav','Registered Families')+btn('Refresh','refresh','','primary'));let kids=Array.isArray(family.learners)?family.learners:[],name=family.name||'Family',count=kids.length+(kids.length===1?' learner':' learners');let rows=kids.length?kids.map(l=>{let a=approvedLearnerByName(l.name);let acts=a?actions(btn('Book lesson','book',a.id,'primary')+btn('View progress','progress',a.id)):actions('<button type="button" data-action="family-approve-help" data-id="'+esc(family.id||'')+'" data-name="'+esc(l.name)+'">Ask the guardian to approve</button>');return '<div class="learner-row">'+avatar(l)+'<div class="learner-row__body"><strong>'+esc(l.name)+'</strong><small>'+esc(a?'Approved · ready to book a lesson':'Awaiting guardian approval before lessons can be arranged')+'</small>'+(l.ageGroup?'<small class="muted"> · '+esc(l.ageGroup)+'</small>':'')+(l.bio?'<p class="muted">'+esc(l.bio)+'</p>':'')+'</div>'+acts+'</div>'}).join(''):'<p class="muted">No learner added yet.</p>';return hero(name,'Registered family. Arrange lessons with the guardian to teach their learner.')+card('Guardian','<div class="person">'+avatar(family)+'<div>'+pill('Registered family')+'<br><small>'+esc(count)+'</small></div></div>'+(family.bio?'<p class="family-bio">'+esc(family.bio)+'</p>':''))+card('Learners',rows)+actions(btn('Back to families','nav','Registered Families')+btn('Refresh','refresh',''))}
 function requestCard(p){return card(p.name,'<div class="person">'+avatar(p)+'<div>'+pill('Pending tutor approval')+'<br><small>'+esc(p.type+' · '+p.subject+' · '+p.level)+'</small></div></div>'+(p.type==='Child'?'<p class="notice">Guardian approved this connection request.</p>':'<p class="muted">Adult learner requested a connection.</p>')+'<div class="bubble"><small>Incoming request</small><br>'+esc(state.messages[p.id]?.[0]?.text||learnerPhrases[0])+'</div>'+actions(btn('Accept learner','accept',p.id,'primary')+btn('Decline','decline',p.id,'danger')))}
 function inWindow(b){try{let parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:b.zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));let now=Date.parse(parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+'Z'),start=Date.parse(b.date+'T'+b.time+'Z');return now>=start-300000&&now<start+Number(b.duration)*60000}catch{return false}}
-function bookingCard(b){let name=b.learnerName||person(b.learner)?.name||'Learner';let money=Number(b.price)>0?' · £'+Number(b.price).toFixed(2):'';return card(name+' · '+b.goal,pill(b.status)+'<p>'+esc(b.date+' · '+b.time+' · '+b.zone)+'<br>'+esc(b.duration+' min'+money)+'</p>'+actions(
+function bookingCard(b,selectable){let name=b.learnerName||person(b.learner)?.name||'Learner';let money=Number(b.price)>0?' · £'+Number(b.price).toFixed(2):'';let picked=lessonsSelected.has(b.id);return card(name+' · '+b.goal,(selectable&&lessonsSelecting?'<label class="lesson-pick'+(picked?' is-picked':'')+'"><input type="checkbox" data-action="lesson-toggle" data-id="'+esc(b.id)+'"'+(picked?' checked':'')+' aria-label="'+esc('Choose the lesson with '+name)+'"><span>'+esc('Choose this lesson')+'</span></label>':'')+pill(b.status)+'<p>'+esc(b.date+' · '+b.time+' · '+b.zone)+'<br>'+esc(b.duration+' min'+money)+'</p>'+actions(
 (inWindow(b)&&['Confirmed','In progress'].includes(b.status)?btn('Start lesson','start',b.id,'primary'):'')+
 (!['Completed','Cancelled'].includes(b.status)?btn('Cancel','cancel',b.id,'danger'):'')))}
 function summaryTile(key,n,label){return '<button type="button" class="summary-tile" data-action="expand" data-id="'+key+'" aria-expanded="'+(expanded===key)+'" aria-controls="summaryPanel"><span class="indicator" aria-hidden="true">'+(expanded===key?'−':'+')+'</span><strong>'+esc(n)+'</strong><small>'+esc(label)+'</small></button>'}
 function completedCount(){return Object.values(state.history||{}).flat().filter(x=>x.attendance==='Attended').length+state.bookings.filter(b=>b.status==='Completed'&&!b.historyRecorded).length}
+// Lessons are deleted, not hidden: the batch removes the lesson and the feedback
+// written against it, so the dashboard stops growing.
+function lessonList(){
+if(expanded==='completed')return state.bookings.filter(b=>b.status==='Completed');
+return bookings();
+}
+function lessonsToolbar(){
+let total=lessonList().length;
+if(!total)return '';
+if(!lessonsSelecting)return '<div class="lesson-toolbar"><p class="lesson-toolbar__count">'+esc(total+(total===1?' lesson on your dashboard':' lessons on your dashboard'))+'</p><div class="lesson-toolbar__actions">'+btn('Select lessons','lesson-select')+'</div></div>';
+let n=lessonsSelected.size;
+return '<div class="lesson-toolbar is-selecting"><p class="lesson-toolbar__count" role="status">'+esc(n+' of '+total+' selected')+'</p><div class="lesson-toolbar__actions">'+
+btn(n>=total?'Clear selection':'Select all','lesson-select-all')+
+'<button type="button" class="danger" data-action="lesson-delete"'+(n?'':' disabled')+'>'+esc('Delete '+n+' lesson'+(n===1?'':'s'))+'</button>'+
+btn('Done','lesson-select-done')+'</div></div>';
+}
+async function deleteLessons(){
+let ids=[...lessonsSelected].filter(Boolean);
+if(!ids.length)return;
+if(!confirm('Delete '+ids.length+' lesson'+(ids.length===1?'':'s')+' for good?\n\nThe lesson cards and any feedback written for them leave your dashboard. A family who still has the old email link will not be able to open that room.'))return;
+let button=document.querySelector('[data-action="lesson-delete"]');
+if(button){button.disabled=true;button.textContent='Deleting…'}
+try{
+let result=typeof window.idilewaDeleteMeetings==='function'?await window.idilewaDeleteMeetings(ids):null;
+if(result===null){state.bookings=state.bookings.filter(b=>!ids.includes(b.id))}
+let done=result===null?ids.length:Number(result?.deleted)||0;
+lessonsSelected.clear();lessonsSelecting=false;render();
+toast(done?'Deleted '+done+' lesson'+(done===1?'':'s')+'.':'No lesson was deleted.');
+}catch(error){
+if(button){button.disabled=false;button.textContent='Delete'}
+toast(error instanceof Error?error.message:'Those lessons could not be deleted.');
+}
+}
 function summaryPanel(){
 if(!expanded)return '<div id="summaryPanel" hidden></div>';
 let title='',body='';
 if(expanded==='learners'){title='Approved Learners · '+approved().length;body='<div class="grid">'+(approved().map(learnerCard).join('')||empty('No approved learners yet.'))+'</div>'}
 if(expanded==='requests'){title='Connection Requests';body='<div class="grid">'+(pending().map(requestCard).join('')||empty('No pending requests.'))+'</div>'}
-if(expanded==='upcoming'){title='Upcoming and Active Lessons';body=bookings().map(bookingCard).join('')||empty('No upcoming lessons.')}
-if(expanded==='completed'){title='Completed Lesson History';body=approved().map(p=>'<div class="row"><span>'+esc(p.name)+' · '+(state.history[p.id]||[]).filter(x=>x.attendance==='Attended').length+' completed lessons</span>'+btn('View progress and history','progress',p.id)+'</div>').join('')+state.bookings.filter(b=>b.status==='Completed').map(bookingCard).join('')}
+if(expanded==='upcoming'){let list=bookings();title='Upcoming and Active Lessons';body=lessonsToolbar()+(list.map(b=>bookingCard(b,true)).join('')||empty('No upcoming lessons.'))}
+if(expanded==='completed'){title='Completed Lesson History';body=lessonsToolbar()+approved().map(p=>'<div class="row"><span>'+esc(p.name)+' · '+(state.history[p.id]||[]).filter(x=>x.attendance==='Attended').length+' completed lessons</span>'+btn('View progress and history','progress',p.id)+'</div>').join('')+state.bookings.filter(b=>b.status==='Completed').map(b=>bookingCard(b,true)).join('')}
 return '<section id="summaryPanel" class="section-reveal card" aria-label="'+esc(title)+'"><h2>'+esc(title)+'</h2>'+body+actions(btn('Collapse section','expand',expanded))+'</section>'
 }
 function childListCard(){
@@ -310,7 +358,7 @@ if($('slotForm'))$('slotForm').onsubmit=e=>{e.preventDefault();let f=Object.from
 }
 document.addEventListener('click',e=>{let b=e.target.closest('[data-action]');if(!b)return;let a=b.dataset.action,id=b.dataset.id,p=person(id),bk=state.bookings.find(x=>x.id===id);
 if(a==='nav'){if(id==='Live Classroom')session=null;go(id);return}
-if(a==='expand'){expanded=expanded===id?null:id;render();return}
+if(a==='expand'){expanded=expanded===id?null:id;lessonsSelecting=false;lessonsSelected.clear();render();return}
 if(a==='filter'){filter=id;render();return}
 if(a==='chat'&&p?.status==='Approved'){go('Messages',id);return}
 if(a==='book'&&p?.status==='Approved'){scheduleFor=id;go('Schedule');return}
@@ -327,12 +375,17 @@ if(a==='decline'&&p?.status==='Pending'){if(!confirm('Decline this request?'))re
 if(a==='reply'){reply(+id);return}
 if(a==='calendar'){go('Lesson Calendar');return}
 if(a==='prev'||a==='next'){month=new Date(month.getFullYear(),month.getMonth()+(a==='next'?1:-1),1);render();return}
-if(a==='day'){let list=state.bookings.filter(x=>x.date===id&&x.status!=='Cancelled');$('dayResults')?.remove();let el=document.createElement('section');el.id='dayResults';el.className='card';el.innerHTML='<h3>'+esc(id)+'</h3>'+(list.map(bookingCard).join('')||empty('No lessons on this date.'));$('main').prepend(el);return}
+if(a==='day'){let list=state.bookings.filter(x=>x.date===id&&x.status!=='Cancelled');$('dayResults')?.remove();let el=document.createElement('section');el.id='dayResults';el.className='card';el.innerHTML='<h3>'+esc(id)+'</h3>'+(list.map(b=>bookingCard(b)).join('')||empty('No lessons on this date.'));$('main').prepend(el);return}
 if(a==='cancel'&&bk&&!['Completed','Cancelled'].includes(bk.status)){if(!confirm('Cancel this lesson?'))return;bk.status='Cancelled';bk.invite='Revoked';log('Lesson cancelled');render();return}
 if(a==='start'&&bk){if(!inWindow(bk)){toast('Lesson entry opens five minutes before the scheduled start.');return}window.location.assign('/lesson-room?room='+encodeURIComponent(bk.id));return}
 if(a==='end'&&bk?.status==='In progress'){if(!confirm('End this lesson?'))return;bk.status='Completed';if(!state.history[bk.learner])state.history[bk.learner]=[];state.history[bk.learner].push({date:bk.date,topic:bk.goal,score:null,homework:'Not assigned',attendance:'Attended',bookingId:bk.id});bk.historyRecorded=true;session=null;log('Lesson completed · '+person(bk.learner).name);go('Lesson Calendar');return}
 if(a==='material'){go('Lesson Planner',id);return}
 if(a==='removeSlot'){state.slots=state.slots.filter(s=>s.id!==id);render();return}
+if(a==='lesson-select'){lessonsSelecting=true;lessonsSelected.clear();render();return}
+if(a==='lesson-select-done'){lessonsSelecting=false;lessonsSelected.clear();render();return}
+if(a==='lesson-select-all'){let all=lessonList().map(b=>b.id).filter(Boolean);if(lessonsSelected.size>=all.length)lessonsSelected.clear();else all.forEach(x=>lessonsSelected.add(x));render();return}
+if(a==='lesson-toggle'){if(!id)return;if(lessonsSelected.has(id))lessonsSelected.delete(id);else lessonsSelected.add(id);render();return}
+if(a==='lesson-delete'){deleteLessons();return}
 
 });
 setInterval(()=>{if(session&&$('timer')){let b=state.bookings.find(x=>x.id===session),s=Math.max(0,Math.floor((Date.now()-(b?.started||Date.now()))/1000));$('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}},1000);

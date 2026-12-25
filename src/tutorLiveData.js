@@ -229,6 +229,32 @@ function interceptLiveActions() {
 }
 
 /**
+ * The lesson history clears a batch at a time. The page picks the lessons; this
+ * removes them for real, so the dashboard never fills up with old cards.
+ */
+function exposeLessonCleanup() {
+  window.idilewaDeleteMeetings = async (meetingIds = []) => {
+    const token = await getSessionAccessToken();
+    if (!token) throw new Error('Sign in again to delete lessons.');
+    const response = await fetch('/api/dashboard/educator', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ action: 'delete-lessons', meetingIds }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) {
+      throw new Error((data && data.error) || 'Those lessons could not be deleted.');
+    }
+    await hydrate();
+    return data;
+  };
+}
+
+/**
  * The schedule form in the page hands its fields here: one real Zoom meeting,
  * then the link is emailed to every chosen child and their guardian.
  */
@@ -245,6 +271,7 @@ async function boot() {
   if (typeof state === 'undefined' || typeof render !== 'function' || typeof toast !== 'function') return;
   installLayoutFixes();
   exposeScheduling();
+  exposeLessonCleanup();
   watchRender();
   interceptRoomEntry();
   wireAccountMenu();

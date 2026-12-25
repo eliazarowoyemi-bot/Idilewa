@@ -13,7 +13,9 @@ test('the popup lets a child sign in only, never sign up', () => {
   assert.match(authDialogSource, /state\.mode = role === 'child' \? 'signin' : mode;/);
   assert.match(authDialogSource, /nextRole === 'child' \|\| mode === 'signin' \? 'signin' : 'signup'/);
   assert.match(authDialogSource, /childRoleButton\.hidden = state\.mode === 'signup'/);
-  assert.match(authDialogSource, /signupButton\.hidden = state\.role === 'child'/);
+  assert.match(authDialogSource, /function switchMarkup\(signup\)/);
+  assert.match(authDialogSource, /data-auth-mode="\$\{signup \? 'signin' : 'signup'\}"/);
+  assert.doesNotMatch(authDialogSource, /id-auth-mode-picker/);
   assert.match(authDialogStylesSource, /\.id-auth-role\[hidden\],[\s\S]*?display: none;/);
 });
 
@@ -106,17 +108,21 @@ test('forgot-password action remains compact and matches the auth field shape', 
     authDialogSource.match(/class="id-auth-secondary id-auth-forgot(?: id-auth-span)?"[^>]*data-auth-action="forgot-password"/g)?.length,
     3,
   );
-  assert.match(authDialogStylesSource, /\.id-auth-forgot\s*\{[^}]*align-self:\s*start;[^}]*border-radius:\s*9px;/);
+  assert.match(authDialogStylesSource, /\.id-auth-forgot\s*\{[^}]*align-self:\s*start;[^}]*border-radius:\s*999px;/);
   assert.match(authDialogSource, /class="id-auth-fields"[\s\S]*?class="id-auth-secondary id-auth-forgot id-auth-span"[^>]*data-auth-action="forgot-password"/);
 });
 
 test('auth submit buttons match the full width and shape of their input fields', () => {
-  const submitButtonStyles = authDialogStylesSource.match(/\.id-auth-submit,\s*\.id-auth-secondary\s*\{([^}]+)\}/)?.[1];
-  assert.ok(submitButtonStyles);
-  assert.match(submitButtonStyles, /box-sizing:\s*border-box;/);
-  assert.match(submitButtonStyles, /width:\s*100%;/);
-  assert.match(submitButtonStyles, /min-height:\s*48px;/);
-  assert.match(submitButtonStyles, /border-radius:\s*9px;/);
+  const sharedButtonStyles = authDialogStylesSource.match(/\.id-auth-submit,\s*#id-auth-dialog \.id-auth-secondary\s*\{([^}]+)\}/)?.[1];
+  assert.ok(sharedButtonStyles);
+  assert.match(sharedButtonStyles, /box-sizing:\s*border-box;/);
+  assert.match(sharedButtonStyles, /width:\s*100%;/);
+  assert.match(sharedButtonStyles, /min-height:\s*48px;/);
+  assert.match(sharedButtonStyles, /border-radius:\s*16px;/);
+  const submitStyles = authDialogStylesSource.match(/\n#id-auth-dialog \.id-auth-submit\s*\{([^}]+)\}/)?.[1];
+  assert.ok(submitStyles);
+  assert.match(submitStyles, /min-height:\s*54px;/, 'the primary button stands taller than a field');
+  assert.match(submitStyles, /border-radius:\s*18px;/);
 });
 
 test('tutor sign-in keeps the submit button outside its field grid', () => {
@@ -244,6 +250,6 @@ test('sign-out clears the current device session without relying on global logou
 test('the dialog title is announced without painting a focus ring around static text', () => {
   assert.match(authDialogSource, /<h2 id="id-auth-dialog-title" tabindex="-1">/);
   assert.match(authDialogSource, /querySelector\('#id-auth-dialog-title'\)\?\.focus\(\{ preventScroll: true \}\)/);
-  assert.match(authDialogStylesSource, /\.id-auth-dialog :focus-visible,\s*\.id-auth-route-placeholder a:focus-visible \{\s*outline: 3px solid #2d8a4e;/);
-  assert.match(authDialogStylesSource, /\.id-auth-dialog \[tabindex="-1"\]:focus,\s*\.id-auth-dialog \[tabindex="-1"\]:focus-visible \{\s*outline: none;/);
+  assert.match(authDialogStylesSource, /#id-auth-dialog :focus-visible,\s*\.id-auth-route-placeholder a:focus-visible \{\s*outline: 3px solid #2d8a4e;/);
+  assert.match(authDialogStylesSource, /#id-auth-dialog \[tabindex="-1"\]:focus,\s*#id-auth-dialog \[tabindex="-1"\]:focus-visible \{\s*outline: none;/);
 });
