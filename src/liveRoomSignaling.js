@@ -150,7 +150,7 @@ export function describeMediaError(error) {
     return 'No camera or microphone was found. You can still join and listen.';
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return 'Another app is using your camera or microphone. Close it, then try again.';
+    return 'Another app is using your camera or microphone. Close it, or pick another device below, then try again.';
   }
   if (name === 'TimeoutError') {
     return 'Your camera or microphone did not answer. Check that it is not held by another app, then try again.';

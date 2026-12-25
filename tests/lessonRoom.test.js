@@ -195,6 +195,30 @@ test('the room asks again for the host when the session arrives late', () => {
   assert.match(room, /You are the tutor for this lesson\. Share your screen when you are ready\./);
 });
 
+test('the room lists the cameras, so a dead default one is not the end', () => {
+  assert.match(room, /async function listDevices\(\)/);
+  assert.match(room, /async function switchDevice\(kind, deviceId\)/);
+  assert.match(room, /deviceIds: state\.deviceIds,/);
+  assert.match(room, /deviceIds: storedDeviceIds\(\),/);
+  assert.match(room, /const DEVICE_STORE = 'idilewa-room-devices';/);
+  assert.match(room, /data-room-device="\$\{kind\}"/);
+  assert.match(room, /void switchDevice\(select\.dataset\.roomDevice, select\.value\)/);
+  assert.match(room, /'devicechange'/);
+  assert.match(room, /data-device-slot="room"/);
+  assert.match(room, /data-device-slot="prejoin"/);
+});
+
+test('tiles follow the call-app grid, with my own view floating once someone joins', () => {
+  assert.match(room, /\.stage\[data-count="2"\]\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(room, /\.stage\[data-count="3"\],\.stage\[data-count="4"\]\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(room, /\.stage\.has-peers \.tile\.is-self\{position:absolute/);
+  assert.match(room, /@media \(max-width:820px\)\{\.stage\[data-count\]\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(room, /\.ctrl\{width:48px;min-height:48px;padding:0;border-radius:9999px/);
+  assert.match(room, /tile\.classList\.toggle\('is-self', Boolean\(local\)\);/);
+  assert.match(room, /stage\.classList\.toggle\('has-peers', hasPeers\);/);
+  assert.match(room, /stage\.dataset\.count = String\(hasPeers \? Math\.max\(1, tiles - 1\) : tiles \|\| 1\);/);
+});
+
 test('the booking owner counts as the host when the meeting row disagrees', () => {
   assert.match(server, /async function hostIdsFor\(admin, meeting\)/);
   assert.match(server, /\.from\('lesson_bookings'\)/);
@@ -286,7 +310,7 @@ test('a camera or microphone switched back on is asked for again, not just un-mu
   // Turning a device on only worked while its track existed. A refused or busy
   // camera had no track at all, so the button did nothing for the rest of the
   // lesson. Both toggles now capture on demand.
-  assert.match(room, /import \{ ensureTracks, releaseTracks, trackOf \} from '\.\/lessonMedia\.js'/);
+  assert.match(room, /import \{ ensureTracks, mostUsefulError, releaseTracks, trackOf, videoInputs \} from '\.\/lessonMedia\.js'/);
   assert.match(room, /await requestMedia\(\['video'\]\)/);
   assert.match(room, /await requestMedia\(\['audio'\]\)/);
   assert.match(room, /requestMedia\(\['audio', 'video'\]\)/, 'joining asks for both devices');

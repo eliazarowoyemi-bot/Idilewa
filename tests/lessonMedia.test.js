@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { attachTrack, ensureTracks, mediaConstraints, releaseTracks, trackOf } from '../src/lessonMedia.js';
+import {
+  attachTrack, cameraOrder, captureDevice, ensureTracks, mediaConstraints, mostUsefulError, releaseTracks, trackOf, videoInputs,
+} from '../src/lessonMedia.js';
 
 class FakeTrack {
   constructor(kind) {
@@ -65,12 +67,15 @@ test('each device is asked for on its own, so one refusal cannot hide the other'
     createStream: () => new FakeStream(),
   });
 
-  assert.equal(browser.calls.length, 2, 'two separate requests, not one all-or-nothing call');
-  assert.deepEqual(browser.calls.map((call) => (call.video ? 'video' : 'audio')), ['audio', 'video']);
+  // The camera may be asked for more than once while it looks for a lens that
+  // answers, but the microphone is always its own request and always survives.
+  const kinds = browser.calls.map((call) => (call.video ? 'video' : 'audio'));
+  assert.deepEqual(kinds.filter((kind) => kind === 'audio'), ['audio']);
+  assert.ok(kinds.includes('video'), 'the camera is still asked for');
   assert.ok(result.added.audio, 'the microphone still works when the camera is refused');
   assert.equal(result.added.video, undefined);
-  assert.equal(result.errors.length, 1);
-  assert.equal(result.errors[0].name, 'NotAllowedError');
+  assert.ok(result.errors.length >= 1);
+  assert.equal(mostUsefulError(result.errors).name, 'NotAllowedError');
   assert.ok(result.stream, 'the room keeps a stream to hold the microphone');
   assert.equal(result.stream.getAudioTracks().length, 1);
 });
@@ -189,8 +194,8 @@ test('a capture that never answers becomes a reported timeout, not a stuck room'
   });
 
   assert.deepEqual(added, {});
-  assert.equal(errors.length, 1);
-  assert.equal(errors[0].name, 'TimeoutError');
+  assert.ok(errors.length >= 1);
+  assert.equal(errors.every((error) => error.name === 'TimeoutError'), true);
 });
 
 test('a device that answers with no live track is an error, not a silent nothing', async () => {
@@ -204,8 +209,8 @@ test('a device that answers with no live track is an error, not a silent nothing
 
   assert.deepEqual(added, {});
   assert.equal(stream, null);
-  assert.equal(errors.length, 1);
-  assert.equal(errors[0].name, 'NoLiveTrackError');
+  assert.ok(errors.length >= 1);
+  assert.equal(errors.every((error) => error.name === 'NoLiveTrackError'), true);
   assert.equal(dead.stopped, true);
 });
 
@@ -226,9 +231,62 @@ test('a webcam that refuses the facing hint is asked again without it', async ()
     },
   });
 
-  assert.equal(errors.length, 0);
-  assert.ok(added.video);
+  assert.ok(added.video, 'the camera works after the plain retry');
   assert.equal(asked.length, 2);
   assert.equal(asked[0].video.facingMode, 'user');
   assert.deepEqual(asked[1], { video: true, audio: false });
+});
+
+
+const CAMERAS = [
+  { kind: 'videoinput', deviceId: 'ir-camera', label: 'Windows Hello Camera' },
+  { kind: 'videoinput', deviceId: 'usb-camera', label: 'HD Webcam' },
+  { kind: 'audioinput', deviceId: 'mic', label: 'Microphone' },
+];
+
+test('the camera list is de-duplicated and keeps the chosen camera first', () => {
+  assert.deepEqual(videoInputs(CAMERAS).map((camera) => camera.deviceId), ['ir-camera', 'usb-camera']);
+  assert.deepEqual(videoInputs([...CAMERAS, CAMERAS[0]]).map((camera) => camera.deviceId), ['ir-camera', 'usb-camera']);
+  assert.deepEqual(cameraOrder(CAMERAS, 'usb-camera'), ['usb-camera', 'ir-camera']);
+  assert.deepEqual(cameraOrder(CAMERAS), ['ir-camera', 'usb-camera']);
+  assert.deepEqual(cameraOrder([], ''), []);
+});
+
+test('a chosen camera is asked for by id, without a facing hint that could undo it', () => {
+  const constraints = mediaConstraints('video', 'usb-camera');
+  assert.deepEqual(constraints.video.deviceId, { exact: 'usb-camera' });
+  assert.equal('facingMode' in constraints.video, false);
+  assert.equal(mediaConstraints('video').video.facingMode, 'user');
+});
+
+test('a dead first camera does not cost the tutor the second one', async () => {
+  const asked = [];
+  const dead = new FakeTrack('video');
+  dead.readyState = 'ended';
+  const result = await captureDevice({
+    kind: 'video',
+    devices: CAMERAS,
+    getUserMedia: (constraints) => {
+      asked.push(constraints);
+      // The infrared camera answers, then dies. The USB camera works.
+      if (constraints.video?.deviceId?.exact === 'usb-camera') {
+        return Promise.resolve(new FakeStream([new FakeTrack('video')]));
+      }
+      return Promise.resolve(new FakeStream([dead]));
+    },
+  });
+
+  assert.ok(result.track, 'a working camera is found after a dead one');
+  assert.deepEqual(asked.at(-1).video.deviceId, { exact: 'usb-camera' });
+  assert.equal(result.errors.length >= 1, true);
+});
+
+test('the message names the most actionable failure, not the last one tried', () => {
+  const denied = Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+  const missing = Object.assign(new Error('missing'), { name: 'NotFoundError' });
+  const dead = Object.assign(new Error('dead'), { name: 'NoLiveTrackError' });
+  assert.equal(mostUsefulError([dead, missing, denied]).name, 'NotAllowedError');
+  assert.equal(mostUsefulError([dead, missing]).name, 'NoLiveTrackError');
+  assert.equal(mostUsefulError([missing]).name, 'NotFoundError');
+  assert.equal(mostUsefulError([]), null);
 });
