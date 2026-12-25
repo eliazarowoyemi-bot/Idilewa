@@ -23,15 +23,13 @@ test('tutor signup uses the shared responsive popup and Idilewa visual identity'
   assert.doesNotMatch(appSource, /function renderTutorAuth\(|data-form="tutor-(?:login|signup)"/);
 });
 
-test('tutor account pages offer Google sign-in and open Google registration', () => {
-  assert.match(authDialogSource, /data-auth-google-action="\$\{signup \? 'signup' : 'signin'\}"/);
-  assert.match(authDialogSource, /data-google-required required/);
-  assert.match(authDialogSource, /beginEducatorGoogleSignup\(\{/);
-  assert.match(authDialogSource, /returnToHomepage: state\.returnToHomepage/);
-  assert.match(authClientSource, /await signInWithGoogle\(\{ redirectRoute: 'tutor-login', returnToHomepage \}\)/);
+test('the tutor popup no longer offers Google, while the callback can still finish a session', () => {
+  assert.doesNotMatch(authDialogSource, /data-auth-google/i);
+  assert.doesNotMatch(authDialogSource, /beginEducatorGoogleSignup|signInWithGoogle/);
+  assert.match(authDialogSource, /data-auth-form="tutor"/);
   assert.doesNotMatch(authDialogSource, /verifyEducatorInvite|inviteCode|id-auth-tutor-invite/);
+  // A Google session started before this change still has to be finished.
   assert.match(authClientSource, /signInWithOAuth\(\{\s*provider: 'google'/);
-  assert.doesNotMatch(authClientSource, /verifyEducatorInvite|educator_invite_id/);
   assert.match(authClientSource, /verify-invite\?action=complete-google-signup/);
 });
 

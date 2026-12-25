@@ -85,8 +85,12 @@ test('site support requests validate bounded text and normalize conversation his
   }).error, /unsupported message role/);
 });
 
-test('Gemini remains the default while Ollama, Hugging Face and Groq are opt-in providers', () => {
-  assert.deepEqual([...AI_PROVIDERS], ['gemini', 'ollama', 'huggingface', 'groq']);
+test('Gemini remains the default while Ollama and Groq are opt-in providers', () => {
+  assert.deepEqual([...AI_PROVIDERS], ['gemini', 'ollama', 'groq']);
+  assert.throws(
+    () => resolveAiProvider({ AI_PROVIDER: 'huggingface' }),
+    /not supported by this deployment/,
+  );
   assert.equal(DEFAULT_AI_PROVIDER, 'gemini');
   assert.equal(resolveAiProvider({}), 'gemini');
   assert.equal(resolveAiProvider({ AI_PROVIDER: 'ollama' }), 'ollama');

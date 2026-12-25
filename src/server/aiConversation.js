@@ -1,5 +1,4 @@
 import { createGeminiEmbedding, requestGeminiReply } from './geminiProvider.js';
-import { createHuggingFaceEmbedding, requestHuggingFaceReply } from './huggingFaceProvider.js';
 import {
   DEFAULT_GROQ_BASE_URL,
   DEFAULT_GROQ_FALLBACK_MODELS,
@@ -192,13 +191,11 @@ export function parseSupportAssistantRequest(body) {
   return { mode: 'support', message, messages };
 }
 
-export const AI_PROVIDERS = Object.freeze(['gemini', 'ollama', 'huggingface', 'groq']);
+export const AI_PROVIDERS = Object.freeze(['gemini', 'ollama', 'groq']);
 export const DEFAULT_AI_PROVIDER = 'gemini';
 export const DEFAULT_GEMINI_MODEL = 'gemini-3-flash-preview';
 export const DEFAULT_OLLAMA_HOST = 'http://localhost:11434';
 export const DEFAULT_OLLAMA_MODEL = 'llama3.2';
-export const DEFAULT_HF_MODEL = 'meta-llama/Llama-3.3-70B-Instruct';
-export const DEFAULT_HF_BASE_URL = 'https://router.huggingface.co';
 
 // Verified against the live API key: gemini-3-flash-preview answers 200 in a few
 // seconds, while gemini-2.5-flash answers 404 ("no longer available to new
@@ -214,15 +211,8 @@ export const GEMINI_FALLBACK_MODELS = Object.freeze([
 
 const GEMINI_DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 const GEMINI_MODEL_PATTERN = /^[a-z0-9][a-z0-9._-]{0,79}$/i;
-const HF_MODEL_PATTERN = /^[a-z0-9][a-z0-9._-]{0,95}(?:\/[a-z0-9][a-z0-9._-]{0,95})?$/i;
-const HF_TOKEN_VARIABLES = Object.freeze([
-  'HUGGING_FACE_TOKEN',
-  'Hugging_Face_Token',
-  'HF_TOKEN',
-  'HUGGINGFACE_API_KEY',
-  'HF_API_KEY',
-]);
-
+// Groq serves `vendor/model` names, so the slash is allowed.
+const OPEN_MODEL_PATTERN = /^[a-z0-9][a-z0-9._-]{0,95}(?:\/[a-z0-9][a-z0-9._-]{0,95})?$/i;
 export function resolveAiProvider(env = process.env) {
   const configured = env.AI_PROVIDER?.trim().toLowerCase() || DEFAULT_AI_PROVIDER;
   if (!AI_PROVIDERS.includes(configured)) {
@@ -311,59 +301,6 @@ export function getGeminiConfig(env = process.env) {
 }
 
 /**
- * Hugging Face Inference Providers configuration. Reads whichever token name
- * the deployment registered (HUGGING_FACE_TOKEN is the documented name).
- */
-export function getHuggingFaceConfig(env = process.env) {
-  let apiKey = '';
-  for (const name of HF_TOKEN_VARIABLES) {
-    const value = typeof env[name] === 'string' ? env[name].trim() : '';
-    if (value) {
-      apiKey = value;
-      break;
-    }
-  }
-  if (!apiKey) {
-    const missing = new AiServiceError(
-      'Live AI chat is not configured. Add HUGGING_FACE_TOKEN to the deployment environment.',
-    );
-    missing.code = 'AI_PROVIDER_NOT_CONFIGURED';
-    throw missing;
-  }
-
-  const requested = (env.HF_MODEL?.trim() || DEFAULT_HF_MODEL).replace(/^hf:/i, '');
-  if (!HF_MODEL_PATTERN.test(requested)) {
-    throw new AiServiceError('The configured Hugging Face model name is not valid.', 500);
-  }
-  const configuredFallbacks = typeof env.HF_FALLBACK_MODELS === 'string'
-    ? env.HF_FALLBACK_MODELS.split(',')
-    : [];
-  const fallbackModels = configuredFallbacks
-    .map((name) => name.trim())
-    .filter((name) => HF_MODEL_PATTERN.test(name) && name !== requested)
-    .filter((name, index, list) => list.indexOf(name) === index)
-    .slice(0, 3);
-
-  let baseUrl;
-  try {
-    const url = new URL(env.HF_BASE_URL?.trim() || DEFAULT_HF_BASE_URL);
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Unsupported protocol');
-    baseUrl = url.toString().replace(/\/+$/, '');
-  } catch (error) {
-    throw new AiServiceError('The configured Hugging Face API host is not a valid URL.', 500, { cause: error });
-  }
-
-  return {
-    provider: 'huggingface',
-    apiKey,
-    baseUrl,
-    model: requested,
-    fallbackModels,
-    embeddingModel: env.HF_EMBEDDING_MODEL?.trim() || '',
-  };
-}
-
-/**
  * Groq configuration. OpenAI-compatible, free tier, fast open-weight models.
  */
 export function getGroqConfig(env = process.env) {
@@ -377,7 +314,7 @@ export function getGroqConfig(env = process.env) {
   }
 
   const requested = env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL;
-  if (!HF_MODEL_PATTERN.test(requested)) {
+  if (!OPEN_MODEL_PATTERN.test(requested)) {
     throw new AiServiceError('The configured Groq model name is not valid.', 500);
   }
   const fallbackSource = typeof env.GROQ_FALLBACK_MODELS === 'string'
@@ -385,7 +322,7 @@ export function getGroqConfig(env = process.env) {
     : DEFAULT_GROQ_FALLBACK_MODELS;
   const fallbackModels = fallbackSource
     .map((name) => String(name).trim())
-    .filter((name) => HF_MODEL_PATTERN.test(name) && name !== requested)
+    .filter((name) => OPEN_MODEL_PATTERN.test(name) && name !== requested)
     .filter((name, index, list) => list.indexOf(name) === index)
     .slice(0, 3);
 
@@ -406,7 +343,6 @@ export function getGroqConfig(env = process.env) {
  */
 export function getAiProviderConfig(env = process.env) {
   const provider = resolveAiProvider(env);
-  if (provider === 'huggingface') return getHuggingFaceConfig(env);
   if (provider === 'groq') return getGroqConfig(env);
   if (provider !== 'ollama') return getGeminiConfig(env);
 
@@ -426,7 +362,7 @@ export function getAiProviderConfig(env = process.env) {
  * might not share (credentials, credits, rate limits, outage). Configured with
  * AI_FALLBACK_PROVIDER. When that is unset, Gemini answers as the backup if this
  * deployment already holds a Gemini key, because a chat that dies on an empty
- * Hugging Face balance is worse than one answered by the documented default.
+ * provider balance is worse than one answered by the documented default.
  */
 export function getAiFallbackConfigs(primaryProvider, env = process.env) {
   const requested = (env.AI_FALLBACK_PROVIDER || '')
@@ -439,13 +375,11 @@ export function getAiFallbackConfigs(primaryProvider, env = process.env) {
     if (name === primaryProvider || !AI_PROVIDERS.includes(name)) continue;
     if (configs.some((config) => config.provider === name)) continue;
     try {
-      const config = name === 'huggingface'
-        ? getHuggingFaceConfig(env)
-        : name === 'groq'
-          ? getGroqConfig(env)
-          : name === 'gemini'
-            ? getGeminiConfig(env)
-            : getOllamaConfig(env);
+      const config = name === 'groq'
+        ? getGroqConfig(env)
+        : name === 'gemini'
+          ? getGeminiConfig(env)
+          : getOllamaConfig(env);
       configs.push(config);
     } catch {
       // A fallback that is not configured is skipped, not fatal.
@@ -469,7 +403,6 @@ export function getAiFallbackConfig(primaryProvider, env = process.env) {
 
 export async function createAiKnowledgeEmbedding(text, config, fetchImpl = globalThis.fetch) {
   if (config.provider === 'ollama' || !config.embeddingModel) return null;
-  if (config.provider === 'huggingface') return createHuggingFaceEmbedding(text, config, fetchImpl);
   return createGeminiEmbedding(text, config, fetchImpl);
 }
 
@@ -507,9 +440,6 @@ function buildSupportSystemPrompt(knowledge) {
 async function requestFromProvider({ config, ollamaFactory, ...options }) {
   if (config.provider === 'ollama') {
     return requestOllamaReply({ ...options, config, clientFactory: ollamaFactory });
-  }
-  if (config.provider === 'huggingface') {
-    return requestHuggingFaceReply({ ...options, config });
   }
   if (config.provider === 'groq') {
     return requestGroqReply({ ...options, config });

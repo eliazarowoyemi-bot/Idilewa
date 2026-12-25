@@ -2,11 +2,9 @@ import './authDialog.css';
 import { AUTH_STATE_CHANGED_EVENT } from './authState.js';
 import { getAuthIntent } from './authIntent.js';
 import {
-  beginEducatorGoogleSignup,
   getCurrentUser,
   getMfaFactorState,
   getSessionAccessToken,
-  isGoogleAuthEnabled,
   isSignupPasswordValid,
   isSupabaseConfigured,
   resendSignupConfirmation,
@@ -14,7 +12,6 @@ import {
   restoreAuthSession,
   sendAuthActivityEmail,
   signIn,
-  signInWithGoogle,
   signOut,
   signUp,
   updateAccountPassword,
@@ -41,7 +38,6 @@ const state = {
 };
 
 let dialog;
-let googleProbe = 0;
 let parentCheck = 0;
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -118,13 +114,6 @@ function parentForm() {
     <p class="id-auth-form-copy">${signup
       ? 'Create your account and give your child the gift of a global voice.'
       : 'Welcome back. Sign in to continue to your family learning dashboard.'}</p>
-    <div class="id-auth-google" data-auth-google hidden>
-      <span>Or ${signup ? 'sign up' : 'sign in'} with</span>
-      <button type="button" data-auth-google-action="${signup ? 'signup' : 'signin'}">
-        <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.05 11.05 0 0 1-4.8 7.24l7.75 6.01c4.52-4.18 7.09-10.34 7.09-17.72Z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1-.75-4.59c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.73l-7.75-6.01c-2.15 1.45-4.9 2.31-8.15 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
-        ${signup ? 'Sign up' : 'Sign in'} with Google
-      </button>
-    </div>
     <div class="id-auth-fields">
       ${signup ? `<label class="id-auth-field id-auth-span" for="id-auth-parent-name">Full name
         <input id="id-auth-parent-name" name="name" autocomplete="name" maxlength="60" required />
@@ -168,36 +157,36 @@ function tutorForm() {
       ? 'Create your secure tutor account. No payment details are needed to join.'
       : 'Log in to continue your teaching journey.'}</p>
       ${signup ? `<div class="id-auth-fields"><label class="id-auth-field" for="id-auth-tutor-first-name">First name
-        <input id="id-auth-tutor-first-name" name="firstName" autocomplete="given-name" maxlength="40" data-google-required required />
+        <input id="id-auth-tutor-first-name" name="firstName" autocomplete="given-name" maxlength="40" required />
       </label>
       <label class="id-auth-field" for="id-auth-tutor-last-name">Last name
-        <input id="id-auth-tutor-last-name" name="lastName" autocomplete="family-name" maxlength="40" data-google-required required />
+        <input id="id-auth-tutor-last-name" name="lastName" autocomplete="family-name" maxlength="40" required />
       </label>
       <label class="id-auth-field id-auth-span" for="id-auth-tutor-email">Email address
         <input id="id-auth-tutor-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required />
       </label>
       <label class="id-auth-field" for="id-auth-tutor-gender">Gender
-        <select id="id-auth-tutor-gender" name="gender" data-google-required required>
+        <select id="id-auth-tutor-gender" name="gender" required>
           <option value="">Choose gender</option><option value="female">Female</option><option value="male">Male</option>
         </select>
       </label>
       <label class="id-auth-field" for="id-auth-tutor-country">Country
-        <select id="id-auth-tutor-country" name="country" autocomplete="country-name" data-google-required required>
+        <select id="id-auth-tutor-country" name="country" autocomplete="country-name" required>
           <option value="">Choose country</option><option>United Kingdom</option><option>Nigeria</option><option>Ghana</option><option>United States</option><option>Canada</option><option>Other</option>
         </select>
       </label>
       <label class="id-auth-field" for="id-auth-tutor-time-zone">Time zone
-        <select id="id-auth-tutor-time-zone" name="timeZone" data-google-required required>
+        <select id="id-auth-tutor-time-zone" name="timeZone" required>
           <option value="">Choose time zone</option><option value="Europe/London">UK / London</option><option value="Africa/Lagos">Nigeria / Lagos</option><option value="Africa/Accra">Ghana / Accra</option><option value="America/New_York">US / Eastern</option><option value="America/Los_Angeles">US / Pacific</option><option value="other">Other</option>
         </select>
       </label>
       <label class="id-auth-field" for="id-auth-tutor-subject">Main teaching subject
-        <select id="id-auth-tutor-subject" name="teachingSubject" data-google-required required>
+        <select id="id-auth-tutor-subject" name="teachingSubject" required>
           <option value="">Choose a subject</option><option>Yorùbá</option><option>Igbo</option><option>Hausa</option><option>Arabic</option><option>Kiswahili</option><option>Mathematics</option><option>English</option><option>Science</option><option>Coding</option><option>Other</option>
         </select>
       </label>
       <label class="id-auth-field" for="id-auth-tutor-experience">Teaching experience
-        <select id="id-auth-tutor-experience" name="teachingExperience" data-google-required required>
+        <select id="id-auth-tutor-experience" name="teachingExperience" required>
           <option value="">Choose experience</option><option>Less than 1 year</option><option>1–3 years</option><option>4–7 years</option><option>8+ years</option>
         </select>
       </label>
@@ -221,7 +210,7 @@ function tutorForm() {
       })}
     </div>
     <p class="id-auth-hint">Use 12–128 characters, including uppercase and lowercase letters, a number, and a symbol.</p>
-    <label class="id-auth-consent"><input type="checkbox" name="agreement" data-google-required required />
+    <label class="id-auth-consent"><input type="checkbox" name="agreement" required />
       <span>I agree to follow Idilewa’s child-safeguarding and privacy requirements.</span>
     </label>` : `<div class="id-auth-fields">
       <label class="id-auth-field id-auth-span" for="id-auth-tutor-email">Email Address
@@ -243,15 +232,7 @@ function tutorForm() {
     ${feedbackMarkup()}
     <button class="id-auth-submit" type="submit">${signup ? 'Sign up' : 'Sign in'}</button>
     ${switchMarkup(signup)}
-  </form>
-  <div class="id-auth-google" data-auth-google hidden>
-    <span>Or use your Google account</span>
-    <button type="button" data-auth-google-action="${signup ? 'signup' : 'signin'}">
-      <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.05 11.05 0 0 1-4.8 7.24l7.75 6.01c4.52-4.18 7.09-10.34 7.09-17.72Z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1-.75-4.59c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.73l-7.75-6.01c-2.15 1.45-4.9 2.31-8.15 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
-      Continue with Google
-    </button>
-    ${signup ? '<small>Google sign-up requires your tutor details and safeguarding agreement.</small>' : ''}
-  </div>`;
+  </form>`;
   return form;
 }
 
@@ -588,7 +569,6 @@ function renderPanel() {
   const childRoleButton = rolePicker?.querySelector('[data-auth-role="child"]');
   if (childRoleButton) childRoleButton.hidden = state.mode === 'signup';
   dialog.querySelector('[data-auth-content]').innerHTML = panelContent();
-  updateGoogleVisibility();
 }
 
 function setFeedback(message, kind = 'error') {
@@ -793,11 +773,6 @@ function handleDialogClick(event) {
     return;
   }
 
-  const googleButton = event.target.closest('[data-auth-google-action]');
-  if (googleButton) {
-    void startGoogleAuth(googleButton.dataset.authGoogleAction, googleButton);
-    return;
-  }
 
   const actionButton = event.target.closest('[data-auth-action]');
   if (!actionButton) return;
@@ -967,72 +942,6 @@ async function resendConfirmation(button) {
   }
 }
 
-async function startGoogleAuth(action, button) {
-  const parentGoogleAuth = state.role === 'parent';
-  const form = parentGoogleAuth ? null : dialog.querySelector('[data-auth-form="tutor"]');
-  if (!parentGoogleAuth && !(form instanceof HTMLFormElement)) return;
-  const feedback = (message) => setFeedback(message, 'error');
-  const originalLabel = button.textContent;
-  button.disabled = true;
-  button.textContent = 'Connecting to Google…';
-  try {
-    if (parentGoogleAuth) {
-      await signInWithGoogle({
-        redirectRoute: 'parent-signup',
-      });
-    } else if (action === 'signup') {
-      const invalidField = [...form.querySelectorAll('[data-google-required]')]
-        .find((field) => !field.checkValidity());
-      if (invalidField) {
-        invalidField.reportValidity();
-        button.disabled = false;
-        button.textContent = originalLabel;
-        return;
-      }
-      const data = new FormData(form);
-      await beginEducatorGoogleSignup({
-        firstName: String(data.get('firstName') || ''),
-        lastName: String(data.get('lastName') || ''),
-        educatorProfile: {
-          country: String(data.get('country') || ''),
-          timeZone: String(data.get('timeZone') || ''),
-          teachingSubject: String(data.get('teachingSubject') || ''),
-          teachingExperience: String(data.get('teachingExperience') || ''),
-        qualifications: String(data.get('qualifications') || ''),
-      },
-    });
-    } else {
-      await signInWithGoogle({
-        redirectRoute: 'tutor-login',
-        returnToHomepage: state.returnToHomepage,
-      });
-    }
-  } catch (error) {
-    feedback(error instanceof Error ? error.message : 'Google sign-in could not be started.');
-    button.disabled = false;
-    button.textContent = originalLabel;
-  }
-}
-
-function updateGoogleVisibility() {
-  const request = ++googleProbe;
-  const googlePanel = dialog?.querySelector('[data-auth-google]');
-  if (!googlePanel) return;
-  googlePanel.hidden = true;
-  const isTutorForm = state.role === 'tutor';
-  const isParentForm = state.role === 'parent';
-  if ((!isTutorForm && !isParentForm) || state.screen !== 'form') return;
-  void isGoogleAuthEnabled().then((enabled) => {
-    if (request !== googleProbe || !dialog?.open || state.screen !== 'form'
-      || (state.role !== 'tutor' && state.role !== 'parent')) return;
-    googlePanel.hidden = !enabled;
-  }).catch((error) => {
-    if (request !== googleProbe || !dialog?.open) return;
-    setFeedback(error instanceof Error
-      ? `Google sign-in availability could not be checked. ${error.message}`
-      : 'Google sign-in availability could not be checked.');
-  });
-}
 
 async function handleDialogSubmit(event) {
   const form = event.target;

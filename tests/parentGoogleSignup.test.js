@@ -7,13 +7,13 @@ const authClientSource = await readFile(new URL('../src/supabaseClient.js', impo
 const callbackSource = await readFile(new URL('../src/authCallback.js', import.meta.url), 'utf8');
 const apiSource = await readFile(new URL('../api/auth/welcome.js', import.meta.url), 'utf8');
 
-test('parent sign-in and signup offer Google while child profiles remain parent-managed', () => {
-  assert.match(authDialogSource, /data-auth-google-action="\$\{signup \? 'signup' : 'signin'\}"/);
-  assert.match(authDialogSource, /const isParentForm = state\.role === 'parent'/);
-  assert.match(authDialogSource, /const parentGoogleAuth = state\.role === 'parent'/);
-  assert.match(authDialogSource, /signInWithGoogle\(\{\s*redirectRoute: 'parent-signup'/);
-  const childForm = authDialogSource.match(/function childForm\(\) \{[\s\S]*?\n\}/)?.[0] || '';
-  assert.doesNotMatch(childForm, /data-auth-google-action/);
+test('parent sign-in and signup no longer offer Google, and children stay parent-managed', () => {
+  // Google sign-in was offered in this popup and never completed, so it is gone
+  // rather than left as a button that can only fail.
+  assert.doesNotMatch(authDialogSource, /data-auth-google/i);
+  assert.doesNotMatch(authDialogSource, /with Google/);
+  assert.doesNotMatch(authDialogSource, /signInWithGoogle|beginEducatorGoogleSignup/);
+  assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
   assert.match(authDialogSource, /A parent or guardian must approve the account/);
 });
