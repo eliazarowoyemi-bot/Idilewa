@@ -34,9 +34,6 @@ const state = {
   pendingRecoveryEmail: '',
   feedback: null,
   result: null,
-  cordY: 300,
-  draggingCord: false,
-  suppressCordClick: false,
   authRequired: false,
   returnToHomepage: false,
   mfa: null,
@@ -55,14 +52,49 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character
   "'": '&#39;',
 })[character]);
 
+const BADGE_ICONS = {
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="10.4" width="14.8" height="9.6" rx="2.6"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/><circle cx="12" cy="15.3" r="1.4"/></svg>',
+  person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.7"/><path d="M4.8 20c1.5-3.6 4.1-5.4 7.2-5.4s5.7 1.8 7.2 5.4"/></svg>',
+  key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8.5" r="4"/><path d="m11.4 11.4 7.1 7.1M15.6 15.6l1.9 1.9"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7.5 8.2 5.8 8.2-5.8"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
+};
+
+const REMEMBERED_EMAIL_KEY = 'idilewa.auth.remembered-email';
+
+/** The address the tutor or parent asked us to keep, so a return visit is one tap. */
+function rememberedEmail() {
+  try {
+    return window.localStorage.getItem(REMEMBERED_EMAIL_KEY) || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function rememberEmail(email) {
+  try {
+    if (email) window.localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+    else window.localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+  } catch (_) {
+    /* A browser that blocks storage simply forgets, which is the safe default. */
+  }
+}
+
+const SWITCH_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" stroke-width="2"/></svg>';
+
+/** The one line under the button that flips the card between sign in and sign up. */
+function switchMarkup(signup) {
+  return `<p class="id-auth-switch">${signup ? 'Already have an account?' : 'Don’t have an account?'}
+    <button type="button" data-auth-mode="${signup ? 'signin' : 'signup'}" aria-label="${signup ? 'Sign in instead' : 'Create an account'}">${signup
+      ? SWITCH_ARROW
+      : '<span aria-hidden="true">+</span>'}</button>
+  </p>`;
+}
+
 function roleButton(role, title, detail) {
   return `<button type="button" class="id-auth-role" data-auth-role="${role}" aria-pressed="${state.role === role}">
     <span>${title}</span><small>${detail}</small>
   </button>`;
-}
-
-function modeButton(mode, label) {
-  return `<button type="button" class="id-auth-mode" data-auth-mode="${mode}" aria-pressed="${state.mode === mode}">${label}</button>`;
 }
 
 function feedbackMarkup() {
@@ -74,7 +106,7 @@ function passwordField({ id, name, label, autocomplete, minlength, required = tr
   return `<label class="id-auth-field${confirm || span ? ' id-auth-span' : ''}" for="${id}">${label}
     <span class="id-auth-password">
       <input id="${id}" name="${name}" type="password" autocomplete="${autocomplete}" minlength="${minlength}" maxlength="128"${required ? ' required' : ''} />
-      <button type="button" class="id-auth-password-toggle" data-auth-toggle-password aria-label="Show password" aria-pressed="false">Show</button>
+      <button type="button" class="id-auth-password-toggle" data-auth-toggle-password aria-label="Show password" aria-pressed="false"></button>
     </span>
   </label>`;
 }
@@ -82,7 +114,7 @@ function passwordField({ id, name, label, autocomplete, minlength, required = tr
 function parentForm() {
   const signup = state.mode === 'signup';
   return `<form class="id-auth-form" data-auth-form="parent" data-mode="${state.mode}" aria-labelledby="id-auth-form-title" autocomplete="on">
-    <h3 id="id-auth-form-title">${signup ? 'Create your parent account' : 'Sign in to your family account'}</h3>
+    <h3 id="id-auth-form-title">${signup ? 'Your details' : 'Parent account'}</h3>
     <p class="id-auth-form-copy">${signup
       ? 'Create your account and give your child the gift of a global voice.'
       : 'Welcome back. Sign in to continue to your family learning dashboard.'}</p>
@@ -97,8 +129,8 @@ function parentForm() {
       ${signup ? `<label class="id-auth-field id-auth-span" for="id-auth-parent-name">Full name
         <input id="id-auth-parent-name" name="name" autocomplete="name" maxlength="60" required />
       </label>` : ''}
-      <label class="id-auth-field${signup ? '' : ' id-auth-span'}" for="id-auth-parent-email">Email address
-        <input id="id-auth-parent-email" name="email" type="email" autocomplete="${signup ? 'email' : 'username'}" autocapitalize="none" spellcheck="false" maxlength="254" required />
+      <label class="id-auth-field${signup ? '' : ' id-auth-span'}" for="id-auth-parent-email">Email Address
+        <input id="id-auth-parent-email" name="email" type="email" autocomplete="${signup ? 'email' : 'username'}" autocapitalize="none" spellcheck="false" maxlength="254"${signup ? '' : ` value="${escapeHtml(rememberedEmail())}"`} required />
       </label>
       ${signup ? `<label class="id-auth-field" for="id-auth-parent-phone">Phone number (optional)
         <input id="id-auth-parent-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9() -]{7,24}" maxlength="24" />
@@ -112,21 +144,26 @@ function parentForm() {
         confirm: signup,
         span: !signup,
       })}
-      ${signup ? '' : '<button class="id-auth-secondary id-auth-forgot id-auth-span" type="button" data-auth-action="forgot-password">Forgot password?</button>'}
     </div>
-    ${signup ? '<p class="id-auth-hint id-auth-span">Use 12–128 characters, including uppercase and lowercase letters, a number, and a symbol.</p>' : ''}
+    ${signup
+      ? '<p class="id-auth-hint id-auth-span">Use 12–128 characters, including uppercase and lowercase letters, a number, and a symbol.</p>'
+      : `<div class="id-auth-row">
+        <label class="id-auth-check"><input type="checkbox" name="remember"${rememberedEmail() ? ' checked' : ''} /><span>Remember me</span></label>
+        <button class="id-auth-secondary id-auth-forgot id-auth-span" type="button" data-auth-action="forgot-password">Forgot password?</button>
+      </div>`}
+    ${signup ? `<label class="id-auth-consent"><input type="checkbox" name="terms" required />
+      <span>I agree to the <a href="/terms.html">Terms &amp; Conditions</a></span>
+    </label>` : ''}
     ${feedbackMarkup()}
-    <button class="id-auth-submit" type="submit">${signup ? 'Create parent account' : 'Sign in'}</button>
-    <p class="id-auth-switch">${signup ? 'Already have a parent account?' : 'New to Idilewa?'}
-      <button type="button" data-auth-mode="${signup ? 'signin' : 'signup'}">${signup ? 'Sign in' : 'Create an account'}</button>
-    </p>
+    <button class="id-auth-submit" type="submit">${signup ? 'Sign up' : 'Sign in'}</button>
+    ${switchMarkup(signup)}
   </form>`;
 }
 
 function tutorForm() {
   const signup = state.mode === 'signup';
   const form = `<form class="id-auth-form" data-auth-form="tutor" data-mode="${state.mode}" aria-labelledby="id-auth-form-title" autocomplete="on">
-    <h3 id="id-auth-form-title">${signup ? 'Create your tutor account' : 'Sign in to the tutor portal'}</h3>
+    <h3 id="id-auth-form-title">${signup ? 'Your tutor details' : 'Tutor account'}</h3>
     <p class="id-auth-form-copy">${signup
       ? 'Create your secure tutor account. No payment details are needed to join.'
       : 'Log in to continue your teaching journey.'}</p>
@@ -187,8 +224,8 @@ function tutorForm() {
     <label class="id-auth-consent"><input type="checkbox" name="agreement" data-google-required required />
       <span>I agree to follow Idilewa’s child-safeguarding and privacy requirements.</span>
     </label>` : `<div class="id-auth-fields">
-      <label class="id-auth-field id-auth-span" for="id-auth-tutor-email">Email address
-        <input id="id-auth-tutor-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required />
+      <label class="id-auth-field id-auth-span" for="id-auth-tutor-email">Email Address
+        <input id="id-auth-tutor-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" value="${escapeHtml(rememberedEmail())}" required />
       </label>
       ${passwordField({
         id: 'id-auth-tutor-password',
@@ -198,13 +235,14 @@ function tutorForm() {
         minlength: '1',
         confirm: true,
       })}
+    </div>
+    <div class="id-auth-row">
+      <label class="id-auth-check"><input type="checkbox" name="remember"${rememberedEmail() ? ' checked' : ''} /><span>Remember me</span></label>
       <button class="id-auth-secondary id-auth-forgot id-auth-span" type="button" data-auth-action="forgot-password">Forgot password?</button>
     </div>`}
     ${feedbackMarkup()}
-    <button class="id-auth-submit" type="submit">${signup ? 'Create tutor account' : 'Sign in'}</button>
-    <p class="id-auth-switch">${signup ? 'Already have a tutor account?' : 'New to the tutor portal?'}
-      <button type="button" data-auth-mode="${signup ? 'signin' : 'signup'}">${signup ? 'Sign in' : 'Create an account'}</button>
-    </p>
+    <button class="id-auth-submit" type="submit">${signup ? 'Sign up' : 'Sign in'}</button>
+    ${switchMarkup(signup)}
   </form>
   <div class="id-auth-google" data-auth-google hidden>
     <span>Or use your Google account</span>
@@ -232,7 +270,8 @@ function childGate() {
       <button class="id-auth-submit" type="button" data-auth-action="child-parent-signin">Sign in as a parent</button>
       <button class="id-auth-secondary" type="button" data-auth-action="child-parent-signup">Create a parent account</button>
     </div>
-    <p class="id-auth-switch">Child account already set up? <button type="button" data-auth-mode="signin">Sign in</button></p>
+    <p class="id-auth-switch">Child account already set up?
+      <button type="button" data-auth-mode="signin" aria-label="Sign in instead">${SWITCH_ARROW}</button></p>
   </section>`;
 }
 
@@ -242,7 +281,8 @@ function childManagedNotice() {
     <div class="id-auth-gate-actions">
       <button class="id-auth-submit" type="button" data-auth-action="child-dashboard">Go to My Children</button>
     </div>
-    <p class="id-auth-switch">Child account already set up? <button type="button" data-auth-mode="signin">Sign in</button></p>
+    <p class="id-auth-switch">Child account already set up?
+      <button type="button" data-auth-mode="signin" aria-label="Sign in instead">${SWITCH_ARROW}</button></p>
   </section>`;
 }
 
@@ -423,84 +463,44 @@ function panelContent() {
   return state.role === 'tutor' ? tutorForm() : parentForm();
 }
 
+function dialogHeader() {
+  if (state.screen === 'password-recovery') {
+    return { icon: 'key', title: 'Reset password', copy: 'Type the code we emailed you, then choose a new password.' };
+  }
+  if (state.screen === 'mfa') {
+    return { icon: 'key', title: 'Security check', copy: 'Enter the 6-digit code from your authenticator app.' };
+  }
+  if (state.screen === 'confirmation') {
+    return { icon: 'mail', title: 'Check your email', copy: 'Open the link we sent to finish setting up your account.' };
+  }
+  if (state.screen !== 'form') {
+    return { icon: 'check', title: 'You are all set', copy: 'Your Idilewa account is ready to use.' };
+  }
+  const signup = state.mode === 'signup';
+  return {
+    icon: signup ? 'person' : 'lock',
+    title: signup ? 'Create Account' : 'Welcome',
+    copy: state.authRequired
+      ? 'Sign in or create an account to continue to Idilewa.'
+      : signup ? 'Sign up to get started' : 'Login to continue your journey',
+  };
+}
+
 function dialogMarkup() {
-  return `<dialog class="id-auth-dialog" aria-labelledby="id-auth-dialog-title" aria-describedby="id-auth-dialog-description" closedby="any">
-    <div class="id-auth-layout">
-      <aside class="id-auth-visual" aria-label="Interactive desk lamp">
-        <div class="id-auth-visual-copy">
-          <h2>Bring your language closer.</h2>
-          <p>Learn, play, and grow with your family, your tutor, and your community.</p>
-        </div>
-        <div class="id-auth-lamp-wrap">
-          <svg class="id-auth-lamp" viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" aria-labelledby="id-auth-lamp-title" role="img">
-            <title id="id-auth-lamp-title">A brass desk lamp with a pull cord</title>
-            <defs>
-              <linearGradient id="id-auth-metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#59685e"/><stop offset=".5" stop-color="#99a79b"/><stop offset="1" stop-color="#34463a"/></linearGradient>
-              <linearGradient id="id-auth-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8dfa3"/><stop offset=".5" stop-color="#bc8d37"/><stop offset="1" stop-color="#6f521e"/></linearGradient>
-              <linearGradient id="id-auth-shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#53665a"/><stop offset=".52" stop-color="#2e4a3a"/><stop offset="1" stop-color="#1b3528"/></linearGradient>
-              <radialGradient id="id-auth-reflector" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#fff5d5"/><stop offset=".45" stop-color="#d8ba75"/><stop offset="1" stop-color="#7c6334"/></radialGradient>
-              <linearGradient id="id-auth-beam" x1="0%" y1="0%" x2="90%" y2="70%"><stop offset="0" stop-color="rgba(220,232,220,.72)"/><stop offset=".3" stop-color="rgba(200,222,201,.42)"/><stop offset="1" stop-color="rgba(200,222,201,0)"/></linearGradient>
-              <filter id="id-auth-bulb-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <ellipse cx="190" cy="460" rx="90" ry="16" fill="rgba(27,67,50,.18)"/>
-            <polygon class="id-auth-light-beam" points="182,185 308,225 440,480 275,480" fill="url(#id-auth-beam)"/>
-            <g>
-              <ellipse cx="190" cy="445" rx="72" ry="14" fill="#26392d"/>
-              <ellipse cx="190" cy="443" rx="70" ry="12" fill="url(#id-auth-metal)"/>
-              <ellipse cx="190" cy="441" rx="66" ry="10" fill="#314638"/>
-              <circle cx="190" cy="439" r="15" fill="url(#id-auth-brass)"/>
-              <circle cx="190" cy="439" r="7" fill="#26392d"/>
-              <circle cx="190" cy="439" r="3" fill="#9ba89d"/>
-            </g>
-            <g fill="none" stroke="url(#id-auth-metal)" stroke-linecap="round">
-              <path d="M186 439 156 295M194 439 164 295" stroke-width="4.5"/>
-              <path d="M160 295 215 175" stroke-width="5"/>
-              <path d="M188 420Q175 360 163 305" stroke="#718177" stroke-width="2" stroke-dasharray="3 3"/>
-            </g>
-            <g>
-              <circle cx="160" cy="295" r="13" fill="url(#id-auth-brass)"/><circle cx="160" cy="295" r="6" fill="#26392d"/>
-              <circle cx="215" cy="175" r="11" fill="url(#id-auth-brass)"/>
-              <rect x="209" y="162" width="16" height="15" rx="3" fill="url(#id-auth-metal)" transform="rotate(25 217 169)"/>
-            </g>
-            <g class="id-auth-lamp-shade">
-              <path d="M182.3 184.6C188 135 220 112 248 115c27 3 50 40 59.7 110.4a66 22 18 0 1-125.4-40.8Z" fill="url(#id-auth-shade)" stroke="#1b3528" stroke-width="2"/>
-              <path d="M187 181c6-42 34-62 60-61 20 2 39 24 50 58-26-15-73-25-110 3Z" fill="rgba(255,255,255,.09)"/>
-              <ellipse class="id-auth-reflector" cx="245" cy="205" rx="66" ry="22" transform="rotate(18 245 205)" fill="url(#id-auth-reflector)"/>
-              <ellipse cx="245" cy="205" rx="49" ry="14" transform="rotate(18 245 205)" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1"/>
-              <path d="M182.3 184.6a66 22 18 0 0 125.4 40.8" fill="none" stroke="url(#id-auth-brass)" stroke-width="4" stroke-linecap="round"/>
-              <ellipse cx="245" cy="195" rx="14" ry="17" transform="rotate(18 245 195)" fill="rgba(255,255,255,.2)" stroke="rgba(255,255,255,.4)"/>
-              <path class="id-auth-filament" d="M241 189q4-6 8 0" fill="none" stroke="#526255" stroke-width="2"/>
-              <circle class="id-auth-bulb" cx="245" cy="188" r="11" fill="#f3d996" filter="url(#id-auth-bulb-glow)"/>
-              <rect x="242" y="206" width="6" height="6" rx="1.5" fill="url(#id-auth-brass)"/>
-              <circle cx="245" cy="212" r="3" fill="#f8dfa3" stroke="#72541c"/>
-            </g>
-            <path class="id-auth-cord" d="M245 212Q245 256 245 300" fill="none" stroke="#b48b3a" stroke-width="2.6" stroke-linecap="round"/>
-            <g class="id-auth-cord-bead" transform="translate(245 300)" role="button" tabindex="0" aria-label="Pull the lamp cord to turn the light on" aria-pressed="false">
-              <circle class="id-auth-bead-aura" r="16" fill="#2d8a4e" opacity="0"/>
-              <path d="M-4-8h8l3 14c0 4-14 4-14 0Z" fill="url(#id-auth-brass)" stroke="#6f521e"/>
-              <ellipse cx="2" cy="0" rx="2" ry="4" fill="#fff" opacity=".55"/>
-              <circle r="30" fill="transparent"/>
-            </g>
-          </svg>
-        </div>
-        <p class="id-auth-lamp-hint" data-auth-lamp-hint>Pull the cord to light the way</p>
-      </aside>
+  const header = dialogHeader();
+  return `<dialog class="id-auth-dialog" id="id-auth-dialog" aria-labelledby="id-auth-dialog-title" aria-describedby="id-auth-dialog-description" closedby="any">
+    <div class="id-auth-shell">
       <section class="id-auth-panel">
-        <header class="id-auth-header">
-          <div>
-            <h2 id="id-auth-dialog-title" tabindex="-1">Welcome to Ìdíléwa</h2>
-            <p id="id-auth-dialog-description">Choose an account type. Every child profile stays under a parent or guardian.</p>
-          </div>
-          <button type="button" class="id-auth-close" data-auth-close aria-label="Close account dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg></button>
-        </header>
+        <button type="button" class="id-auth-close" data-auth-close aria-label="Close account dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg></button>
+        <div class="id-auth-head">
+          <span class="id-auth-badge" data-auth-badge aria-hidden="true">${BADGE_ICONS[header.icon]}</span>
+          <h2 id="id-auth-dialog-title" tabindex="-1">${header.title}</h2>
+          <p id="id-auth-dialog-description">${header.copy}</p>
+        </div>
         <div class="id-auth-role-picker" aria-label="Choose an account type">
           ${roleButton('parent', 'Parent', 'For families')}
           ${roleButton('tutor', 'Tutor', 'For educators')}
           ${roleButton('child', 'Child profile', 'Parent-managed')}
-        </div>
-        <div class="id-auth-mode-picker" aria-label="Choose sign-in or sign-up">
-          ${modeButton('signup', 'Sign up')}
-          ${modeButton('signin', 'Sign in')}
         </div>
         <div class="id-auth-content" data-auth-content></div>
         <p class="id-auth-privacy">Your account is protected by Idilewa sign-in. Child profiles activate only after guardian consent.</p>
@@ -560,21 +560,20 @@ function ensureDialog() {
     state.mfa = null;
     state.pendingAccount = null;
   });
-  attachCordInteraction(dialog);
   renderPanel();
   return dialog;
 }
 
 function renderPanel() {
   if (!dialog) return;
-  dialog.dataset.lampOn = String(Boolean(dialog.dataset.lampOn === 'true'));
   dialog.setAttribute('closedby', state.authRequired ? 'none' : 'any');
+  const header = dialogHeader();
+  const badge = dialog.querySelector('[data-auth-badge]');
+  if (badge) badge.innerHTML = BADGE_ICONS[header.icon] || BADGE_ICONS.lock;
+  const title = dialog.querySelector('#id-auth-dialog-title');
+  if (title) title.textContent = header.title;
   const description = dialog.querySelector('#id-auth-dialog-description');
-  if (description) {
-    description.textContent = state.authRequired
-      ? 'Create an account or sign in to continue to the Idilewa homepage.'
-      : 'Choose an account type. Every child profile stays under a parent or guardian.';
-  }
+  if (description) description.textContent = header.copy;
   const closeButton = dialog.querySelector('[data-auth-close]');
   if (closeButton) closeButton.hidden = state.authRequired;
   dialog.querySelectorAll('[data-auth-role]').forEach((button) => {
@@ -583,10 +582,6 @@ function renderPanel() {
   dialog.querySelectorAll('[data-auth-mode]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.authMode === state.mode));
   });
-  const modePicker = dialog.querySelector('.id-auth-mode-picker');
-  modePicker.hidden = state.screen !== 'form';
-  const signupButton = modePicker.querySelector('[data-auth-mode="signup"]');
-  if (signupButton) signupButton.hidden = state.role === 'child';
   // No account-type switch while a security code is still outstanding.
   const rolePicker = dialog.querySelector('.id-auth-role-picker');
   if (rolePicker) rolePicker.hidden = state.screen === 'mfa';
@@ -795,7 +790,6 @@ function handleDialogClick(event) {
     input.type = visible ? 'text' : 'password';
     passwordToggle.setAttribute('aria-pressed', String(visible));
     passwordToggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
-    passwordToggle.textContent = visible ? 'Hide' : 'Show';
     return;
   }
 
@@ -1081,6 +1075,7 @@ async function handleDialogSubmit(event) {
     submitButton.textContent = 'Signing in…';
     try {
       const signedIn = await signIn({ email, password, expectedRole: 'child' });
+      rememberEmail(formData.get('remember') === 'on' ? email : '');
       const familyCode = String(formData.get('familyCode') || '').trim();
       const codeCheck = await checkChildFamilyCode(signedIn, familyCode);
       if (codeCheck?.blocked) {
@@ -1224,6 +1219,7 @@ async function handleDialogSubmit(event) {
 
     const expectedRole = role === 'tutor' ? 'educator' : 'parent';
     const user = await signIn({ email, password, expectedRole });
+    rememberEmail(formData.get('remember') === 'on' ? email : '');
     void sendAuthActivityEmail('sign-in').catch((error) => {
       console.warn('[auth] Sign-in activity email failed.', {
         code: error?.cause?.code || error?.code,
@@ -1253,9 +1249,7 @@ async function handleDialogSubmit(event) {
   } finally {
     if (submitButton.isConnected && state.screen === 'form') {
       submitButton.disabled = false;
-      submitButton.textContent = mode === 'signup'
-        ? role === 'tutor' ? 'Create tutor account' : 'Create parent account'
-        : 'Sign in';
+      submitButton.textContent = mode === 'signup' ? 'Sign up' : 'Sign in';
     }
   }
 }
@@ -1357,81 +1351,6 @@ async function handleChildProfileSubmit(form) {
     button.disabled = false;
     button.textContent = 'Create child profile';
   }
-}
-
-function attachCordInteraction(root) {
-  const svg = root.querySelector('.id-auth-lamp');
-  const bead = root.querySelector('.id-auth-cord-bead');
-  const cord = root.querySelector('.id-auth-cord');
-  if (!svg || !bead || !cord) return;
-
-  const updateCord = () => {
-    const midY = (212 + state.cordY) / 2;
-    const stretchRatio = Math.max(1, (state.cordY - 212) / 88);
-    cord.setAttribute('d', `M245 212Q245 ${midY} 245 ${state.cordY}`);
-    cord.setAttribute('stroke-width', String(Math.max(1.6, 2.6 / Math.sqrt(stretchRatio))));
-    bead.setAttribute('transform', `translate(245 ${state.cordY})`);
-  };
-  const resetCord = () => {
-    state.cordY = 300;
-    state.draggingCord = false;
-    bead.classList.remove('is-pulling');
-    updateCord();
-  };
-  const toggleLamp = () => {
-    const on = dialog.dataset.lampOn !== 'true';
-    dialog.dataset.lampOn = String(on);
-    bead.setAttribute('aria-pressed', String(on));
-    bead.setAttribute('aria-label', on ? 'Pull the lamp cord to turn the light off' : 'Pull the lamp cord to turn the light on');
-    const hint = dialog.querySelector('[data-auth-lamp-hint]');
-    if (hint) hint.textContent = on ? 'The way is lit. Your account form is ready.' : 'Pull the cord to light the way';
-  };
-
-  bead.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 && event.pointerType === 'mouse') return;
-    event.preventDefault();
-    state.draggingCord = true;
-    state.startPointerY = event.clientY;
-    state.startCordY = state.cordY;
-    bead.classList.add('is-pulling');
-    try {
-      svg.setPointerCapture(event.pointerId);
-    } catch (error) {
-      if (error instanceof DOMException && error.name !== 'NotFoundError') throw error;
-    }
-  });
-  svg.addEventListener('pointermove', (event) => {
-    if (!state.draggingCord) return;
-    const rect = svg.getBoundingClientRect();
-    const scale = 500 / Math.max(1, rect.height);
-    state.cordY = Math.min(360, Math.max(300, state.startCordY + (event.clientY - state.startPointerY) * scale));
-    updateCord();
-  });
-  svg.addEventListener('pointerup', (event) => {
-    if (!state.draggingCord) return;
-    const pulled = state.cordY - 300;
-    resetCord();
-    if (pulled >= 24) {
-      toggleLamp();
-      state.suppressCordClick = true;
-      setTimeout(() => { state.suppressCordClick = false; }, 0);
-    }
-    try {
-      if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
-    } catch (error) {
-      if (error instanceof DOMException && error.name !== 'NotFoundError') throw error;
-    }
-  });
-  svg.addEventListener('pointercancel', resetCord);
-  bead.addEventListener('click', () => {
-    if (state.suppressCordClick) return;
-    toggleLamp();
-  });
-  bead.addEventListener('keydown', (event) => {
-    if (!['Enter', ' '].includes(event.key)) return;
-    event.preventDefault();
-    toggleLamp();
-  });
 }
 
 function initialize() {

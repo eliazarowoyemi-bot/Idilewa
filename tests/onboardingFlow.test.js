@@ -131,7 +131,7 @@ test('welcome and role selection use spacious layouts on wider screens', () => {
   assert.match(onboardingStyles, /@media \(min-width: 900px\)[\s\S]*?\.role-stage \.role-list\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
 });
 
-test('tutor signup submits a valid teaching experience and the auth lamp is hidden only on phones', () => {
+test('tutor signup submits a valid teaching experience and the card folds to one column on phones', () => {
   assert.match(onboardingSource, /id="tutor-experience" name="teachingExperience" required/);
   assert.match(onboardingSource, /teachingExperience:\s*String\(data\.get\('teachingExperience'\)\)/);
   assert.match(onboardingSource, /<option value="Kiswahili">Swahili<\/option>/);
@@ -159,8 +159,8 @@ test('tutor signup submits a valid teaching experience and the auth lamp is hidd
       }
     }
   }
-  assert.match(authDialogStyles, /@media \(max-width: 560px\)[\s\S]*?\.id-auth-lamp-wrap,\s*\.id-auth-lamp-hint\s*\{\s*display:\s*none;/);
-  assert.match(authDialogStyles, /@media \(max-width: 900px\)[\s\S]*?\.id-auth-lamp-wrap\s*\{/);
+  assert.match(authDialogStyles, /@media \(max-width: 560px\)[\s\S]*?\.id-auth-shell::before\s*\{\s*display:\s*none;/);
+  assert.match(authDialogStyles, /@media \(max-width: 560px\)[\s\S]*?\.id-auth-fields\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\);\s*\}/);
 });
 
 test('the welcome screen renders primary CTAs and onboarding screens do not pass a skip route', () => {

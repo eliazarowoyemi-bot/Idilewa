@@ -435,7 +435,8 @@ html body.id-app.app-ready #heritageLab {
    Tactile 3D component system
    ========================================================================== */
 
-html body.id-app.app-ready button:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand),
+/* The account dialog draws its own controls; keep the clay skin outside it. */
+html body.id-app.app-ready button:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand):not(.id-auth-dialog *),
 html body.id-app.app-ready .card,
 html body.id-app.app-ready .featureTile,
 html body.id-app.app-ready .step,
@@ -453,7 +454,7 @@ html body.id-app.app-ready .idilewa-game-tile,
 html body.id-app.app-ready .sakuga-nav-cta,
 html body.id-app.app-ready .sakuga-hero-primary,
 html body.id-app.app-ready .sakuga-hero-secondary,
-html body.id-app.app-ready select:not(.app-lang select) {
+html body.id-app.app-ready select:not(.app-lang select):not(.id-auth-dialog *) {
   border-radius: var(--app-radius) !important;
   border: 2px solid var(--app-line) !important;
   border-bottom: 4px solid var(--app-line-strong) !important;
@@ -506,8 +507,8 @@ html body.id-app.app-ready :is(.secondary, .id-btn--ghost, .sakuga-hero-secondar
 }
 
 /* Physical press state */
-html body.id-app.app-ready button:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand):active,
-html body.id-app.app-ready button.is-pressed:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand),
+html body.id-app.app-ready button:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand):not(.id-auth-dialog *):active,
+html body.id-app.app-ready button.is-pressed:not(.app-tab):not(.app-focus-close):not(.app-subtab):not(.testNav):not(.testDots button):not(.tutorClose):not(.id-create-fab):not(.id-widget-launch):not(.app-rail__brand):not(.id-auth-dialog *),
 html body.id-app.app-ready .card:active,
 html body.id-app.app-ready .card.is-pressed,
 html body.id-app.app-ready .featureTile:active,
@@ -520,7 +521,7 @@ html body.id-app.app-ready .tutorCard:active,
 html body.id-app.app-ready .idilewa-game-tile:active,
 html body.id-app.app-ready .id-btn:active,
 html body.id-app.app-ready .id-btn.is-pressed,
-html body.id-app.app-ready select:active {
+html body.id-app.app-ready select:not(.id-auth-dialog *):active {
   transform: translateY(4px) !important;
   border-bottom-width: 0 !important;
 }

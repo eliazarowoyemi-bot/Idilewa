@@ -13,12 +13,12 @@ const callbackHtmlSource = await readFile(new URL('../auth-callback.html', impor
 
 test('tutor signup uses the shared responsive popup and Idilewa visual identity', () => {
   assert.match(authDialogSource, /<dialog class="id-auth-dialog"/);
-  assert.match(authDialogSource, /<h2>Bring your language closer\.<\/h2>/);
-  assert.match(authDialogSource, /A brass desk lamp with a pull cord/);
-  assert.match(authDialogSource, /Create your tutor account/);
+  assert.match(authDialogSource, /<span class="id-auth-badge" data-auth-badge/);
+  assert.match(authDialogSource, /id="id-auth-dialog-title" tabindex="-1">\$\{header\.title\}<\/h2>/);
+  assert.match(authDialogSource, /title: signup \? 'Create Account' : 'Welcome'/);
+  assert.match(authDialogSource, /Create your tutor account|Your tutor details/);
   assert.doesNotMatch(authDialogSource, /Educator invitation code|one-time invitation/);
   assert.match(authDialogStyleSource, /#1b4332/);
-  assert.match(authDialogStyleSource, /@media \(max-width: 900px\)/);
   assert.match(authDialogStyleSource, /@media \(max-width: 560px\)/);
   assert.doesNotMatch(appSource, /function renderTutorAuth\(|data-form="tutor-(?:login|signup)"/);
 });
