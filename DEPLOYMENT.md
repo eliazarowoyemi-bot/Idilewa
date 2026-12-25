@@ -342,12 +342,26 @@ mistakes it for the studio voice:
 - `GET /api/plotweaver/diagnostics?probe=1` returns a `verdict` that says
   `access_expired` in one sentence, with `renewUrl`.
 
-Check it in one request (open it from the site itself; it refuses other
-origins):
+Check the whole voice chain in one command. It exits 0 only when the studio
+voice answered, so it works as a gate before telling parents the native voice is
+back:
+
+```powershell
+npm run voice:check
+```
+
+```console
+OK    status             studio key: true
+DOWN  diagnostics        probe: speech 403 — {"detail":{"code":"access_expired",...
+OK    voices (yo)        aderonke, abiola, ayomide, folake
+DOWN  speech (yo)        idilewa, 125370 bytes of audio/wav
+OK    translate (en→yo)  by Gemini — Ẹ kú àárọ̀
+```
+
+Or ask the diagnostics endpoint directly (it refuses other origins):
 
 ```powershell
 curl.exe -s "https://idilewa.com/api/plotweaver/diagnostics?probe=1"
-Get-Content .\dist\assets\lesson-room-*.js -Raw | Select-String "present-bar"
 ```
 
 Expected today: `"verdict":{"code":"access_expired"}`.
