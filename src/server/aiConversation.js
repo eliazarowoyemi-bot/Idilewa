@@ -519,19 +519,56 @@ async function requestFromProvider({ config, ollamaFactory, ...options }) {
 
 async function requestProviderReply({ config, ollamaFactory, fallbackConfig, ...options }) {
   const chain = fallbackConfig ? [config, fallbackConfig] : [config, ...getAiFallbackConfigs(config.provider)];
+  const attempts = [];
   let firstError;
 
   for (const [index, providerConfig] of chain.entries()) {
     try {
       return await requestFromProvider({ ...options, config: providerConfig, ollamaFactory });
     } catch (error) {
+      // Every provider that refused, so a failure names each one instead of
+      // blaming only the first.
+      attempts.push({
+        provider: providerConfig.provider,
+        model: providerConfig.model || '',
+        status: Number.isInteger(error?.statusCode) ? error.statusCode : null,
+        message: error instanceof Error ? error.message : '',
+      });
       firstError ??= error;
       const isLast = index === chain.length - 1;
-      if (isLast || !error?.retryableWithAnotherProvider) throw error;
+      if (isLast || !error?.retryableWithAnotherProvider) {
+        error.attempts = attempts;
+        throw error;
+      }
     }
   }
 
-  throw firstError;
+  if (firstError) firstError.attempts = attempts;
+  throw firstError || new AiServiceError('The AI service could not answer. Try again shortly.', 503);
+}
+
+/**
+ * The provider order a chat request would use, for the owner's diagnostics.
+ */
+export function describeAiProviderChain(env = process.env) {
+  try {
+    const config = getAiProviderConfig(env);
+    return {
+      provider: config.provider,
+      model: config.model || '',
+      fallbacks: getAiFallbackConfigs(config.provider, env).map((entry) => ({
+        provider: entry.provider,
+        model: entry.model || '',
+      })),
+    };
+  } catch (error) {
+    return {
+      provider: '',
+      model: '',
+      fallbacks: [],
+      error: error instanceof Error ? error.message : 'The AI provider is not configured.',
+    };
+  }
 }
 
 export async function generateAiConversationReply({

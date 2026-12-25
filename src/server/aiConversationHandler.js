@@ -364,6 +364,7 @@ export default async function handler(req, res) {
       error: error instanceof AiServiceError
         ? error.message
         : 'AI Conversation is temporarily unavailable. Try again shortly.',
+      ...(Array.isArray(error?.attempts) && error.attempts.length ? { attempts: error.attempts } : {}),
     });
   }
 }
