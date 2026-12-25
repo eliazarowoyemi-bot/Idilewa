@@ -301,7 +301,7 @@ test('live lessons render the price only when the data has one', () => {
 });
 
 test('a lesson without a linked learner still renders a card', () => {
-  assert.match(page, /function bookingCard\(b\)\{let name=b\.learnerName\|\|person\(b\.learner\)\?\.name\|\|'Learner'/);
+  assert.match(page, /function bookingCard\(b,selectable\)\{let name=b\.learnerName\|\|person\(b\.learner\)\?\.name\|\|'Learner'/);
   assert.equal(page.includes("function bookingCard(b){let p=person(b.learner);if(!p)return '';"), false);
 });
 

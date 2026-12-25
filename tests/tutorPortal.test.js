@@ -15,6 +15,7 @@ const workspaceSource = await readFile(new URL('../src/tutorWorkspace.js', impor
 const portalSource = await readFile(new URL('../educator-portal.html', import.meta.url), 'utf8');
 const legacyWorkspacePage = await readFile(new URL('../tutor-workspace.html', import.meta.url), 'utf8');
 const viteConfigSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
+const bridgeSource = await readFile(new URL('../src/tutorLiveData.js', import.meta.url), 'utf8');
 
 test('Tutor Portal provides independent routes for every supplied interface', () => {
   for (const route of [
@@ -185,4 +186,29 @@ test('Tutor Settings carry account deletion and style it as destructive', () => 
     'the educator dashboard must offer deletion from its settings',
   );
   assert.match(styleSource, /\.tutor-button-danger \{ color: #b42318;/);
+});
+
+test('the tutor clears old lessons in a batch instead of letting the list pile up', () => {
+  assert.match(portalSource, /let lessonsSelected=new Set\(\)/);
+  assert.match(portalSource, /function lessonsToolbar\(\)/, 'the lessons panel needs its own toolbar');
+  assert.match(portalSource, /btn\('Select lessons','lesson-select'\)/, 'selecting starts from one button');
+  assert.match(portalSource, /'Select all','lesson-select-all'/, 'the whole history can be picked at once');
+  assert.match(portalSource, /data-action="lesson-delete"/, 'the batch is deleted with one action');
+  assert.match(portalSource, /data-action="lesson-toggle" data-id=/, 'each lesson card can be picked on its own');
+  assert.match(portalSource, /if\(a==='lesson-delete'\)\{deleteLessons\(\);return\}/);
+  assert.match(portalSource, /async function deleteLessons\(\)/, 'deleting asks the server, it does not hide cards locally');
+  assert.match(portalSource, /window\.idilewaDeleteMeetings/, 'the live tutor deletes through the signed-in API');
+  assert.match(portalSource, /confirm\('Delete '\+ids\.length\+' lesson/, 'a permanent delete is confirmed first');
+  // Both lesson panels carry the toolbar, so history and upcoming lessons clear the same way.
+  assert.match(portalSource, /if\(expanded==='upcoming'\)\{let list=bookings\(\);[\s\S]*?lessonsToolbar\(\)/);
+  assert.match(portalSource, /if\(expanded==='completed'\)\{title='Completed Lesson History';body=lessonsToolbar\(\)/);
+  assert.match(portalSource, /\.lesson-toolbar\{display:flex/);
+  assert.match(portalSource, /\.lesson-pick\{display:flex/);
+});
+
+test('the live bridge deletes lessons through the educator API and reloads the dashboard', () => {
+  assert.match(bridgeSource, /function exposeLessonCleanup\(\)/);
+  assert.match(bridgeSource, /action: 'delete-lessons'/);
+  assert.match(bridgeSource, /await hydrate\(\);\n    return data;/);
+  assert.match(bridgeSource, /exposeLessonCleanup\(\);/);
 });
