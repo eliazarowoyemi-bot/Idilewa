@@ -217,6 +217,9 @@ test('tiles follow the call-app grid, with my own view floating once someone joi
   assert.match(room, /tile\.classList\.toggle\('is-self', Boolean\(local\)\);/);
   assert.match(room, /stage\.classList\.toggle\('has-peers', hasPeers\);/);
   assert.match(room, /stage\.dataset\.count = String\(hasPeers \? Math\.max\(1, tiles - 1\) : tiles \|\| 1\);/);
+  // On a phone the far side fills the screen and my own card stays a picture.
+  assert.match(room, /\.stage\.has-peers \.tile:not\(\.is-self\)\{aspect-ratio:auto;min-height:clamp\(240px,52dvh,520px\);max-width:100%\}/);
+  assert.match(room, /\.stage\.has-peers \.tile\.is-self \.tile-bar\{display:none\}/);
 });
 
 test('the booking owner counts as the host when the meeting row disagrees', () => {

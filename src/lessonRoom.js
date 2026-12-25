@@ -202,9 +202,9 @@ function injectStyle() {
     .room-card h1{margin:0 0 8px;font-size:24px;letter-spacing:-0.02em;line-height:1.25}
     .room-card p{margin:0 0 14px;color:var(--id-muted);font-size:15px}
     .room-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
-    .device-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;width:100%}
-    .device-row label{flex:1 1 170px;min-width:0;display:grid;gap:6px;font-size:13px;font-weight:650;color:var(--id-muted)}
-    .device-row select{min-height:46px;width:100%;border-radius:12px;border:1px solid var(--id-line);background:var(--id-card);color:var(--id-ink);padding:0 12px;font-size:16px}
+    .device-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;flex:1 1 100%;min-width:0}
+    .device-row label{flex:1 1 160px;min-width:0;display:grid;gap:6px;font-size:13px;font-weight:650;color:var(--id-muted);overflow:hidden}
+    .device-row select{min-height:46px;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;border-radius:12px;border:1px solid var(--id-line);background:var(--id-card);color:var(--id-ink);padding:0 12px;font-size:16px}
     .device-row select:focus-visible{outline:2px solid rgba(27,67,50,0.35);outline-offset:2px}
     .room-host-banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 auto 14px;max-width:1080px;padding:12px 16px;border-radius:14px;border:1px solid rgba(27,67,50,0.18);background:rgba(27,67,50,0.06);color:var(--id-ink)}
     .room-host-banner p{margin:0;font-size:14px;line-height:1.45}
@@ -229,7 +229,7 @@ function injectStyle() {
     .hint.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
     .note{margin:14px 0 0;font-size:12.5px;color:var(--id-muted)}
     .room-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:var(--id-forest);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:20;max-width:calc(100vw - 32px);box-sizing:border-box}
-    .room-media-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 20px 0;padding:12px 16px;border:1px solid #fde68a;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px;line-height:1.45}
+    .room-media-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 20px 0;padding:12px 16px;border:1px solid #fde68a;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
     .room-media-notice span{flex:1 1 240px;min-width:0}
     .room-media-notice .btn{min-height:40px;padding:0 14px;font-size:13.5px;background:#fff;border-color:#fcd34d;color:#7c2d12}
     .ctrl[disabled]{opacity:.65;cursor:progress}
@@ -241,10 +241,19 @@ function injectStyle() {
     @media (max-width:560px){
       .stage{grid-template-columns:minmax(0,1fr);gap:10px}
       .tile{border-radius:16px}
+      /* On a phone the person you are talking to gets the screen, not a strip. */
+      /* A 16:9 ratio plus a tall minimum would push the tile wider than the phone. */
+      .stage.has-peers .tile:not(.is-self){aspect-ratio:auto;min-height:clamp(240px,52dvh,520px);max-width:100%}
       .controls{gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
       .ctrl{width:48px;min-height:48px;padding:0;border-radius:9999px;justify-content:center}
       .ctrl .label{display:none}
       .tile-bar{left:8px;right:8px;bottom:8px;font-size:12px}
+      /* My own corner card stays a picture, without a name bar squeezed to dots. */
+      .stage.has-peers .tile.is-self .tile-bar{display:none}
+      .room-media-notice{margin:8px 10px 0;padding:10px 12px;gap:8px}
+      .device-row{gap:8px}
+      .device-row label{flex:1 1 120px;font-size:12px}
+      .device-row select{min-height:44px;padding:0 8px}
     }
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   `;
