@@ -347,3 +347,53 @@ test('diagnostics stay on the Idilewa site', async () => {
     assert.equal(response.statusCode, 403);
   });
 });
+
+test('diagnostics name an ended access period and who has to renew it', async () => {
+  await withEnv({
+    PLOTWEAVER_API_KEY: 'test-plotweaver-key',
+    GEMINI_API_KEY: undefined,
+  }, async (useFetch) => {
+    useFetch(async (url) => {
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith('/languages') || path.endsWith('/voices')) {
+        return jsonResponse([{ code: 'yo', name: 'Yoruba', services: ['tts'], default_voice_id: 'aderonke' }]);
+      }
+      return jsonResponse({
+        detail: { code: 'access_expired', message: 'Your access period has ended. Contact PlotWeaver to continue.' },
+      }, 403);
+    });
+    const response = createResponse();
+    await plotweaverHandler(request({ path: 'diagnostics?probe=1' }), response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.verdict.code, 'access_expired');
+    assert.match(response.body.verdict.message, /Renew the plan/);
+    assert.equal(response.body.verdict.renewUrl, 'https://app.plotweaver.app');
+    assert.equal(response.body.verdict.status, 403);
+  });
+});
+
+test('diagnostics do not blame the plan when the key is simply missing', async () => {
+  await withEnv({
+    PLOTWEAVER_API_KEY: undefined,
+    GEMINI_API_KEY: 'gemini-test-key',
+  }, async (useFetch) => {
+    useFetch(async () => jsonResponse([{ code: 'yo', name: 'Yoruba', services: ['tts'] }]));
+    const response = createResponse();
+    await plotweaverHandler(request({ path: 'diagnostics?probe=1' }), response);
+
+    assert.equal(response.body.verdict.code, 'no_key');
+    assert.match(response.body.verdict.message, /PLOTWEAVER_API_KEY/);
+  });
+});
+
+test('the plain diagnostics view says nothing it has not checked', async () => {
+  await withEnv({ PLOTWEAVER_API_KEY: 'test-plotweaver-key' }, async (useFetch) => {
+    useFetch(async () => {
+      throw new Error('The plain diagnostics view must not call a provider.');
+    });
+    const response = createResponse();
+    await plotweaverHandler(request({ path: 'diagnostics' }), response);
+    assert.equal(response.body.verdict, undefined);
+  });
+});
