@@ -145,7 +145,7 @@ function injectStyle() {
     .tile.is-screen .tile-bar{background:rgba(6,24,15,0.72)}
     .present-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 20px 0;padding:11px 14px;border-radius:14px;border:1px solid #bbf7d0;background:#ecfdf3;color:#14532d;font-size:13.5px;font-weight:650;line-height:1.4}
     .present-bar span:not(.present-dot){flex:1 1 220px;min-width:0}
-    .present-bar .btn{flex:none;min-height:40px;padding:0 14px;border-radius:9999px;border:1px solid rgba(20,83,45,0.2);background:#fff;color:#14532d;font-weight:750}
+    .present-bar .btn{flex:none;min-height:44px;padding:0 16px;border-radius:9999px;border:1px solid rgba(20,83,45,0.2);background:#fff;color:#14532d;font-weight:750}
     .present-dot{width:9px;height:9px;border-radius:9999px;background:#15803d;animation:roomPulse 1.8s var(--id-ease) infinite;flex:none}
     @media (max-width:900px){.present-bar{margin:10px 12px 0;padding:10px 12px;font-size:13px}.stage.is-presenting .tile.is-screen{min-height:clamp(180px,38vh,420px)}}
     .tile.is-hidden video{display:none}
