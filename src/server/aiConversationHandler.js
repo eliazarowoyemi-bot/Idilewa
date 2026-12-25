@@ -57,7 +57,6 @@ function createServiceClient() {
 const PROVIDER_LABELS = Object.freeze({
   gemini: 'Gemini',
   ollama: 'Ollama',
-  huggingface: 'Hugging Face',
 });
 
 function providerLabel(result) {

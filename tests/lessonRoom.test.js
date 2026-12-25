@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import {
   MAX_CHAT_LENGTH,
+  canShareScreen,
   createPeerId,
   describeMediaError,
   describePeerState,
@@ -14,10 +15,12 @@ import {
   isRoomMessage,
   readRoomId,
   roomChannelName,
+  presenterOf,
   roomPhase,
   roomShareUrl,
   sanitizeName,
   shouldInitiate,
+  showsVideo,
 } from '../src/liveRoomSignaling.js';
 import { roomPath } from '../src/tutorLiveData.js';
 
@@ -133,6 +136,61 @@ test('the room is a real call: camera, microphone, screen share and peer connect
   assert.match(room, /data-room-action="leave"/);
   assert.match(room, /data-room-action="screen"/);
   assert.match(room, /data-room-action="chat"/);
+});
+
+test('only the tutor who created the lesson may share a screen', () => {
+  assert.equal(canShareScreen({ isHost: true, supported: true }), true);
+  assert.equal(canShareScreen({ isHost: false, supported: true }), false);
+  assert.equal(canShareScreen({ isHost: true, supported: false }), false);
+  assert.equal(canShareScreen(), false);
+
+  // The control is built by one function, and that function asks the rule.
+  assert.match(room, /const canShare = canShareScreen\(\{ isHost: state\.isHost, supported: screenSupported\(\) \}\)/);
+  assert.match(room, /if \(!canShare\) return '';/);
+  assert.match(room, /Only the tutor who created this lesson can share the screen/);
+});
+
+test('the room learns who the host is from the server, not from the browser', () => {
+  assert.match(room, /Authorization: `Bearer \$\{token\}`/);
+  assert.match(room, /state\.isHost = payload\.room\.isHost === true;/);
+  assert.match(server, /callerIsHost\(admin, req, meeting\.educator_id\)/);
+  assert.match(server, /\.select\('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at,educator_id'\)/);
+  // The host id decides the answer; it is never handed to the browser.
+  assert.doesNotMatch(server, /educator_id:\s*meeting\.educator_id/);
+  assert.match(server, /isHost,\n      id: meeting\.id,/);
+});
+
+test('a shared screen is the big picture, even with the camera off', () => {
+  assert.equal(showsVideo({ cam: false, screen: true, hasVideoTrack: true }), true);
+  assert.equal(showsVideo({ cam: false, screen: false, hasVideoTrack: true }), false);
+  assert.equal(showsVideo({ cam: true, screen: false, hasVideoTrack: true }), true);
+  assert.equal(showsVideo({ cam: true, screen: true, hasVideoTrack: false }), false);
+
+  assert.equal(presenterOf({ id: 'me', screen: true }, [{ id: 'a', screen: true }]), 'me');
+  assert.equal(presenterOf({ id: 'me', screen: false }, [{ id: 'a', screen: false }, { id: 'b', screen: true }]), 'b');
+  assert.equal(presenterOf({ id: 'me', screen: false }, []), '');
+
+  assert.match(room, /const showVideo = showsVideo\(\{ cam, screen, hasVideoTrack \}\)/);
+  assert.match(room, /tile\.classList\.toggle\('is-screen', isPresenter\)/);
+  assert.match(room, /stage\.classList\.toggle\('is-presenting', Boolean\(presenting\)\)/);
+  assert.match(room, /id="roomPresenter"/);
+  assert.match(room, /You are sharing your screen\. Everyone in the room can see it\./);
+  assert.match(room, /is sharing a screen\. It is on the big screen below\./);
+});
+
+test('stopping a screen twice does not toast twice', () => {
+  // The button, the browser bar and the track ending all call this.
+  assert.match(room, /if \(!state\.screenStream && !state\.me\.screen\) return;/);
+  const stopBody = room.slice(room.indexOf('function stopScreen()'));
+  const toastCount = (stopBody.slice(0, stopBody.indexOf('\n}')).match(/toast\(/g) || []).length;
+  assert.equal(toastCount, 1);
+});
+
+test('my own tile plays the screen I am sending, so I can see it arrive', () => {
+  assert.match(room, /const mine = state\.screenStream \|\| \(camLive \? state\.me\.stream : null\)/);
+  assert.match(room, /state\.screenStream = display;/);
+  assert.match(room, /track\.addEventListener\('ended', \(\) => stopScreen\(\)\)/);
+  assert.match(room, /display\?\.getTracks\?\.\(\)\.forEach\(\(item\) => item\.stop\(\)\)/);
 });
 
 test('the room never sends anyone to another website', () => {

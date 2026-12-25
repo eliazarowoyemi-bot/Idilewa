@@ -4,6 +4,16 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/Idilewa_Standalone_Learner_Dashboard_V3.html",
+      "destination": "/learner-portal.html",
+      "permanent": true
+    },
+    {
+      "source": "/Idilewa_Standalone_Learner_Dashboard_V3",
+      "destination": "/learner-portal.html",
+      "permanent": true
+    },
+    {
       "source": "/learner.html",
       "destination": "/learner-portal.html",
       "permanent": true

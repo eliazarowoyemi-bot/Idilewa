@@ -142,7 +142,8 @@ test('the fallback chain accepts several providers in order', () => {
     AI_FALLBACK_PROVIDER: 'groq, huggingface, unknown, groq',
   };
   const chain = getAiFallbackConfigs('gemini', env);
-  assert.deepEqual(chain.map((config) => config.provider), ['groq', 'huggingface']);
+  // Hugging Face was retired, so naming it is ignored rather than fatal.
+  assert.deepEqual(chain.map((config) => config.provider), ['groq']);
   assert.equal(getAiFallbackConfig('gemini', env).provider, 'groq');
 
   // Providers without credentials are skipped, not fatal.

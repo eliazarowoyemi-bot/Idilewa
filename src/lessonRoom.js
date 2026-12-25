@@ -2,6 +2,7 @@ import { isSupabaseConfigured, supabase } from './supabaseClient.js';
 import {
   MAX_CHAT_LENGTH,
   ROOM_CAPACITY,
+  canShareScreen,
   consentStatus,
   createPeerId,
   describeMediaError,
@@ -13,12 +14,14 @@ import {
   initials,
   isRoomMessage,
   politeFor,
+  presenterOf,
   readRoomId,
   roomChannelName,
   roomPhase,
   roomShareUrl,
   sanitizeName,
   shouldInitiate,
+  showsVideo,
 } from './liveRoomSignaling.js';
 import {
   bytesLabel,
@@ -52,6 +55,8 @@ const state = {
   me: { id: createPeerId(), userId: '', name: 'Guest', mic: true, cam: true, screen: false, stream: null, error: '', pending: '' },
   peers: new Map(),
   screenTrack: null,
+  screenStream: null,
+  isHost: false,
   channel: null,
   timer: 0,
   record: {
@@ -133,6 +138,16 @@ function injectStyle() {
     .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;align-content:start;min-width:0}
     .tile{position:relative;background:#0d2318;border-radius:18px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;min-height:180px;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.03)}
     .tile video{width:100%;height:100%;object-fit:cover;display:block;background:#0d2318}
+    /* A shared screen is the lesson: full width, uncropped, with the faces below. */
+    .stage.is-presenting{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+    .stage.is-presenting .tile.is-screen{grid-column:1/-1;grid-row:1;aspect-ratio:auto;min-height:clamp(220px,52vh,660px);background:#08150f}
+    .tile.is-screen video{object-fit:contain}
+    .tile.is-screen .tile-bar{background:rgba(6,24,15,0.72)}
+    .present-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 20px 0;padding:11px 14px;border-radius:14px;border:1px solid #bbf7d0;background:#ecfdf3;color:#14532d;font-size:13.5px;font-weight:650;line-height:1.4}
+    .present-bar span:not(.present-dot){flex:1 1 220px;min-width:0}
+    .present-bar .btn{flex:none;min-height:44px;padding:0 16px;border-radius:9999px;border:1px solid rgba(20,83,45,0.2);background:#fff;color:#14532d;font-weight:750}
+    .present-dot{width:9px;height:9px;border-radius:9999px;background:#15803d;animation:roomPulse 1.8s var(--id-ease) infinite;flex:none}
+    @media (max-width:900px){.present-bar{margin:10px 12px 0;padding:10px 12px;font-size:13px}.stage.is-presenting .tile.is-screen{min-height:clamp(180px,38vh,420px)}}
     .tile.is-hidden video{display:none}
     .tile-avatar{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#1b4332,#0d2318 70%)}
     .tile-avatar span{width:74px;height:74px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700;letter-spacing:-0.02em}
@@ -216,14 +231,31 @@ function toast(message) {
   window.setTimeout(() => node.remove(), 3200);
 }
 
+async function sessionToken() {
+  if (!isSupabaseConfigured || !supabase) return '';
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || '';
+  } catch (_) {
+    return '';
+  }
+}
+
 async function loadRoom(roomId) {
+  // The room decides who owns the screen from a real session, not from the
+  // browser's word, so the token travels with the request.
+  const token = await sessionToken();
   const response = await fetch(`/api/dashboard/lesson-room?room=${encodeURIComponent(roomId)}`, {
-    headers: { Accept: 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
   });
   const payload = await response.json().catch(() => null);
   if (!response.ok || !payload?.room) {
     throw new Error(payload?.error || 'This lesson room was not found.');
   }
+  state.isHost = payload.room.isHost === true;
   return payload.room;
 }
 
@@ -280,15 +312,17 @@ function ensureTile(id, name, local) {
 }
 
 function badgeMarkup(peer) {
-  return `${peer.mic ? ICONS.mic : ICONS.micOff}${peer.cam ? ICONS.cam : ICONS.camOff}`;
+  return `${peer.mic ? ICONS.mic : ICONS.micOff}${peer.cam ? ICONS.cam : ICONS.camOff}${peer.screen ? ICONS.screen : ''}`;
 }
 
-function applyTile(id, { name, stream, mic, cam, status, local }) {
+function applyTile(id, { name, stream, mic, cam, screen = false, status, local }) {
   const tile = ensureTile(id, name, local);
   if (!tile) return;
   const video = tile.querySelector('video');
   const hasVideoTrack = Boolean(stream) && stream.getVideoTracks().length > 0;
-  const showVideo = hasVideoTrack && cam;
+  // A shared screen is not a camera: it plays even when the camera is off, which
+  // is exactly how a tutor presents a worksheet.
+  const showVideo = showsVideo({ cam, screen, hasVideoTrack });
   if (stream && video.srcObject !== stream) {
     video.srcObject = stream;
     video.play().catch(() => {
@@ -308,7 +342,7 @@ function applyTile(id, { name, stream, mic, cam, status, local }) {
   tile.classList.toggle('is-hidden', !showVideo);
   tile.querySelector('.name').textContent = name;
   tile.querySelector('.tile-avatar span').textContent = initials(name);
-  tile.querySelector('.tile-badges').innerHTML = badgeMarkup({ mic, cam });
+  tile.querySelector('.tile-badges').innerHTML = badgeMarkup({ mic, cam, screen });
   const statusNode = tile.querySelector('.tile-status');
   statusNode.textContent = status || '';
   statusNode.style.display = status ? '' : 'none';
@@ -317,11 +351,15 @@ function applyTile(id, { name, stream, mic, cam, status, local }) {
 function syncStage() {
   if (!document.getElementById('roomStage')) return;
   const camLive = Boolean(trackOf(state.me.stream, 'video')) && state.me.cam;
+  // While I share, my own tile plays the screen I am sending: seeing it is how I
+  // know the room really received it.
+  const mine = state.screenStream || (camLive ? state.me.stream : null);
   applyTile(state.me.id, {
     name: `${state.me.name} (you)`,
-    stream: camLive || state.me.screen ? state.me.stream : null,
+    stream: mine,
     mic: Boolean(trackOf(state.me.stream, 'audio')) && state.me.mic,
-    cam: camLive || state.me.screen,
+    cam: camLive,
+    screen: Boolean(state.me.screen),
     status: state.me.pending ? 'Starting your devices…' : '',
     local: true,
   });
@@ -331,6 +369,7 @@ function syncStage() {
       stream: peer.stream,
       mic: peer.mic,
       cam: peer.cam,
+      screen: Boolean(peer.screen),
       status: peer.connectionState === 'connected' ? '' : describePeerState(peer.connectionState),
       local: false,
     });
@@ -340,7 +379,47 @@ function syncStage() {
     if (id === state.me.id) continue;
     if (!state.peers.has(id)) tile.remove();
   }
+  layoutPresentation();
   renderPanel();
+}
+
+/**
+ * The shared screen is the lesson while it lasts, so it takes the full width and
+ * the faces move underneath it. Nobody has to hunt for which tile is the board.
+ */
+function layoutPresentation() {
+  const stage = document.getElementById('roomStage');
+  if (!stage) return;
+  const presenting = presenterOf(
+    { id: state.me.id, screen: Boolean(state.me.screen) },
+    [...state.peers.values()],
+  );
+  stage.classList.toggle('is-presenting', Boolean(presenting));
+  for (const tile of stage.querySelectorAll('.tile')) {
+    const isPresenter = Boolean(presenting) && tile.dataset.tile === presenting;
+    tile.classList.toggle('is-screen', isPresenter);
+    if (isPresenter && stage.firstElementChild !== tile) stage.prepend(tile);
+  }
+  const bar = document.getElementById('roomPresenter');
+  if (bar) {
+    const html = presenterBanner(presenting);
+    if (bar.dataset.who !== presenting) {
+      bar.dataset.who = presenting;
+      bar.innerHTML = html;
+    }
+  }
+}
+
+function presenterBanner(presenting) {
+  if (!presenting) return '';
+  const mine = presenting === state.me.id;
+  return `<div class="present-bar" role="status">
+      <span class="present-dot" aria-hidden="true"></span>
+      <span>${mine
+        ? 'You are sharing your screen. Everyone in the room can see it.'
+        : `${escapeHtml(nameOf(presenting))} is sharing a screen. It is on the big screen below.`}</span>
+      ${mine ? '<button type="button" class="btn ghost" data-room-action="screen">Stop sharing</button>' : ''}
+    </div>`;
 }
 
 function personRow(name, { mic, cam, me, status }) {
@@ -414,6 +493,33 @@ function renderPanel() {
   });
 }
 
+/**
+ * The tutor should not have to guess where the screen button lives, and a phone
+ * cannot share a screen at all, so say that before the lesson starts.
+ */
+function hostHint() {
+  if (!state.isHost) return '';
+  return screenSupported()
+    ? '<p class="note">You are the tutor for this lesson. Once you are inside, press <strong>Share screen</strong> to show a worksheet, a book page or your whole screen.</p>'
+    : '<p class="note">You are the tutor for this lesson. Screen sharing needs a computer, so open this room on a laptop or desktop to share your screen.</p>';
+}
+
+/** Screen sharing is a browser feature on computers, not on most phones. */
+function screenSupported() {
+  return Boolean(globalThis.navigator?.mediaDevices?.getDisplayMedia);
+}
+
+/**
+ * Only the tutor who created the lesson gets the screen control. A learner who
+ * opened the same link sees the shared screen, never the button.
+ */
+function shareControlMarkup() {
+  const canShare = canShareScreen({ isHost: state.isHost, supported: screenSupported() });
+  if (!canShare) return '';
+  const sharing = Boolean(state.me.screen);
+  return `<button type="button" class="ctrl ${sharing ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${sharing}">${ICONS.screen}<span class="label">${sharing ? 'Stop sharing' : 'Share screen'}</span></button>`;
+}
+
 function controlsMarkup() {
   const busyCam = state.me.pending.includes('video');
   const busyMic = state.me.pending.includes('audio');
@@ -424,7 +530,7 @@ function controlsMarkup() {
   return `
     <button type="button" class="ctrl ${micLive && state.me.mic ? 'is-on' : 'is-off'}" data-room-action="mic" aria-pressed="${state.me.mic}" ${busyMic ? 'disabled' : ''}>${micLive && state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${micLabel}</span></button>
     <button type="button" class="ctrl ${camLive && state.me.cam ? 'is-on' : 'is-off'}" data-room-action="cam" aria-pressed="${state.me.cam}" ${busyCam ? 'disabled' : ''}>${camLive && state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${camLabel}</span></button>
-    <button type="button" class="ctrl ${state.me.screen ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${state.me.screen}">${ICONS.screen}<span class="label">${state.me.screen ? 'Stop share' : 'Share'}</span></button>
+    ${shareControlMarkup()}
     <button type="button" class="ctrl ${state.panel === 'people' ? 'is-on' : ''}" data-room-action="people" aria-pressed="${state.panel === 'people'}">${ICONS.people}<span class="label">People</span></button>
     <button type="button" class="ctrl ${state.panel === 'chat' ? 'is-on' : ''}" data-room-action="chat" aria-pressed="${state.panel === 'chat'}">${ICONS.chat}<span class="label">Chat</span></button>
     <button type="button" class="ctrl ${state.record.active ? 'is-rec' : ''}" data-room-action="record" aria-pressed="${state.record.active}">${state.record.active ? ICONS.stopRecord : ICONS.record}<span class="label">${state.record.active ? 'Stop rec' : 'Record'}</span></button>
@@ -440,6 +546,7 @@ function renderRoom() {
       ${roomHeader()}
       ${mediaNotice()}
       ${blockedNotice()}
+      <div id="roomPresenter"></div>
       <div class="room-body no-panel" id="roomBody">
         <div class="stage" id="roomStage" aria-label="Lesson participants"></div>
         <aside class="room-side" id="roomPanel" aria-label="Lesson panel" hidden></aside>
@@ -507,6 +614,7 @@ function renderPrejoin(hint = '') {
             <a class="btn" href="/">Back to Idilewa</a>
           </div>
           <p class="note">This lesson runs inside Idilewa. Nothing opens outside idilewa.com. A lesson can be recorded only when everyone in it agrees.</p>
+          ${hostHint()}
         </div>
       </div>
     </div>`;
@@ -702,6 +810,11 @@ function liveMediaState() {
 function broadcastMedia() {
   const live = liveMediaState();
   sendSignal({ type: 'media', ...live });
+  // A person who joins later never sees that message, so presence carries the
+  // same answer: without it a learner joining mid-presentation would hide the
+  // screen tile behind an avatar.
+  const channel = state.channel;
+  if (channel) void channel.track({ name: state.me.name, ...live }).catch(() => {});
 }
 
 function peerEntry(id, extra = {}) {
@@ -924,6 +1037,9 @@ async function handleSignal(message) {
   if (message.type === 'hello') {
     const announced = sanitizeName(message.name, '');
     peerEntry(from, announced ? { name: announced } : {});
+    // Answer with what the room is carrying right now, so a newcomer knows a
+    // screen is already being shared.
+    sendSignal({ type: 'media', ...liveMediaState(), to: from });
     syncStage();
     if (shouldInitiate(state.me.id, from)) void offerTo(from);
     if (state.record.active && state.record.by === state.me.id) {
@@ -1106,16 +1222,27 @@ async function toggleCam() {
 }
 
 function stopScreen() {
-  const track = state.screenTrack;
+  // Our button, the browser's own "Stop sharing" bar and the track's `ended`
+  // event can all arrive for the same share, so only the first one acts.
+  if (!state.screenStream && !state.me.screen) return;
+  const display = state.screenStream;
   state.screenTrack = null;
-  const camera = trackOf(state.me.stream, 'video');
+  state.screenStream = null;
+  const camera = state.me.cam ? trackOf(state.me.stream, 'video') : null;
   for (const peer of state.peers.values()) {
-    if (peer.videoSender) void peer.videoSender.replaceTrack(camera);
+    if (peer.videoSender) {
+      try {
+        void peer.videoSender.replaceTrack(camera);
+      } catch (_) {
+        /* a peer that left mid-swap needs nothing */
+      }
+    }
   }
-  if (track) track.stop();
+  display?.getTracks?.().forEach((item) => item.stop());
   state.me.screen = false;
   broadcastMedia();
   renderRoom();
+  toast('Screen sharing stopped.');
 }
 
 async function toggleScreen() {
@@ -1123,23 +1250,51 @@ async function toggleScreen() {
     stopScreen();
     return;
   }
-  if (!navigator.mediaDevices?.getDisplayMedia) {
-    toast('This browser cannot share a screen.');
+  if (!state.isHost) {
+    toast('Only the tutor who created this lesson can share the screen.');
     return;
   }
-  try {
-    const display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false });
-    state.screenTrack = display.getVideoTracks()[0];
-    state.screenTrack.addEventListener('ended', () => stopScreen());
-    for (const peer of state.peers.values()) {
-      if (peer.videoSender) await peer.videoSender.replaceTrack(state.screenTrack);
-    }
-    state.me.screen = true;
-    broadcastMedia();
-    renderRoom();
-  } catch (_) {
-    /* the person closed the picker */
+  if (!screenSupported()) {
+    toast('Screen sharing needs a computer. Open the lesson room in Chrome, Edge or Safari on a laptop or desktop.');
+    return;
   }
+  if (state.me.pending) return;
+  let display;
+  try {
+    display = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: 15, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false,
+    });
+  } catch (error) {
+    // Closing the picker is a decision, not a failure.
+    if (error?.name !== 'NotAllowedError') {
+      toast('The screen could not be shared. Try again and pick a window or your whole screen.');
+    }
+    return;
+  }
+  const track = display?.getVideoTracks?.()[0];
+  if (!track) {
+    display?.getTracks?.().forEach((item) => item.stop());
+    toast('No screen was chosen, so nothing is shared yet.');
+    return;
+  }
+  // Text has to stay readable for a learner reading along.
+  try { track.contentHint = 'detail'; } catch (_) { /* older browsers ignore it */ }
+  state.screenStream = display;
+  state.screenTrack = track;
+  track.addEventListener('ended', () => stopScreen());
+  for (const peer of state.peers.values()) {
+    if (!peer.videoSender) continue;
+    try {
+      await peer.videoSender.replaceTrack(track);
+    } catch (_) {
+      /* a peer that left mid-swap needs nothing */
+    }
+  }
+  state.me.screen = true;
+  broadcastMedia();
+  renderRoom();
+  toast('You are sharing your screen. Everyone in the room can see it.');
 }
 
 function leave({ silent = false } = {}) {
@@ -1156,8 +1311,10 @@ function leave({ silent = false } = {}) {
   if (channel) {
     void channel.untrack().finally(() => { if (supabase) void supabase.removeChannel(channel); });
   }
-  if (state.screenTrack) state.screenTrack.stop();
+  if (state.screenStream) state.screenStream.getTracks().forEach((track) => track.stop());
+  else state.screenTrack?.stop();
   state.screenTrack = null;
+  state.screenStream = null;
   releaseTracks(state.me.stream);
   state.me.stream = null;
   state.me.screen = false;

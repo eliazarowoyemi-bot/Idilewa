@@ -117,7 +117,7 @@ test('language cards do not depend on the visitor having an emoji font', () => {
 
 test('the motion layer is on every page, after the polish layer', () => {
   const pages = readdirSync(root).filter((f) => f.endsWith('.html'));
-  assert.ok(pages.length >= 56, `expected every page, saw ${pages.length}`);
+  assert.ok(pages.length >= 55, `expected every page, saw ${pages.length}`);
   for (const page of pages) {
     const html = readFileSync(path.join(root, page), 'utf8');
     const motion = html.indexOf('ui-motion.css');
