@@ -324,6 +324,66 @@ npx vercel env add <NAME> production --scope idilewa1 --force --value '<value>' 
 Then redeploy: **environment changes do not reach an existing deployment**, so a
 new production build is required before the API sees them.
 
+## Voice studio — Plotweaver
+
+`PLOTWEAVER_API_KEY` carries the native African-language voices (Adérónkẹ́ for
+Yorùbá, `storm-v1`). The key is correct and the public lookups answer, but a
+**POST** returns `403 access_expired`: Plotweaver ended the account's access
+period. Their trial is 100 minutes over 7 days, one trial per company; plans
+start at US$49/month, and their dashboard states the access period is "set by
+PlotWeaver", so renewal is a conversation with them, not a toggle.
+
+What that means in the product: lesson audio silently becomes the Gemini backup
+voice, whose Yorùbá tones are an approximation. Two guards exist so nobody
+mistakes it for the studio voice:
+
+- every playing status line names the voice and, for Yorùbá, says the tones are
+  approximate (`voiceProviderNote`);
+- `GET /api/plotweaver/diagnostics?probe=1` returns a `verdict` that says
+  `access_expired` in one sentence, with `renewUrl`.
+
+Check the whole voice chain in one command. It exits 0 only when the studio
+voice answered, so it works as a gate before telling parents the native voice is
+back:
+
+```powershell
+npm run voice:check
+```
+
+```console
+OK    status             studio key: true
+DOWN  diagnostics        probe: speech 403 — {"detail":{"code":"access_expired",...
+OK    voices (yo)        aderonke, abiola, ayomide, folake
+DOWN  speech (yo)        idilewa, 125370 bytes of audio/wav
+OK    translate (en→yo)  by Gemini — Ẹ kú àárọ̀
+```
+
+Or ask the diagnostics endpoint directly (it refuses other origins):
+
+```powershell
+curl.exe -s "https://idilewa.com/api/plotweaver/diagnostics?probe=1"
+```
+
+Expected today: `"verdict":{"code":"access_expired"}`.
+
+After Plotweaver restores access (or issues a new key), update the value and
+redeploy — no code change is needed:
+
+```powershell
+vercel env rm PLOTWEAVER_API_KEY production
+vercel env add PLOTWEAVER_API_KEY production
+vercel --prod
+curl.exe -s "https://idilewa.com/api/plotweaver/diagnostics?probe=1"
+```
+
+Expected after renewal: `"verdict":{"code":"ok"}` and
+`POST /api/plotweaver/speech` answering `audio/wav` with
+`x-idilewa-provider: plotweaver`.
+
+Until then: do not promise parents a native voice on a page that plays the
+backup voice, and do not remove the backup — a silent lesson is worse than an
+approximate one.
+
 ## AI provider — Gemini
 
 `/api/ai/conversation` and `/api/ai/knowledge` are Gemini-only. `resolveAiProvider()`

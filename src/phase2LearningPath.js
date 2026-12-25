@@ -20,6 +20,7 @@ import {
 import { V5_ASSETS, V5_UNITS } from './v5Assets.js';
 import { playCelebrateFanfare, playCorrectChime, playTapPop, playWrongThud } from './uiSoundEffects.js';
 import { getPronunciationGuide } from './legacyLearningEngine.js';
+import { speakOnDevice } from './deviceVoice.js';
 
 const STAGES = [
   'Welcome & greetings',
@@ -304,25 +305,11 @@ function toggleSavePhrase(lang, nativeText, englishText) {
 function speakPhrase(text, lang, rate = 0.95) {
   const clean = String(text || '').trim();
   if (!clean) return;
-  if ('speechSynthesis' in window) {
-    try {
-      const utterance = new SpeechSynthesisUtterance(clean);
-      const code = VOICE_CODES[lang] || 'en-US';
-      utterance.lang = code;
-      utterance.rate = rate;
-      utterance.pitch = 1.0;
-      const voices = window.speechSynthesis.getVoices();
-      const base = code.split('-')[0].toLowerCase();
-      const match = voices.find((v) => v.lang.toLowerCase() === code.toLowerCase())
-        || voices.find((v) => v.lang.toLowerCase().startsWith(base));
-      if (match) utterance.voice = match;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      /* fallback tone cue below */
-    }
-  }
-  if (rate <= 1 && typeof window.IdilewaVoice?.playPhrase === 'function') {
+  const code = VOICE_CODES[lang] || 'en-US';
+  // Speaking with a voice the device does not have read Yorùbá in English, and
+  // the tone contour underneath it only made the muddle louder.
+  const spoke = speakOnDevice(clean, code, { rate }) === 'device';
+  if (!spoke && rate <= 1 && typeof window.IdilewaVoice?.playPhrase === 'function') {
     window.IdilewaVoice.playPhrase(clean, lang);
   }
 }

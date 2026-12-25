@@ -1,4 +1,5 @@
 // Yoruba Code Engine (EdeKoodu - Yoruba Programming Language Interpreter for Kids)
+import { speakOnDevice } from './deviceVoice.js';
 
 export const YORUBA_KEYWORDS = {
   'tẹ_jade': { en: 'print / output', desc: 'Fi ọ̀rọ̀ tabi nọmba han lori iboju' },
@@ -487,12 +488,8 @@ export async function executeYorubaCode(code, canvasElement = null) {
   };
 }
 
-// Play audio pronunciation for Yoruba programming terms
+// Play audio pronunciation for Yoruba programming terms, on a device that has
+// a Yorùbá voice. Without one the browser would read Yorùbá in English.
 export function speakYorubaTerm(term) {
-  if (!('speechSynthesis' in window)) return;
-  const utterance = new SpeechSynthesisUtterance(term);
-  utterance.lang = 'yo-NG';
-  utterance.rate = 0.9;
-  utterance.pitch = 1.0;
-  window.speechSynthesis.speak(utterance);
+  return speakOnDevice(term, 'yo-NG', { rate: 0.9 }) === 'device';
 }

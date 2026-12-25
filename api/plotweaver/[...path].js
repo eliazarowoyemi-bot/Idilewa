@@ -624,7 +624,51 @@ async function buildDiagnostics({ probe }) {
     status: null,
     detail: 'Needs a recording, so this one is proven by the Speech To Text tool instead of a probe.',
   };
+  payload.verdict = studioVerdict({ apiKey, probes: payload.probes });
   return payload;
+}
+
+/**
+ * One sentence that answers "is the studio voice working, and if not, whose job
+ * is it?". Guessing here costs a tutor a whole lesson, so the answer comes from
+ * what Plotweaver actually returned.
+ */
+function studioVerdict({ apiKey, probes = {} }) {
+  if (!apiKey) {
+    return {
+      code: 'no_key',
+      message: 'No PLOTWEAVER_API_KEY is set on this deployment, so the studio voice cannot answer and lessons use the backup voice.',
+    };
+  }
+  const refused = ['speech', 'translations']
+    .map((name) => probes[name])
+    .filter((entry) => entry && entry.ok === false);
+  if (!refused.length) {
+    return { code: 'ok', message: 'Plotweaver answered every studio call.' };
+  }
+  const detail = refused.map((entry) => String(entry.detail || '')).join(' ');
+  const status = refused[0].status;
+  if (/access_expired|access period/i.test(detail)) {
+    return {
+      code: 'access_expired',
+      message: 'Plotweaver ended this account’s access period. Renew the plan, then update PLOTWEAVER_API_KEY in Vercel and redeploy. Until then lesson audio is the backup voice.',
+      renewUrl: 'https://app.plotweaver.app',
+      status,
+    };
+  }
+  if (status === 401 || status === 403) {
+    return {
+      code: 'refused',
+      message: 'Plotweaver refused this key. Check the key and the account’s products in the dashboard, then update PLOTWEAVER_API_KEY.',
+      renewUrl: 'https://app.plotweaver.app',
+      status,
+    };
+  }
+  return {
+    code: 'unreachable',
+    message: 'Plotweaver could not be reached from this deployment. Try the probe again before changing the key.',
+    status,
+  };
 }
 
 export default async function handler(req, res) {

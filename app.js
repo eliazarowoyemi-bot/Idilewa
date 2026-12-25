@@ -35,7 +35,9 @@ import {
   speakWithDeviceVoice
 } from './src/plotweaverClient.js';
 import { loadAiChatConversation, sendAiChatMessage } from './src/aiChatClient.js';
-import { synthesizeSpeech, transcribeSpeech, translateWithService, voiceProviderLabel } from './src/voiceClient.js';
+import {
+  synthesizeSpeech, transcribeSpeech, translateWithService, voiceProviderLabel, voiceProviderNote,
+} from './src/voiceClient.js';
 import {
   getVoicePracticeCompletionKey,
   hasVoicePracticeCompletion,
@@ -6840,7 +6842,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       } else {
         const source = await playPlotweaverSpeech(output.dataset.translation, output.dataset.language || 'yo');
         if (activePlotweaverAudio) activePlotweaverAudio.playbackRate = translationSpeechSpeed;
-        if (status) status.textContent = `Playing your translation with ${voiceProviderLabel(source)}.`;
+        if (status) status.textContent = `Playing your translation with ${voiceProviderLabel(source)}. ${voiceProviderNote(source, output.dataset.language || 'yo')}`.trim();
         return source;
       }
       if (status) status.textContent = 'Playing your translation.';
@@ -9172,7 +9174,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         }
         if (status) status.textContent = 'Generating audio with Idilewa…';
         void playPlotweaverSpeech(text, language).then((source) => {
-          if (status) status.textContent = `Playing with ${voiceProviderLabel(source)}. The generated audio is not saved.`;
+          if (status) status.textContent = `Playing with ${voiceProviderLabel(source)}. The generated audio is not saved. ${voiceProviderNote(source, language)}`.trim();
         }).catch((error) => {
           if (status) status.textContent = voiceErrorText(error, 'Idilewa could not generate this audio.');
         });
@@ -9413,7 +9415,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         const phrase = el.dataset.phrase || '';
         const language = el.dataset.language || 'en';
         void playPlotweaverSpeech(phrase, language)
-          .then((source) => showToast(`Playing with ${voiceProviderLabel(source)}.`))
+          .then((source) => showToast(`Playing with ${voiceProviderLabel(source)}. ${voiceProviderNote(source, language)}`.trim()))
           .catch((error) => showToast(error instanceof Error ? error.message : 'Idilewa could not play this phrase.', 'error'));
         break;
       }
