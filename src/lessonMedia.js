@@ -30,7 +30,6 @@ function withTimeout(promise, ms, kind) {
       error.name = 'TimeoutError';
       reject(error);
     }, ms);
-    timer?.unref?.();
     promise.then(
       (value) => { clearTimeout(timer); resolve(value); },
       (error) => { clearTimeout(timer); reject(error); },
