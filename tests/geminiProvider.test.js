@@ -64,6 +64,32 @@ test('Gemini configuration defaults, validation and provider selection', () => {
   assert.throws(() => getAiProviderConfig({ AI_PROVIDER: 'openai' }), /not supported/);
 });
 
+test('a busy primary provider is reported as busy, not as the backup provider\'s fault', async () => {
+  const error = await generateAiConversationReply({
+    language: 'yo',
+    message: 'Báwo ni?',
+    config: { ...GEMINI_TEST_CONFIG, model: 'gemini-one', fallbackModels: [] },
+    fallbackConfig: {
+      provider: 'huggingface',
+      apiKey: 'hf-key',
+      baseUrl: 'https://hf.example.test',
+      model: 'meta-llama/Llama-3.3-70B-Instruct',
+    },
+    fetchImpl: async (url) => {
+      if (String(url).includes('hf.example.test')) {
+        return new Response('{"error":"no credits"}', { status: 402 });
+      }
+      return new Response('{"error":"busy"}', { status: 429 });
+    },
+  }).then(() => null, (thrown) => thrown);
+
+  assert.ok(error, 'the reply must fail');
+  assert.match(error.message, /busy right now/);
+  assert.deepEqual(error.attempts.map((attempt) => attempt.provider), ['gemini', 'huggingface']);
+  assert.equal(error.attempts[0].status, 429);
+  assert.equal(error.attempts[1].status, 503);
+});
+
 test('Gemini receives system instructions, mapped history and returns its reply', async () => {
   let received;
   const result = await generateAiConversationReply({
