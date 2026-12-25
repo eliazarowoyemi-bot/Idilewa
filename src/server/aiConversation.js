@@ -538,13 +538,26 @@ async function requestProviderReply({ config, ollamaFactory, fallbackConfig, ...
       const isLast = index === chain.length - 1;
       if (isLast || !error?.retryableWithAnotherProvider) {
         error.attempts = attempts;
-        throw error;
+        throw summarizeProviderFailure(error, attempts);
       }
     }
   }
 
-  if (firstError) firstError.attempts = attempts;
-  throw firstError || new AiServiceError('The AI service could not answer. Try again shortly.', 503);
+  throw firstError
+    ? summarizeProviderFailure(firstError, attempts)
+    : new AiServiceError('The AI service could not answer. Try again shortly.', 503);
+}
+
+/**
+ * A busy primary provider is not the backup provider's fault, so say what
+ * actually happened instead of blaming whichever provider answered last.
+ */
+function summarizeProviderFailure(error, attempts) {
+  if (attempts.length > 1 && attempts[0]?.status === 429) {
+    error.message = 'The AI tutor is busy right now. Please try again in a moment.';
+    error.statusCode = 429;
+  }
+  return error;
 }
 
 /**
