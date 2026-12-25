@@ -1222,6 +1222,9 @@ async function toggleCam() {
 }
 
 function stopScreen() {
+  // Our button, the browser's own "Stop sharing" bar and the track's `ended`
+  // event can all arrive for the same share, so only the first one acts.
+  if (!state.screenStream && !state.me.screen) return;
   const display = state.screenStream;
   state.screenTrack = null;
   state.screenStream = null;
