@@ -5,6 +5,7 @@ import test from 'node:test';
 import { iceRetryDelay, politeFor, shouldInitiate } from '../src/liveRoomSignaling.js';
 
 const room = await readFile(new URL('../src/lessonRoom.js', import.meta.url), 'utf8');
+const viteConfig = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
 
 function body(name) {
   const start = room.indexOf(`function ${name}(`);
@@ -112,4 +113,16 @@ test('a blocked call is explained in plain words with one way out', () => {
 test('leaving stops every retry timer', () => {
   const leave = body('leave');
   assert.match(leave, /clearPeerTimer\(peer\)/);
+});
+
+test('the relay reaches the browser, not just the build machine', () => {
+  // Vite only exposes names on the envPrefix allow-list, and only inlines them
+  // when each one is read statically. Miss either and the deployed room quietly
+  // falls back to STUN alone, which is exactly what strict networks cannot use.
+  for (const name of ['VITE_TURN_URL', 'VITE_TURN_USERNAME', 'VITE_TURN_CREDENTIAL']) {
+    assert.match(viteConfig, new RegExp(`'${name}'`), `${name} is on the envPrefix allow-list`);
+    assert.match(room, new RegExp(`${name}: import\\.meta\\.env\\?\\.${name}`), `${name} is read statically`);
+  }
+  assert.match(room, /iceServers\(mediaEnv\)/);
+  assert.doesNotMatch(room, /iceServers\(import\.meta\.env/, 'the whole env object is never passed through');
 });

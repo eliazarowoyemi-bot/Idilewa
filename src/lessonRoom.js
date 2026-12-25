@@ -29,6 +29,15 @@ import {
 } from './lessonRecorder.js';
 import { ensureTracks, releaseTracks, trackOf } from './lessonMedia.js';
 
+// The bundler only inlines import.meta.env.VITE_* when each name is read
+// statically. Handing the whole import.meta.env object to iceServers() ships an
+// empty object instead, so the relay silently disappears from a production build.
+const mediaEnv = {
+  VITE_TURN_URL: import.meta.env?.VITE_TURN_URL,
+  VITE_TURN_USERNAME: import.meta.env?.VITE_TURN_USERNAME,
+  VITE_TURN_CREDENTIAL: import.meta.env?.VITE_TURN_CREDENTIAL,
+};
+
 const STYLE_ID = 'id-lesson-room-style';
 const RETENTION_DAYS = 30;
 const ROOT_ID = 'lesson-room-root';
@@ -752,7 +761,7 @@ function scheduleIceRetry(id) {
 function peerConnection(id) {
   const entry = peerEntry(id);
   if (entry.pc) return entry.pc;
-  const pc = new RTCPeerConnection({ iceServers: iceServers(import.meta.env || {}) });
+  const pc = new RTCPeerConnection({ iceServers: iceServers(mediaEnv) });
   entry.pc = pc;
   const audioTrack = state.me.stream?.getAudioTracks()[0] || null;
   const videoTrack = state.me.stream?.getVideoTracks()[0] || null;
