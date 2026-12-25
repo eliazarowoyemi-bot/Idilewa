@@ -72,14 +72,28 @@ function statusForUpstream(status) {
   return 502;
 }
 
-function messageForUpstreamStatus(status) {
-  if (status === 401) return 'Plotweaver rejected the configured account credentials. Check PLOTWEAVER_API_KEY.';
-  if (status === 402) return 'Plotweaver billing or account setup is required before translation can run.';
-  if (status === 403) return 'Plotweaver translation is not enabled for the configured account. Enable the translation service on the Plotweaver account or upgrade the plan, then try again.';
-  if (status === 400 || status === 422) return 'Plotweaver does not support that language pair for this text.';
-  if (status === 429) return 'The translation service quota or rate limit was reached. Try again later.';
-  if (status >= 500) return 'Plotweaver is temporarily unavailable. Try again later.';
-  return 'The translation service could not complete this request. Check the selected language and input.';
+function messageForUpstreamStatus(status, providerMessage = '') {
+  const base = (() => {
+    if (status === 401) return 'Plotweaver rejected the configured account credentials. Check PLOTWEAVER_API_KEY.';
+    if (status === 402) return 'Plotweaver billing or account setup is required before translation can run.';
+    if (status === 403) return 'Plotweaver translation is not enabled for the configured account. Enable the translation service on the Plotweaver account or upgrade the plan, then try again.';
+    if (status === 400 || status === 422) return 'Plotweaver does not support that language pair for this text.';
+    if (status === 429) return 'The translation service quota or rate limit was reached. Try again later.';
+    if (status >= 500) return 'Plotweaver is temporarily unavailable. Try again later.';
+    return 'The translation service could not complete this request. Check the selected language and input.';
+  })();
+  return providerMessage ? `${base} Plotweaver says: ${providerMessage}` : base;
+}
+
+/** Plotweaver nests the reason: { detail: { code, message } }. */
+function providerMessageFromPayload(payload) {
+  const detail = payload?.detail ?? payload?.message ?? payload?.error;
+  if (typeof detail === 'string') return detail.slice(0, 300);
+  if (detail && typeof detail === 'object') {
+    const nested = detail.message ?? detail.error ?? detail.detail;
+    if (typeof nested === 'string') return nested.slice(0, 300);
+  }
+  return '';
 }
 
 async function readPlotweaverResponse(response, url = '') {
@@ -94,7 +108,8 @@ async function readPlotweaverResponse(response, url = '') {
   }
 
   if (!response.ok) {
-    throw Object.assign(new Error(messageForUpstreamStatus(response.status)), {
+    const providerMessage = providerMessageFromPayload(payload);
+    throw Object.assign(new Error(messageForUpstreamStatus(response.status, providerMessage)), {
       statusCode: statusForUpstream(response.status),
       upstreamStatus: response.status,
       ...(url ? { url } : {}),

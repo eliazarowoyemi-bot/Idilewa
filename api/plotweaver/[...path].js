@@ -210,7 +210,7 @@ async function parseMultipart(body, contentType, path) {
 function errorForUpstreamStatus(status) {
   if (status === 401) return 'Idilewa voice service rejected the configured account credentials.';
   if (status === 402) return 'Idilewa voice service billing or account setup is required.';
-  if (status === 403) return 'The Plotweaver voice studio is not enabled for this account. Turn it on in the Plotweaver dashboard; lessons use the backup voice meanwhile.';
+  if (status === 403) return 'The Plotweaver studio refused this request for the configured account. Check the Plotweaver dashboard, because access may have lapsed; lessons use the backup voice meanwhile.';
   if (status === 404) return 'The requested Idilewa voice or resource was not found.';
   if (status === 413) return 'The audio upload is too large for this deployment.';
   if (status === 429) return 'Idilewa reached a rate or usage limit. Try again later.';
@@ -423,7 +423,13 @@ function providerMessageFrom(detail, status) {
   try {
     const parsed = JSON.parse(detail);
     const message = parsed?.detail ?? parsed?.message ?? parsed?.error;
-    return typeof message === 'string' ? message.slice(0, 300) : '';
+    if (typeof message === 'string') return message.slice(0, 300);
+    // Plotweaver nests the reason: { detail: { code, message } }.
+    if (message && typeof message === 'object') {
+      const nested = message.message ?? message.error ?? message.detail;
+      if (typeof nested === 'string') return nested.slice(0, 300);
+    }
+    return '';
   } catch {
     return detail.slice(0, 300);
   }
@@ -568,6 +574,13 @@ async function buildDiagnostics({ probe }) {
   const apiKey = getApiKey();
   const services = serviceMap();
   let backup = { configured: false, ttsModel: '', textModel: '' };
+  let ai = { provider: '', model: '', fallbacks: [] };
+  try {
+    const { describeAiProviderChain } = await import('../../src/server/aiConversation.js');
+    ai = describeAiProviderChain(process.env);
+  } catch {
+    // No chat provider configured.
+  }
   try {
     const { voiceConfig } = await import('../../src/server/voiceService.js');
     const config = voiceConfig(process.env);
@@ -590,6 +603,8 @@ async function buildDiagnostics({ probe }) {
       ttsModel: backup.ttsModel,
       textModel: backup.textModel,
     },
+    // Chat is a separate provider chain; a dead chat is not a dead studio.
+    ai,
     services,
     ...(probe ? { probes: {} } : {}),
   };

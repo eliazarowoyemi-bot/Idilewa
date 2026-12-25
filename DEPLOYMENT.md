@@ -341,14 +341,19 @@ live traffic; until then the endpoint keeps returning the *not configured* /
 
 **Outstanding (checked 2026-12-16):** the stored `PLOTWEAVER_API_KEY` is valid —
 `GET /api/plotweaver/languages` and `GET /api/plotweaver/voices` answer `200` —
-but `POST /translations`, `POST /speech` and `POST /transcriptions` answer
-`403` with an empty body, so `/api/translate` and `/api/plotweaver/*` surface
-that message instead of a translation. A request with no key answers
+but `POST /speech`, `/translations` and `/transcriptions` answer `403` with
+`{"detail":{"code":"access_expired","message":"Your access period has ended.
+Contact PlotWeaver to continue."}}`. A request with no key answers
 `401 Not authenticated` and a wrong key answers `401 Invalid API key`, so the
-`403` is the account/plan gate rather than a bad key: the deployed key belongs
-to an account that is not entitled to the paid services. Enable speech,
-transcription and translation for that account, or upload the key of the
-account that pays for them.
+key itself is fine: **the paid access period on that Plotweaver account has
+ended**. Renew it, or upload the key of an account whose access is current.
+Voice cloning has no free substitute, so it stays blocked until then.
+
+The backup voice does not depend on Plotweaver. Its speech models were also
+stale: `gemini-2.5-flash-preview-tts` and `gemini-2.0-flash-preview-tts` now
+answer `404`, so `gemini-3.8-flash-tts` leads that chain, and the text chain
+reuses the verified `GEMINI_FALLBACK_MODELS` list instead of the retired
+`gemini-2.5-flash` / `gemini-2.0-flash` names.
 
 To see this from the deployment instead of guessing, open
 `/api/plotweaver/diagnostics` on the site (same-origin only). It reports which

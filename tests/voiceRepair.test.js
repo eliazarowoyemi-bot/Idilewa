@@ -174,7 +174,7 @@ test('a per-model quota moves to the next model instead of failing', async () =>
     },
   });
 
-  assert.deepEqual(models, ['first-model', 'gemini-2.5-flash']);
+  assert.deepEqual(models, ['first-model', 'gemini-3-flash-preview']);
   assert.equal(result.translatedText, 'Ẹ káàárọ̀');
 });
 
@@ -230,6 +230,34 @@ test('speech asks for the language voice when the caller names none', async () =
   assert.equal(speechBodies.at(-1).voice_id, 'aderonke');
 });
 
+test('a nested Plotweaver reason reaches the reader', async () => {
+  await withEnv({
+    PLOTWEAVER_API_KEY: 'test-plotweaver-key',
+    GEMINI_API_KEY: undefined,
+  }, async (useFetch) => {
+    useFetch(async (url) => {
+      if (new URL(String(url)).pathname.endsWith('/languages')) {
+        return jsonResponse([{ code: 'yo', name: 'Yoruba', services: ['tts'], default_voice_id: 'aderonke' }]);
+      }
+      return jsonResponse({
+        detail: { code: 'access_expired', message: 'Your access period has ended. Contact PlotWeaver to continue.' },
+      }, 403);
+    });
+    const response = createResponse();
+    const body = Buffer.from(JSON.stringify({ text: 'Ẹ káàárọ̀', language: 'yo' }));
+    await plotweaverHandler(request({
+      method: 'POST',
+      path: 'speech',
+      headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+      body,
+    }), response);
+
+    assert.equal(response.statusCode, 403);
+    assert.match(response.body.providerMessage, /access period has ended/);
+    assert.match(response.body.error, /Plotweaver dashboard/);
+  });
+});
+
 test('a refused studio and a busy backup are both named, with both URLs', async () => {
   await withEnv({
     PLOTWEAVER_API_KEY: 'test-plotweaver-key',
@@ -281,6 +309,7 @@ test('diagnostics list every exact address without exposing the key', async () =
     assert.equal(response.body.services.translations.url, 'https://api.plotweaver.app/v1/translations');
     assert.equal(response.body.services.transcriptions.url, 'https://api.plotweaver.app/v1/transcriptions');
     assert.equal(response.body.backup.configured, true);
+    assert.ok(response.body.ai, 'the chat provider chain is reported too');
   });
 });
 

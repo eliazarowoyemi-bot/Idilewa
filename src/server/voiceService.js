@@ -6,17 +6,25 @@
  * first choice for callers that have it enabled; this module is the free
  * fallback and the default when no Plotweaver entitlement exists.
  */
-import { AiServiceError, getGeminiConfig } from './aiConversation.js';
+import { AiServiceError, GEMINI_FALLBACK_MODELS, getGeminiConfig } from './aiConversation.js';
 import { isYorubaLanguage, needsYorubaToneMarks } from '../yorubaToneMarks.js';
 
-const DEFAULT_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-tts';
 const DEFAULT_TTS_VOICE = 'Kore';
 const DEFAULT_AUDIO_MODEL = 'gemini-flash-lite-latest';
 const MAX_TEXT_LENGTH = 1_000;
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const PCM_SAMPLE_RATE = 24_000;
-const TTS_MODEL_FALLBACKS = ['gemini-2.5-flash-preview-tts', 'gemini-2.0-flash-preview-tts'];
-const AUDIO_MODEL_FALLBACKS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+// Retired speech models answer 404, so the current family leads and the older
+// names stay at the end for deployments that still hold access to them.
+const TTS_MODEL_FALLBACKS = [
+  'gemini-3.8-flash-tts',
+  'gemini-3.8-flash-lite-tts',
+  'gemini-3.1-flash-tts-preview',
+  'gemini-2.5-pro-preview-tts',
+  'gemini-2.5-flash-preview-tts',
+];
+const AUDIO_MODEL_FALLBACKS = ['gemini-3-flash-preview', ...GEMINI_FALLBACK_MODELS];
 
 const LANGUAGE_NAMES = Object.freeze({
   en: 'English',
@@ -181,7 +189,7 @@ async function markYorubaForSpeech({ phrase, language, config, fetchImpl }) {
   try {
     const { result } = await callGeminiChain({
       config,
-      models: [config.audioModel, ...AUDIO_MODEL_FALLBACKS],
+      models: [config.audioModel, ...(config.fallbackModels || []), ...AUDIO_MODEL_FALLBACKS],
       fetchImpl,
       timeoutMs: 12_000,
       body: {
@@ -223,8 +231,13 @@ export async function synthesizeSpeech({
   const spoken = await markYorubaForSpeech({ phrase, language, config, fetchImpl });
   const { result, model } = await callGeminiChain({
     config,
-    models: [config.ttsModel, ...TTS_MODEL_FALLBACKS],
+    models: [
+      config.ttsModel,
+      ...(config.fallbackModels || []).filter((name) => /tts/i.test(name)),
+      ...TTS_MODEL_FALLBACKS,
+    ],
     fetchImpl,
+    timeoutMs: 15_000,
     body: {
       contents: [{
         role: 'user',
@@ -280,7 +293,7 @@ export async function transcribeAudio({
 
   const { result, model } = await callGeminiChain({
     config,
-    models: [config.audioModel, ...AUDIO_MODEL_FALLBACKS],
+    models: [config.audioModel, ...(config.fallbackModels || []), ...AUDIO_MODEL_FALLBACKS],
     fetchImpl,
     body: {
       contents: [{
@@ -317,7 +330,7 @@ export async function translateText({
 
   const { result, model } = await callGeminiChain({
     config,
-    models: [config.audioModel, ...AUDIO_MODEL_FALLBACKS],
+    models: [config.audioModel, ...(config.fallbackModels || []), ...AUDIO_MODEL_FALLBACKS],
     fetchImpl,
     body: {
       contents: [{
