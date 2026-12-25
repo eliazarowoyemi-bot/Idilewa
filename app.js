@@ -3857,12 +3857,40 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
 
+  let accountDialogRequestedFor = '';
+
+  /**
+   * A protected page with no session opens the account card instead of a dead
+   * end. The dialog loads on demand, the same way every other entry point does.
+   */
+  function openAccountDialog({ role = 'parent', mode = 'signin', required = false } = {}) {
+    if (!required && document.querySelector('dialog.id-auth-dialog[open]')) return;
+    void import('./src/authDialog.js')
+      .then(({ openAuthDialog }) => openAuthDialog({ role, mode, required }))
+      .catch((error) => {
+        console.error('The account dialog could not be opened.', error);
+      });
+  }
+
+  function accountDialogRoleFor(page) {
+    return page.startsWith('tutor') ? 'tutor' : 'parent';
+  }
+
+  // Signing out leaves no session, so these pages hand over to the card.
+  function needsAccountDialog(page, user) {
+    if (user) return false;
+    if (page === 'tutor-login' || page === 'tutor-signup') return true;
+    if (page === 'parent-login' || page === 'parent-signup') return true;
+    if (page.startsWith('tutor')) return true;
+    return page.startsWith('parent-') && page !== 'parent-welcome';
+  }
+
   function renderTutorAccessGate(page) {
     const user = getCurrentUser();
     if (user && !isTutorAccount()) {
       return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Tutor Access Only</span><h1>This Is A Family Account.</h1><p>Tutor Tools Work Only With An Educator Account. Parent And Tutor Accounts Use Separate Sign-In Details.</p><div class="tutor-access-actions"><a class="tutor-button tutor-button-primary" href="/parents.html#/parent-dashboard">Open Parent Dashboard ${icon('arrow', 15)}</a><button type="button" class="tutor-button tutor-button-outline" data-action="profile-sign-out">Sign Out Of This Account</button></div></section></div>`;
     }
-    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>Sign In To Your Tutor Portal.</h1><p>Only Verified Educator Accounts Can View Their Dashboard And Parent-Approved Student Connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>Sign In To Your Tutor Portal.</h1><p>Only Verified Educator Accounts Can View Their Dashboard And Parent-Approved Student Connections.</p><button type="button" class="tutor-button tutor-button-primary" data-action="account-auth-open" data-role="tutor" data-mode="signin">Tutor Sign In ${icon('arrow', 15)}</button></section></div>`;
   }
 
   function renderTutorAuthFallback(page) {
@@ -3871,12 +3899,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const description = isSignup
       ? 'Create An Educator Account To Begin Your Teaching Journey With Ìdíléwa.'
       : 'Your Educator Workspace Is Available After You Sign In.';
-    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>${title}</h1><p>${description}</p><a class="tutor-button tutor-button-primary" href="#/tutor-login" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
+    return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>${title}</h1><p>${description}</p><button type="button" class="tutor-button tutor-button-primary" data-action="account-auth-open" data-role="tutor" data-mode="${isSignup ? 'signup' : 'signin'}">${isSignup ? 'Tutor Sign Up' : 'Tutor Sign In'} ${icon('arrow', 15)}</button></section></div>`;
   }
 
   function renderTutorWorkspace(page, title, content) {
     if (!isTutorAccount()) {
-      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>Sign In To Your Tutor Portal.</h1><p>Only Verified Educator Accounts Can View Their Dashboard And Parent-Approved Student Connections.</p><a class="tutor-button tutor-button-primary" href="#/tutor-login?next=${page}" data-route="tutor-login">Tutor Sign In ${icon('arrow', 15)}</a></section></div>`;
+      return `<div class="tutor-access-page"><section class="tutor-access-card"><span class="tutor-access-icon">${icon('lock', 22)}</span><span class="tutor-eyebrow">Educator Access</span><h1>Sign In To Your Tutor Portal.</h1><p>Only Verified Educator Accounts Can View Their Dashboard And Parent-Approved Student Connections.</p><button type="button" class="tutor-button tutor-button-primary" data-action="account-auth-open" data-role="tutor" data-mode="signin">Tutor Sign In ${icon('arrow', 15)}</button></section></div>`;
     }
     const user = getCurrentUser();
     const name = user.name || 'Tutor';
@@ -7971,6 +7999,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const parentDrawerNode = mainElement.querySelector('#parent-drawer');
     if (parentDrawerNode) document.body.appendChild(parentDrawerNode);
     ensureSingleSharedFooter();
+    // A page visit with no session opens the card once; closing it stays closed.
+    const dialogUser = getCurrentUser();
+    const dialogKey = `${page}:${dialogUser?.id || 'guest'}`;
+    if (accountDialogRequestedFor !== dialogKey) {
+      accountDialogRequestedFor = dialogKey;
+      if (needsAccountDialog(page, dialogUser)) {
+        openAccountDialog({ role: accountDialogRoleFor(page), mode: page.endsWith('-signup') ? 'signup' : 'signin' });
+      }
+    }
     if (page.startsWith('tutor')) applyTutorProfileMedia();
     syncBreadcrumbScroll();
     if (page === 'ai-conversation') initializeAiConversation();
@@ -8728,6 +8765,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'cancel-parent-subscription':
         cancelParentSubscription(el);
         break;
+      case 'account-auth-open': {
+        const dialogRole = el.dataset.role === 'tutor' ? 'tutor' : el.dataset.role === 'child' ? 'child' : 'parent';
+        openAccountDialog({ role: dialogRole, mode: el.dataset.mode === 'signup' ? 'signup' : 'signin' });
+        break;
+      }
       case 'parent-auth-open': {
         const authMode = el.dataset.mode === 'signup' ? 'signup' : 'signin';
         void import('./src/authDialog.js').then(({ openAuthDialog }) => {
@@ -9319,6 +9361,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         const authStorageError = clearPendingAuthFlow();
         void signOutAccount().then((result) => {
           navigate(parseLocation().page.startsWith('tutor') ? 'tutor-login' : 'parent-login', {}, false);
+          // Signing out hands the page over to the account card, so nobody is
+          // left staring at a dead end.
+          openAccountDialog({ role: accountDialogRoleFor(parseLocation().page), mode: 'signin' });
           parentDashboardData = null;
           parentDashboardError = '';
           parentDashboardLoading = false;
@@ -9331,6 +9376,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           showToast(notice, authStorageError || result.activityEmailError ? 'error' : 'success');
         }).catch((error) => {
           navigate(parseLocation().page.startsWith('tutor') ? 'tutor-login' : 'parent-login', {}, false);
+          openAccountDialog({ role: accountDialogRoleFor(parseLocation().page), mode: 'signin' });
           parentDashboardData = null;
           parentDashboardError = '';
           parentDashboardLoading = false;

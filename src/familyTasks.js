@@ -786,7 +786,8 @@ main?.addEventListener('click', async (event) => {
       const result = await signOut();
       if (!result?.signedOut) throw new Error('You could not be signed out. Please try again.');
       await clearOfflineSnapshot(state.data?.userId);
-      window.location.assign('/');
+      // Signing out returns to the homepage with the account card open.
+      window.location.assign('/?role=parent&mode=signin');
     } else if (action === 'edit') {
       state.editTaskId = id;
       state.view = 'create';
@@ -923,7 +924,7 @@ document.querySelector('[data-action="sign-out"]')?.addEventListener('click', as
     const result = await signOut();
     if (!result?.signedOut) throw new Error('You could not be signed out. Please try again.');
     await clearOfflineSnapshot(state.data?.userId);
-    window.location.assign('/');
+    window.location.assign('/?role=parent&mode=signin');
   } catch (error) {
     setMessage(error instanceof Error ? error.message : 'Sign out could not be completed.', true);
     render();
