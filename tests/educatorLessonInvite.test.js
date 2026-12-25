@@ -253,7 +253,7 @@ test('one meeting is created for several children and every child is emailed at 
     assert.match(meeting.topic, /Ada/);
     assert.match(meeting.topic, /Tunde/);
 
-    const lessonEmails = backend.state.brevo.filter((mail) => /^Your Idilewa Zoom lesson:/.test(mail.subject));
+    const lessonEmails = backend.state.brevo.filter((mail) => /^Your Idilewa lesson:/.test(mail.subject));
     const addresses = lessonEmails.flatMap((mail) => mail.to.map((entry) => entry.email)).sort();
     assert.deepEqual(addresses, [
       'ada.okafor@gmail.com',
@@ -261,9 +261,12 @@ test('one meeting is created for several children and every child is emailed at 
       'mrs.okafor@gmail.com',
       'tunde.bello@gmail.com',
     ]);
+    const roomUrl = `https://idilewa.com/lesson-room?room=${meetingRowId}`;
     for (const mail of lessonEmails) {
       assert.equal(mail.to.length, 1, 'each inbox gets a private copy');
-      assert.match(mail.htmlContent, /https:\/\/zoom\.us\/j\/98765432101/);
+      assert.match(mail.htmlContent, new RegExp(roomUrl.replace(/[.?]/g, '\\$&')), 'the family is sent to the Idilewa room');
+      assert.doesNotMatch(mail.htmlContent, /zoom\.us/i, 'the family is never sent to Zoom');
+      assert.doesNotMatch(mail.textContent || '', /zoom\.us/i);
       assert.match(mail.htmlContent, /2 learners/);
     }
     assert.ok(
@@ -365,7 +368,7 @@ test('resending reaches every address stored on the meeting', async () => {
     await handler(postRequest({ action: 'send-zoom-meeting-email', meetingId: meetingRowId }), response);
     assert.equal(response.statusCode, 200, JSON.stringify(response.body));
     const addresses = backend.state.brevo
-      .filter((mail) => /^Your Idilewa Zoom lesson:/.test(mail.subject))
+      .filter((mail) => /^Your Idilewa lesson:/.test(mail.subject))
       .flatMap((mail) => mail.to.map((entry) => entry.email))
       .sort();
     assert.deepEqual(addresses, [
@@ -398,7 +401,7 @@ test('a child with no sign-in yet still reaches their guardian', async () => {
     assert.equal(backend.state.meetingInserts[0].child_id, null, 'no learner sign-in means no row to link');
     assert.equal(backend.state.meetingInserts[0].parent_email, 'mrs.okafor@gmail.com');
     const addresses = backend.state.brevo
-      .filter((mail) => /^Your Idilewa Zoom lesson:/.test(mail.subject))
+      .filter((mail) => /^Your Idilewa lesson:/.test(mail.subject))
       .flatMap((mail) => mail.to.map((entry) => entry.email));
     assert.deepEqual(addresses, ['mrs.okafor@gmail.com'], 'the guardian is the one who can act');
     assert.deepEqual(response.body.withoutEmail, []);

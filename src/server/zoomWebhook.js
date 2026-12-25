@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import { sendBrevoEmail } from './brevoEmail.js';
+import { lessonRoomUrl } from './lessonRoom.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -50,29 +51,31 @@ async function notifyFamily(admin, meeting, kind) {
   if (alreadyNotified) return;
 
   const subject = kind === 'started'
-    ? `Your Idilewa Zoom lesson has started: ${meeting.topic}`
-    : `Your Idilewa Zoom lesson has ended: ${meeting.topic}`;
+    ? `Your Idilewa lesson has started: ${meeting.topic}`
+    : `Your Idilewa lesson has ended: ${meeting.topic}`;
   const when = new Date(meeting.start_at).toLocaleString('en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
   });
+  // The room is where the lesson happens, so the notification opens the room
+  // rather than a meeting link on another site.
+  const roomUrl = lessonRoomUrl(meeting.id);
   const html = kind === 'started'
-    ? `<p>Hello,</p><p>Your Idilewa Zoom lesson has started.</p>
+    ? `<p>Hello,</p><p>Your Idilewa lesson has started.</p>
        <p><strong>Lesson:</strong> ${escapeHtml(meeting.topic)}</p>
        ${meeting.learner_name ? `<p><strong>Learner:</strong> ${escapeHtml(meeting.learner_name)}</p>` : ''}
        <p><strong>Scheduled:</strong> ${escapeHtml(when)} (${meeting.duration_minutes} minutes)</p>
        ${meeting.details ? `<p><strong>Lesson details:</strong> ${escapeHtml(meeting.details)}</p>` : ''}
-       <p><strong>Join link:</strong> <a href="${escapeHtml(meeting.join_url)}">${escapeHtml(meeting.join_url)}</a></p>
-       ${meeting.meeting_password ? `<p><strong>Passcode:</strong> ${escapeHtml(meeting.meeting_password)}</p>` : ''}
-       <p>You can still join using the link above.</p>`
-    : `<p>Hello,</p><p>Your Idilewa Zoom lesson has ended.</p>
+       ${roomUrl ? `<p><strong>Join here:</strong> <a href="${escapeHtml(roomUrl)}">${escapeHtml(roomUrl)}</a></p>` : ''}
+       <p>The tutor is in the room now. Open the link above to join the lesson.</p>`
+    : `<p>Hello,</p><p>Your Idilewa lesson has ended.</p>
        <p><strong>Lesson:</strong> ${escapeHtml(meeting.topic)}</p>
        ${meeting.learner_name ? `<p><strong>Learner:</strong> ${escapeHtml(meeting.learner_name)}</p>` : ''}
        <p><strong>Scheduled:</strong> ${escapeHtml(when)} (${meeting.duration_minutes} minutes)</p>
        ${meeting.details ? `<p><strong>Lesson details:</strong> ${escapeHtml(meeting.details)}</p>` : ''}
        <p>Thank you for learning with Idilewa.</p>`;
   const text = kind === 'started'
-    ? `Your Idilewa Zoom lesson has started.\nLesson: ${meeting.topic}\nLearner: ${meeting.learner_name || 'Learner'}\nScheduled: ${when} (${meeting.duration_minutes} minutes)\nJoin link: ${meeting.join_url}\n${meeting.meeting_password ? `Passcode: ${meeting.meeting_password}\n` : ''}You can still join using the link above.`
-    : `Your Idilewa Zoom lesson has ended.\nLesson: ${meeting.topic}\nLearner: ${meeting.learner_name || 'Learner'}\nScheduled: ${when} (${meeting.duration_minutes} minutes)\nThank you for learning with Idilewa.`;
+    ? `Your Idilewa lesson has started.\nLesson: ${meeting.topic}\nLearner: ${meeting.learner_name || 'Learner'}\nScheduled: ${when} (${meeting.duration_minutes} minutes)\n${roomUrl ? `Join here: ${roomUrl}\n` : ''}The tutor is in the room now. Open the link above to join the lesson.`
+    : `Your Idilewa lesson has ended.\nLesson: ${meeting.topic}\nLearner: ${meeting.learner_name || 'Learner'}\nScheduled: ${when} (${meeting.duration_minutes} minutes)\nThank you for learning with Idilewa.`;
 
   try {
     await sendBrevoEmail({ to: emails, subject, html, text });

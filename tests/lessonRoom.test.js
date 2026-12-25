@@ -170,3 +170,36 @@ test('the tutor dashboard opens the in-app room from its own buttons', () => {
   assert.match(bridge, /event\.stopPropagation\(\);[\s\S]{0,80}window\.location\.assign\(path\)/);
   assert.match(bridge, /interceptRoomEntry\(\);[\s\S]{0,200}?interceptLiveActions\(\);/);
 });
+
+test('a camera or microphone switched back on is asked for again, not just un-muted', () => {
+  // Turning a device on only worked while its track existed. A refused or busy
+  // camera had no track at all, so the button did nothing for the rest of the
+  // lesson. Both toggles now capture on demand.
+  assert.match(room, /import \{ ensureTracks, releaseTracks, trackOf \} from '\.\/lessonMedia\.js'/);
+  assert.match(room, /await requestMedia\(\['video'\]\)/);
+  assert.match(room, /await requestMedia\(\['audio'\]\)/);
+  assert.match(room, /await requestMedia\(\['audio', 'video'\]\)/);
+  assert.match(room, /await sender\.replaceTrack\(track\)/, 'a late track reaches every open call');
+  assert.match(room, /data-room-action="retry-media"/);
+  assert.match(room, /addEventListener\?\.\('ended'/, 'a camera taken away mid-lesson is noticed');
+  assert.match(room, /\.room-media-notice/);
+  assert.match(room, /Starting camera…/);
+  assert.match(room, /disabled/, 'the button cannot be pressed twice while the camera starts');
+});
+
+test('the email that says the lesson has started opens the Idilewa room', async () => {
+  const webhook = await readFile(new URL('../src/server/zoomWebhook.js', import.meta.url), 'utf8');
+  assert.match(webhook, /lessonRoomUrl\(meeting\.id\)/);
+  assert.doesNotMatch(webhook, /meeting\.join_url/);
+  assert.doesNotMatch(webhook, /meeting\.meeting_password/);
+  assert.doesNotMatch(webhook, /Zoom lesson/);
+});
+
+test('the family invitation carries the room link and nothing else to open', async () => {
+  const educator = await readFile(new URL('../src/server/dashboardEducator.js', import.meta.url), 'utf8');
+  assert.match(educator, /const subject = `Your Idilewa lesson: \$\{meeting\.topic\}`/);
+  assert.match(educator, /The room is the only door/);
+  assert.doesNotMatch(educator, /Direct Zoom link/);
+  assert.doesNotMatch(educator, /meeting\.password \? `<p><strong>Passcode/);
+  assert.match(educator, /The lesson room could not be saved, so no link was sent/);
+});
