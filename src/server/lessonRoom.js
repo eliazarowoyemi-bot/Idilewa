@@ -11,6 +11,26 @@ export function lessonRoomUrl(meetingId) {
   return `${SITE_ORIGIN}/lesson-room?room=${encodeURIComponent(id)}`;
 }
 
+/**
+ * A room link is public, so the host check has to come from a real session token.
+ * No token, an expired token or a different tutor all answer "not the host".
+ */
+async function callerIsHost(admin, req, educatorId) {
+  const host = typeof educatorId === 'string' ? educatorId.trim() : '';
+  if (!host) return false;
+  const header = req.headers?.authorization || req.headers?.Authorization || '';
+  const match = typeof header === 'string' ? header.match(/^Bearer ([A-Za-z0-9._~-]+)$/) : null;
+  if (!match) return false;
+  try {
+    const { data, error } = await admin.auth.getUser(match[1]);
+    const userId = data?.user?.id;
+    if (error || !userId) return false;
+    return userId === host;
+  } catch {
+    return false;
+  }
+}
+
 function getAdminClient() {
   const supabaseUrl = process.env.SUPABASE_URL
     || process.env.SUPABASE_PUBLIC_URL
@@ -45,7 +65,7 @@ export default async function handler(req, res) {
 
   const { data: meeting, error } = await admin
     .from('educator_zoom_meetings')
-    .select('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at')
+    .select('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at,educator_id')
     .eq('id', room)
     .maybeSingle();
 
@@ -57,10 +77,16 @@ export default async function handler(req, res) {
     return sendApiJson(res, 404, { error: 'This lesson room was not found.' });
   }
 
+  // Who created the lesson decides who owns the screen, so the caller's identity
+  // is checked here rather than trusted from the browser. The tutor's id never
+  // leaves this endpoint: only the answer comes back.
+  const isHost = await callerIsHost(admin, req, meeting.educator_id);
+
   // The room never hands out an external meeting link or passcode: the lesson
   // itself happens inside idilewa.com.
   return sendApiJson(res, 200, {
     room: {
+      isHost,
       id: meeting.id,
       topic: meeting.topic,
       details: meeting.details,

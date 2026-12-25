@@ -121,6 +121,36 @@ npx --yes supabase@latest db push --project-ref jimiykxrjetomvpeoaeu
 Confirm the target is the production project `jimiykxrjetomvpeoaeu` and the
 private-profile migration is the only pending migration before applying it.
 
+## Lesson room screen sharing
+
+The lesson room at `/lesson-room?room=<meeting-id>` lets the tutor share their
+screen so the learner sees the worksheet while they talk. Nothing new to
+configure: no keys, no bucket, no third-party account.
+
+- **Who may share:** only the tutor whose `educator_zoom_meetings.educator_id`
+  matches the signed-in session. `/api/dashboard/lesson-room` checks the
+  `Authorization: Bearer <token>` header and answers `isHost: true|false`; the
+  tutor's id itself never leaves the server.
+- **Who may watch:** anyone holding the room link. The learner never gets the
+  share control; the shared screen becomes the full-width tile with the faces
+  underneath, and a strip says who is presenting.
+- **Browser support:** `getDisplayMedia` is a desktop feature. Chrome, Edge,
+  Firefox and Safari on macOS support it; iOS and most Android browsers do not,
+  so the tutor sees "Screen sharing needs a computer" instead of a dead button.
+- **Camera off is fine:** the screen plays even when the camera is off, and
+  stopping the share hands the video sender back to the camera.
+
+Check the host answer without a browser (replace `<token>` with a tutor's
+access token, `<id>` with a real meeting id):
+
+```powershell
+curl.exe -s "https://idilewa.com/api/dashboard/lesson-room?room=<id>"
+curl.exe -s -H "Authorization: Bearer <token>" "https://idilewa.com/api/dashboard/lesson-room?room=<id>"
+```
+
+Expected: `"isHost":false` without a token, `"isHost":true` for the tutor who
+created that meeting, and no `educator_id` in either reply.
+
 ## Verify
 
 ```powershell
