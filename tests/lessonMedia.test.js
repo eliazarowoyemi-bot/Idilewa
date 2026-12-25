@@ -179,3 +179,56 @@ test('the constraints ask for a front camera and clean speech', () => {
   assert.equal(mediaConstraints('audio').audio.echoCancellation, true);
   assert.equal(mediaConstraints('audio').audio.noiseSuppression, true);
 });
+
+test('a capture that never answers becomes a reported timeout, not a stuck room', async () => {
+  const hanging = new Promise(() => {});
+  const { errors, added } = await ensureTracks({
+    want: ['video'],
+    getUserMedia: () => hanging,
+    timeoutMs: 10,
+  });
+
+  assert.deepEqual(added, {});
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].name, 'TimeoutError');
+});
+
+test('a device that answers with no live track is an error, not a silent nothing', async () => {
+  const dead = new FakeTrack('video');
+  dead.readyState = 'ended';
+  const captured = new FakeStream([dead]);
+  const { errors, added, stream } = await ensureTracks({
+    want: ['video'],
+    getUserMedia: () => Promise.resolve(captured),
+  });
+
+  assert.deepEqual(added, {});
+  assert.equal(stream, null);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].name, 'NoLiveTrackError');
+  assert.equal(dead.stopped, true);
+});
+
+test('a webcam that refuses the facing hint is asked again without it', async () => {
+  const asked = [];
+  const captured = new FakeStream([new FakeTrack('video')]);
+  const { added, errors } = await ensureTracks({
+    want: ['video'],
+    createStream: () => new FakeStream(),
+    getUserMedia: (constraints) => {
+      asked.push(constraints);
+      if (asked.length === 1) {
+        const refused = new Error('facingMode is not supported');
+        refused.name = 'OverconstrainedError';
+        return Promise.reject(refused);
+      }
+      return Promise.resolve(captured);
+    },
+  });
+
+  assert.equal(errors.length, 0);
+  assert.ok(added.video);
+  assert.equal(asked.length, 2);
+  assert.equal(asked[0].video.facingMode, 'user');
+  assert.deepEqual(asked[1], { video: true, audio: false });
+});

@@ -57,6 +57,9 @@ const state = {
   screenTrack: null,
   screenStream: null,
   isHost: false,
+  hostRequest: null,
+  pendingSince: 0,
+  mediaRequest: null,
   channel: null,
   timer: 0,
   record: {
@@ -245,10 +248,7 @@ async function sessionToken() {
   }
 }
 
-async function loadRoom(roomId) {
-  // The room decides who owns the screen from a real session, not from the
-  // browser's word, so the token travels with the request.
-  const token = await sessionToken();
+async function fetchRoom(roomId, token) {
   const response = await fetch(`/api/dashboard/lesson-room?room=${encodeURIComponent(roomId)}`, {
     headers: {
       Accept: 'application/json',
@@ -259,8 +259,55 @@ async function loadRoom(roomId) {
   if (!response.ok || !payload?.room) {
     throw new Error(payload?.error || 'This lesson room was not found.');
   }
-  state.isHost = payload.room.isHost === true;
   return payload.room;
+}
+
+async function loadRoom(roomId) {
+  // The room decides who owns the screen from a real session, not from the
+  // browser's word, so the token travels with the request.
+  let room = await fetchRoom(roomId, await sessionToken());
+  if (room?.isHost !== true && isSupabaseConfigured && supabase) {
+    // The browser can hold a session the server no longer accepts. One refresh
+    // is cheaper than the tutor losing the screen for the whole lesson.
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data?.session) {
+        await supabase.auth.refreshSession();
+        room = await fetchRoom(roomId, await sessionToken());
+      }
+    } catch (_) {
+      // Keep the first answer when the refresh cannot be made.
+    }
+  }
+  state.isHost = room?.isHost === true;
+  return room;
+}
+
+/**
+ * A session can arrive after the room was loaded — a slow token refresh, a
+ * sign-in in another tab — and the tutor would then spend the lesson without
+ * the screen control. Ask once more, quietly, when that happens.
+ */
+async function refreshHost() {
+  if (state.isHost || !state.roomId || state.hostRequest) return state.hostRequest;
+  state.hostRequest = (async () => {
+    try {
+      const room = await fetchRoom(state.roomId, await sessionToken());
+      if (room?.isHost !== true) return;
+      state.isHost = true;
+      if (state.phase === 'live') {
+        renderRoom();
+        toast('You are the tutor for this lesson. Share your screen when you are ready.');
+      } else if (state.phase === 'prejoin') {
+        renderPrejoin(state.me.error);
+      }
+    } catch (_) {
+      // The room still works without a confirmed host; it just has no screen.
+    } finally {
+      state.hostRequest = null;
+    }
+  })();
+  return state.hostRequest;
 }
 
 async function suggestedName() {
@@ -532,6 +579,9 @@ function hostScreenBanner() {
 
 /** Screen sharing is a browser feature on computers, not on most phones. */
 function screenSupported() {
+  // Capture only exists in a secure context, and a browser without it must say
+  // so rather than hide the reason behind a dead button.
+  if (globalThis.isSecureContext === false) return false;
   return Boolean(globalThis.navigator?.mediaDevices?.getDisplayMedia);
 }
 
@@ -690,12 +740,39 @@ function showLeft() {
   });
 }
 
+// Long enough for a real permission prompt, short enough that a request the
+// browser never answers cannot own the buttons for the rest of the lesson.
+const MEDIA_WAIT_MS = 15000;
+
+/**
+ * A capture request that never settled used to leave `pending` set forever, so
+ * the camera, microphone and screen buttons all returned before doing anything.
+ * That is the "I click the camera and nothing happens" report.
+ */
+function mediaBusy(what = 'camera') {
+  if (!state.me.pending) return false;
+  if (Date.now() - state.pendingSince <= MEDIA_WAIT_MS) return true;
+  state.me.pending = '';
+  state.pendingSince = 0;
+  state.me.error = `Your ${what} did not start. Try again.`;
+  renderMediaUi();
+  return false;
+}
+
 /**
  * Asks the browser for whichever device is still missing and wires the result
  * into the live call. Called at join, from the pre-join preview, and again every
  * time someone switches a device back on after it was off or had failed.
+ * Two callers share one request: two captures in flight make the second hang
+ * behind the first permission prompt.
  */
 async function requestMedia(kinds = ['audio', 'video']) {
+  if (state.mediaRequest) return state.mediaRequest;
+  state.mediaRequest = runMediaRequest(kinds).finally(() => { state.mediaRequest = null; });
+  return state.mediaRequest;
+}
+
+async function runMediaRequest(kinds = ['audio', 'video']) {
   const want = kinds.filter((kind) => (kind === 'video' ? state.me.cam : state.me.mic));
   if (!want.length) return state.me.stream;
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -703,6 +780,7 @@ async function requestMedia(kinds = ['audio', 'video']) {
     return state.me.stream;
   }
   state.me.pending = want.join('+');
+  state.pendingSince = Date.now();
   refreshMediaButtons();
   let failure = '';
   try {
@@ -725,6 +803,7 @@ async function requestMedia(kinds = ['audio', 'video']) {
     if (Object.keys(added).length) broadcastMedia();
   } finally {
     state.me.pending = '';
+    state.pendingSince = 0;
   }
   renderMediaUi();
   if (failure) toast(failure);
@@ -1230,7 +1309,10 @@ async function join() {
 }
 
 async function toggleMic() {
-  if (state.me.pending) return;
+  if (mediaBusy('microphone')) {
+    toast('Your microphone is still starting. Give it a moment.');
+    return;
+  }
   const track = trackOf(state.me.stream, 'audio');
   // No microphone yet: the button means "start it", not "mute nothing".
   if (!track) {
@@ -1249,7 +1331,10 @@ async function toggleMic() {
 }
 
 async function toggleCam() {
-  if (state.me.pending) return;
+  if (mediaBusy('camera')) {
+    toast('Your camera is still starting. Give it a moment.');
+    return;
+  }
   const track = trackOf(state.me.stream, 'video');
   // No camera yet: the button means "start it", not "hide nothing".
   if (!track) {
@@ -1304,7 +1389,10 @@ async function toggleScreen() {
     toast('Screen sharing needs a computer. Open the lesson room in Chrome, Edge or Safari on a laptop or desktop.');
     return;
   }
-  if (state.me.pending) return;
+  if (mediaBusy('camera')) {
+    toast('Your camera is still starting. Give it a moment.');
+    return;
+  }
   let display;
   try {
     display = await navigator.mediaDevices.getDisplayMedia({
@@ -1446,7 +1534,10 @@ async function sessionAccessToken() {
   try {
     const { data } = await supabase.auth.getSession();
     const session = data?.session;
-    if (session?.user?.id) state.me.userId = session.user.id;
+    if (session?.user?.id) {
+      state.me.userId = session.user.id;
+      void refreshHost();
+    }
     return session?.access_token || '';
   } catch (_) {
     return '';

@@ -11,6 +11,34 @@
 
 const KINDS = ['audio', 'video'];
 
+/**
+ * A capture request that never settles is worse than a refusal: it leaves the
+ * room in "starting your camera…" for the rest of the lesson and every media
+ * button silently does nothing. Every request gets a deadline.
+ */
+const DEFAULT_TIMEOUT_MS = 12000;
+
+// A webcam that refuses the facingMode hint still works with a plain request,
+// and a plain request is the difference between a tutor being seen or not.
+const NEEDS_PLAIN_VIDEO = /^(OverconstrainedError|NotFoundError|DevicesNotFoundError|TypeError)$/;
+const PLAIN_VIDEO = { video: true, audio: false };
+
+function withTimeout(promise, ms, kind) {
+  if (!Number.isFinite(ms) || ms <= 0) return promise;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const error = new Error(`The ${kind} took too long to answer.`);
+      error.name = 'TimeoutError';
+      reject(error);
+    }, ms);
+    timer?.unref?.();
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); },
+    );
+  });
+}
+
 export function mediaConstraints(kind) {
   if (kind === 'video') {
     return { video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false };
@@ -58,6 +86,7 @@ export async function ensureTracks({
   want = [],
   getUserMedia = null,
   createStream = defaultCreateStream,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) {
   const errors = [];
   const added = {};
@@ -73,9 +102,23 @@ export async function ensureTracks({
       continue;
     }
     try {
-      const captured = await getUserMedia(mediaConstraints(kind));
+      let captured;
+      try {
+        captured = await withTimeout(getUserMedia(mediaConstraints(kind)), timeoutMs, kind);
+      } catch (first) {
+        if (kind !== 'video' || !NEEDS_PLAIN_VIDEO.test(String(first?.name || ''))) throw first;
+        captured = await withTimeout(getUserMedia(PLAIN_VIDEO), timeoutMs, kind);
+      }
       const track = trackOf(captured, kind);
-      if (!track) continue;
+      if (!track) {
+        // A device that answers with no live track is a failure, and silence is
+        // what made this look like a dead button.
+        const dead = new Error(`The ${kind} gave no live track.`);
+        dead.name = 'NoLiveTrackError';
+        errors.push(dead);
+        captured?.getTracks?.().forEach((item) => { try { item.stop(); } catch (_) { /* already gone */ } });
+        continue;
+      }
       if (!target) target = createStream();
       if (!target) {
         const unsupported = new Error('This browser cannot hold a live call.');

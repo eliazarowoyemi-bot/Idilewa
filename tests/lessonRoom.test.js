@@ -97,6 +97,8 @@ test('names, initials, timer and peer states read well', () => {
   assert.equal(sanitizeName('x'.repeat(80)).length, 40);
   assert.equal(initials('Adé Ọlá'), 'AỌ');
   assert.equal(initials(''), '·');
+  // The room labels the local tile "(you)"; that label is not a name.
+  assert.equal(initials('Guest (you)'), 'GY');
   assert.equal(formatDuration(0), '00:00');
   assert.equal(formatDuration(65), '01:05');
   assert.equal(formatDuration(3725), '1:02:05');
@@ -171,6 +173,28 @@ test('the host cannot miss the screen control once the lesson is live', () => {
   assert.match(room, /data-room-action="screen-explain"/);
 });
 
+test('no media button can be swallowed by a request that never ends', () => {
+  assert.match(room, /const MEDIA_WAIT_MS = 15000;/);
+  assert.match(room, /function mediaBusy\(what = 'camera'\)/);
+  assert.match(room, /if \(Date\.now\(\) - state\.pendingSince <= MEDIA_WAIT_MS\) return true;/);
+  assert.match(room, /state\.me\.error = `Your \$\{what\} did not start\. Try again\.`;/);
+  // Every media control answers the press, even while a device is starting.
+  for (const label of ['microphone', 'camera']) {
+    assert.match(room, new RegExp(`if \\(mediaBusy\\('${label}'\\)\\) \\{\\n    toast\\('Your ${label} is still starting`));
+  }
+  assert.equal((room.match(/if \(state\.me\.pending\) return;/g) || []).length, 0);
+  // Two captures in flight make the second wait behind the first prompt.
+  assert.match(room, /if \(state\.mediaRequest\) return state\.mediaRequest;/);
+  assert.match(room, /state\.pendingSince = Date\.now\(\);/);
+});
+
+test('the room asks again for the host when the session arrives late', () => {
+  assert.match(room, /async function refreshHost\(\)/);
+  assert.match(room, /state\.me\.userId = session\.user\.id;\n      void refreshHost\(\);/);
+  assert.match(room, /await supabase\.auth\.refreshSession\(\);/);
+  assert.match(room, /You are the tutor for this lesson\. Share your screen when you are ready\./);
+});
+
 test('the booking owner counts as the host when the meeting row disagrees', () => {
   assert.match(server, /async function hostIdsFor\(admin, meeting\)/);
   assert.match(server, /\.from\('lesson_bookings'\)/);
@@ -181,7 +205,7 @@ test('the booking owner counts as the host when the meeting row disagrees', () =
 
 test('the room learns who the host is from the server, not from the browser', () => {
   assert.match(room, /Authorization: `Bearer \$\{token\}`/);
-  assert.match(room, /state\.isHost = payload\.room\.isHost === true;/);
+  assert.match(room, /state\.isHost = room\?\.isHost === true;/);
   assert.match(server, /const isHost = await callerIsHost\(admin, req, meeting\);/);
   assert.match(server, /\.select\('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at,educator_id'\)/);
   // The host id decides the answer; it is never handed to the browser.
