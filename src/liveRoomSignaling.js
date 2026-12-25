@@ -144,19 +144,19 @@ export function roomShareUrl(origin, roomId) {
 export function describeMediaError(error) {
   const name = String(error?.name || '');
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Your browser blocked the camera and microphone. Allow them in the address bar, then try again.';
+    return 'Your browser blocked the camera and microphone. Click the camera icon in the address bar, choose Allow, and reload. If Chrome never asked, open Windows Settings → Privacy & security → Camera and turn on Let desktop apps access your camera.';
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') {
-    return 'No camera or microphone was found. You can still join and listen.';
+    return 'No camera or microphone was found. You can still join and listen. If this computer has a camera, check Windows Settings → Privacy & security → Camera.';
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return 'Another app is using your camera or microphone. Close it, or pick another device below, then try again.';
+    return 'Another app is using your camera or microphone. Zoom keeps the camera after a call, so quit Zoom completely, then press Try again. You can also pick another device below.';
   }
   if (name === 'TimeoutError') {
-    return 'Your camera or microphone did not answer. Check that it is not held by another app, then try again.';
+    return 'Your camera or microphone did not answer. Quit Zoom and any other app that may hold it, then press Try again.';
   }
   if (name === 'NoLiveTrackError') {
-    return 'The device answered but sent no picture or sound. Another app may be using it.';
+    return 'The device answered but sent no picture or sound. Quit Zoom or any other app using the camera, or pick another camera below, then try again.';
   }
   return 'Your camera and microphone could not start. You can still join and listen.';
 }
