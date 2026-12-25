@@ -339,13 +339,31 @@ function.
 live traffic; until then the endpoint keeps returning the *not configured* /
 *rejected this deployment's credentials* `503`.
 
-**Outstanding (2026-11-16):** the stored `PLOTWEAVER_API_KEY` is valid —
+**Outstanding (checked 2026-12-16):** the stored `PLOTWEAVER_API_KEY` is valid —
 `GET /api/plotweaver/languages` and `GET /api/plotweaver/voices` answer `200` —
 but `POST /translations`, `POST /speech` and `POST /transcriptions` answer
-`403 not enabled for the configured account`, so `/api/translate` and
-`/api/plotweaver/*` surface that message instead of a translation. Enabling
-those services for the key's account in the Plotweaver dashboard (or upgrading
-its plan) fixes it; no code change is required.
+`403` with an empty body, so `/api/translate` and `/api/plotweaver/*` surface
+that message instead of a translation. A request with no key answers
+`401 Not authenticated` and a wrong key answers `401 Invalid API key`, so the
+`403` is the account/plan gate rather than a bad key: the deployed key belongs
+to an account that is not entitled to the paid services. Enable speech,
+transcription and translation for that account, or upload the key of the
+account that pays for them.
+
+To see this from the deployment instead of guessing, open
+`/api/plotweaver/diagnostics` on the site (same-origin only). It reports which
+environment variable supplied the key (name and a SHA-256 prefix, never the
+value), the backup voice configuration, and every exact upstream address. Add
+`?probe=1` to call each address live and read the status and body each one
+returns:
+
+```
+https://idilewa.com/api/plotweaver/diagnostics?probe=1
+```
+
+The same addresses are listed in `GET /api/plotweaver/status` under `urls`, and
+every failure reply now carries `url`, `provider` and, when both providers
+refused, a `backup` object.
 
 ## SEO files
 

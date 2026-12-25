@@ -7,6 +7,7 @@
  * fallback and the default when no Plotweaver entitlement exists.
  */
 import { AiServiceError, getGeminiConfig } from './aiConversation.js';
+import { isYorubaLanguage, needsYorubaToneMarks } from '../yorubaToneMarks.js';
 
 const DEFAULT_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
 const DEFAULT_TTS_VOICE = 'Kore';
@@ -96,23 +97,34 @@ async function callGemini({ config, model, body, fetchImpl, timeoutMs = 30_000 }
   }
 
   if (!response.ok) {
+    const url = geminiEndpoint(config, model);
     if (response.status === 401 || response.status === 403) {
-      throw new AiServiceError('The voice service rejected this deployment\u2019s credentials.', 503);
+      const error = new AiServiceError('The voice service rejected this deployment\u2019s credentials.', 503);
+      error.url = url;
+      throw error;
     }
     if (response.status === 429) {
-      throw new AiServiceError('The voice service is busy. Wait a moment and try again.', 429);
+      const error = new AiServiceError('The voice service is busy. Wait a moment and try again.', 429);
+      // A quota is counted per model, so another model may still answer.
+      error.retryWithNextModel = true;
+      error.url = url;
+      throw error;
     }
     if (response.status === 404) {
       const error = new AiServiceError('The configured voice model is unavailable on this deployment.', 503);
       error.modelUnavailable = true;
+      error.url = url;
       throw error;
     }
     if (response.status === 400) {
       const error = new AiServiceError('The voice service rejected that request. Try a shorter phrase.', 400);
       error.modelUnavailable = true;
+      error.url = url;
       throw error;
     }
-    throw new AiServiceError('The voice service could not complete this request. Try again shortly.', 503);
+    const error = new AiServiceError('The voice service could not complete this request. Try again shortly.', 503);
+    error.url = url;
+    throw error;
   }
 
   try {
@@ -123,8 +135,8 @@ async function callGemini({ config, model, body, fetchImpl, timeoutMs = 30_000 }
 }
 
 /**
- * Try each model in turn. Only a model-level failure moves to the next name;
- * a credential or quota failure stops immediately.
+ * Try each model in turn. A model-level failure, or a per-model quota, moves to
+ * the next name; a credential failure stops immediately.
  */
 async function callGeminiChain({ config, models, body, fetchImpl, timeoutMs }) {
   let lastError;
@@ -134,7 +146,7 @@ async function callGeminiChain({ config, models, body, fetchImpl, timeoutMs }) {
       return { result, model };
     } catch (error) {
       lastError = error;
-      if (!error.modelUnavailable) throw error;
+      if (!error.modelUnavailable && !error.retryWithNextModel) throw error;
     }
   }
   throw lastError;
@@ -160,6 +172,42 @@ export function voiceConfig(env = process.env) {
 }
 
 /**
+ * Unmarked Yorùbá is read flat, so the marks are restored before the voice
+ * reads the phrase. A failure here keeps the learner's own wording; it never
+ * blocks the audio.
+ */
+async function markYorubaForSpeech({ phrase, language, config, fetchImpl }) {
+  if (!isYorubaLanguage(language) || !needsYorubaToneMarks(phrase)) return phrase;
+  try {
+    const { result } = await callGeminiChain({
+      config,
+      models: [config.audioModel, ...AUDIO_MODEL_FALLBACKS],
+      fetchImpl,
+      timeoutMs: 12_000,
+      body: {
+        contents: [{
+          role: 'user',
+          parts: [{
+            text: 'Add the correct Yorùbá tone marks and sub-dots to the text below: '
+              + 'à á è é ẹ̀ ẹ́ ì í ò ó ọ̀ ọ́ ù ú, ṣ, ń, ǹ. Change no words, no letters and no punctuation. '
+              + 'Return only the marked text on one line.\n\n'
+              + phrase,
+          }],
+        }],
+        generationConfig: { temperature: 0, maxOutputTokens: 256 },
+      },
+    });
+    const marked = collectText(result).split('\n')[0].trim();
+    const usable = marked
+      && marked.length <= phrase.length * 2
+      && !needsYorubaToneMarks(marked);
+    return usable ? marked : phrase;
+  } catch {
+    return phrase;
+  }
+}
+
+/**
  * Speak `text` in `language`. Returns a WAV buffer the browser can play.
  */
 export async function synthesizeSpeech({
@@ -172,6 +220,7 @@ export async function synthesizeSpeech({
   }
 
   const languageLabel = languageNameFor(language);
+  const spoken = await markYorubaForSpeech({ phrase, language, config, fetchImpl });
   const { result, model } = await callGeminiChain({
     config,
     models: [config.ttsModel, ...TTS_MODEL_FALLBACKS],
@@ -181,8 +230,9 @@ export async function synthesizeSpeech({
         role: 'user',
         parts: [{
           text: `Read the following ${languageLabel} text aloud exactly as written, with natural pronunciation and correct tone. `
+            + 'Keep every diacritic, sub-dot and tone mark exactly as printed. '
             + 'Do not translate it, do not add words, do not explain anything.\n\n'
-            + phrase,
+            + spoken,
         }],
       }],
       generationConfig: {

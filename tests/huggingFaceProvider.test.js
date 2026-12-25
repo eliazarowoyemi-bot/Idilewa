@@ -236,10 +236,24 @@ test('AI_FALLBACK_PROVIDER only resolves when it names a different, configured p
     AI_FALLBACK_PROVIDER: 'huggingface',
   };
   assert.equal(getAiFallbackConfig('gemini', env).provider, 'huggingface');
-  assert.equal(getAiFallbackConfig('huggingface', env), null);
   assert.equal(getAiFallbackConfig('gemini', { ...env, AI_FALLBACK_PROVIDER: '' }), null);
   assert.equal(getAiFallbackConfig('gemini', { ...env, AI_FALLBACK_PROVIDER: 'openai' }), null);
   assert.equal(getAiFallbackConfig('gemini', { AI_FALLBACK_PROVIDER: 'huggingface' }), null);
+});
+
+test('an out-of-credit provider falls back to Gemini when a Gemini key exists', () => {
+  const env = {
+    HUGGING_FACE_TOKEN: 'hf-token',
+    GEMINI_API_KEY: 'gemini-key',
+    AI_FALLBACK_PROVIDER: 'huggingface',
+  };
+  // The named fallback repeats the primary, so the deployment would otherwise
+  // have no backup at all and every chat would fail on an empty HF balance.
+  assert.equal(getAiFallbackConfig('huggingface', env).provider, 'gemini');
+  assert.equal(getAiFallbackConfig('huggingface', {
+    HUGGING_FACE_TOKEN: 'hf-token',
+    AI_FALLBACK_PROVIDER: 'huggingface',
+  }), null, 'without a Gemini key there is nothing to fall back to');
 });
 
 test('language-note embeddings use the Hugging Face embedding model when configured', async () => {

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { guardApiRequest, isSameOrigin } from '../../src/server/requestGuard.js';
 import { chargeAndRespond } from '../../src/server/learningCredits.js';
 import { getGeminiConfig } from '../../src/server/aiConversation.js';
@@ -273,6 +274,61 @@ function upstreamUrlFor(path, searchParams) {
   return upstreamUrl;
 }
 
+let languageDefaults = { at: 0, byLanguage: new Map() };
+
+/**
+ * The voice Plotweaver recommends for a language. Speech without a voice_id is
+ * read by the account default, which is an English voice, so a Yorùbá phrase
+ * came back sounding like English read by a stranger.
+ */
+async function defaultVoiceIdFor(language, apiKey) {
+  if (!language) return '';
+  if (Date.now() - languageDefaults.at > 10 * 60 * 1000) {
+    try {
+      const response = await fetch(`${PLOTWEAVER_BASE_URL}/languages`, {
+        headers: { Accept: 'application/json', ...(apiKey ? { 'X-API-Key': apiKey } : {}) },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) return '';
+      const list = await response.json();
+      if (!Array.isArray(list)) return '';
+      const byLanguage = new Map();
+      for (const entry of list) {
+        if (typeof entry?.code === 'string' && typeof entry?.default_voice_id === 'string') {
+          byLanguage.set(entry.code, entry.default_voice_id);
+        }
+      }
+      languageDefaults = { at: Date.now(), byLanguage };
+    } catch {
+      return '';
+    }
+  }
+  return languageDefaults.byLanguage.get(language) || '';
+}
+
+function jsonField(body, field) {
+  if (typeof body !== 'string') return '';
+  try {
+    const value = JSON.parse(body);
+    return typeof value?.[field] === 'string' ? value[field].trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Add a default voice only when the caller did not name one. */
+function withVoiceForLanguage(body, voiceId) {
+  if (!voiceId || typeof body !== 'string') return body;
+  try {
+    const value = JSON.parse(body);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return body;
+    if (typeof value.voice_id === 'string' && value.voice_id.trim()) return body;
+    return JSON.stringify({ ...value, voice_id: voiceId });
+  } catch {
+    return body;
+  }
+}
+
 /**
  * One Plotweaver call. Resolves to `{ ok: true, status, contentType, audio, json }`
  * or `{ ok: false, status, retryAfter }` so the caller can decide between
@@ -285,14 +341,16 @@ async function callUpstream({ path, method, apiKey, body, contentType, searchPar
   const options = { method, headers, signal: AbortSignal.timeout(55_000) };
   if (body !== undefined) options.body = body;
 
+  const url = upstreamUrlFor(path, searchParams);
   let upstream;
   try {
-    upstream = await fetch(upstreamUrlFor(path, searchParams), options);
+    upstream = await fetch(url, options);
   } catch (error) {
     console.error('[plotweaver] Upstream request failed.', {
+      url: String(url),
       errorType: error instanceof Error ? error.name : 'UnknownError',
     });
-    return { ok: false, status: 502 };
+    return { ok: false, status: 502, url: String(url) };
   }
 
   if (!upstream.ok) {
@@ -306,12 +364,14 @@ async function callUpstream({ path, method, apiKey, body, contentType, searchPar
     }
     console.error('[plotweaver] Upstream rejected a request.', {
       path,
+      url: String(url),
       upstreamStatus: upstream.status,
       upstreamDetail: detail,
     });
     return {
       ok: false,
       status: upstream.status,
+      url: String(url),
       retryAfter: upstream.headers.get('retry-after') || '',
       detail,
     };
@@ -322,6 +382,7 @@ async function callUpstream({ path, method, apiKey, body, contentType, searchPar
     return {
       ok: true,
       status: upstream.status,
+      url: String(url),
       contentType: responseType,
       audio: Buffer.from(await upstream.arrayBuffer()),
       headers: upstream.headers,
@@ -332,9 +393,9 @@ async function callUpstream({ path, method, apiKey, body, contentType, searchPar
   try {
     json = await upstream.json();
   } catch {
-    return { ok: false, status: 502, invalidResponse: true };
+    return { ok: false, status: 502, url: String(url), invalidResponse: true };
   }
-  return { ok: true, status: upstream.status, json };
+  return { ok: true, status: upstream.status, url: String(url), json };
 }
 
 function sendUpstreamResult(result, res, provider) {
@@ -374,8 +435,36 @@ function sendUpstreamFailure(result, res) {
     error: result.invalidResponse
       ? 'Idilewa voice service returned an invalid response.'
       : errorForUpstreamStatus(result.status),
+    provider: 'plotweaver',
     providerStatus: result.status,
+    ...(result.url ? { url: result.url } : {}),
     ...(providerMessage ? { providerMessage } : {}),
+  }, {
+    ...(result.retryAfter ? { 'Retry-After': result.retryAfter } : {}),
+  });
+}
+
+/**
+ * Both providers refused. Naming only Plotweaver hides a broken backup, and
+ * naming only the backup hides the plan problem, so the reply carries both.
+ */
+function sendCombinedFailure(result, backupError, res) {
+  const providerMessage = providerMessageFrom(result.detail, result.status);
+  const backupMessage = backupError instanceof Error
+    ? backupError.message
+    : 'The backup voice service could not complete this request.';
+  return sendJson(res, result.status, {
+    error: `${errorForUpstreamStatus(result.status)} The Ìdíléwa backup voice also failed: ${backupMessage}`,
+    provider: 'plotweaver',
+    providerStatus: result.status,
+    ...(result.url ? { url: result.url } : {}),
+    ...(providerMessage ? { providerMessage } : {}),
+    backup: {
+      provider: 'idilewa',
+      status: Number.isInteger(backupError?.statusCode) ? backupError.statusCode : null,
+      ...(backupError?.url ? { url: backupError.url } : {}),
+      message: backupMessage,
+    },
   }, {
     ...(result.retryAfter ? { 'Retry-After': result.retryAfter } : {}),
   });
@@ -411,6 +500,118 @@ function requestedVoiceId(body) {
 }
 
 
+/**
+ * Every address this proxy calls, so an owner can paste the exact URL into a
+ * terminal instead of guessing which route failed.
+ */
+function serviceMap() {
+  return {
+    languages: { method: 'GET', url: `${PLOTWEAVER_BASE_URL}/languages` },
+    voices: { method: 'GET', url: `${PLOTWEAVER_BASE_URL}/voices` },
+    speech: { method: 'POST', url: `${PLOTWEAVER_BASE_URL}/speech` },
+    transcriptions: { method: 'POST', url: `${PLOTWEAVER_BASE_URL}/transcriptions` },
+    translations: { method: 'POST', url: `${PLOTWEAVER_BASE_URL}/translations` },
+  };
+}
+
+function keyFingerprint(apiKey) {
+  if (!apiKey) return '';
+  return createHash('sha256').update(apiKey).digest('hex').slice(0, 10);
+}
+
+function keySource() {
+  if (process.env.PLOTWEAVER_API_KEY?.trim()) return 'PLOTWEAVER_API_KEY';
+  if (process.env.Idilewa?.trim()) return 'Idilewa';
+  return '';
+}
+
+async function probeService(name, apiKey) {
+  const entry = serviceMap()[name];
+  const headers = { Accept: 'application/json', ...(apiKey ? { 'X-API-Key': apiKey } : {}) };
+  const options = { method: entry.method, headers, signal: AbortSignal.timeout(20_000) };
+  if (entry.method === 'POST') {
+    headers['Content-Type'] = 'application/json';
+    options.body = name === 'translations'
+      ? JSON.stringify({ text: 'good morning', source_language: 'en', target_language: 'yo' })
+      : JSON.stringify({ text: 'Ẹ káàárọ̀', language: 'yo' });
+  }
+  try {
+    const response = await fetch(entry.url, options);
+    let detail = '';
+    if (!response.ok) {
+      try {
+        detail = (await response.text()).slice(0, 300);
+      } catch {
+        detail = '';
+      }
+    }
+    return {
+      url: entry.url,
+      method: entry.method,
+      status: response.status,
+      ok: response.ok,
+      contentType: response.headers.get('content-type') || '',
+      ...(detail ? { detail } : {}),
+    };
+  } catch (error) {
+    return {
+      url: entry.url,
+      method: entry.method,
+      status: null,
+      ok: false,
+      detail: error instanceof Error ? error.message : 'The request could not be made.',
+    };
+  }
+}
+
+async function buildDiagnostics({ probe }) {
+  const apiKey = getApiKey();
+  const services = serviceMap();
+  let backup = { configured: false, ttsModel: '', textModel: '' };
+  try {
+    const { voiceConfig } = await import('../../src/server/voiceService.js');
+    const config = voiceConfig(process.env);
+    backup = { configured: Boolean(config.apiKey), ttsModel: config.ttsModel, textModel: config.audioModel };
+  } catch {
+    // No Gemini key configured for the backup voice.
+  }
+
+  const payload = {
+    baseUrl: PLOTWEAVER_BASE_URL,
+    key: {
+      configured: Boolean(apiKey),
+      source: keySource(),
+      length: apiKey ? apiKey.length : 0,
+      fingerprint: keyFingerprint(apiKey),
+    },
+    backup: {
+      provider: 'idilewa',
+      configured: backup.configured,
+      ttsModel: backup.ttsModel,
+      textModel: backup.textModel,
+    },
+    services,
+    ...(probe ? { probes: {} } : {}),
+  };
+  if (!probe) return payload;
+
+  const names = ['languages', 'voices', 'translations', 'speech'];
+  const results = await Promise.allSettled(names.map((name) => probeService(name, apiKey)));
+  results.forEach((result, index) => {
+    payload.probes[names[index]] = result.status === 'fulfilled'
+      ? result.value
+      : { url: services[names[index]].url, ok: false, status: null, detail: 'The probe could not run.' };
+  });
+  payload.probes.transcriptions = {
+    url: services.transcriptions.url,
+    method: 'POST',
+    ok: null,
+    status: null,
+    detail: 'Needs a recording, so this one is proven by the Speech To Text tool instead of a probe.',
+  };
+  return payload;
+}
+
 export default async function handler(req, res) {
   if (!applyCors(req, res)) {
     return sendJson(res, 403, { error: 'This origin is not allowed to use the Idilewa voice service.' });
@@ -432,6 +633,7 @@ export default async function handler(req, res) {
   const { path, searchParams } = getRoute(req);
   const supportedRoute = path === 'languages'
     || path === 'status'
+    || path === 'diagnostics'
     || path === 'voices'
     || path === 'speech'
     || path === 'speech/clone'
@@ -439,7 +641,7 @@ export default async function handler(req, res) {
     || path === 'translations';
   if (!supportedRoute) return sendJson(res, 404, { error: 'Idilewa voice service resource not found.' });
 
-  const allowedMethods = path === 'languages' || path === 'status'
+  const allowedMethods = path === 'languages' || path === 'status' || path === 'diagnostics'
     ? ['GET']
     : path === 'voices'
       ? ['GET', 'POST']
@@ -463,7 +665,19 @@ export default async function handler(req, res) {
       voiceCloning: Boolean(apiKey),
       transcription: Boolean(apiKey) || hasFallbackVoiceService(),
       translation: Boolean(apiKey) || hasFallbackVoiceService(),
+      urls: serviceMap(),
     }, { 'Cache-Control': 'no-store' });
+  }
+
+  // The owner's debugging view: which key variable answered, and — with
+  // ?probe=1 — what each exact upstream URL says right now. Same-origin only,
+  // because it reports account state and never a key value.
+  if (path === 'diagnostics') {
+    if (!isSameOrigin(req)) {
+      return sendJson(res, 403, { error: 'Open diagnostics from the Idilewa site itself.' });
+    }
+    const diagnostics = await buildDiagnostics({ probe: searchParams.get('probe') === '1' });
+    return sendJson(res, 200, diagnostics, { 'Cache-Control': 'no-store' });
   }
 
   // Speech and transcription still work on the fallback key alone, so only the
@@ -512,13 +726,22 @@ export default async function handler(req, res) {
   // STORM transcription are what the subscription buys. The Ìdíléwa voice service
   // on the chat key takes over only when Plotweaver cannot answer.
   if (req.method === 'POST' && (path === 'speech' || path === 'transcriptions')) {
+    // A voice the caller named is a promise about whose voice the learner
+    // hears, so it is never swapped for another provider behind their back.
+    const callerVoice = path === 'speech' ? requestedVoiceId(body) : '';
+    let upstreamBody = body;
+    if (path === 'speech' && !callerVoice) {
+      const language = jsonField(body, 'language');
+      upstreamBody = withVoiceForLanguage(body, await defaultVoiceIdFor(language, apiKey));
+    }
+
     let upstreamFailure = null;
     if (apiKey) {
       const upstream = await callUpstream({
         path,
         method: req.method,
         apiKey,
-        body,
+        body: upstreamBody,
         contentType,
         searchParams,
       });
@@ -526,9 +749,7 @@ export default async function handler(req, res) {
       upstreamFailure = upstream;
     }
 
-    // A named voice is a promise about whose voice the learner hears, so it is
-    // never swapped for another provider behind their back.
-    const keepRequestedVoice = path === 'speech' && requestedVoiceId(body);
+    const keepRequestedVoice = Boolean(callerVoice);
     if (!keepRequestedVoice && hasFallbackVoiceService()) {
       try {
         const served = await serveWithFallbackVoiceService({ path, body, res });
@@ -536,13 +757,16 @@ export default async function handler(req, res) {
       } catch (error) {
         console.error('[plotweaver] The fallback voice service could not answer.', {
           path,
+          url: typeof error?.url === 'string' ? error.url : '',
           errorType: error instanceof Error ? error.name : 'UnknownError',
         });
-        if (upstreamFailure) return sendUpstreamFailure(upstreamFailure, res);
+        if (upstreamFailure) return sendCombinedFailure(upstreamFailure, error, res);
         return sendJson(res, 503, {
           error: error instanceof Error
             ? error.message
             : 'The Idilewa voice service could not complete this request.',
+          provider: 'idilewa',
+          ...(typeof error?.url === 'string' && error.url ? { url: error.url } : {}),
         });
       }
     }

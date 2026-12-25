@@ -1703,6 +1703,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
+  /** Keep the warm sentence, then name the exact address that refused the call. */
+  function voiceErrorText(error, fallback) {
+    const message = error instanceof Error ? error.message : fallback;
+    const url = error && typeof error.url === 'string' ? error.url : '';
+    return url ? `${message} (service: ${url})` : message;
+  }
+
   async function toggleVoiceDictation(button) {
     const status = document.getElementById('voice-transcription-status');
     const language = document.getElementById('voice-translation-source-language')?.value || 'en';
@@ -1774,9 +1781,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         const heard = result.detected_language || result.language || language;
         if (status) status.textContent = `Transcribed as ${heard} by ${voiceProviderLabel(result.provider)}. Select Translate to continue.`;
       } catch (error) {
-        if (status) status.textContent = error instanceof Error
-          ? error.message
-          : 'The recording could not be transcribed.';
+        if (status) status.textContent = voiceErrorText(error, 'The recording could not be transcribed.');
       } finally {
         if (button.isConnected) {
           button.disabled = false;
@@ -2597,7 +2602,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         }
       }).catch((error) => {
         selector.replaceChildren(new Option('Recommended voice unavailable', ''));
-        if (status) status.textContent = error instanceof Error ? error.message : 'Idilewa voices could not be loaded.';
+        if (status) status.textContent = voiceErrorText(error, 'Idilewa voices could not be loaded.');
       });
     }
     const speechLanguageSelector = document.getElementById('plotweaver-speech-language');
@@ -2652,7 +2657,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       })
       .catch((error) => {
         if (status) {
-          status.textContent = `${error.message} Curated phrasebook entries remain available.`;
+          status.textContent = `${voiceErrorText(error, 'The translation service could not translate that text.')} Curated phrasebook entries remain available.`;
         }
       });
   }
@@ -4776,7 +4781,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           if (status) status.textContent = 'Transcript ready. Review it, then tap Send.';
           showToast('Voice captured. Review your transcript before sending.', 'success');
         } catch (error) {
-          if (status) status.textContent = error instanceof Error ? error.message : 'Plotweaver could not transcribe this recording.';
+          if (status) status.textContent = voiceErrorText(error, 'Plotweaver could not transcribe this recording.');
           showToast(error instanceof Error ? error.message : 'Plotweaver could not transcribe this recording.', 'error');
         }
       });
@@ -9169,7 +9174,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         void playPlotweaverSpeech(text, language).then((source) => {
           if (status) status.textContent = `Playing with ${voiceProviderLabel(source)}. The generated audio is not saved.`;
         }).catch((error) => {
-          if (status) status.textContent = error instanceof Error ? error.message : 'Idilewa could not generate this audio.';
+          if (status) status.textContent = voiceErrorText(error, 'Idilewa could not generate this audio.');
         });
         break;
       }

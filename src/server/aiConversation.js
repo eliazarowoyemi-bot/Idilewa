@@ -422,9 +422,11 @@ export function getAiProviderConfig(env = process.env) {
 }
 
 /**
- * Optional second provider, used only when the primary fails for a reason the
- * other provider might not share (credentials, credits, rate limits, outage).
- * Configured with AI_FALLBACK_PROVIDER; unset means no fallback.
+ * Second provider, used when the primary fails for a reason the other provider
+ * might not share (credentials, credits, rate limits, outage). Configured with
+ * AI_FALLBACK_PROVIDER. When that is unset, Gemini answers as the backup if this
+ * deployment already holds a Gemini key, because a chat that dies on an empty
+ * Hugging Face balance is worse than one answered by the documented default.
  */
 export function getAiFallbackConfigs(primaryProvider, env = process.env) {
   const requested = (env.AI_FALLBACK_PROVIDER || '')
@@ -447,6 +449,15 @@ export function getAiFallbackConfigs(primaryProvider, env = process.env) {
       configs.push(config);
     } catch {
       // A fallback that is not configured is skipped, not fatal.
+    }
+  }
+
+  if (!configs.length && primaryProvider !== 'gemini') {
+    try {
+      const gemini = getGeminiConfig(env);
+      if (gemini.apiKey) configs.push(gemini);
+    } catch {
+      // No Gemini key: the primary provider stays the only one.
     }
   }
   return configs;
