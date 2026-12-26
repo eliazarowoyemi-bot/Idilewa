@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import {
   MAX_CHAT_LENGTH,
+  cameraLabel,
   canShareScreen,
   createPeerId,
   describeMediaError,
@@ -12,6 +13,9 @@ import {
   formatDuration,
   iceServers,
   initials,
+  nextCameraId,
+  parseIceUrls,
+  turnConfigured,
   isRoomMessage,
   readRoomId,
   roomChannelName,
@@ -71,6 +75,63 @@ test('ice servers default to stun and take turn from the environment', () => {
   assert.equal(withTurn[1].username, 'tutor');
 
   assert.equal(iceServers({ VITE_TURN_URL: '  ' }).length, 1);
+});
+
+test('a relay list pasted from the provider becomes stun and turn entries', () => {
+  // The list arrives with commas, spaces and newlines depending on where it was
+  // copied from, so all three separators have to survive the trip.
+  const raw = [
+    'stun:stun.relay.example.ca:80',
+    'turn:global.relay.example.ca:80',
+    'turn:global.relay.example.ca:80?transport=tcp',
+    'turn:global.relay.example.ca:443',
+    'turns:global.relay.example.ca:443?transport=tcp',
+    'not-a-url',
+    'turn:global.relay.example.ca:80',
+  ].join('\n  ');
+
+  assert.deepEqual(parseIceUrls(raw), [
+    'stun:stun.relay.example.ca:80',
+    'turn:global.relay.example.ca:80',
+    'turn:global.relay.example.ca:80?transport=tcp',
+    'turn:global.relay.example.ca:443',
+    'turns:global.relay.example.ca:443?transport=tcp',
+  ], 'junk is dropped and repeats are collapsed once');
+
+  const servers = iceServers({ VITE_TURN_URL: raw, VITE_TURN_USERNAME: 'tutor', VITE_TURN_CREDENTIAL: 'secret' });
+  assert.equal(servers.length, 2);
+  assert.deepEqual(servers[0].urls, ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.relay.example.ca:80']);
+  assert.equal(servers[0].username, undefined, 'stun never carries turn credentials');
+  assert.equal(servers[1].urls.length, 4, 'four relays, udp and tcp on both ports');
+  assert.deepEqual(servers[1].urls, [
+    'turn:global.relay.example.ca:80',
+    'turn:global.relay.example.ca:80?transport=tcp',
+    'turn:global.relay.example.ca:443',
+    'turns:global.relay.example.ca:443?transport=tcp',
+  ]);
+  assert.equal(servers[1].username, 'tutor');
+  assert.equal(servers[1].credential, 'secret');
+  assert.equal(turnConfigured({ VITE_TURN_URL: raw }), true);
+  assert.equal(turnConfigured({}), false);
+  assert.equal(turnConfigured({ VITE_TURN_URL: 'stun:stun.example.org:19302' }), false);
+});
+
+test('a second camera is one press away, and a single camera says so', () => {
+  const front = { deviceId: 'front', label: 'Front camera' };
+  const back = { deviceId: 'back', label: 'Back camera' };
+  assert.equal(nextCameraId([front, back], 'front'), 'back');
+  assert.equal(nextCameraId([front, back], 'back'), 'front', 'the list wraps around');
+  assert.equal(nextCameraId([front, back], ''), 'front', 'no choice yet starts at the first lens');
+  assert.equal(nextCameraId([front, back], 'gone'), 'front', 'an unknown id falls back to the first lens');
+  assert.equal(nextCameraId([front], 'front'), 'front');
+  assert.equal(nextCameraId([], 'front'), '');
+  assert.equal(nextCameraId(['a', 'b'], 'a'), 'b', 'plain ids work too');
+
+  assert.match(cameraLabel(back, 1), /^Back camera/);
+  assert.match(cameraLabel(front, 0), /^Front camera/);
+  assert.match(cameraLabel({ deviceId: 'x', label: 'USB Video' }, 2), /^Camera 3 — USB Video$/);
+  assert.equal(cameraLabel({ deviceId: 'y', label: '' }, 0), 'Camera 1');
+  assert.equal(cameraLabel({ deviceId: 'z', label: 'FaceTime HD Camera' }, 0), 'Front camera — FaceTime HD Camera');
 });
 
 test('signals are validated before they touch a peer connection', () => {
@@ -261,7 +322,7 @@ test('a shared screen is the big picture, even with the camera off', () => {
 test('stopping a screen twice does not toast twice', () => {
   // The button, the browser bar and the track ending all call this.
   assert.match(room, /if \(!state\.screenStream && !state\.me\.screen\) return;/);
-  const stopBody = room.slice(room.indexOf('function stopScreen()'));
+  const stopBody = room.slice(room.indexOf('function stopScreen('));
   const toastCount = (stopBody.slice(0, stopBody.indexOf('\n}')).match(/toast\(/g) || []).length;
   assert.equal(toastCount, 1);
 });
@@ -269,8 +330,8 @@ test('stopping a screen twice does not toast twice', () => {
 test('my own tile plays the screen I am sending, so I can see it arrive', () => {
   assert.match(room, /const mine = state\.screenStream \|\| \(camLive \? state\.me\.stream : null\)/);
   assert.match(room, /state\.screenStream = display;/);
-  assert.match(room, /track\.addEventListener\('ended', \(\) => stopScreen\(\)\)/);
-  assert.match(room, /display\?\.getTracks\?\.\(\)\.forEach\(\(item\) => item\.stop\(\)\)/);
+  assert.match(room, /track\.addEventListener\('ended', \(\) => \{ void stopScreen\(\); \}\)/);
+  assert.match(room, /display\?\.getTracks\?\.\(\)\.forEach\(\(item\) => \{ try \{ item\.stop\(\); \} catch \(_\) \{ \/\* already gone \*\/ \} \}\)/);
 });
 
 test('the room never sends anyone to another website', () => {
@@ -323,6 +384,21 @@ test('a camera or microphone switched back on is asked for again, not just un-mu
   assert.match(room, /\.room-media-notice/);
   assert.match(room, /Starting camera…/);
   assert.match(room, /disabled/, 'the button cannot be pressed twice while the camera starts');
+});
+
+test('both people in the room can stop the camera, flip it, and the tutor hands the camera back after a share', () => {
+  assert.match(room, /data-room-action="cam-flip"/, 'the switch camera control exists');
+  assert.match(room, /async function switchCamera\(\)/, 'and it cycles to the next lens');
+  assert.match(room, /await switchDevice\('video', next\)/, 'through the same track swap the device list uses');
+  assert.match(room, /case 'cam-flip': void switchCamera\(\); break;/);
+  // The same control bar is painted for the host and for the learner, so a child
+  // can start or stop their own camera and reach the other lens on a phone.
+  assert.doesNotMatch(room.split('function controlsMarkup')[1].split('function renderRoom')[0], /isHost/, 'camera controls are not gated on being the tutor');
+  assert.match(room, /async function stopScreen\(\{ announce = true \} = \{\}\)/);
+  assert.match(room, /await requestMedia\(\['video'\]\)/, 'a camera switched off during a share is reopened');
+  assert.match(room, /await peer\.videoSender\.replaceTrack\(camera\)/, 'and the learner gets the camera back, not a frozen screen');
+  assert.match(room, /track\.addEventListener\('ended', \(\) => \{ void stopScreen\(\); \}\)/, "the browser's own stop-sharing bar goes through the same path");
+  assert.match(room, /screenStopping/, 'two stop events for one share only act once');
 });
 
 test('the email that says the lesson has started opens the Idilewa room', async () => {
