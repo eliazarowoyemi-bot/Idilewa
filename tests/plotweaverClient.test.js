@@ -91,6 +91,9 @@ test('the studio reports which voice services are live', async () => {
     assert.equal(String(url), '/api/plotweaver/status');
     return new Response(JSON.stringify({
       studioVoice: true,
+      studioVerified: 'ok',
+      studioReason: 'ok',
+      studioCheckedAt: '2026-12-26T08:00:00.000Z',
       fallbackVoice: false,
       voiceCloning: true,
       transcription: true,
@@ -101,6 +104,9 @@ test('the studio reports which voice services are live', async () => {
   try {
     assert.deepEqual(await getPlotweaverStatus(), {
       studioVoice: true,
+      studioVerified: 'ok',
+      studioReason: 'ok',
+      studioCheckedAt: '2026-12-26T08:00:00.000Z',
       fallbackVoice: false,
       voiceCloning: true,
       transcription: true,

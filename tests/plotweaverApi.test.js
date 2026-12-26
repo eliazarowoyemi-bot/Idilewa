@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import test from 'node:test';
-import plotweaverHandler from '../api/plotweaver/[...path].js';
+import plotweaverHandler, { resetStudioMemory } from '../api/plotweaver/[...path].js';
+
+/** The credits ledger is consulted before a voice call; it is not a voice provider. */
+function voiceHosts(hosts) {
+  return hosts.filter((host) => !host.endsWith('.supabase.co'));
+}
 
 function createResponse() {
   return {
@@ -519,7 +524,7 @@ test('an outage at the studio falls back to the Idilewa voice service', async ()
         assert.equal(response.statusCode, 200);
         assert.equal(response.headers['X-Voice-Provider'], 'idilewa');
         assert.equal(response.headers['Content-Type'], 'audio/wav');
-        assert.deepEqual(hosts, ['api.plotweaver.app', 'gemini.example.test']);
+        assert.deepEqual(voiceHosts(hosts), ['api.plotweaver.app', 'gemini.example.test']);
       },
     }),
   });
@@ -547,7 +552,7 @@ test('a named voice is never swapped for the fallback voice', async () => {
           body,
         }), response);
         assert.equal(response.statusCode, 404);
-        assert.deepEqual(hosts, ['api.plotweaver.app']);
+        assert.deepEqual(voiceHosts(hosts), ['api.plotweaver.app']);
         assert.doesNotMatch(JSON.stringify(response.body), /detail/);
       },
     }),
@@ -789,6 +794,115 @@ test('a gated studio reports the provider reason when nothing can speak', async 
         assert.equal(response.body.providerStatus, 403);
         assert.equal(response.body.providerMessage, 'Speech is not enabled for this plan.');
         assert.match(response.body.error, /Plotweaver dashboard/);
+      },
+    }),
+  });
+});
+
+test('an expired account still speaks in the backup voice, even for a named voice', async () => {
+  resetStudioMemory();
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async (url) => {
+        if (new URL(String(url)).host === 'api.plotweaver.app') {
+          return new Response(JSON.stringify({
+            detail: { code: 'access_expired', message: 'Your access period has ended. Contact PlotWeaver to continue.' },
+          }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+        }
+        return geminiTtsResponse();
+      },
+      run: async () => {
+        const response = createResponse();
+        const body = Buffer.from(JSON.stringify({
+          text: 'Ẹ káàárọ̀',
+          language: 'yo',
+          voice_id: 'aderonke',
+        }));
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), response);
+
+        assert.equal(response.statusCode, 200, 'silence teaches nothing, so the backup answers');
+        assert.equal(response.headers['X-Voice-Provider'], 'idilewa', 'and the page can say whose voice it is');
+        assert.equal(response.headers['Content-Type'], 'audio/wav');
+      },
+    }),
+  });
+});
+
+test('status reports what Plotweaver last said instead of trusting the key', async () => {
+  resetStudioMemory();
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async (url) => {
+        if (new URL(String(url)).host === 'api.plotweaver.app') {
+          return new Response(JSON.stringify({
+            detail: { code: 'access_expired', message: 'Your access period has ended.' },
+          }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+        }
+        return geminiTtsResponse();
+      },
+      run: async () => {
+        const before = createResponse();
+        await plotweaverHandler(request({ path: 'status' }), before);
+        assert.equal(before.body.studioVoice, true, 'the key is present');
+        assert.equal(before.body.studioVerified, 'unknown', 'but nothing has been proven yet');
+        assert.equal(before.body.voiceCloning, true);
+
+        const body = Buffer.from(JSON.stringify({ text: 'Báwo ni?', language: 'yo' }));
+        const speech = createResponse();
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), speech);
+        assert.equal(speech.statusCode, 200);
+
+        const after = createResponse();
+        await plotweaverHandler(request({ path: 'status' }), after);
+        assert.equal(after.body.studioVoice, true);
+        assert.equal(after.body.studioVerified, 'blocked');
+        assert.equal(after.body.studioReason, 'access_expired');
+        assert.equal(after.body.voiceCloning, false, 'a refused account cannot clone a voice either');
+        assert.match(after.body.studioCheckedAt, /^\d{4}-\d{2}-\d{2}T/);
+      },
+    }),
+  });
+});
+
+test('status says the studio is live once it has answered a real call', async () => {
+  resetStudioMemory();
+  await withVoiceEnv({
+    run: () => withMocks({
+      fetchMock: async (url) => {
+        if (new URL(String(url)).host === 'api.plotweaver.app') {
+          return new Response(new Uint8Array([1, 2, 3, 4]), {
+            status: 200,
+            headers: { 'Content-Type': 'audio/wav' },
+          });
+        }
+        return geminiTtsResponse();
+      },
+      run: async () => {
+        const body = Buffer.from(JSON.stringify({ text: 'Báwo ni?', language: 'yo' }));
+        const speech = createResponse();
+        await plotweaverHandler(request({
+          method: 'POST',
+          path: 'speech',
+          headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+          body,
+        }), speech);
+        assert.equal(speech.headers['X-Voice-Provider'], 'plotweaver');
+
+        const status = createResponse();
+        await plotweaverHandler(request({ path: 'status' }), status);
+        assert.equal(status.body.studioVerified, 'ok');
+        assert.equal(status.body.studioReason, 'ok');
+        assert.equal(status.body.voiceCloning, true);
       },
     }),
   });
