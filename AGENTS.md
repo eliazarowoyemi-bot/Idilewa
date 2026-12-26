@@ -186,6 +186,8 @@ Re-apply that in a fresh workspace before pushing.
 
 The splash in `index.html` is a welcome, never a gate. It may hold the page for one bounce of the wordmark (about 2 seconds) and must end on a tap, a key or a touch. Do not raise the hold time and do not ship it without a skip.
 
+The wordmark is a slot roll: seven `.id-splash__slot` columns, each holding a `.id-splash__slot-track` that settles on its letter. The target letter is the first cell in each track and the decoys follow below; the track starts translated to the last decoy and rolls down to zero. Keep the markup in `index.html` and `src/splashReveal.js` in step, and keep the reduced-motion rule pinning the track at `translateY(0)`.
+
 ## Reference Material
 
 `design-systems/duolingo/DESIGN.md` is a third-party reference kept for motion timing, layout rhythm and typographic scale only. Its palette is never adopted: Idilewa's colours come from the tokens in `design-system.css` and nowhere else.

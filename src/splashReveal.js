@@ -1,4 +1,22 @@
 const SPLASH_DURATION_MS = 2200;
+const SLOT_WORD = [
+  ['Ì', 'í', '1', 'i', 'l', 'I'],
+  ['d', 'p', 'b', 'e', 'a', 'o'],
+  ['í', 'ì', 'i', '1', 'l', 'I'],
+  ['l', 'i', '1', 'í', 'ì', 'i'],
+  ['é', 'è', 'e', 'c', 'a', 'o'],
+  ['w', 'v', 'u', 'n', 'y', 'v'],
+  ['a', 's', 'u', 'c', 'e', 'o'],
+];
+
+function slotWordMarkup() {
+  const slots = SLOT_WORD.map((cells, index) => `<span class="id-splash__slot" style="--slot-delay:${index * 55}ms">`
+    + '<span class="id-splash__slot-track" aria-hidden="true">'
+    + cells.map((cell) => `<span>${cell}</span>`).join('')
+    + '</span></span>').join('');
+  return `<span class="id-splash__word id-splash__title" aria-label="Ìdíléwa">${slots}</span>`;
+}
+
 function markSvg() {
   return `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
     <circle class="id-splash__ring" cx="32" cy="32" r="27" fill="none" stroke="#FFFFFF" stroke-width="5.5" pathLength="1" stroke-linecap="round" transform="rotate(-90 32 32)"/>
@@ -17,7 +35,7 @@ function ensureOverlay() {
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `<div class="id-splash__brand">
     <span class="id-splash__mark">${markSvg()}</span>
-    <span class="id-splash__word id-splash__title">Ìdíléwa</span>
+    ${slotWordMarkup()}
   </div>`;
   document.body.prepend(overlay);
   return overlay;
