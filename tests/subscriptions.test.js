@@ -6,6 +6,7 @@ import { validateChildRegistration } from '../src/server/childRegistration.js';
 import {   readStripePublishableKey, readStripeSecretKey, stripeSecretKeyStatus,
   readBankTransferConfig,
   describeCheckoutStripeError,
+  summarizeStripeAccount,
   validatePaidPlan,
   buildStripeCheckoutSessionParams,
   readCheckoutPaymentMethod,
@@ -249,6 +250,27 @@ test('checkout turns Stripe failures into clear, safe messages', () => {
     statusCode: 500,
     message: 'Stripe is down',
   }).message, /Stripe could not prepare the payment form/);
+});
+
+test('the Stripe diagnostic names what is still required', () => {
+  const summary = summarizeStripeAccount({
+    charges_enabled: false,
+    payouts_enabled: false,
+    details_submitted: true,
+    requirements: {
+      disabled_reason: 'requirements.pending_verification',
+      currently_due: ['external_account', 7, 'company.tax_id'],
+      past_due: ['individual.verification.document'],
+      pending_verification: ['company.verification.document'],
+    },
+  });
+  assert.equal(summary.stripeAccountStatus, 'account-not-active');
+  assert.equal(summary.stripeDetailsSubmitted, true);
+  assert.equal(summary.stripeDisabledReason, 'requirements.pending_verification');
+  assert.deepEqual(summary.stripeRequirementsDue, ['external_account', 'company.tax_id']);
+  assert.deepEqual(summary.stripeRequirementsPastDue, ['individual.verification.document']);
+  assert.deepEqual(summary.stripeRequirementsPending, ['company.verification.document']);
+  assert.equal(summarizeStripeAccount({ charges_enabled: true }).stripeAccountStatus, 'ready');
 });
 
 test('a subscription checkout without a session omits the zoom session metadata', () => {
