@@ -61,6 +61,9 @@ const state = {
   screenStopping: false,
   isHost: false,
   isTutor: false,
+  isLearner: false,
+  shareAsk: null,
+  shareSource: '',
   hostRequest: null,
   devices: { video: [], audio: [] },
   deviceIds: storedDeviceIds(),
@@ -262,6 +265,9 @@ function injectStyle() {
       .device-row label{flex:1 1 120px;font-size:12px}
       .device-row select{min-height:44px;padding:0 8px}
     }
+    /* A shared screen always owns the big tile, including on a phone where my
+       own tile otherwise floats in a small corner. */
+    .stage.is-presenting .tile.is-screen{position:relative;inset:auto;top:auto;right:auto;bottom:auto;width:auto;max-width:100%;z-index:1}
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   `;
   document.head.appendChild(style);
@@ -320,6 +326,7 @@ async function loadRoom(roomId) {
   }
   state.isHost = room?.isHost === true;
   state.isTutor = room?.isTutor === true;
+  state.isLearner = room?.isLearner === true;
   return room;
 }
 
@@ -335,6 +342,7 @@ async function refreshHost() {
       const room = await fetchRoom(state.roomId, await sessionToken());
       const wasTutor = state.isTutor;
       state.isTutor = room?.isTutor === true;
+      state.isLearner = room?.isLearner === true;
       if (room?.isHost !== true) {
         // A tutor account that is signed in but not the lesson owner still gets
         // the reason and the tutor controls, never a dead greyed control.
@@ -609,8 +617,8 @@ function renderPanel() {
  */
 function hostHint() {
   if (!state.isHost) return '';
-  if (!screenSupported()) {
-    return '<p class="note">You are the tutor for this lesson. The camera and microphone work on this device. Screen sharing needs a laptop or desktop, so open this room on a computer to share your screen with the child.</p>';
+  if (shareMode() === 'none') {
+    return '<p class="note">You are the tutor for this lesson. The camera and microphone work on this device. Screen sharing needs a browser that can capture the screen, so open this room in Chrome, Edge or Safari on a computer to share your screen with the child.</p>';
   }
   return `<div class="room-host-actions">
       <p class="note">You are the tutor for this lesson. Share a worksheet, a book page or your whole screen with the child so they can follow along.</p>
@@ -625,11 +633,12 @@ function hostHint() {
 function hostScreenBanner() {
   if (state.phase !== 'live') return '';
   if (!state.isHost) {
-    // A signed-in tutor whose account the room did not tie to this lesson gets
-    // the reason in plain words, so nobody hunts for a share control that hides.
+    // A signed-in tutor whose account the room did not tie to this lesson can
+    // still present, so say that plainly instead of hiding the control.
     if (!state.isTutor) return '';
     return `<div class="room-host-banner" role="status">
-        <p><strong>Sign in as the tutor who created this lesson.</strong> That tutor can share the screen with the child.</p>
+        <p><strong>You are signed in as a tutor, not the tutor who created this lesson.</strong> You can still share your screen, and the lesson's tutor can share theirs.</p>
+        <button type="button" class="btn primary" data-room-action="screen">Share screen</button>
       </div>`;
   }
   if (state.me.screen) {
@@ -638,18 +647,39 @@ function hostScreenBanner() {
         <button type="button" class="btn" data-room-action="screen">Stop sharing</button>
       </div>`;
   }
-  if (!screenSupported()) {
+  if (shareMode() === 'none') {
     // The button still carries its name for the tutor, and it explains the one
-    // thing that is missing: a computer with screen capture.
+    // thing that is missing: a browser that can capture the screen.
     return `<div class="room-host-banner" role="status">
         <p><strong>You are the tutor for this lesson.</strong> Screen sharing needs a laptop or desktop. Open this room on a computer to share your screen with the child.</p>
-        <button type="button" class="btn primary" data-room-action="screen">Share screen with child</button>
+        <button type="button" class="btn primary" data-room-action="screen-explain">Share screen with child</button>
       </div>`;
   }
   return `<div class="room-host-banner" role="status">
       <p><strong>You are the tutor for this lesson.</strong> Share your screen with the child so they can follow along.</p>
       <button type="button" class="btn primary" data-room-action="screen">Share screen with child</button>
+      <button type="button" class="btn" data-room-action="ask-share">Ask child to share</button>
     </div>`;
+}
+
+/**
+ * The tutor can ask the child to present their work. The request is a signal, not
+ * a command: the child sees a banner and chooses whether to share.
+ */
+function shareAskBanner() {
+  if (state.phase !== 'live') return '';
+  const ask = state.shareAsk;
+  if (!ask || ask.from === state.me.id || state.me.screen) return '';
+  return `<div class="room-host-banner" role="status">
+      <p><strong>${escapeHtml(nameOf(ask.from))} asked you to share your screen.</strong> Everyone in the room will see it.</p>
+      <button type="button" class="btn primary" data-room-action="screen">Share screen</button>
+      <button type="button" class="btn" data-room-action="share-dismiss">Not now</button>
+    </div>`;
+}
+
+function refreshShareAsk() {
+  const slot = document.getElementById('roomShareAsk');
+  if (slot) slot.innerHTML = shareAskBanner();
 }
 
 /** Screen sharing is a browser feature on computers, not on most phones. */
@@ -749,6 +779,31 @@ function screenSupported() {
   return Boolean(globalThis.navigator?.mediaDevices?.getDisplayMedia);
 }
 
+/** A phone or tablet cannot capture its screen in most browsers, but its camera
+ * can still show a worksheet or a page of work, so it can present too. */
+function cameraShareSupported() {
+  if (globalThis.isSecureContext === false) return false;
+  return Boolean(globalThis.navigator?.mediaDevices?.getUserMedia);
+}
+
+/** How this device can present: 'screen', 'camera' or 'none'. */
+function shareMode() {
+  if (screenSupported()) return 'screen';
+  if (cameraShareSupported()) return 'camera';
+  return 'none';
+}
+
+function shareActionLabel() {
+  if (state.me.screen) return 'Stop sharing';
+  if (state.isHost) return 'Share screen with child';
+  if (state.isLearner) return 'Share screen with tutor';
+  return 'Share screen';
+}
+
+function noShareReason() {
+  return 'Screen sharing is not available in this browser. Open this room in Chrome, Edge or Safari on a computer, or update your browser.';
+}
+
 /**
  * One press moves the call to the next lens. The old track is stopped and a new
  * one replaces it on every open sender, so nobody renegotiates or reloads, and
@@ -772,24 +827,20 @@ async function switchCamera() {
 }
 
 /**
- * Only the tutor who created the lesson gets the screen control. A learner who
- * opened the same link sees the shared screen, never the button.
+ * Everyone in the lesson can present: the tutor shares the worksheet and the
+ * child shares their work. The label names the other person in the room.
  */
 function shareControlMarkup() {
-  const supported = screenSupported();
-  const canShare = canShareScreen({ isHost: state.isHost, supported });
+  const supported = canShareScreen({ supported: shareMode() !== 'none' });
   const sharing = Boolean(state.me.screen);
-  if (canShare) {
-    return `<button type="button" class="ctrl ${sharing ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${sharing}" title="${sharing ? 'Stop sharing your screen' : 'Share screen with child'}">${ICONS.screen}<span class="label">${sharing ? 'Stop sharing' : 'Share screen with child'}</span></button>`;
+  const label = shareActionLabel();
+  if (supported) {
+    return `<button type="button" class="ctrl ${sharing ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${sharing}" aria-label="${label}" title="${sharing ? 'Stop sharing your screen' : label}">${ICONS.screen}<span class="label">${label}</span></button>`;
   }
-  // A tutor always sees the control by name. A tap explains what is missing —
-  // the lesson creator's sign-in, or a computer with screen capture — instead
-  // of a dead grey button that looks like a missing feature.
-  if (!state.isTutor) return '';
-  const reason = !state.isHost
-    ? 'Only the tutor who created this lesson can share the screen. Sign in as that tutor to share.'
-    : 'Screen sharing needs a laptop or desktop. Open this room on a computer to share your screen with the child.';
-  return `<button type="button" class="ctrl" data-room-action="screen-explain" title="${reason}" aria-label="${reason}">${ICONS.screen}<span class="label">Share screen with child</span></button>`;
+  // Every participant sees the control by name. A tap explains what is missing —
+  // a browser with screen capture — instead of a dead grey button.
+  const reason = noShareReason();
+  return `<button type="button" class="ctrl" data-room-action="screen-explain" title="${reason}" aria-label="${reason}">${ICONS.screen}<span class="label">Share screen</span></button>`;
 }
 
 function controlsMarkup() {
@@ -825,6 +876,7 @@ function renderRoom() {
       ${mediaNotice()}
       ${blockedNotice()}
       ${hostScreenBanner()}
+      <div id="roomShareAsk">${shareAskBanner()}</div>
       <div id="roomPresenter"></div>
       <div class="room-body no-panel" id="roomBody">
         <div class="stage" id="roomStage" aria-label="Lesson participants"></div>
@@ -1311,6 +1363,13 @@ async function handleSignal(message) {
     syncStage();
     return;
   }
+  if (message.type === 'share-ask') {
+    if (message.from === state.me.id) return;
+    state.shareAsk = { from, at: Date.now() };
+    refreshShareAsk();
+    toast(`${nameOf(from)} asked you to share your screen.`);
+    return;
+  }
   if (message.type === 'record-ask') {
     state.record.votes = [];
     state.record.ask = { id: String(message.askId), by: from, at: Date.now() };
@@ -1576,19 +1635,16 @@ async function stopScreen({ announce = true } = {}) {
     state.me.screen = false;
     display?.getTracks?.().forEach((item) => { try { item.stop(); } catch (_) { /* already gone */ } });
 
-    let camera = state.me.cam ? trackOf(state.me.stream, 'video') : null;
-    if (!camera) {
-      state.me.cam = true;
-      renderRoom();
-      await requestMedia(['video']);
-      camera = trackOf(state.me.stream, 'video');
-    }
+    // Hand the video sender back to the camera when one is live. No camera is
+    // not a reason to force one on: the tile returns to the person's initials.
+    const camera = trackOf(state.me.stream, 'video');
     if (camera) camera.enabled = true;
+    state.shareSource = '';
 
     for (const peer of state.peers.values()) {
       if (!peer.videoSender) continue;
       try {
-        await peer.videoSender.replaceTrack(camera);
+        await peer.videoSender.replaceTrack(camera || null);
       } catch (_) {
         /* a peer that left mid-swap needs nothing */
       }
@@ -1606,26 +1662,48 @@ async function toggleScreen() {
     void stopScreen();
     return;
   }
-  if (!state.isHost) {
-    toast('Only the tutor who created this lesson can share the screen.');
+  const mode = shareMode();
+  if (mode === 'none') {
+    toast(noShareReason());
     return;
   }
-  if (!screenSupported()) {
-    toast('Screen sharing needs a laptop or desktop. Open this room on a computer to share your screen with the child.');
-    return;
-  }
-  let display;
-  try {
-    display = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: 15, width: { ideal: 1920 }, height: { ideal: 1080 } },
-      audio: false,
-    });
-  } catch (error) {
-    // Closing the picker is a decision, not a failure.
-    if (error?.name !== 'NotAllowedError') {
-      toast('The screen could not be shared. Try again and pick a window or your whole screen.');
+  state.shareAsk = null;
+  refreshShareAsk();
+  let display = null;
+  let source = mode;
+  if (mode === 'screen') {
+    try {
+      display = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 15, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+    } catch (error) {
+      // Closing the picker is a decision, not a failure. A browser that says it
+      // cannot capture the screen hands over to the camera instead.
+      if (error?.name === 'NotAllowedError') return;
+      if (cameraShareSupported() && /NotSupported|TypeError/i.test(String(error?.name || ''))) {
+        source = 'camera';
+      } else {
+        toast('The screen could not be shared. Try again and pick a window or your whole screen.');
+        return;
+      }
     }
-    return;
+  }
+  if (!display) {
+    // A phone or tablet shows the page with the rear camera. The stream is a
+    // separate capture, so the person's own camera tile is not disturbed.
+    try {
+      display = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+    } catch (error) {
+      if (error?.name !== 'NotAllowedError') {
+        toast('The camera could not be opened to share your page. Try again.');
+      }
+      return;
+    }
+    source = 'camera';
   }
   const track = display?.getVideoTracks?.()[0];
   if (!track) {
@@ -1637,6 +1715,7 @@ async function toggleScreen() {
   try { track.contentHint = 'detail'; } catch (_) { /* older browsers ignore it */ }
   state.screenStream = display;
   state.screenTrack = track;
+  state.shareSource = source;
   // The browser's own "Stop sharing" bar ends the track without telling us;
   // the ended event is how the room learns to hand the camera back.
   track.addEventListener('ended', () => { void stopScreen(); });
@@ -1651,7 +1730,9 @@ async function toggleScreen() {
   state.me.screen = true;
   broadcastMedia();
   renderRoom();
-  toast('You are sharing your screen. Everyone in the room can see it.');
+  toast(source === 'camera'
+    ? 'This device cannot capture the screen, so your camera is showing your page. Everyone in the room can see it.'
+    : 'You are sharing your screen. Everyone in the room can see it.');
 }
 
 function leave({ silent = false } = {}) {
@@ -1675,6 +1756,8 @@ function leave({ silent = false } = {}) {
   releaseTracks(state.me.stream);
   state.me.stream = null;
   state.me.screen = false;
+  state.shareSource = '';
+  state.shareAsk = null;
   state.me.pending = '';
   if (!silent) showLeft();
 }
@@ -2005,10 +2088,19 @@ function onAction(action) {
     case 'reconnect': reconnectPeers(); break;
     case 'screen': void toggleScreen(); break;
     case 'join-share': void joinThenShare(); break;
+    case 'ask-share': {
+      if (!state.isHost) break;
+      sendSignal({ type: 'share-ask' });
+      toast('Asked the child to share their screen.');
+      break;
+    }
+    case 'share-dismiss': {
+      state.shareAsk = null;
+      refreshShareAsk();
+      break;
+    }
     case 'screen-explain': {
-      toast(!state.isHost
-        ? 'Only the tutor who created this lesson can share the screen. Sign in as that tutor to share.'
-        : 'Screen sharing needs a laptop or desktop. Open this room on a computer to share your screen with the child.');
+      toast(noShareReason());
       break;
     }
     case 'people': togglePanel('people'); break;

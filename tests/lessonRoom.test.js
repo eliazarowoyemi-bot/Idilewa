@@ -137,6 +137,7 @@ test('a second camera is one press away, and a single camera says so', () => {
 test('signals are validated before they touch a peer connection', () => {
   assert.equal(isRoomMessage({ type: 'hello' }), true);
   assert.equal(isRoomMessage({ type: 'bye' }), true);
+  assert.equal(isRoomMessage({ type: 'share-ask' }), true);
   assert.equal(isRoomMessage({ type: 'offer', sdp: { type: 'offer', sdp: 'v=0' } }), true);
   assert.equal(isRoomMessage({ type: 'offer' }), false);
   assert.equal(isRoomMessage({ type: 'answer', sdp: 'v=0' }), false);
@@ -201,17 +202,19 @@ test('the room is a real call: camera, microphone, screen share and peer connect
   assert.match(room, /data-room-action="chat"/);
 });
 
-test('only the tutor who created the lesson may share a screen', () => {
-  assert.equal(canShareScreen({ isHost: true, supported: true }), true);
-  assert.equal(canShareScreen({ isHost: false, supported: true }), false);
-  assert.equal(canShareScreen({ isHost: true, supported: false }), false);
-  assert.equal(canShareScreen(), false);
+test('the tutor and the child can both share a screen', () => {
+  assert.equal(canShareScreen({ supported: true }), true);
+  assert.equal(canShareScreen({ supported: true, isHost: true }), true);
+  assert.equal(canShareScreen({ supported: true, isLearner: true }), true);
+  assert.equal(canShareScreen({ supported: false }), false);
+  assert.equal(canShareScreen(), true, 'every participant in the room may present');
 
   // The control is built by one function, and that function asks the rule.
-  assert.match(room, /const supported = screenSupported\(\);/);
-  assert.match(room, /const canShare = canShareScreen\(\{ isHost: state\.isHost, supported \}\)/);
-  assert.match(room, /if \(canShare\) \{/);
-  assert.match(room, /Only the tutor who created this lesson can share the screen/);
+  assert.match(room, /const supported = canShareScreen\(\{ supported: shareMode\(\) !== 'none' \}\)/);
+  assert.match(room, /if \(supported\) \{/);
+  assert.match(room, /Share screen with child/);
+  assert.match(room, /Share screen with tutor/);
+  assert.match(room, /if \(state\.isLearner\) return 'Share screen with tutor';/);
 });
 
 test('the host cannot miss the screen control once the lesson is live', () => {
@@ -228,15 +231,14 @@ test('the host cannot miss the screen control once the lesson is live', () => {
   assert.match(room, /async function joinThenShare\(\) \{\n  await join\(\);/);
   assert.match(room, /case 'join-share': void joinThenShare\(\); break;/);
 
-  // A tutor always sees the control by name; a tap explains what is missing.
+  // Every participant sees the control by name; a tap explains what is missing.
   assert.match(room, /case 'screen-explain': \{/);
   assert.match(room, /if \(!state\.isTutor\) return '';/);
   assert.match(room, /data-room-action="screen-explain"/);
-  assert.match(room, /Share screen with child<\/span><\/button>`;/);
 
-  // A phone cannot capture its own screen, so the host still gets the button
-  // and the banner explains the one thing that is missing.
-  assert.match(room, /if \(!screenSupported\(\)\) \{\n    \/\/ The button still carries its name for the tutor/);
+  // A browser that cannot capture its own screen still gets the button and the
+  // banner explains the one thing that is missing.
+  assert.match(room, /if \(shareMode\(\) === 'none'\) \{\n    \/\/ The button still carries its name for the tutor/);
   assert.match(room, /Screen sharing needs a laptop or desktop\. Open this room on a computer to share your screen with the child\./);
 });
 
@@ -297,17 +299,19 @@ test('the booking owner counts as the host when the meeting row disagrees', () =
   assert.match(server, /return hosts\.has\(userId\);/);
   assert.match(server, /const isHost = await callerIsHost\(admin, userId, meeting\);/);
   assert.match(server, /const isTutor = await callerIsTutor\(admin, userId\);/);
+  assert.match(server, /const isLearner = await callerIsLearner\(admin, userId\);/);
 });
 
 test('the room learns who the host is from the server, not from the browser', () => {
   assert.match(room, /Authorization: `Bearer \$\{token\}`/);
   assert.match(room, /state\.isHost = room\?\.isHost === true;/);
   assert.match(room, /state\.isTutor = room\?\.isTutor === true;/);
+  assert.match(room, /state\.isLearner = room\?\.isLearner === true;/);
   assert.match(server, /const isHost = await callerIsHost\(admin, userId, meeting\);/);
   assert.match(server, /\.select\('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at,educator_id'\)/);
   // The host id decides the answer; it is never handed to the browser.
   assert.doesNotMatch(server, /educator_id:\s*meeting\.educator_id/);
-  assert.match(server, /isHost,\n      isTutor,\n      id: meeting\.id,/);
+  assert.match(server, /isHost,\n      isTutor,\n      isLearner,\n      id: meeting\.id,/);
 });
 
 test('a shared screen is the big picture, even with the camera off', () => {
@@ -413,10 +417,30 @@ test('both people in the room can stop the camera, flip it, and the tutor hands 
   // can start or stop their own camera and reach the other lens on a phone.
   assert.doesNotMatch(room.split('function controlsMarkup')[1].split('function renderRoom')[0], /isHost/, 'camera controls are not gated on being the tutor');
   assert.match(room, /async function stopScreen\(\{ announce = true \} = \{\}\)/);
-  assert.match(room, /await requestMedia\(\['video'\]\)/, 'a camera switched off during a share is reopened');
-  assert.match(room, /await peer\.videoSender\.replaceTrack\(camera\)/, 'and the learner gets the camera back, not a frozen screen');
+  assert.match(room, /await peer\.videoSender\.replaceTrack\(camera \|\| null\)/, 'and the learner gets the camera back, not a frozen screen, without forcing a camera on');
   assert.match(room, /track\.addEventListener\('ended', \(\) => \{ void stopScreen\(\); \}\)/, "the browser's own stop-sharing bar goes through the same path");
   assert.match(room, /screenStopping/, 'two stop events for one share only act once');
+});
+
+test('the child can present too, and a phone presents with its camera', () => {
+  assert.match(room, /isLearner: false/);
+  assert.match(room, /function cameraShareSupported\(\)/);
+  assert.match(room, /function shareMode\(\)/);
+  assert.match(room, /async function toggleScreen\(\)/);
+  assert.match(room, /data-room-action="ask-share">Ask child to share<\/button>/);
+  assert.match(room, /data-room-action="share-dismiss">Not now<\/button>/);
+  assert.match(room, /sendSignal\(\{ type: 'share-ask' \}\)/);
+  assert.match(room, /if \(message\.type === 'share-ask'\)/);
+  assert.match(room, /<div id="roomShareAsk">/);
+  assert.match(room, /facingMode: \{ ideal: 'environment' \}/);
+  assert.match(room, /This device cannot capture the screen, so your camera is showing your page\./);
+  assert.match(room, /state\.shareSource = source;/);
+  assert.match(server, /async function callerIsLearner\(admin, userId\)/);
+  assert.match(server, /isLearner,/);
+  // A shared screen keeps the big tile on a phone too, even for my own tile.
+  assert.match(room, /\.stage\.is-presenting \.tile\.is-screen\{position:relative;inset:auto/);
+  // The share control has a name for screen readers on a phone, where the label is hidden.
+  assert.match(room, /aria-label="\$\{label\}"/);
 });
 
 test('the email that says the lesson has started opens the Idilewa room', async () => {

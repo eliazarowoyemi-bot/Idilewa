@@ -123,32 +123,40 @@ private-profile migration is the only pending migration before applying it.
 
 ## Lesson room screen sharing and relay
 
-The lesson room at `/lesson-room?room=<meeting-id>` lets the tutor share their
-screen so the learner sees the worksheet while they talk.
+The lesson room at `/lesson-room?room=<meeting-id>` lets the tutor and the child
+share their screens so each sees the worksheet or the other's work while they talk.
 
-- **Who may share:** only the tutor whose `educator_zoom_meetings.educator_id`
-  matches the signed-in session. `/api/dashboard/lesson-room` checks the
-  `Authorization: Bearer <token>` header and answers `isHost: true|false`; the
-  tutor's id itself never leaves the server.
-- **Who may watch:** anyone holding the room link. The learner never gets the
-  share control; the shared screen becomes the full-width tile with the faces
-  underneath, and a strip says who is presenting.
+- **Who may share:** everyone holding the room link — the tutor and the child
+  alike. Each person has their own video sender, so both can share at the same
+  time. `/api/dashboard/lesson-room` checks the `Authorization: Bearer <token>`
+  header and answers `isHost`, `isTutor` and `isLearner`; the tutor's id itself
+  never leaves the server. The tutor's control says **Share screen with child**,
+  the child's says **Share screen with tutor**.
+- **Asking the child to present:** the tutor's banner has **Ask child to share**.
+  The child gets a banner that names the tutor, with **Share screen** and
+  **Not now**; the room never turns a child's share on by itself.
+- **Who may watch:** anyone holding the room link. The shared screen becomes the
+  full-width tile with the faces underneath, and a strip says who is presenting.
+  On a phone, a shared screen also owns the big tile, including your own.
 - **Camera controls for both people:** stop/start video and, when the device
   reports a second lens, **Switch camera**. Both controls are painted for the
   tutor and the learner alike.
-- **Browser support:** `getDisplayMedia` is a desktop feature. Chrome, Edge,
-  Firefox and Safari on macOS support it; iOS and most Android browsers do not,
-  so the tutor still sees the **Share screen with child** control, and a banner
-  explains that a laptop or desktop is needed, instead of a dead grey button.
-- **Host recognition:** `/api/dashboard/lesson-room` answers `isHost` and
-  `isTutor` from the signed-in token (the owner's id never leaves the server).
-  A signed-in tutor who did not create the lesson sees the reason the share
-  control cannot open, by name.
+- **Browser support:** Chrome, Edge, Firefox and Safari on macOS support
+  `getDisplayMedia`. When a browser has no screen capture (iOS Safari, most
+  phone browsers), the same share control opens the rear camera instead, so a
+  phone or tablet can still show a page of work. The room says so in a toast.
+  With neither capture method, the control stays named, and a tap explains why.
+- **Host recognition:** `/api/dashboard/lesson-room` answers `isHost`,
+  `isTutor` and `isLearner` from the signed-in token (the owner's id never
+  leaves the server). A signed-in tutor who did not create the lesson is told
+  they can still share.
 - **Live camera tiles:** initials are the fallback only. A tile with a live video
   track hides `.tile-avatar`, so the picture is never covered in the room. The
   pre-join preview and the live room now use the same camera track.
 - **Camera off is fine:** the screen plays even when the camera is off, and
-  stopping the share hands the video sender back to the camera.
+  stopping the share hands the video sender back to the camera when one is live,
+  or to the person's initials when it is not. A stopped share never forces a
+  camera on.
 
 ### TURN relay
 

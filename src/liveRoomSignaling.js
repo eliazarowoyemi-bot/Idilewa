@@ -6,7 +6,7 @@
  */
 
 export const ROOM_CAPACITY = 6;
-export const MESSAGE_TYPES = new Set(['hello', 'offer', 'answer', 'ice', 'media', 'chat', 'bye', 'record-ask', 'record-vote', 'record-start', 'record-stop']);
+export const MESSAGE_TYPES = new Set(['hello', 'offer', 'answer', 'ice', 'media', 'chat', 'bye', 'share-ask', 'record-ask', 'record-vote', 'record-start', 'record-stop']);
 export const MAX_CHAT_LENGTH = 1000;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -240,12 +240,12 @@ export function roomPhase(room, now = Date.now()) {
 }
 
 /**
- * The screen belongs to the tutor who created the lesson. A learner joining the
- * room never gets the control, so a lesson cannot turn into two people fighting
- * over the same video sender.
+ * Everyone in the lesson can present: the tutor shares the worksheet and the
+ * child shares their work when the tutor asks. The room link is the invite, and
+ * each person has their own video sender, so two shares never collide.
  */
-export function canShareScreen({ isHost = false, supported = true } = {}) {
-  return Boolean(isHost) && Boolean(supported);
+export function canShareScreen({ supported = true } = {}) {
+  return Boolean(supported);
 }
 
 /**

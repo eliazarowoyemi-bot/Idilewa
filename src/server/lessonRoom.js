@@ -73,19 +73,28 @@ async function callerIsHost(admin, userId, meeting) {
  * the share control and the reason it cannot share yet, without ever handing
  * out the meeting owner's id.
  */
-async function callerIsTutor(admin, userId) {
-  if (!userId) return false;
+async function callerRole(admin, userId) {
+  if (!userId) return '';
   try {
     const { data, error } = await admin
       .from('profiles')
       .select('role')
       .eq('id', userId)
       .maybeSingle();
-    if (error) return false;
-    return ['educator', 'tutor'].includes(data?.role);
+    if (error) return '';
+    return typeof data?.role === 'string' ? data.role : '';
   } catch {
-    return false;
+    return '';
   }
+}
+
+async function callerIsTutor(admin, userId) {
+  return ['educator', 'tutor'].includes(await callerRole(admin, userId));
+}
+
+/** A child or adult learner account, so the room labels their share control. */
+async function callerIsLearner(admin, userId) {
+  return ['child', 'adult'].includes(await callerRole(admin, userId));
 }
 
 function getAdminClient() {
@@ -140,6 +149,7 @@ export default async function handler(req, res) {
   const userId = await callerUserId(req, admin);
   const isHost = await callerIsHost(admin, userId, meeting);
   const isTutor = await callerIsTutor(admin, userId);
+  const isLearner = await callerIsLearner(admin, userId);
 
   // The room never hands out an external meeting link or passcode: the lesson
   // itself happens inside idilewa.com.
@@ -147,6 +157,7 @@ export default async function handler(req, res) {
     room: {
       isHost,
       isTutor,
+      isLearner,
       id: meeting.id,
       topic: meeting.topic,
       details: meeting.details,
