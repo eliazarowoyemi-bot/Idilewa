@@ -7,6 +7,7 @@ import {
 } from './supabaseClient.js';
 import { installLayoutFixes } from './tutorLayoutFixes.js';
 import { findApprovedLearner, renderFamilyCard, renderFamilyDetail } from './tutorFamilyLinks.js';
+import { mountFamilyTaskStudio } from './familyTaskStudio.js';
 
 installLayoutFixes();
 
@@ -348,9 +349,11 @@ function profilePage() {
 }
 
 function homeworkPage() {
+  const studio = '<div class="tutor-task-studio" id="tutorTaskStudio"></div>';
   if (state.feedbackAvailable === false) {
-    return hero('Homework', 'Lesson feedback')
-      + '<section class="card"><h2>Feedback is not open yet</h2><p class="muted">Lesson feedback needs one database update before it can be saved. Your learners, lessons and calendar all still work.</p></section>';
+    return hero('Homework', 'Set work and record feedback')
+      + studio
+      + '<section class="card"><h2>Lesson feedback is not open yet</h2><p class="muted">Feedback needs one database update before it can be saved. Setting tasks for your learners works now.</p></section>';
   }
   const open = (state.meetings || []).filter((meeting) => meeting.canGiveFeedback);
   const saved = state.feedback || [];
@@ -377,7 +380,8 @@ function homeworkPage() {
       + (item.hasHomework ? '<p class="muted"><small>Homework: ' + esc(item.homeworkTitle || item.homeworkBody) + '</small></p>' : '')
       + '</section>').join('') + '</div>'
     : '<p class="muted">No feedback recorded yet.</p>';
-  return hero('Homework', 'Lesson feedback')
+  return hero('Homework', 'Set work and record feedback')
+    + studio
     + form
     + '<h2>Recorded feedback</h2>'
     + list;
@@ -454,10 +458,31 @@ function renderMain() {
   $('main').innerHTML = (pages[state.page] || overview)();
 }
 
+/**
+ * The tutor sets work from the Homework page. The roster comes from the
+ * connections a guardian already approved, and the API repeats that check, so a
+ * tutor can never reach a child the family has not approved.
+ */
+function mountTutorTaskStudio() {
+  const host = document.getElementById('tutorTaskStudio');
+  if (!host || host.dataset.mounted === 'true') return;
+  host.dataset.mounted = 'true';
+  try {
+    mountFamilyTaskStudio(host, {
+      role: 'educator',
+      children: state.learners.map((learner) => ({ id: learner.childId, name: learner.name })),
+      getToken: getSessionAccessToken,
+    });
+  } catch (error) {
+    host.textContent = error instanceof Error ? error.message : 'Tasks could not be opened.';
+  }
+}
+
 function render() {
   renderSidebar();
   renderIdentity();
   renderMain();
+  mountTutorTaskStudio();
 }
 
 async function loadDashboard() {

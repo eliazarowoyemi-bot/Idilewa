@@ -2,6 +2,7 @@ import './styles/site-footer.css';
 import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterMarkup.js';
 import './src/authDialogLoader.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
+import { mountFamilyTaskStudio } from './src/familyTaskStudio.js';
 import { V5_ASSETS, resolveLegacyAsset } from './src/v5Assets.js';
 const landingHomeHeroUrl = V5_ASSETS.journey.full;
 const landingFeatureVoiceUrl = V5_ASSETS.vocabulary.sm;
@@ -5528,6 +5529,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           ${renderParentWeeklyActivity(selected, hasDashboardData)}
         </section>
       </div>
+      <div class="parent-task-studio" id="parentTaskStudio"></div>
       <div class="family-reference-grid family-reference-secondary-grid">
         <section class="family-reference-panel family-reference-action-panel" aria-labelledby="family-reference-action-heading">
           <header class="family-reference-panel-heading"><h2 id="family-reference-action-heading">Action Centre <span class="family-reference-count">${pendingCount}</span></h2><a href="/family-tasks.html">View All</a></header>
@@ -6044,6 +6046,25 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (!response.ok) throw new Error(result.error || 'The request could not be completed.');
     return result;
+  }
+
+  /**
+   * The task studio lives on the dashboard the parent already uses. It loads its
+   * own roster from the API, so a child added a minute ago can be given work
+   * before they ever sign in.
+   */
+  function mountParentTaskStudio() {
+    const host = document.getElementById('parentTaskStudio');
+    if (!host || host.dataset.mounted === 'true') return;
+    host.dataset.mounted = 'true';
+    try {
+      mountFamilyTaskStudio(host, {
+        role: 'parent',
+        getToken: getOptionalSessionAccessToken,
+      });
+    } catch (error) {
+      host.textContent = error instanceof Error ? error.message : 'Tasks could not be opened.';
+    }
   }
 
   function refreshParentPortalData(message) {
@@ -8032,6 +8053,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       && parentUser?.role === 'parent') {
       void loadParentProfileMedia(parentUser.id);
       if (!parentDashboardData && !parentDashboardError) void loadParentPortalData();
+      mountParentTaskStudio();
     }
     const profileUser = getCurrentUser();
     if (page === 'profile' && profileUser?.role === 'child' && !childZoomMeetingsLoaded && !childZoomMeetingsLoading) {

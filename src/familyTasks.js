@@ -22,7 +22,7 @@ const state = {
   message: '',
   messageIsError: false,
   authRequired: false,
-  planRequired: false,
+  accessDenied: false,
   loading: true,
   offline: false,
   pushEnabled: false,
@@ -227,7 +227,7 @@ async function requestApi(method = 'GET', body) {
       ? result.error
       : 'The family task request could not be completed.');
     apiError.authRequired = response.status === 401;
-    apiError.planRequired = response.status === 403;
+    apiError.accessDenied = response.status === 403;
     throw apiError;
   }
   return result;
@@ -644,10 +644,10 @@ function render() {
       renderLoggedOut(state.message);
       return;
     }
-    if (state.planRequired) {
+    if (state.accessDenied) {
       roleLabel.textContent = 'Family task service';
       navigation.replaceChildren();
-      main.innerHTML = `<section class="ft-auth-panel"><h1>Family tasks come with the Family plan.</h1><p>${escapeHtml(state.message || 'Your account is set up, but family tasks are part of the Family plan.')}</p><div class="ft-auth-links"><a href="/pricing">Compare the plans</a><a href="/parents.html#/parent-dashboard">Back to your dashboard</a></div></section>`;
+      main.innerHTML = `<section class="ft-auth-panel"><h1>Tasks are not open for this account yet.</h1><p>${escapeHtml(state.message || 'A parent, adult learner or approved tutor opens family tasks. If you are a parent, sign in with the account that added your children.')}</p><div class="ft-auth-links"><a href="/parents.html#/parent-dashboard">Back to your dashboard</a><a href="/educator-portal.html">Tutor workspace</a></div></section>`;
       return;
     }
     roleLabel.textContent = 'Family task service';
@@ -656,7 +656,8 @@ function render() {
     return;
   }
   roleLabel.textContent = state.data.role === 'parent' ? 'Parent account'
-    : state.data.role === 'child' ? 'Learner account' : 'Adult account';
+    : state.data.role === 'child' ? 'Learner account'
+      : state.data.role === 'educator' ? 'Tutor account' : 'Adult account';
   renderNavigation();
   if (state.loading) {
     main.innerHTML = '<p class="ft-loading" role="status">Refreshing family tasks…</p>';
@@ -691,11 +692,11 @@ async function refresh({ keepMessage = false, quiet = false } = {}) {
   try {
     const data = await requestApi();
     state.loading = false;
-    if (!['parent', 'child', 'adult'].includes(data.role)) {
+    if (!['parent', 'child', 'adult', 'educator'].includes(data.role)) {
       throw new Error('This account cannot open family tasks.');
     }
     state.authRequired = false;
-    state.planRequired = false;
+    state.accessDenied = false;
     state.data = data;
     state.offline = false;
     await saveOfflineSnapshot(data);
@@ -715,12 +716,12 @@ async function refresh({ keepMessage = false, quiet = false } = {}) {
     if (error.authRequired) {
       state.data = null;
       state.authRequired = true;
-      state.planRequired = false;
+      state.accessDenied = false;
       state.offline = false;
-    } else if (error.planRequired) {
+    } else if (error.accessDenied) {
       state.data = null;
       state.authRequired = false;
-      state.planRequired = true;
+      state.accessDenied = true;
       state.offline = false;
     } else if (!navigator.onLine || error instanceof TypeError) {
       try {

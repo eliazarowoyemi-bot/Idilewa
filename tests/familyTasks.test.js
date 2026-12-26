@@ -30,6 +30,7 @@ function mockAdmin(tables) {
         },
         in(column, values) { filters.push((row) => values.includes(row[column])); return this; },
         limit() { return this; },
+        order() { return this; },
         result() {
           const rows = (tables[table] || []).filter((row) => filters.every((filter) => filter(row)));
           return { data: rows, error: null };
@@ -38,6 +39,11 @@ function mockAdmin(tables) {
         then(resolve, reject) { return Promise.resolve(this.result()).then(resolve, reject); },
       };
       return query;
+    },
+    auth: {
+      admin: {
+        listUsers: async () => ({ data: { users: tables.auth_users || [] }, error: null }),
+      },
     },
   };
 }
@@ -101,24 +107,29 @@ test('parent task access includes only learners whose current guardian link matc
     ],
   }), { id: 'parent-id', email: 'PARENT@example.com', role: 'parent' });
 
-  assert.deepEqual(context.children, [{ id: childId, name: 'Learner A', points: 15 }]);
+  assert.deepEqual(context.children, [{
+    id: childId,
+    childRowId: null,
+    name: 'Learner A',
+    points: 15,
+    signedIn: true,
+    pending: false,
+  }]);
 });
 
-test('family tasks are refused without a paid Family plan', async () => {
+test('family tasks open for a parent with no subscription at all', async () => {
   const admin = mockAdmin({
-    subscriptions: [{ parent_user_id: 'parent-id', plan: 'premium', status: 'active' }],
     guardian_access_requests: [
       { id: 'r1', parent_email: 'parent@example.com', status: 'used', claimed_by: 'c1', learner_alias: 'Learner A' },
     ],
     profiles: [{ id: 'c1', role: 'child', points: 5, parent_consent_request_id: 'r1' }],
   });
-  await assert.rejects(
-    () => resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' }),
-    (error) => error.statusCode === 403 && /Family plan/.test(error.message),
-  );
+  const context = await resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' });
+  assert.equal(context.children.length, 1);
+  assert.equal(context.children[0].id, 'c1');
 });
 
-test('a lapsed Family subscription closes family tasks again', async () => {
+test('a lapsed Family subscription no longer closes family tasks', async () => {
   const admin = mockAdmin({
     subscriptions: [{ parent_user_id: 'parent-id', plan: 'family', status: 'canceled' }],
     guardian_access_requests: [
@@ -126,10 +137,40 @@ test('a lapsed Family subscription closes family tasks again', async () => {
     ],
     profiles: [{ id: 'c1', role: 'child', points: 5, parent_consent_request_id: 'r1' }],
   });
-  await assert.rejects(
-    () => resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' }),
-    (error) => error.statusCode === 403,
-  );
+  const context = await resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' });
+  assert.equal(context.children.length, 1);
+});
+
+test('a child added a moment ago can be given work before they sign in', async () => {
+  const childRowId = '123e4567-e89b-42d3-a456-426614174020';
+  const learnerId = '123e4567-e89b-42d3-a456-426614174021';
+  const admin = mockAdmin({
+    children: [{ id: childRowId, parent_user_id: 'parent-id', name: 'Ada', status: 'active' }],
+    guardian_access_requests: [],
+    profiles: [],
+    auth_users: [{ id: learnerId, user_metadata: { child_id: childRowId, parent_user_id: 'parent-id' } }],
+  });
+  const context = await resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' });
+  assert.deepEqual(context.children.map((child) => [child.id, child.name]), [[learnerId, 'Ada']]);
+});
+
+test('a tutor only sees the children whose guardian approved the connection', async () => {
+  const approvedChild = '123e4567-e89b-42d3-a456-426614174030';
+  const parentId = '123e4567-e89b-42d3-a456-426614174031';
+  const admin = mockAdmin({
+    educator_connection_requests: [
+      { id: 'k1', educator_id: 'tutor-id', child_id: approvedChild, status: 'approved' },
+      { id: 'k2', educator_id: 'tutor-id', child_id: 'other-child', status: 'pending' },
+    ],
+    profiles: [
+      { id: approvedChild, name: 'Ada', email: 'ada@example.com', role: 'child', points: 8 },
+      { id: parentId, name: 'Mrs Okafor', email: 'parent@example.com', role: 'parent' },
+    ],
+    auth_users: [{ id: approvedChild, user_metadata: { parent_user_id: parentId } }],
+  });
+  const context = await resolveFamilyContext(admin, { id: 'tutor-id', role: 'educator', name: 'Tutor K' });
+  assert.equal(context.parentId, null);
+  assert.deepEqual(context.children.map((child) => [child.id, child.parentId]), [[approvedChild, parentId]]);
 });
 
 test('family task API authenticates every request and scopes task writes by verified role', async () => {
@@ -142,7 +183,7 @@ test('family task API authenticates every request and scopes task writes by veri
   const manifestSource = await readFile(new URL('../public/family-tasks.webmanifest', import.meta.url), 'utf8');
   const serverAuthSource = await readFile(new URL('../src/server/guardianConsent.js', import.meta.url), 'utf8');
   const supabaseClientSource = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
-  assert.match(apiSource, /requireAuthenticatedProfile\(req, \['parent', 'child', 'adult'\]\)/);
+  assert.match(apiSource, /requireAuthenticatedProfile\(req, \['parent', 'child', 'adult', 'educator'\]\)/);
   assert.match(apiSource, /resolveFamilyContext\(admin, profile\)/);
   assert.match(apiSource, /query\.in\('child_id', childIds\)\.eq\('owner_role', 'child'\)/);
   assert.match(apiSource, /requireRole\(profile, 'parent'\)/);
@@ -268,16 +309,17 @@ test('family task push dispatch refuses unauthenticated scheduler requests', asy
   assert.deepEqual(response.body, { error: 'Unauthorized.' });
 });
 
-test('a plan gate is not dressed up as an outage', async () => {
+test('a refused account is not dressed up as an outage', async () => {
   const source = await readFile(new URL('../src/familyTasks.js', import.meta.url), 'utf8');
-  assert.match(source, /apiError\.planRequired = response\.status === 403/, '403 must be recognised as a plan gate');
-  assert.match(source, /if \(state\.planRequired\) \{/, 'the page needs a plan panel of its own');
+  assert.match(source, /apiError\.accessDenied = response\.status === 403/, '403 must be recognised as a refusal');
+  assert.match(source, /if \(state\.accessDenied\) \{/, 'the page needs a refusal panel of its own');
 
-  const planBranch = source.indexOf('if (state.planRequired) {');
+  const refusedBranch = source.indexOf('if (state.accessDenied) {');
   const outageBranch = source.indexOf('Family tasks are temporarily unavailable');
-  assert.ok(planBranch > 0 && planBranch < outageBranch,
-    'the plan branch must run before the retry-able outage panel');
+  assert.ok(refusedBranch > 0 && refusedBranch < outageBranch,
+    'the refusal branch must run before the retry-able outage panel');
 
-  assert.match(source, /Family tasks come with the Family plan\./, 'the panel says what is missing');
-  assert.match(source, /href="\/pricing"/, 'and where to compare plans');
+  assert.match(source, /Tasks are not open for this account yet\./, 'the panel says what is happening');
+  assert.doesNotMatch(source, /Family plan/, 'tasks are no longer sold as a plan feature');
+  assert.doesNotMatch(source, /href="\/pricing"/, 'so the refusal must not send a family to pricing');
 });

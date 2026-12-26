@@ -73,7 +73,8 @@ test('stage 12: the tutor records feedback and homework from their workspace', (
   assert.match(tutorUi, /Homework: homeworkPage/);
   assert.match(tutorUi, /id="feedbackForm"/);
   assert.match(tutorUi, /action: 'submit-feedback'/);
-  assert.match(tutorUi, /Feedback is not open yet/);
+  assert.match(tutorUi, /Lesson feedback is not open yet/);
+  assert.match(tutorUi, /mountFamilyTaskStudio/, 'homework is set from the same page');
 });
 
 test('stage 12: one record per meeting, service role only', () => {

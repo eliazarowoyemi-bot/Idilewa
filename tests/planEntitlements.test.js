@@ -126,9 +126,11 @@ test('registration applies the allowance instead of the retired database limit',
   assert.equal(/one child profile|four child profiles/.test(registrationSource), false);
 });
 
-test('family tasks need the Family plan, for a child as well as a parent', () => {
-  assert.match(familyTaskSource, /async function assertFamilyTasksAllowed/);
-  assert.equal((familyTaskSource.match(/await assertFamilyTasksAllowed\(admin, /g) || []).length, 2);
+test('family tasks are free for every family, with no plan read on the path', () => {
+  assert.doesNotMatch(familyTaskSource, /assertFamilyTasksAllowed/, 'the plan gate is gone');
+  assert.doesNotMatch(familyTaskSource, /resolveParentEntitlement/, 'tasks never consult a subscription');
+  assert.match(familyTaskSource, /loadGuardianLearners/, 'a parent sees the children they added');
+  assert.match(familyTaskSource, /loadTutorLearners/, 'and a tutor sees the children their family approved');
 });
 
 test('the database function no longer counts children before it inserts', () => {
