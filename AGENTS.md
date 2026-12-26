@@ -224,6 +224,17 @@ The plan cards stack below 960px and keep every part: flourish, price, period, s
 
 Plans and checkout exist only as standalone pages. The app shell redirects `#/pricing` to `/pricing.html` and `#/payment` to `/payment.html` in `render()` and has no pricing view of its own; `tests/pricingPage.test.js` fails if `app.js` renders one again. The FAQ and support-assistant knowledge carry the same three plans and prices, so a price change means updating `src/billingCatalog.js`, `src/faqKnowledge.js` and `src/supportAssistantKnowledge.js` together.
 
+## Family Task Delivery
+
+A task is written to `family_tasks` first and delivered second, in `deliverAssignment` (`src/server/familyTasksHandler.js`). The dashboard notification is the fallback that always works; email is the extra.
+
+- A task a parent sends from the family dashboard is emailed to the learner's own address (`profiles.email`), because a child signs in with a real mailbox. The parent is never emailed their own action.
+- A tutor's task goes to the learner **and** to the guardian, and is refused outright when the guardian link is missing.
+- An adult learner setting their own work gets no email.
+- A lesson with no address on file is skipped rather than attempted, and the task still lands on the dashboard. The response says which of the two happened, and both the composer (`src/familyTaskStudio.js`) and the page (`src/familyTasks.js`) repeat that message instead of inventing their own.
+- The button says **Send task** everywhere a new task is created. `Save changes` remains for editing an existing task, because an edit is not a send.
+- Mail needs `IDILEWA_BREVO` (plus `BREVO_SENDER_EMAIL`/`BREVO_SENDER_NAME`); without it `sendAssignmentEmail` returns false and nothing is lost.
+
 ## Phone Tab Bar
 
 One bar exists for the whole app, built in `renderMobileNav()` (`app.js`) and styled by the "Phone tab bar" block at the end of `styles.css`. Do not add a second mobile bar or restyle the item classes anywhere else; the cream pill and the full-width white bar that used to live in the middle of the stylesheet are gone on purpose and `tests/mobileTabBar.test.js` fails if either returns.

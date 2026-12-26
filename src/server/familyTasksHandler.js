@@ -310,6 +310,28 @@ function notificationFor({ recipientId, parentId, childId, taskId, title, body }
   };
 }
 
+/**
+ * The learner's own mailbox, read straight from their profile. The guardian
+ * roster carries names and points, not addresses, so a child's email is fetched
+ * here and never travels to the dashboard.
+ */
+async function learnerEmailFor(admin, childId) {
+  if (!childId) return '';
+  try {
+    const { data, error } = await admin.from('profiles')
+      .select('email')
+      .eq('id', childId)
+      .maybeSingle();
+    if (error) return '';
+    return String(data?.email || '').trim().toLowerCase();
+  } catch (error) {
+    console.error('[family-tasks] A learner address could not be read.', {
+      message: String(error?.message || '').slice(0, 160),
+    });
+    return '';
+  }
+}
+
 async function sendAssignmentEmail(payload) {
   const to = String(payload.to || '').trim().toLowerCase();
   if (!to || !process.env.IDILEWA_BREVO) return false;
@@ -329,8 +351,10 @@ async function sendAssignmentEmail(payload) {
 
 /**
  * The task is saved first, then delivered. Dashboard notifications are written
- * for every assignment, and a tutor's task is also emailed to the learner and
- * to their guardian, because a tutor is not in the family's daily view.
+ * for every assignment. A task sent from the family dashboard is emailed to the
+ * learner, so it lands where they already look; a tutor's task goes to the
+ * learner and to their guardian, and never to the parent twice for their own
+ * action.
  */
 export async function deliverAssignment(admin, {
   task,
@@ -381,7 +405,7 @@ export async function deliverAssignment(admin, {
     }
   }
 
-  if (assignerRole !== 'tutor') return { notifications, emails: 0 };
+  if (assignerRole === 'adult') return { notifications, emails: 0 };
 
   const base = {
     assignerName,
@@ -392,10 +416,14 @@ export async function deliverAssignment(admin, {
     language: task.language,
     dueLabel,
   };
-  const delivered = await Promise.all([
-    sendEmail({ ...base, audience: 'guardian', recipientName: parentName, to: parentEmail }),
-    sendEmail({ ...base, audience: 'learner', recipientName: childName, to: childEmail }),
-  ]);
+  const messages = [];
+  if (['tutor', 'parent'].includes(assignerRole) && childEmail) {
+    messages.push({ ...base, audience: 'learner', recipientName: childName, to: childEmail });
+  }
+  if (assignerRole === 'tutor' && parentEmail) {
+    messages.push({ ...base, audience: 'guardian', recipientName: parentName, to: parentEmail });
+  }
+  const delivered = await Promise.all(messages.map((message) => sendEmail(message)));
   return { notifications, emails: delivered.filter(Boolean).length };
 }
 
@@ -457,6 +485,10 @@ export async function createTask(admin, profile, context, body, { sendEmail } = 
     throw new GuardianConsentError(503, 'The family task could not be saved.');
   }
 
+  const childEmail = learner?.email || (assignerRole === 'parent' || assignerRole === 'tutor'
+    ? await learnerEmailFor(admin, childId)
+    : '');
+
   const delivery = await deliverAssignment(admin, {
     task: data,
     assignerRole,
@@ -466,7 +498,7 @@ export async function createTask(admin, profile, context, body, { sendEmail } = 
     parentId,
     parentName: learner?.parentName || '',
     parentEmail: learner?.parentEmail || '',
-    childEmail: learner?.email || '',
+    childEmail,
     actorId: profile.id,
   }, sendEmail);
 
@@ -534,9 +566,12 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       if (body.type === 'task') {
         const created = await createTask(admin, profile, context, body);
+        const emailed = Number(created.delivery?.emails || 0) > 0;
         const message = profile.role === 'educator'
           ? `Task sent to ${created.task.child_name}. The learner and their parent or guardian were notified.`
-          : 'Task saved.';
+          : emailed
+            ? `Task sent to ${created.task.child_name}. The email is on its way.`
+            : `Task sent to ${created.task.child_name}. It is on their dashboard, but they have no email address on file yet.`;
         return sendApiJson(res, 201, { message, task: created.task, delivery: created.delivery });
       }
       if (body.type === 'reward-settings') {

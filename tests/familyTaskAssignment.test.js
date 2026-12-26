@@ -21,16 +21,25 @@ const CHILD_ID = '123e4567-e89b-42d3-a456-426614174100';
 const PARENT_ID = '123e4567-e89b-42d3-a456-426614174101';
 const TUTOR_ID = '123e4567-e89b-42d3-a456-426614174102';
 
-function fakeAdmin({ notifyError = null } = {}) {
+function fakeAdmin({ notifyError = null, profileEmails = {} } = {}) {
   const inserted = { tasks: [], notifications: [] };
   let sequence = 0;
   return {
     inserted,
     from(table) {
       let payload = null;
+      const filters = {};
       const query = {
         insert(rows) { payload = rows; return query; },
         select() { return query; },
+        eq(column, value) { filters[column] = value; return query; },
+        maybeSingle() {
+          if (table === 'profiles') {
+            const email = profileEmails[filters.id];
+            return Promise.resolve({ data: email ? { email } : null, error: null });
+          }
+          return Promise.resolve({ data: null, error: null });
+        },
         single() {
           sequence += 1;
           const row = {
@@ -137,7 +146,7 @@ test('a tutor task reaches the child and the guardian, on the dashboard and by e
   assert.equal(learner.to, 'ada@example.com');
 });
 
-test('a parent task lands on the child dashboard without emailing the parent their own action', async () => {
+test('a parent task is emailed to the child, and the parent is not emailed their own action', async () => {
   const admin = fakeAdmin();
   const mail = captureEmails();
 
@@ -149,10 +158,51 @@ test('a parent task lands on the child dashboard without emailing the parent the
     { sendEmail: mail.send },
   );
 
-  assert.equal(result.delivery.notifications, 1);
+  assert.equal(result.delivery.notifications, 1, 'the child still gets a dashboard card');
   assert.equal(admin.inserted.notifications[0].recipient_id, CHILD_ID);
+  assert.equal(result.delivery.emails, 1, 'and the child gets the task by email');
+  assert.equal(mail.sent.length, 1, 'one email, not two');
+
+  const [message] = mail.sent;
+  assert.equal(message.audience, 'learner');
+  assert.equal(message.to, 'ada@example.com');
+  assert.equal(message.recipientName, 'Ada');
+  assert.equal(message.assignerName, 'Mrs Okafor');
+  assert.equal(message.taskTitle, 'Reading · Starter — Read one page aloud');
+});
+
+test('a child with no email address keeps the task and its dashboard card', async () => {
+  const admin = fakeAdmin();
+  const mail = captureEmails();
+
+  const result = await createTask(
+    admin,
+    { id: PARENT_ID, role: 'parent', name: 'Mrs Okafor' },
+    { parentId: PARENT_ID, children: tutorContext({ email: '' }).children },
+    { type: 'task', childId: CHILD_ID, module: 'reading', degree: 'starter', title: 'Read one page aloud' },
+    { sendEmail: mail.send },
+  );
+
+  assert.equal(admin.inserted.tasks.length, 1, 'the task is never lost to a missing mailbox');
+  assert.equal(result.delivery.notifications, 1);
   assert.equal(result.delivery.emails, 0);
-  assert.equal(mail.sent.length, 0);
+});
+
+test('the child address is read from their profile, because the guardian roster has none', async () => {
+  const admin = fakeAdmin({ profileEmails: { [CHILD_ID]: 'Ada@Example.com' } });
+  const mail = captureEmails();
+
+  const result = await createTask(
+    admin,
+    { id: PARENT_ID, role: 'parent', name: 'Mrs Okafor' },
+    { parentId: PARENT_ID, children: [{ id: CHILD_ID, name: 'Ada', signedIn: true }] },
+    { type: 'task', childId: CHILD_ID, module: 'reading', degree: 'starter', title: 'Read one page aloud' },
+    { sendEmail: mail.send },
+  );
+
+  assert.equal(result.delivery.emails, 1);
+  assert.equal(mail.sent[0].to, 'ada@example.com', 'the address is normalised before it is sent');
+  assert.equal(mail.sent[0].audience, 'learner');
 });
 
 test('a tutor cannot set work for a child the family has not approved', async () => {
