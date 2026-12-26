@@ -216,6 +216,9 @@ function requirementNames(value) {
 export function summarizeStripeAccount(account = {}) {
   const requirements = account.requirements || {};
   return {
+    stripeAccountId: typeof account.id === 'string' ? account.id : null,
+    stripeAccountCountry: typeof account.country === 'string' ? account.country : null,
+    stripeAccountType: typeof account.type === 'string' ? account.type : null,
     stripeChargesEnabled: Boolean(account.charges_enabled),
     stripePayoutsEnabled: Boolean(account.payouts_enabled),
     stripeDetailsSubmitted: Boolean(account.details_submitted),

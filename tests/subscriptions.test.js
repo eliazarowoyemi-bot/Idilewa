@@ -254,6 +254,9 @@ test('checkout turns Stripe failures into clear, safe messages', () => {
 
 test('the Stripe diagnostic names what is still required', () => {
   const summary = summarizeStripeAccount({
+    id: 'acct_live_example',
+    country: 'GB',
+    type: 'standard',
     charges_enabled: false,
     payouts_enabled: false,
     details_submitted: true,
@@ -265,6 +268,9 @@ test('the Stripe diagnostic names what is still required', () => {
     },
   });
   assert.equal(summary.stripeAccountStatus, 'account-not-active');
+  assert.equal(summary.stripeAccountId, 'acct_live_example');
+  assert.equal(summary.stripeAccountCountry, 'GB');
+  assert.equal(summary.stripeAccountType, 'standard');
   assert.equal(summary.stripeDetailsSubmitted, true);
   assert.equal(summary.stripeDisabledReason, 'requirements.pending_verification');
   assert.deepEqual(summary.stripeRequirementsDue, ['external_account', 'company.tax_id']);
