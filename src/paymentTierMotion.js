@@ -3,8 +3,8 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 const TIERS = {
   premium: {
     name: 'Premium',
-    detail: 'Unlimited learners · 10+ languages',
-    benefits: ['Unlimited child profiles', 'All Free features', 'Access to 10+ languages', 'Advanced activities', 'Progress tracking'],
+    detail: 'Unlimited learners · 3+ languages',
+    benefits: ['Unlimited child profiles', 'All Free features', 'Access to 3+ languages', 'Advanced activities', 'Progress tracking'],
   },
   family: {
     name: 'Family',
