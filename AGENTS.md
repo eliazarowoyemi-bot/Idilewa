@@ -246,6 +246,8 @@ A task is written to `family_tasks` first and delivered second, in `deliverAssig
 - `GET /api/plotweaver/status` says `studioVoice` (a key is present) **and** `studioVerified` / `studioReason`, taken from the last real call this instance made. A key on its own proves nothing: Plotweaver answers `/v1/languages` and `/v1/voices` even when the access period has ended.
 - `GET /api/plotweaver/diagnostics?probe=1` (same-origin only) sends one real call per service and returns a `verdict` with the sentence the owner needs. `access_expired` means renew the plan at app.plotweaver.app, then update the key and redeploy.
 - `GET /v1/usage/summary` on the account answers `totals.failed_requests`; a large count with `successful_requests: 0` is the signature of an expired access period rather than a code fault.
+- `GEMINI_TTS_MODEL` is pinned in Vercel, and a pinned model that is **listed** can still be dead: `gemini-2.5-flash-preview-tts` appears in the key's model list and never answers, which cost every cold instance 15s and then failed the phrase. The pin is `gemini-3.8-flash-tts`; `?probe=1` reports `backup.models.configuredAvailable` and the live `X-Voice-Model` header names the model that actually answered.
+- Verified end to end on idilewa.com with the studio refused: speech 200 in ~6s (`x-voice-provider: idilewa`, `x-voice-model: gemini-3.8-flash-tts`), a spoken Yorùbá phrase transcribed back correctly, translation served by Gemini, and cloning answering 403 with the renewal sentence.
 
 ## Phone Tab Bar
 
