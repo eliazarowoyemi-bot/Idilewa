@@ -5,8 +5,18 @@ import {
   sendApiFailure,
   sendApiJson,
 } from './authenticatedRequest.js';
+import { createFamilyTaskEmail, formatTaskDue } from './familyTaskEmail.js';
+import {
+  composeTaskTitle,
+  defaultPointsFor,
+  describeTask,
+  isKnownTaskDegree,
+  isKnownTaskModule,
+} from '../familyTaskModules.js';
+import { sendBrevoEmail } from './brevoEmail.js';
 import {
   FAMILY_REWARDS,
+  FAMILY_TASK_LANGUAGES,
   normalizeFamilyRewardSettings,
   normalizeFamilyTask,
   requireFamilyChildId,
@@ -48,6 +58,18 @@ function withChildName(row, childrenById) {
   return { ...row, child_name: childrenById.get(row.child_id)?.name || 'Learner' };
 }
 
+function withTaskModule(row) {
+  const parsed = describeTask(row.title);
+  return {
+    ...row,
+    module_code: parsed.moduleCode,
+    degree_code: parsed.degreeCode,
+    module_label: parsed.moduleLabel,
+    degree_label: parsed.degreeLabel,
+    activity: parsed.title,
+  };
+}
+
 async function loadSnapshot(admin, profile, context) {
   const childrenById = new Map(context.children.map((child) => [child.id, child]));
   const childIds = [...childrenById.keys()];
@@ -57,19 +79,22 @@ async function loadSnapshot(admin, profile, context) {
   let alarms = [];
   if (canList) {
     let taskQuery = admin.from('family_tasks').select(taskColumns)
-      .eq('parent_id', context.parentId)
       .order('created_at', { ascending: false })
       .limit(250);
     if (profile.role === 'parent') {
-      taskQuery = taskQuery.in('child_id', childIds).eq('owner_role', 'child');
+      taskQuery = taskQuery.eq('parent_id', context.parentId).in('child_id', childIds).eq('owner_role', 'child');
+    } else if (profile.role === 'educator') {
+      // A tutor follows the children whose guardian approved the connection,
+      // including the tasks their family set between lessons.
+      taskQuery = taskQuery.in('child_id', childIds);
     } else {
-      taskQuery = taskQuery.eq('child_id', profile.id);
+      taskQuery = taskQuery.eq('parent_id', context.parentId).eq('child_id', profile.id);
     }
     const { data: taskRows, error: taskError } = await taskQuery;
     if (taskError) throw new GuardianConsentError(503, 'Family tasks could not be loaded.');
-    tasks = (taskRows || []).map((row) => withChildName(row, childrenById));
+    tasks = (taskRows || []).map((row) => withTaskModule(withChildName(row, childrenById)));
 
-    if (profile.role !== 'adult') {
+    if (profile.role === 'parent' || profile.role === 'child') {
       let rewardQuery = admin.from('family_reward_requests').select(rewardColumns)
         .eq('parent_id', context.parentId)
         .order('created_at', { ascending: false })
@@ -103,7 +128,7 @@ async function loadSnapshot(admin, profile, context) {
   }
 
   let settings = { points_per_minute: 5, daily_limit: 30 };
-  if (profile.role !== 'adult') {
+  if (profile.role === 'parent' || profile.role === 'child') {
     const { data, error } = await admin.from('family_reward_settings')
       .select('points_per_minute,daily_limit')
       .eq('parent_id', context.parentId)
@@ -261,27 +286,167 @@ function requireRole(profile, role) {
   }
 }
 
-async function createTask(admin, profile, context, body) {
+/** The library the dashboards offer, or a plain custom task. */
+export function normalizeTaskModuleInput(body = {}) {
+  const module = String(body.module ?? body.moduleCode ?? '').trim().toLowerCase();
+  const degree = String(body.degree ?? body.degreeCode ?? '').trim().toLowerCase();
+  return {
+    moduleCode: isKnownTaskModule(module) ? module : 'custom',
+    degreeCode: isKnownTaskDegree(degree) ? degree : 'growing',
+  };
+}
+
+function notificationFor({ recipientId, parentId, childId, taskId, title, body }) {
+  return {
+    recipient_id: recipientId,
+    parent_id: parentId,
+    child_id: childId,
+    task_id: taskId,
+    category: 'task-assigned',
+    title: title.slice(0, 120),
+    body: body.slice(0, 240),
+    url: '/family-tasks',
+  };
+}
+
+async function sendAssignmentEmail(payload) {
+  const to = String(payload.to || '').trim().toLowerCase();
+  if (!to || !process.env.IDILEWA_BREVO) return false;
+  try {
+    const message = createFamilyTaskEmail(payload);
+    await sendBrevoEmail({ to, subject: message.subject, html: message.html, text: message.text });
+    return true;
+  } catch (error) {
+    // A missing mailbox must never lose the task itself.
+    console.error('[family-tasks] A task email could not be sent.', {
+      audience: payload.audience,
+      message: String(error?.message || '').slice(0, 160),
+    });
+    return false;
+  }
+}
+
+/**
+ * The task is saved first, then delivered. Dashboard notifications are written
+ * for every assignment, and a tutor's task is also emailed to the learner and
+ * to their guardian, because a tutor is not in the family's daily view.
+ */
+export async function deliverAssignment(admin, {
+  task,
+  assignerRole,
+  assignerName,
+  childId,
+  childName,
+  parentId,
+  parentName,
+  parentEmail,
+  childEmail,
+  actorId,
+}, sendEmail = sendAssignmentEmail) {
+  const dueLabel = formatTaskDue(task.due_at);
+  const summary = dueLabel ? `${task.title} · due ${dueLabel}` : task.title;
+  const rows = [];
+
+  if (childId && childId !== actorId) {
+    rows.push(notificationFor({
+      recipientId: childId,
+      parentId,
+      childId,
+      taskId: task.id,
+      title: assignerRole === 'tutor' ? `New task from ${assignerName}` : 'A new task is waiting',
+      body: summary,
+    }));
+  }
+  if (assignerRole === 'tutor' && parentId && parentId !== actorId) {
+    rows.push(notificationFor({
+      recipientId: parentId,
+      parentId,
+      childId,
+      taskId: task.id,
+      title: `New task for ${childName}`,
+      body: `${assignerName} set: ${summary}`,
+    }));
+  }
+
+  let notifications = 0;
+  if (rows.length) {
+    const { error } = await admin.from('family_task_notifications').insert(rows);
+    if (error) {
+      console.error('[family-tasks] Task notifications could not be stored.', {
+        message: String(error.message || '').slice(0, 160),
+      });
+    } else {
+      notifications = rows.length;
+    }
+  }
+
+  if (assignerRole !== 'tutor') return { notifications, emails: 0 };
+
+  const base = {
+    assignerName,
+    childName,
+    taskTitle: task.title,
+    taskNotes: task.description,
+    points: task.points,
+    language: task.language,
+    dueLabel,
+  };
+  const delivered = await Promise.all([
+    sendEmail({ ...base, audience: 'guardian', recipientName: parentName, to: parentEmail }),
+    sendEmail({ ...base, audience: 'learner', recipientName: childName, to: childEmail }),
+  ]);
+  return { notifications, emails: delivered.filter(Boolean).length };
+}
+
+export async function createTask(admin, profile, context, body, { sendEmail } = {}) {
+  const { moduleCode, degreeCode } = normalizeTaskModuleInput(body);
+  const task = normalizeFamilyTask({
+    ...body,
+    language: body.language || FAMILY_TASK_LANGUAGES[0],
+    title: composeTaskTitle({ moduleCode, degreeCode, title: body.title }),
+    points: body.points ?? defaultPointsFor(moduleCode, degreeCode),
+  });
+
   let childId;
   let ownerRole;
+  let parentId;
+  let assignerRole;
+  let learner = null;
+
   if (profile.role === 'parent') {
     childId = requireFamilyChildId(body.childId);
-    if (!context.children.some((child) => child.id === childId)) {
+    learner = context.children.find((child) => child.id === childId) || null;
+    if (!learner) {
       throw new GuardianConsentError(404, 'That learner is not linked to this family account.');
     }
     ownerRole = 'child';
+    parentId = context.parentId;
+    assignerRole = 'parent';
   } else if (profile.role === 'adult') {
     childId = profile.id;
     ownerRole = 'adult';
+    parentId = context.parentId;
+    assignerRole = 'adult';
+  } else if (profile.role === 'educator') {
+    childId = requireFamilyChildId(body.childId);
+    learner = context.children.find((child) => child.id === childId) || null;
+    if (!learner) {
+      throw new GuardianConsentError(404, 'That learner is not connected to your tutor account.');
+    }
+    if (!learner.parentId) {
+      throw new GuardianConsentError(409, 'This learner’s guardian is not linked yet, so the task cannot reach the family. Ask the family to open their dashboard once, then try again.');
+    }
+    ownerRole = 'child';
+    parentId = learner.parentId;
+    assignerRole = 'tutor';
   } else {
-    throw new GuardianConsentError(403, 'Only a parent or adult can create family tasks.');
+    throw new GuardianConsentError(403, 'Only a parent, adult or tutor can create family tasks.');
   }
 
-  const task = normalizeFamilyTask(body);
   const { data, error } = await admin.from('family_tasks')
     .insert({
       ...task,
-      parent_id: context.parentId,
+      parent_id: parentId,
       child_id: childId,
       owner_role: ownerRole,
     })
@@ -290,6 +455,21 @@ async function createTask(admin, profile, context, body) {
   if (error || !data) {
     throw new GuardianConsentError(503, 'The family task could not be saved.');
   }
+
+  const delivery = await deliverAssignment(admin, {
+    task: data,
+    assignerRole,
+    assignerName: String(profile.name || (assignerRole === 'tutor' ? 'Your tutor' : 'Your family')).slice(0, 80),
+    childId,
+    childName: learner?.name || 'Learner',
+    parentId,
+    parentName: learner?.parentName || '',
+    parentEmail: learner?.parentEmail || '',
+    childEmail: learner?.email || '',
+    actorId: profile.id,
+  }, sendEmail);
+
+  return { task: withTaskModule({ ...data, child_name: learner?.name || 'Learner' }), delivery };
 }
 
 async function updateTask(admin, profile, context, body) {
@@ -343,7 +523,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { admin, profile } = await requireAuthenticatedProfile(req, ['parent', 'child', 'adult']);
+    const { admin, profile } = await requireAuthenticatedProfile(req, ['parent', 'child', 'adult', 'educator']);
     const context = await resolveFamilyContext(admin, profile);
     if (req.method === 'GET') {
       return sendApiJson(res, 200, await loadSnapshot(admin, profile, context));
@@ -352,8 +532,11 @@ export default async function handler(req, res) {
     const body = readJsonBody(req);
     if (req.method === 'POST') {
       if (body.type === 'task') {
-        await createTask(admin, profile, context, body);
-        return sendApiJson(res, 201, { message: 'Task saved.' });
+        const created = await createTask(admin, profile, context, body);
+        const message = profile.role === 'educator'
+          ? `Task sent to ${created.task.child_name}. The learner and their parent or guardian were notified.`
+          : 'Task saved.';
+        return sendApiJson(res, 201, { message, task: created.task, delivery: created.delivery });
       }
       if (body.type === 'reward-settings') {
         requireRole(profile, 'parent');
