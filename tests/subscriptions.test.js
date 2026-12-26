@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { formatMoney, formatUsd, getPlanQuote } from '../src/billingCatalog.js';
+import { CURRENCIES, formatMoney, formatUsd, getPlanQuote } from '../src/billingCatalog.js';
 import { validateChildRegistration } from '../src/server/childRegistration.js';
-import { readStripePublishableKey, readStripeSecretKey, stripeSecretKeyStatus,
+import {   readStripePublishableKey, readStripeSecretKey, stripeSecretKeyStatus,
+  readBankTransferConfig,
   describeCheckoutStripeError,
   validatePaidPlan,
   buildStripeCheckoutSessionParams,
@@ -225,7 +227,18 @@ test('checkout turns Stripe failures into clear, safe messages', () => {
     type: 'StripeInvalidRequestError',
     statusCode: 400,
     message: 'Your account cannot currently make live charges.',
-  }).message, /Finish Stripe account activation/);
+  }).message, /Stripe has not activated live payments/);
+  assert.match(describeCheckoutStripeError({
+    type: 'StripeInvalidRequestError',
+    statusCode: 400,
+    code: 'testmode_charges_only',
+    message: 'You can only make test charges.',
+  }).message, /Stripe has not activated live payments/);
+  assert.match(describeCheckoutStripeError({
+    type: 'StripeInvalidRequestError',
+    statusCode: 400,
+    message: 'Your account is not active yet.',
+  }).message, /Stripe has not activated live payments/);
   assert.match(describeCheckoutStripeError({
     type: 'StripeInvalidRequestError',
     statusCode: 400,
@@ -288,6 +301,56 @@ test('checkout contact details are validated and normalized before Stripe custom
     customerEmail: 'parent@example.com',
     customerPhone: '555',
   }), GuardianConsentError);
+});
+
+test('bank transfer details are public, optional, and only available when complete', () => {
+  const empty = readBankTransferConfig({});
+  assert.equal(empty.available, false);
+  assert.equal(empty.supportEmail, 'idilewa2026@gmail.com');
+
+  const configured = readBankTransferConfig({
+    IDILEWA_BANK_NAME: 'Example Bank',
+    IDILEWA_BANK_ACCOUNT_NAME: 'Idilewa Ltd',
+    IDILEWA_BANK_ACCOUNT_NUMBER: '0123456789',
+    IDILEWA_BANK_SORT_CODE: '12-34-56',
+    IDILEWA_BANK_SWIFT: 'EXMPGB2L',
+    IDILEWA_BANK_CURRENCY: 'ngn',
+    IDILEWA_BANK_INSTRUCTIONS: 'Use your email address as the reference.',
+    IDILEWA_BANK_SECRET: 'must-not-leak',
+    SUPPORT_EMAIL: 'BILLING@IDILEWA.COM',
+  });
+  assert.equal(configured.available, true);
+  assert.equal(configured.bankName, 'Example Bank');
+  assert.equal(configured.accountName, 'Idilewa Ltd');
+  assert.equal(configured.accountNumber, '0123456789');
+  assert.equal(configured.bankCurrency, 'NGN');
+  assert.equal(configured.supportEmail, 'billing@idilewa.com');
+  assert.equal('secret' in configured, false);
+  assert.doesNotMatch(JSON.stringify(configured), /must-not-leak/);
+
+  const incomplete = readBankTransferConfig({
+    IDILEWA_BANK_NAME: 'Example Bank',
+    IDILEWA_BANK_ACCOUNT_NUMBER: '0123456789',
+  });
+  assert.equal(incomplete.available, false);
+});
+
+test('every currency the catalogue can charge is allowed by the payment tables', async () => {
+  const migration = await readFile(
+    new URL('../supabase/migrations/20261226140000_checkout_currencies.sql', import.meta.url),
+    'utf8',
+  );
+  const allowed = new Set(['ngn', ...CURRENCIES.map((currency) => currency.chargeCurrency.toLowerCase())]);
+  for (const table of ['payments', 'subscriptions']) {
+    const constraint = migration.match(
+      new RegExp('ALTER TABLE public\\.' + table + '[\\s\\S]*?CHECK \\(currency IN \\(([^)]+)\\)\\)'),
+    );
+    assert.ok(constraint, `${table} currency constraint is missing`);
+    const listed = new Set([...constraint[1].matchAll(/'([a-z]{3})'/g)].map((match) => match[1]));
+    for (const code of allowed) {
+      assert.ok(listed.has(code), `${table} must allow ${code}`);
+    }
+  }
 });
 
 test('legacy NGN checkout records remain verifiable during currency migration', () => {

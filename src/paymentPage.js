@@ -1,7 +1,7 @@
-import { CURRENCIES, formatMoney, getCurrency } from './billingCatalog.js';
+import { CURRENCIES, formatMoney, getCurrency, getPlanQuote } from './billingCatalog.js';
 import './authDialogLoader.js';
 import { getCurrentUser, getSessionAccessToken, restoreAuthSession } from './supabaseClient.js';
-import { isStripeCheckoutConfigured, mountStripeCheckout } from './stripeCheckout.js';
+import { isStripeCheckoutConfigured, loadPaymentConfig, mountStripeCheckout } from './stripeCheckout.js';
 
 const initialParams = new URLSearchParams(window.location.search);
 const CURRENCY_STORAGE_KEY = 'idilewa-currency';
@@ -31,6 +31,8 @@ const currencySelect = document.getElementById('currencySelect');
 const chargeNote = document.getElementById('chargeNote');
 const stripeCheckout = document.getElementById('stripeCheckout');
 const stripePaymentMount = document.getElementById('stripePaymentMount');
+const bankTransferPanel = document.getElementById('bankTransferPanel');
+const bankTransferContent = document.getElementById('bankTransferContent');
 const paymentMethodPanel = document.getElementById('paymentMethodPanel');
 const paymentMethodTabs = document.getElementById('paymentMethodTabs');
 const stripeCheckoutTitle = document.getElementById('stripeCheckoutTitle');
@@ -40,14 +42,16 @@ const PAYMENT_METHODS = {
   card: { title: 'Card Details' },
   link: { title: 'Stripe to Stripe' },
   bank: { title: 'Bank Transfer' },
-  other: { title: 'Other Payment Methods' },
 };
 const GUEST_MESSAGE = 'Sign in to your parent account, or create one, to pay.';
-const BANK_CURRENCY_MESSAGE = 'Bank transfer works with USD payments only. Change the currency to USD, or pick Card or Stripe.';
+const SUPPORT_FALLBACK_EMAIL = 'idilewa2026@gmail.com';
+const BANK_NOT_CONFIGURED_MESSAGE = 'Bank transfer details are not available on this page yet. Email us and we will send you the account details for your plan.';
 
 let quote;
 let paymentMethod = 'card';
 let parentReady = false;
+let signedInUser = null;
+let bankTransfer = { available: false, supportEmail: SUPPORT_FALLBACK_EMAIL };
 let submitting = false;
 let checkoutComplete = false;
 let checkoutCreated = false;
@@ -154,7 +158,130 @@ function updateCheckoutUrl() {
 }
 
 function bankTransferAvailable() {
-  return quote?.chargeCurrency === 'USD';
+  return bankTransfer?.available === true;
+}
+
+function bankTransferSupportEmail() {
+  return bankTransfer?.supportEmail || SUPPORT_FALLBACK_EMAIL;
+}
+
+function bankTransferAmount() {
+  if (!quote) return '';
+  const bankCurrency = bankTransfer?.bankCurrency;
+  if (bankCurrency && bankCurrency !== quote.currency) {
+    const bankQuote = getPlanQuote(plan, billingPeriod, bankCurrency);
+    if (bankQuote) return formatMoney(bankQuote.amountMinorUnits, bankQuote.currency);
+  }
+  return formatMoney(quote.amountMinorUnits, quote.currency);
+}
+
+function bankTransferReference() {
+  const id = signedInUser?.id || getCurrentUser()?.id || 'PARENT';
+  const planCode = plan === 'family' ? 'FAM' : 'PRM';
+  const periodCode = billingPeriod === 'yearly' ? 'YR' : 'MO';
+  const accountCode = String(id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase() || 'PARENT';
+  return `IDL-${planCode}-${periodCode}-${accountCode}`;
+}
+
+function appendBankTransferRow(list, label, value) {
+  if (!value) return;
+  const row = document.createElement('div');
+  row.className = 'bank-transfer-row';
+  const term = document.createElement('dt');
+  term.textContent = label;
+  const detail = document.createElement('dd');
+  detail.textContent = value;
+  row.append(term, detail);
+  list.append(row);
+}
+
+function bankTransferCopyText(rows) {
+  return rows.map(([label, value]) => `${label}: ${value}`).join('\n');
+}
+
+function renderBankTransferPanel() {
+  if (!bankTransferContent) return;
+  bankTransferContent.replaceChildren();
+  const supportEmail = bankTransferSupportEmail();
+
+  if (!parentReady) {
+    const note = document.createElement('p');
+    note.className = 'bank-transfer-missing';
+    note.textContent = GUEST_MESSAGE;
+    bankTransferContent.append(note);
+    return;
+  }
+
+  if (!bankTransferAvailable()) {
+    const note = document.createElement('p');
+    note.className = 'bank-transfer-missing';
+    note.textContent = `${BANK_NOT_CONFIGURED_MESSAGE} `;
+    const link = document.createElement('a');
+    link.href = `mailto:${supportEmail}?subject=${encodeURIComponent('Idilewa bank transfer payment')}`;
+    link.textContent = supportEmail;
+    note.append(link);
+    bankTransferContent.append(note);
+    return;
+  }
+
+  const summary = document.createElement('p');
+  summary.className = 'bank-transfer-summary';
+  summary.textContent = 'Transfer the exact amount below to the Idilewa bank account. Include the payment reference so we can match your payment.';
+  bankTransferContent.append(summary);
+
+  const rows = [
+    ['Amount to transfer', bankTransferAmount()],
+    ['Bank name', bankTransfer.bankName],
+    ['Account name', bankTransfer.accountName],
+    ['Account number', bankTransfer.accountNumber],
+    ['Sort code', bankTransfer.sortCode],
+    ['Routing number', bankTransfer.routingNumber],
+    ['IBAN', bankTransfer.iban],
+    ['SWIFT/BIC', bankTransfer.swift],
+    ['Payment reference', bankTransferReference()],
+  ].filter(([, value]) => Boolean(value));
+
+  const list = document.createElement('dl');
+  list.className = 'bank-transfer-list';
+  for (const [label, value] of rows) appendBankTransferRow(list, label, value);
+  bankTransferContent.append(list);
+
+  if (bankTransfer.instructions) {
+    const instructions = document.createElement('p');
+    instructions.className = 'bank-transfer-instructions';
+    instructions.textContent = bankTransfer.instructions;
+    bankTransferContent.append(instructions);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'bank-transfer-actions';
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.className = 'bank-transfer-action is-primary';
+  copyButton.textContent = 'Copy bank details';
+  copyButton.addEventListener('click', async () => {
+    const text = bankTransferCopyText(rows);
+    try {
+      await navigator.clipboard.writeText(text);
+      copyButton.textContent = 'Bank details copied';
+    } catch {
+      copyButton.textContent = 'Select the details above to copy';
+    }
+    window.setTimeout(() => { copyButton.textContent = 'Copy bank details'; }, 2500);
+  });
+  const proofSubject = `Idilewa payment proof · ${bankTransferReference()}`;
+  const proofBody = `Hello Idilewa,\n\nI have sent a bank transfer for the ${quote?.planName || 'selected'} plan.\nAmount: ${bankTransferAmount()}\nPayment reference: ${bankTransferReference()}\n\nPayment proof is attached.`;
+  const proofLink = document.createElement('a');
+  proofLink.className = 'bank-transfer-action';
+  proofLink.href = `mailto:${supportEmail}?subject=${encodeURIComponent(proofSubject)}&body=${encodeURIComponent(proofBody)}`;
+  proofLink.textContent = 'Email payment proof';
+  actions.append(copyButton, proofLink);
+  bankTransferContent.append(actions);
+
+  const note = document.createElement('p');
+  note.className = 'bank-transfer-note';
+  note.textContent = `Your plan starts after we confirm the transfer. Send your payment proof to ${supportEmail} with reference ${bankTransferReference()}.`;
+  bankTransferContent.append(note);
 }
 
 function clearStripeForm() {
@@ -167,18 +294,22 @@ function clearStripeForm() {
 
 function applyPaymentMethod() {
   const copy = PAYMENT_METHODS[paymentMethod] || PAYMENT_METHODS.card;
+  const usesStripe = paymentMethod !== 'bank';
   for (const tab of paymentMethodTabs.querySelectorAll('[data-payment-method]')) {
     const selected = tab.dataset.paymentMethod === paymentMethod;
     tab.classList.toggle('is-selected', selected);
     tab.setAttribute('aria-checked', String(selected));
     tab.disabled = submitting || checkoutComplete;
   }
-  stripeCheckoutTitle.textContent = copy.title;
+  if (stripeCheckout) stripeCheckout.hidden = checkoutComplete || !usesStripe;
+  if (bankTransferPanel) bankTransferPanel.hidden = checkoutComplete || usesStripe;
+  if (usesStripe) stripeCheckoutTitle.textContent = copy.title;
+  if (!usesStripe) renderBankTransferPanel();
 }
 
 function currentMethodNotice() {
   if (!parentReady) return GUEST_MESSAGE;
-  if (paymentMethod === 'bank' && !bankTransferAvailable()) return BANK_CURRENCY_MESSAGE;
+  if (paymentMethod === 'bank' && !bankTransferAvailable()) return `${BANK_NOT_CONFIGURED_MESSAGE} ${bankTransferSupportEmail()}`;
   return '';
 }
 
@@ -204,7 +335,9 @@ async function refreshQuote() {
       clearStripeForm();
       applyPaymentMethod();
       const notice = currentMethodNotice();
-      if (notice) {
+      if (paymentMethod === 'bank') {
+        showStatus(notice, notice ? 'error' : '');
+      } else if (notice) {
         setCardNotice(notice);
       } else {
         void startCheckout({ auto: true });
@@ -235,6 +368,11 @@ function selectPaymentMethod(method) {
   showStatus('');
   clearStripeForm();
   applyPaymentMethod();
+  if (paymentMethod === 'bank') {
+    const notice = currentMethodNotice();
+    if (notice) showStatus(notice, parentReady ? 'error' : '');
+    return;
+  }
   if (!parentReady) {
     setCardNotice(GUEST_MESSAGE);
     return;
@@ -291,12 +429,7 @@ async function startCheckout() {
   if (submitting || checkoutComplete || !quote) return;
   if (getCurrentUser()?.role !== 'parent') return;
   const requestedMethod = paymentMethod;
-  if (requestedMethod === 'bank' && !bankTransferAvailable()) {
-    const message = BANK_CURRENCY_MESSAGE;
-    setCardNotice(message);
-    showStatus(message, 'error');
-    return;
-  }
+  if (requestedMethod === 'bank') return;
 
   submitting = true;
   applyPaymentMethod();
@@ -367,6 +500,7 @@ async function initialize() {
   parentAuthLinks.hidden = true;
   showStatus('');
   parentReady = false;
+  signedInUser = null;
   checkoutComplete = false;
   checkoutCreated = false;
   stripeMounted = false;
@@ -376,6 +510,20 @@ async function initialize() {
   applyPaymentMethod();
 
   try {
+    const config = await loadPaymentConfig();
+    bankTransfer = {
+      available: config?.bankTransfer?.available === true,
+      bankName: config?.bankTransfer?.bankName || '',
+      accountName: config?.bankTransfer?.accountName || '',
+      accountNumber: config?.bankTransfer?.accountNumber || '',
+      sortCode: config?.bankTransfer?.sortCode || '',
+      routingNumber: config?.bankTransfer?.routingNumber || '',
+      iban: config?.bankTransfer?.iban || '',
+      swift: config?.bankTransfer?.swift || '',
+      bankCurrency: config?.bankTransfer?.bankCurrency || '',
+      instructions: config?.bankTransfer?.instructions || '',
+      supportEmail: config?.bankTransfer?.supportEmail || SUPPORT_FALLBACK_EMAIL,
+    };
     if (!(await isStripeCheckoutConfigured()) && !(checkoutState === 'success' && sessionId)) {
       throw new Error('Secure Payment Is Not Ready Yet. Please Try Again In A Moment Or Contact Support.');
     }
@@ -383,6 +531,7 @@ async function initialize() {
     const restoredUser = await restoreAuthSession();
     if (attempt !== initializationAttempt) return;
     const user = restoredUser || getCurrentUser();
+    signedInUser = user || null;
     const isParent = user?.role === 'parent';
     parentReady = isParent;
     headerAuthLinks.hidden = isParent;
@@ -416,7 +565,9 @@ async function initialize() {
     }
     applyPaymentMethod();
     const notice = currentMethodNotice();
-    if (notice) {
+    if (paymentMethod === 'bank') {
+      showStatus(notice, notice ? 'error' : '');
+    } else if (notice) {
       setCardNotice(notice);
     } else {
       setCardNotice('');

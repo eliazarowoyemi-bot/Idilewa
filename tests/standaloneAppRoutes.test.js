@@ -268,9 +268,13 @@ test('pricing, payment, and child signup use their standalone page scripts', asy
     assert.match(page, /id="parentAuthLinks"/);
     assert.doesNotMatch(page, /id="paymentMethodGuide"/);
     assert.doesNotMatch(page, /id="payForm"|id="learnerSelect"|id="sessionTimeSelect"/);
-    for (const method of ['card', 'link', 'bank', 'other']) {
+    for (const method of ['card', 'link', 'bank']) {
       assert.match(page, new RegExp(`data-payment-method="${method}"`));
     }
+    assert.doesNotMatch(page, /data-payment-method="other"/);
+    assert.doesNotMatch(page, /Other Methods/);
+    assert.match(page, /id="bankTransferPanel"/);
+    assert.match(page, /id="bankTransferContent"/);
   }
   const childSignup = await readFile(resolve(rootDirectory, 'kids-signup.html'), 'utf8');
   assert.match(childSignup, /src="\/src\/authDialogLoader\.js"/);
@@ -284,7 +288,7 @@ test('payment page opens the real Stripe form for each method and never gates on
   assert.match(source, /const PAYMENT_METHODS = \{[\s\S]*?card: \{ title: 'Card Details' \}/);
   assert.match(source, /link: \{ title: 'Stripe to Stripe' \}/);
   assert.match(source, /bank: \{ title: 'Bank Transfer' \}/);
-  assert.match(source, /other: \{ title: 'Other Payment Methods' \}/);
+  assert.doesNotMatch(source, /other: \{ title: 'Other Payment Methods' \}/);
   assert.doesNotMatch(source, /Link and verify a learner account/);
   assert.doesNotMatch(source, /Complete Your details and learning session/);
   assert.doesNotMatch(source, /Enter your card number, expiry date, security code/);
@@ -293,6 +297,11 @@ test('payment page opens the real Stripe form for each method and never gates on
   assert.match(source, /selectPaymentMethod\(tab\.dataset\.paymentMethod\)/);
   assert.match(source, /function clearStripeForm\(\)/);
   assert.match(source, /mountStripeCheckout\(stripePaymentMount/);
+  assert.match(source, /function renderBankTransferPanel\(\)/);
+  assert.match(source, /loadPaymentConfig\(\)/);
+  assert.match(source, /Copy bank details/);
+  assert.match(source, /Email payment proof/);
+  assert.match(source, /if \(requestedMethod === 'bank'\) return;/);
   assert.match(source, /void startCheckout\(\);\s*\}\s*\} catch \(error\) \{\s*if \(attempt !== initializationAttempt\) return;/);
 });
 

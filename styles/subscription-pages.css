@@ -1305,7 +1305,7 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 
 .payment-methods {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -1552,6 +1552,136 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 
 #stripeCheckout[hidden] { display: none !important; }
 
+.bank-transfer-panel {
+  margin: 0;
+  padding: 16px 16px 18px;
+  border: 1px solid #cfe9da;
+  border-radius: 18px;
+  background: #edf9f1;
+}
+
+.bank-transfer-panel[hidden] { display: none !important; }
+
+.bank-transfer-panel .card-details-head {
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bank-transfer-panel .card-details-head h3 {
+  margin: 0;
+  color: var(--gd);
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+
+.bank-transfer-summary,
+.bank-transfer-note {
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bank-transfer-list {
+  margin: 12px 0 0;
+  display: grid;
+  gap: 0;
+  border: 1px solid #dfe6e2;
+  border-radius: 12px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+
+.bank-transfer-row {
+  padding: 10px 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid #e8edf2;
+}
+
+.bank-transfer-row:last-child { border-bottom: 0; }
+
+.bank-transfer-row dt {
+  margin: 0;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.bank-transfer-row dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.bank-transfer-instructions {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #cfe9da;
+  border-radius: 10px;
+  background: #f4fbf6;
+  color: #14532d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bank-transfer-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bank-transfer-action {
+  min-height: 44px;
+  padding: 9px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #0b8a3e;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #0a6b32;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bank-transfer-action.is-primary {
+  border-color: #0a7c36;
+  background: linear-gradient(180deg, #10963f, #0a7c36);
+  color: #FFFFFF;
+}
+
+.bank-transfer-action:hover { background: #f4fbf6; }
+.bank-transfer-action.is-primary:hover { background: linear-gradient(180deg, #10943f, #08702f); }
+.bank-transfer-action:focus-visible { outline: 3px solid #0b8a3e; outline-offset: 2px; }
+
+.bank-transfer-note { margin-top: 10px; color: #475569; font-size: 12px; }
+
+.bank-transfer-missing {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #dfe6e2;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .payment-page .card-security {
   margin: 14px 0 0;
   padding: 10px 12px;
@@ -1611,7 +1741,16 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 
 @media (max-width: 460px) {
   .payment-methods {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .payment-method {
+    padding-inline: 5px;
+  }
+
+  .payment-method span {
+    font-size: 10px;
   }
 
   .payment-method {

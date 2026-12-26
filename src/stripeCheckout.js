@@ -11,7 +11,7 @@ const buildTimeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
   || import.meta.env.VITE_STRIPE_PUBLISHABLE
   || import.meta.env.STRIPE_PUBLISHABLE_KEY;
 const PUBLISHABLE_KEY_PATTERN = /^pk_(test|live)_[A-Za-z0-9]+$/;
-let publishableKeyRequest;
+let configRequest;
 let stripePromise;
 
 function readKey(value) {
@@ -24,22 +24,26 @@ function readKey(value) {
  * Finds the public Stripe key. The build can embed it, but the key also comes
  * from /api/payments/config so a key saved in Vercel after the build still works.
  */
-export function resolveStripePublishableKey() {
-  const embedded = readKey(buildTimeKey);
-  if (embedded) return Promise.resolve(embedded);
-  if (!publishableKeyRequest) {
-    publishableKeyRequest = fetch('/api/payments/config', {
+export function loadPaymentConfig() {
+  if (!configRequest) {
+    configRequest = fetch('/api/payments/config', {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
     })
       .then(async (response) => {
-        if (!response.ok) return '';
-        const result = await response.json().catch(() => null);
-        return readKey(result?.publishableKey);
+        if (!response.ok) return null;
+        return response.json().catch(() => null);
       })
-      .catch(() => '');
+      .catch(() => null);
   }
-  return publishableKeyRequest;
+  return configRequest;
+}
+
+export async function resolveStripePublishableKey() {
+  const embedded = readKey(buildTimeKey);
+  if (embedded) return embedded;
+  const config = await loadPaymentConfig();
+  return readKey(config?.publishableKey);
 }
 
 export async function isStripeCheckoutConfigured() {
@@ -71,6 +75,10 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!checkoutState.checkout.canConfirm) {
+      setErrorMessage('Enter your payment details before paying.');
+      return;
+    }
     setSubmitting(true);
     setErrorMessage('');
     try {
@@ -110,7 +118,7 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
   React.createElement('button', {
     className: 'btn green wide pay-secure',
     type: 'submit',
-    disabled: submitting,
+    disabled: submitting || !checkoutState.checkout.canConfirm,
   },
   React.createElement('svg', {
     'aria-hidden': 'true',
