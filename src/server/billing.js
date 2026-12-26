@@ -186,6 +186,17 @@ function stripeErrorLog(error) {
   };
 }
 
+const STRIPE_ACCOUNT_INACTIVE_CODES = new Set([
+  'account_inactive',
+  'account_invalid',
+  'capability_not_active',
+  'payment_method_unactivated',
+  'payment_method_not_available',
+  'payment_method_restricted',
+  'not_allowed_on_standard_account',
+  'testmode_charges_only',
+]);
+
 export function describeCheckoutStripeError(error) {
   if (!error || typeof error !== 'object' || !String(error.type || '').startsWith('Stripe')) return null;
   const message = String(error.message || '');
@@ -195,9 +206,8 @@ export function describeCheckoutStripeError(error) {
   if (error.statusCode === 403 || error.type === 'StripePermissionError') {
     return new GuardianConsentError(503, 'The Stripe key does not have permission to start checkout. Use the live secret key, or allow Checkout Sessions and Customers access.');
   }
-  if (error.code === 'testmode_charges_only'
-    || error.code === 'account_inactive'
-    || /live charges|test charges|activate your account|account.*(disabled|review|inactive|not.*active)|charges_enabled|not.*activated/i.test(message)) {
+  if (STRIPE_ACCOUNT_INACTIVE_CODES.has(error.code)
+    || /live charges|test charges|activate your account|active account|activated account|account.*(disabled|review|inactive|pending|restricted|unverified|not.*active)|charges_enabled|not.*activated|payments? (are|is) not (enabled|active|available)|payment method.*(unactivated|not (enabled|activated|available))/i.test(message)) {
     return new GuardianConsentError(503, 'Stripe has not activated live payments for this account yet. Finish Stripe account activation in your Stripe Dashboard, then try again.');
   }
   if (/\blink\b/i.test(message) && /\bcard\b/i.test(message)) {
@@ -206,7 +216,46 @@ export function describeCheckoutStripeError(error) {
   if (error.type === 'StripeRateLimitError') {
     return new GuardianConsentError(503, 'Stripe is busy right now. Wait a moment and try again.');
   }
-  return new GuardianConsentError(502, 'Stripe could not prepare the payment form. Please try again.');
+  return new GuardianConsentError(502, 'Stripe could not start card payment. Your card was not charged. Try again, or choose Bank Transfer below.');
+}
+
+const STRIPE_CHARGES_CACHE_MS = 60_000;
+let stripeChargesCache = { key: '', ready: false, expiresAt: 0 };
+
+function stripeKeyIsLive(key) {
+  return /^(sk|rk)_live_/.test(String(key || ''));
+}
+
+function cardPaymentsInactiveError() {
+  return new GuardianConsentError(
+    503,
+    'Card payments are not active yet. Your card was not charged. Choose Bank Transfer to pay now, or try again later.',
+    'CARD_PAYMENTS_INACTIVE',
+  );
+}
+
+/**
+ * Stripe refuses every live checkout while the account cannot take charges.
+ * Checking once a minute turns its opaque refusal into a clear message before a
+ * customer or a session is created. A failing preflight never blocks checkout;
+ * the real Stripe call reports the error.
+ */
+export async function assertStripeCanCharge(stripe, secretKey = readStripeSecretKey()) {
+  if (!stripeKeyIsLive(secretKey)) return;
+  const now = Date.now();
+  if (stripeChargesCache.key === secretKey && stripeChargesCache.expiresAt > now) {
+    if (!stripeChargesCache.ready) throw cardPaymentsInactiveError();
+    return;
+  }
+  try {
+    const account = await stripe.accounts.retrieve();
+    const ready = Boolean(account?.charges_enabled);
+    stripeChargesCache = { key: secretKey, ready, expiresAt: now + STRIPE_CHARGES_CACHE_MS };
+    if (!ready) throw cardPaymentsInactiveError();
+  } catch (error) {
+    if (error instanceof GuardianConsentError) throw error;
+    console.error('[payments/checkout] Stripe account preflight failed; continuing to checkout.', stripeErrorLog(error));
+  }
 }
 
 function requirementNames(value) {
@@ -573,6 +622,7 @@ export async function checkoutHandler(req, res) {
 
     const origin = getCheckoutOrigin(req);
     const stripe = createStripeClient();
+    await assertStripeCanCharge(stripe);
     let attempt = await findOpenAttempt(admin, profile.id);
     let attemptBooking = null;
 

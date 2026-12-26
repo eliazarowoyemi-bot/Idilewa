@@ -453,7 +453,11 @@ async function startCheckout() {
       cache: 'no-store',
     });
     const result = await readJson(response);
-    if (!response.ok) throw new Error(result?.error || 'Secure checkout could not be started.');
+    if (!response.ok) {
+      const failure = new Error(result?.error || 'Secure checkout could not be started.');
+      if (typeof result?.code === 'string') failure.code = result.code;
+      throw failure;
+    }
     if (typeof result.clientSecret !== 'string' || typeof result.sessionId !== 'string') {
       throw new Error('The Secure Payment Form Could Not Be Prepared. Please Try Again.');
     }
@@ -477,6 +481,13 @@ async function startCheckout() {
     stripeMounted = true;
   } catch (error) {
     checkoutCreated = false;
+    if (error?.code === 'CARD_PAYMENTS_INACTIVE' && bankTransferAvailable()) {
+      paymentMethod = 'bank';
+      clearStripeForm();
+      applyPaymentMethod();
+      showStatus('Card payments are not active yet, so we have switched you to Bank Transfer. Your card was not charged.');
+      return;
+    }
     const message = error instanceof Error ? error.message : 'Secure checkout could not be started. Please try again.';
     setCardNotice(message);
     showStatus(message, 'error');

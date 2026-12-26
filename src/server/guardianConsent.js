@@ -5,10 +5,11 @@ import { BrevoEmailError, sendBrevoEmail } from './brevoEmail.js';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export class GuardianConsentError extends Error {
-  constructor(statusCode, message) {
+  constructor(statusCode, message, code = '') {
     super(message);
     this.name = 'GuardianConsentError';
     this.statusCode = statusCode;
+    this.code = code;
   }
 }
 

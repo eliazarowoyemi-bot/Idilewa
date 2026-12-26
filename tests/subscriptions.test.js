@@ -7,6 +7,7 @@ import {   readStripePublishableKey, readStripeSecretKey, stripeSecretKeyStatus,
   readBankTransferConfig,
   describeCheckoutStripeError,
   summarizeStripeAccount,
+  assertStripeCanCharge,
   validatePaidPlan,
   buildStripeCheckoutSessionParams,
   readCheckoutPaymentMethod,
@@ -246,10 +247,51 @@ test('checkout turns Stripe failures into clear, safe messages', () => {
     message: 'The link payment method type requires card to also be allowed.',
   }).message, /Stripe Link needs card payments enabled/);
   assert.match(describeCheckoutStripeError({
+    type: 'StripeInvalidRequestError',
+    statusCode: 400,
+    message: 'You must have an active account to create a customer.',
+  }).message, /not activated live payments/);
+  assert.match(describeCheckoutStripeError({
+    type: 'StripeInvalidRequestError',
+    statusCode: 400,
+    code: 'payment_method_unactivated',
+    message: 'The payment method is not activated.',
+  }).message, /not activated live payments/);
+  assert.match(describeCheckoutStripeError({
     type: 'StripeAPIError',
     statusCode: 500,
     message: 'Stripe is down',
-  }).message, /Stripe could not prepare the payment form/);
+  }).message, /Your card was not charged/);
+});
+
+test('checkout stops before Stripe when the live account cannot take charges', async () => {
+  await assert.rejects(
+    () => assertStripeCanCharge(
+      { accounts: { retrieve: async () => ({ charges_enabled: false }) } },
+      'sk_live_inactive_test',
+    ),
+    (error) => error instanceof GuardianConsentError
+      && error.statusCode === 503
+      && error.code === 'CARD_PAYMENTS_INACTIVE'
+      && /Bank Transfer/.test(error.message),
+  );
+
+  await assert.doesNotReject(() => assertStripeCanCharge(
+    { accounts: { retrieve: async () => ({ charges_enabled: true }) } },
+    'sk_live_active_test',
+  ));
+
+  let called = false;
+  await assert.doesNotReject(() => assertStripeCanCharge(
+    { accounts: { retrieve: async () => { called = true; return { charges_enabled: false }; } } },
+    'sk_test_skip',
+  ));
+  assert.equal(called, false);
+
+  await assert.doesNotReject(() => assertStripeCanCharge(
+    { accounts: { retrieve: async () => { throw new Error('network'); } } },
+    'sk_live_network_test',
+  ));
 });
 
 test('the Stripe diagnostic names what is still required', () => {
