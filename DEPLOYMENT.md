@@ -121,11 +121,10 @@ npx --yes supabase@latest db push --project-ref jimiykxrjetomvpeoaeu
 Confirm the target is the production project `jimiykxrjetomvpeoaeu` and the
 private-profile migration is the only pending migration before applying it.
 
-## Lesson room screen sharing
+## Lesson room screen sharing and relay
 
 The lesson room at `/lesson-room?room=<meeting-id>` lets the tutor share their
-screen so the learner sees the worksheet while they talk. Nothing new to
-configure: no keys, no bucket, no third-party account.
+screen so the learner sees the worksheet while they talk.
 
 - **Who may share:** only the tutor whose `educator_zoom_meetings.educator_id`
   matches the signed-in session. `/api/dashboard/lesson-room` checks the
@@ -134,11 +133,50 @@ configure: no keys, no bucket, no third-party account.
 - **Who may watch:** anyone holding the room link. The learner never gets the
   share control; the shared screen becomes the full-width tile with the faces
   underneath, and a strip says who is presenting.
+- **Camera controls for both people:** stop/start video and, when the device
+  reports a second lens, **Switch camera**. Both controls are painted for the
+  tutor and the learner alike.
 - **Browser support:** `getDisplayMedia` is a desktop feature. Chrome, Edge,
   Firefox and Safari on macOS support it; iOS and most Android browsers do not,
   so the tutor sees "Screen sharing needs a computer" instead of a dead button.
 - **Camera off is fine:** the screen plays even when the camera is off, and
   stopping the share hands the video sender back to the camera.
+
+### TURN relay
+
+A lesson only connects peer to peer when both networks allow it. Behind a
+school firewall or mobile carrier NAT it needs a relay, so the room reads one
+from the environment:
+
+| Variable | Example | Notes |
+| :--- | :--- | :--- |
+| `VITE_TURN_URL` | `stun:stun.relay.metered.ca:80,turn:global.relay.metered.ca:80,turn:global.relay.metered.ca:80?transport=tcp,turn:global.relay.metered.ca:443,turns:global.relay.metered.ca:443?transport=tcp` | Commas, spaces or newlines all separate entries. Anything that is not `stun:`, `stuns:`, `turn:` or `turns:` is dropped and repeats collapse. |
+| `VITE_TURN_USERNAME` | Metered dashboard username | Applies to the `turn:`/`turns:` entries. |
+| `VITE_TURN_CREDENTIAL` | Metered dashboard credential | Same. |
+
+The `VITE_` prefix means Vite inlines all three at **build** time, so they must
+exist as Vercel environment variables as well as in the local `.env` file
+(gitignored; `.env.example` documents the shape with placeholders). They are set
+for Production, Preview and Development with `upsert`:
+
+```bash
+curl -X POST "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/env?teamId=$VERCEL_TEAM_ID&upsert=true" \
+  -H "Authorization: Bearer $VERCEL_TOKEN" -H "Content-Type: application/json" \
+  -d '{"key":"VITE_TURN_URL","value":"<list>","type":"encrypted","target":["production","preview","development"]}'
+```
+
+A browser cannot open a relay without the credential, so these values are
+public in the client bundle by design — treat them like a publishable key, not a
+server secret. Moving to Metered's ephemeral-credential endpoint later would
+keep them off the client; the room code needs no change for that.
+
+Confirm the relay reached a build: the deployed `lesson-room-*.js` should
+contain all five URLs and the username.
+
+```bash
+curl -s https://idilewa.com/lesson-room | grep -oE '/assets/lesson-room-[A-Za-z0-9_-]+\.js'
+curl -s https://idilewa.com/assets/lesson-room-<hash>.js | grep -c "global.relay.metered.ca"
+```
 
 Check the host answer without a browser (replace `<token>` with a tutor's
 access token, `<id>` with a real meeting id):
