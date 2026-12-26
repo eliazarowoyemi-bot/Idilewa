@@ -393,14 +393,14 @@
   body.has-idilewa-mobile-tabs #idilewa-support-assistant .id-support-launcher,
   body:has(.mobile-nav.mobile-bottom-navigation:not([hidden])) #idilewa-support-assistant .id-support-launcher {
     right: 16px;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
   }
 
   body.has-idilewa-mobile-tabs #idilewa-support-assistant .id-support-panel,
   body:has(.mobile-nav.mobile-bottom-navigation:not([hidden])) #idilewa-support-assistant .id-support-panel {
     right: 12px;
-    bottom: calc(150px + env(safe-area-inset-bottom, 0px));
-    max-height: min(560px, calc(100dvh - 176px - env(safe-area-inset-bottom, 0px)));
+    bottom: calc(166px + env(safe-area-inset-bottom, 0px));
+    max-height: min(560px, calc(100dvh - 192px - env(safe-area-inset-bottom, 0px)));
   }
 }
 
