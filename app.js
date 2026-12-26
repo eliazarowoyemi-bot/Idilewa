@@ -5347,11 +5347,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const stats = managed
       ? `<span><strong>${esc(ageGroup || '—')}</strong><small>Age group</small></span><span><strong>${languages.length}</strong><small>Languages</small></span><span><strong>${Array.isArray(child.learningInterests) ? child.learningInterests.length : 0}</strong><small>Interests</small></span>`
       : `<span><strong>${Number(child.completedLessons) || 0}</strong><small>Lessons</small></span><span><strong>${Number(child.codingSessions) || 0}</strong><small>Code sessions</small></span><span><strong>${Number(child.voicePractices) || 0}</strong><small>Voice practices</small></span>`;
-    const footer = !managed
-      ? `<span>${Number(child.points) || 0} learning points</span><a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`
-      : paused
-        ? `<span class="family-child-status family-child-status-paused">Sign-in paused</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="restore-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Restore profile</button><button type="button" class="family-text-link family-text-link-danger" data-action="delete-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Delete for good</button></span>`
-        : `<span class="family-child-status">Profile active</span><span class="family-child-card-actions">${childLearnerId(child) ? `<a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>` : ''}<button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button></span>`;
+    // The task composer keys on the learner sign-in, so hand it that id when the
+    // card has one; an approved learner's own id is the sign-in.
+    const taskTarget = childLearnerId(child) || (managed ? '' : String(child.id || ''));
+    const taskAction = taskTarget && !paused
+      ? `<button type="button" class="family-text-link" data-action="parent-task-for-child" data-id="${esc(taskTarget)}" data-name="${esc(name)}">Set a task</button>`
+      : '';
+    const analyticsLink = (!managed || childLearnerId(child))
+      ? `<a class="family-text-link" href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}">View Analytics ${icon('arrow', 13)}</a>`
+      : '';
+    const footer = paused
+      ? `<span class="family-child-status family-child-status-paused">Sign-in paused</span><span class="family-child-card-actions"><button type="button" class="family-text-link" data-action="restore-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Restore profile</button><button type="button" class="family-text-link family-text-link-danger" data-action="delete-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}">Delete for good</button></span>`
+      : `<span class="family-child-status">${managed ? 'Profile active' : `${Number(child.points) || 0} learning points`}</span><span class="family-child-card-actions">${analyticsLink}${taskAction}${managed ? `<button type="button" class="family-text-link" data-action="delete-child-access" data-id="${esc(childId)}" data-name="${esc(name)}">Delete profile</button>` : ''}</span>`;
     return `<article class="family-child-card${paused ? ' is-paused' : ''}"><div class="family-child-card-head"><span class="family-child-avatar">${esc(initials || 'L')}</span><div><span class="family-child-label">${managed ? profileLabel : 'Approved learner'}</span><h3>${esc(name)}</h3><small>${esc(detail || 'Parent-managed profile')}</small></div></div>
       <div class="family-child-stats">${stats}</div>
       <div class="family-child-card-footer">${footer}</div></article>`;
@@ -5428,9 +5435,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : `${Number(child.completedLessons) || 0} Lessons · ${Number(child.streak) || 0} Day Streak`;
     const detail = [languages.join(', '), ageGroup ? `Age ${ageGroup}` : '', summary].filter(Boolean).join(' · ');
     const childId = encodeURIComponent(String(child.id || ''));
+    const taskTarget = childLearnerId(child) || (managed ? '' : String(child.id || ''));
+    const taskLink = taskTarget && child.profileStatus !== 'withdrawn'
+      ? `<button type="button" class="family-reference-icon-link" data-action="parent-task-for-child" data-id="${esc(taskTarget)}" data-name="${esc(name)}" aria-label="Set a task for ${esc(name)}">${icon('plus', 15)}</button>`
+      : '';
     return `<article class="family-reference-child">
       <span class="family-reference-child-avatar family-reference-child-initials" role="img" aria-label="${esc(name)}">${esc(initials || 'L')}</span>
       <div class="family-reference-child-details"><h3>${esc(name)}</h3><small>${esc(detail)}</small></div>
+      ${taskLink}
       <a href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}" class="family-reference-icon-link" aria-label="View ${esc(name)}’s Progress">${icon('arrow', 15)}</a>
     </article>`;
   }
@@ -5611,8 +5623,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : parentDashboardError
         ? `<div class="family-data-state is-error" role="alert">${esc(parentDashboardError)} <button type="button" data-action="parent-refresh">Try again</button></div>`
         : '';
-    return renderParentWorkspace('parent-children', `${renderParentHeading('Family learning', 'My Children', 'See the learning activity shared with you by your guardian-approved learners.', `<button type="button" class="family-button family-button-outline" data-action="parent-add-child">Add a child ${icon('plus', 14)}</button>`)}
-      ${loading}${children.length ? `<div class="family-child-grid family-child-grid-full">${children.map(renderParentChildCard).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>No approved learner accounts yet</h2><p>Child profiles and learning activity are shown only after a guardian-approved account is connected.</p><a class="family-button family-button-primary" href="#/parent-dashboard" data-route="parent-dashboard">Open your family dashboard ${icon('arrow', 14)}</a></div>`}${renderParentZoomMeetings()}`);
+    return renderParentWorkspace('parent-children', `${renderParentHeading('Family learning', 'My Children', 'Add a child here, then set their first task — nothing waits for approval.', `<button type="button" class="family-button family-button-outline" data-action="parent-add-child">Add a child ${icon('plus', 14)}</button>`)}
+      ${loading}${children.length ? `<div class="family-child-grid family-child-grid-full">${children.map(renderParentChildCard).join('')}</div>` : parentDashboardLoading || parentDashboardError ? '' : `<div class="family-empty-card"><span>${icon('people', 23)}</span><h2>No child profiles yet</h2><p>Add a child to create their sign-in, then give them a task straight from this page.</p><button type="button" class="family-button family-button-primary" data-action="parent-add-child">Add your first child ${icon('plus', 14)}</button></div>`}
+      <div class="parent-task-studio" id="parentTaskStudio"></div>${renderParentZoomMeetings()}`);
   }
 
   function renderParentProgress(params = {}) {
@@ -6065,6 +6078,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     } catch (error) {
       host.textContent = error instanceof Error ? error.message : 'Tasks could not be opened.';
     }
+  }
+
+  /**
+   * The child cards sit beside the composer, not inside it, so they point it at
+   * a child by event. The composer is mounted with the page; if a card was
+   * clicked before that finished, mount it first so nothing is swallowed.
+   */
+  function parentTaskStudioFocus(childId) {
+    const host = document.getElementById('parentTaskStudio');
+    if (!host) return;
+    if (host.dataset.mounted !== 'true') mountParentTaskStudio();
+    host.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    host.dispatchEvent(new CustomEvent('idilewa:task-for-child', { detail: { childId: String(childId || '') } }));
   }
 
   function refreshParentPortalData(message) {
@@ -8767,6 +8793,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       }
       case 'parent-export-report':
         window.print();
+        break;
+      case 'parent-task-for-child':
+        parentTaskStudioFocus(el.dataset.id);
         break;
       case 'parent-add-child':
         openParentAddChildDialog();

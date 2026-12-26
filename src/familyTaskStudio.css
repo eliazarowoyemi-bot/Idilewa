@@ -64,6 +64,12 @@
   color: #475569;
 }
 
+.fts-note-warn {
+  background: #fdf6e7;
+  border: 1px solid rgba(176, 137, 104, 0.28);
+  color: #6b4a2c;
+}
+
 .fts-form {
   display: grid;
   gap: 14px;

@@ -33,6 +33,9 @@ export function createFamilyTaskStudio({
   let message = { tone: '', text: '' };
   let listOpen = false;
   let rosterKey = '';
+  let unlinked = [];
+  let loadError = false;
+  let userTyped = false;
 
   const isTutor = role === 'educator';
   const heading = isTutor ? 'Set work for your learner' : 'Set a task for a child';
@@ -72,6 +75,19 @@ export function createFamilyTaskStudio({
       : '';
 
     const disabled = roster.length ? '' : ' disabled';
+    // A child on the dashboard with no sign-in cannot receive a task. Saying so
+    // beats the old dead end, where the card asked the parent to add a child
+    // while their children were already listed behind it.
+    const names = unlinked.map((child) => child.name).filter(Boolean);
+    const who = names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      : names[0] || '';
+    const loadErrorNote = loadError && !roster.length
+      ? '<p class="fts-note fts-note-warn" role="status">Your children could not be loaded just now. Check your connection and refresh the page, or open Family Tasks from the menu.</p>'
+      : '';
+    const unlinkedNote = names.length
+      ? `<p class="fts-note fts-note-warn" role="status">${esc(who)} ${names.length > 1 ? 'are' : 'is'} on your dashboard without a working sign-in, so a task cannot reach ${names.length > 1 ? 'them' : 'this child'} yet. Delete the profile in My Children and add it again, then set the task.</p>`
+      : '';
 
     return `<section class="fts" aria-labelledby="fts-heading">
       <header class="fts-head">
@@ -84,6 +100,8 @@ export function createFamilyTaskStudio({
         </button>
       </header>
       ${creditNote ? `<p class="fts-note">${esc(creditNote)}</p>` : ''}
+      ${loadErrorNote}
+      ${unlinkedNote}
       <form class="fts-form" data-fts="form">
         <label class="fts-field">
           <span>Child</span>
@@ -170,12 +188,17 @@ export function createFamilyTaskStudio({
         children: Array.isArray(result.children) ? result.children : snapshot.children,
         tasks: Array.isArray(result.tasks) ? result.tasks : [],
       };
+      unlinked = Array.isArray(result.unlinkedChildren) ? result.unlinkedChildren : [];
+      loadError = false;
       // The roster arrives after the first paint, so repaint once it is known.
       // A form already being typed into is left alone.
       const nextRosterKey = learners().map((child) => child.id).join(',');
       if (listOpen || nextRosterKey !== rosterKey) paint();
     } catch {
-      // A failed refresh must not wipe the form the family is filling in.
+      // A failed refresh must not wipe the form the family is filling in, but it
+      // must not leave a blank roster looking like "no children" either.
+      loadError = true;
+      if (!userTyped) paint();
     }
   }
 
@@ -192,6 +215,23 @@ export function createFamilyTaskStudio({
       node.dataset.tone = tone;
     }
   }
+
+  /** Point the composer at one child, for the "Set a task" link on a child card. */
+  function focusChild(childId) {
+    const select = root.querySelector('select[name="childId"]');
+    if (!select || !childId) return false;
+    if (![...select.options].some((option) => option.value === String(childId))) return false;
+    select.value = String(childId);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    root.querySelector('input[name="title"]')?.focus({ preventScroll: true });
+    return true;
+  }
+
+  // The child cards live outside this component, so they ask for a child by
+  // event instead of holding a reference to a control that re-renders.
+  root.addEventListener('idilewa:task-for-child', (event) => {
+    focusChild(event.detail?.childId);
+  });
 
   root.addEventListener('click', (event) => {
     const toggle = event.target.closest('[data-fts="toggle-list"]');
@@ -215,6 +255,7 @@ export function createFamilyTaskStudio({
   });
 
   root.addEventListener('input', (event) => {
+    userTyped = true;
     if (event.target.name === 'title' || event.target.name === 'description' || event.target.name === 'points') {
       event.target.dataset.touched = 'true';
     }
@@ -271,6 +312,7 @@ export function createFamilyTaskStudio({
 
   return {
     refresh,
+    focusChild,
     getSnapshot: () => snapshot,
   };
 }
