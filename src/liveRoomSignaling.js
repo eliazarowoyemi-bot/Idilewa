@@ -70,18 +70,74 @@ export function iceRetryDelay(attempt) {
   return Math.min(20000, 4000 * (count + 1));
 }
 
+/**
+ * A relay list is copied out of a provider dashboard, so it arrives with commas,
+ * spaces or newlines. Anything that is not a STUN/TURN URL is dropped rather
+ * than handed to the browser, which rejects the whole list for one bad entry.
+ */
+export function parseIceUrls(value) {
+  const urls = new Set();
+  for (const raw of String(value ?? '').split(/[\s,]+/)) {
+    const url = raw.trim();
+    if (!url) continue;
+    if (!/^(stuns?|turns?):[^\s,]+$/i.test(url)) continue;
+    urls.add(url);
+  }
+  return [...urls];
+}
+
+const isTurnUrl = (url) => /^turns?:/i.test(url);
+
 export function iceServers(env = {}) {
-  const servers = [{ urls: DEFAULT_STUN }];
-  const urls = String(env.VITE_TURN_URL || '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-  if (urls.length) {
+  const urls = parseIceUrls(env.VITE_TURN_URL);
+  // STUN stays in its own entry: credentials on a STUN server are ignored by
+  // most browsers, and mixing them hides a relay that was never configured.
+  const stun = [...new Set([...DEFAULT_STUN, ...urls.filter((url) => !isTurnUrl(url))])];
+  const servers = [{ urls: stun }];
+  const turn = urls.filter(isTurnUrl);
+  if (turn.length) {
     const username = String(env.VITE_TURN_USERNAME || '').trim();
     const credential = String(env.VITE_TURN_CREDENTIAL || '').trim();
-    servers.push({ urls, ...(username ? { username, credential } : {}) });
+    servers.push({ urls: turn, ...(username ? { username, credential } : {}) });
   }
   return servers;
+}
+
+/** True when a relay is configured, so the room can tell strict networks apart. */
+export function turnConfigured(env = {}) {
+  return parseIceUrls(env.VITE_TURN_URL).some(isTurnUrl);
+}
+
+/**
+ * The next camera in the list, wrapping round. A phone's front and back lenses
+ * are two entries, so one control flips between them; with a single camera the
+ * same id comes back and the caller knows there is nothing to switch to.
+ */
+export function nextCameraId(devices = [], currentId = '') {
+  const ids = (Array.isArray(devices) ? devices : [])
+    .map((device) => (typeof device === 'string' ? device : device?.deviceId))
+    .map((id) => String(id || '').trim())
+    .filter(Boolean)
+    .filter((id, index, list) => list.indexOf(id) === index);
+  if (ids.length < 2) return ids[0] || '';
+  const current = String(currentId || '').trim();
+  const index = ids.indexOf(current);
+  return ids[(index + 1) % ids.length] || ids[0];
+}
+
+/**
+ * Cameras are named, not numbered: "Back camera" is what a phone shows, and a
+ * laptop's own label ("FaceTime HD") is better than "Camera 1" to everyone else.
+ */
+export function cameraLabel(device = {}, index = 0) {
+  const label = String(device?.label || '').replace(/\s+/g, ' ').trim();
+  const position = /(back|rear|environment)/i.test(label)
+    ? 'Back camera'
+    : /(front|user|facetime)/i.test(label)
+      ? 'Front camera'
+      : `Camera ${Number(index) + 1}`;
+  if (!label || label.toLowerCase() === position.toLowerCase()) return position;
+  return `${position} — ${label.slice(0, 40)}`;
 }
 
 export function isRoomMessage(value) {

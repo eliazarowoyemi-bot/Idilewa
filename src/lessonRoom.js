@@ -2,6 +2,7 @@ import { isSupabaseConfigured, supabase } from './supabaseClient.js';
 import {
   MAX_CHAT_LENGTH,
   ROOM_CAPACITY,
+  cameraLabel,
   canShareScreen,
   consentStatus,
   createPeerId,
@@ -13,6 +14,7 @@ import {
   iceRetryDelay,
   initials,
   isRoomMessage,
+  nextCameraId,
   politeFor,
   presenterOf,
   readRoomId,
@@ -56,6 +58,7 @@ const state = {
   peers: new Map(),
   screenTrack: null,
   screenStream: null,
+  screenStopping: false,
   isHost: false,
   hostRequest: null,
   devices: { video: [], audio: [] },
@@ -83,6 +86,7 @@ const ICONS = {
   micOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg>',
   cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3v8l-6-3z"/></svg>',
   camOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3v8l-6-3zM3 3l18 18"/></svg>',
+  camFlip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 13-3l3 3M20 15a8 8 0 0 1-13 3l-3-3"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>',
   screen: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
   people: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a3 3 0 0 1 0 6M18 20a5 5 0 0 0-2-4"/></svg>',
   chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
@@ -668,7 +672,11 @@ function deviceRow() {
     if (list.length < 2) return '';
     const chosen = state.deviceIds[kind] || list[0].deviceId;
     const options = list.map((device, index) => {
-      const name = device.label || `${label} ${index + 1}`;
+      // A phone shows "Front camera" and "Back camera"; a laptop shows the name
+      // the driver gave, which is the only thing that tells two webcams apart.
+      const name = kind === 'video'
+        ? cameraLabel(device, index)
+        : device.label || `${label} ${index + 1}`;
       return `<option value="${escapeHtml(device.deviceId)}"${device.deviceId === chosen ? ' selected' : ''}>${escapeHtml(name)}</option>`;
     }).join('');
     return `<label>${label}<select data-room-device="${kind}" aria-label="Choose your ${label.toLowerCase()}">${options}</select></label>`;
@@ -712,6 +720,28 @@ function screenSupported() {
 }
 
 /**
+ * One press moves the call to the next lens. The old track is stopped and a new
+ * one replaces it on every open sender, so nobody renegotiates or reloads, and
+ * the tile the learner is watching keeps playing.
+ */
+async function switchCamera() {
+  if (mediaBusy('camera')) {
+    toast('Your camera is still starting. Give it a moment.');
+    return;
+  }
+  if (state.devices.video.length < 2) await listDevices();
+  const current = state.deviceIds.video
+    || trackOf(state.me.stream, 'video')?.getSettings?.().deviceId
+    || '';
+  const next = nextCameraId(state.devices.video, current);
+  if (!next || next === current) {
+    toast('Only one camera was found on this device.');
+    return;
+  }
+  await switchDevice('video', next);
+}
+
+/**
  * Only the tutor who created the lesson gets the screen control. A learner who
  * opened the same link sees the shared screen, never the button.
  */
@@ -738,9 +768,15 @@ function controlsMarkup() {
   const micLive = Boolean(trackOf(state.me.stream, 'audio'));
   const camLabel = busyCam ? 'Starting camera…' : camLive && state.me.cam ? 'Stop video' : 'Start video';
   const micLabel = busyMic ? 'Starting microphone…' : micLive && state.me.mic ? 'Mute' : 'Unmute';
+  // A second lens is a phone or a laptop with a webcam: either way one press
+  // flips it, without hunting through the device list.
+  const flip = state.devices.video.length > 1
+    ? `<button type="button" class="ctrl" data-room-action="cam-flip" ${busyCam ? 'disabled' : ''} title="Switch to the other camera">${ICONS.camFlip}<span class="label">Switch camera</span></button>`
+    : '';
   return `
     <button type="button" class="ctrl ${micLive && state.me.mic ? 'is-on' : 'is-off'}" data-room-action="mic" aria-pressed="${state.me.mic}" ${busyMic ? 'disabled' : ''}>${micLive && state.me.mic ? ICONS.mic : ICONS.micOff}<span class="label">${micLabel}</span></button>
     <button type="button" class="ctrl ${camLive && state.me.cam ? 'is-on' : 'is-off'}" data-room-action="cam" aria-pressed="${state.me.cam}" ${busyCam ? 'disabled' : ''}>${camLive && state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${camLabel}</span></button>
+    ${flip}
     ${shareControlMarkup()}
     <button type="button" class="ctrl ${state.panel === 'people' ? 'is-on' : ''}" data-room-action="people" aria-pressed="${state.panel === 'people'}">${ICONS.people}<span class="label">People</span></button>
     <button type="button" class="ctrl ${state.panel === 'chat' ? 'is-on' : ''}" data-room-action="chat" aria-pressed="${state.panel === 'chat'}">${ICONS.chat}<span class="label">Chat</span></button>
@@ -1490,33 +1526,53 @@ async function toggleCam() {
   renderRoom();
 }
 
-function stopScreen() {
-  // Our button, the browser's own "Stop sharing" bar and the track's `ended`
-  // event can all arrive for the same share, so only the first one acts.
+/**
+ * The share ends on our button, on the browser's own "Stop sharing" bar, or when
+ * the shared window is closed; all three arrive here. The learner must not be
+ * left staring at the last frame of the screen, so the camera goes back on every
+ * open sender, re-opened first if it was switched off while presenting.
+ */
+async function stopScreen({ announce = true } = {}) {
+  if (state.screenStopping) return;
   if (!state.screenStream && !state.me.screen) return;
-  const display = state.screenStream;
-  state.screenTrack = null;
-  state.screenStream = null;
-  const camera = state.me.cam ? trackOf(state.me.stream, 'video') : null;
-  for (const peer of state.peers.values()) {
-    if (peer.videoSender) {
+  state.screenStopping = true;
+  try {
+    const display = state.screenStream;
+    state.screenTrack = null;
+    state.screenStream = null;
+    // Cleared before the camera is handed back: sendTrackToPeers() gives the
+    // video sender to the camera only once the screen no longer owns it.
+    state.me.screen = false;
+    display?.getTracks?.().forEach((item) => { try { item.stop(); } catch (_) { /* already gone */ } });
+
+    let camera = state.me.cam ? trackOf(state.me.stream, 'video') : null;
+    if (!camera) {
+      state.me.cam = true;
+      renderRoom();
+      await requestMedia(['video']);
+      camera = trackOf(state.me.stream, 'video');
+    }
+    if (camera) camera.enabled = true;
+
+    for (const peer of state.peers.values()) {
+      if (!peer.videoSender) continue;
       try {
-        void peer.videoSender.replaceTrack(camera);
+        await peer.videoSender.replaceTrack(camera);
       } catch (_) {
         /* a peer that left mid-swap needs nothing */
       }
     }
+    broadcastMedia();
+    renderRoom();
+    if (announce) toast(camera ? 'Screen sharing stopped. Back to your camera.' : 'Screen sharing stopped.');
+  } finally {
+    state.screenStopping = false;
   }
-  display?.getTracks?.().forEach((item) => item.stop());
-  state.me.screen = false;
-  broadcastMedia();
-  renderRoom();
-  toast('Screen sharing stopped.');
 }
 
 async function toggleScreen() {
   if (state.me.screen) {
-    stopScreen();
+    void stopScreen();
     return;
   }
   if (!state.isHost) {
@@ -1554,7 +1610,9 @@ async function toggleScreen() {
   try { track.contentHint = 'detail'; } catch (_) { /* older browsers ignore it */ }
   state.screenStream = display;
   state.screenTrack = track;
-  track.addEventListener('ended', () => stopScreen());
+  // The browser's own "Stop sharing" bar ends the track without telling us;
+  // the ended event is how the room learns to hand the camera back.
+  track.addEventListener('ended', () => { void stopScreen(); });
   for (const peer of state.peers.values()) {
     if (!peer.videoSender) continue;
     try {
@@ -1915,6 +1973,7 @@ function onAction(action) {
     case 'join': void join(); break;
     case 'mic': void toggleMic(); break;
     case 'cam': void toggleCam(); break;
+    case 'cam-flip': void switchCamera(); break;
     case 'retry-media': void retryMedia(); break;
     case 'reconnect': reconnectPeers(); break;
     case 'screen': void toggleScreen(); break;
