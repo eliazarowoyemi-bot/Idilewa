@@ -467,7 +467,9 @@ function.
 live traffic; until then the endpoint keeps returning the *not configured* /
 *rejected this deployment's credentials* `503`.
 
-**Outstanding (checked 2026-12-16):** the stored `PLOTWEAVER_API_KEY` is valid —
+**Outstanding (re-checked 2026-12-26, after a new paid key was added):** the Vercel production `PLOTWEAVER_API_KEY` was replaced at 07:48 UTC and a fresh deployment promoted at 08:22 UTC, yet `GET /api/plotweaver/diagnostics?probe=1` still reports `verdict.code = access_expired` (key length 50, fingerprint `83e6588cb1`). Plotweaver answers `403 {"detail":{"code":"access_expired","message":"Your access period has ended. Contact PlotWeaver to continue."}}` for `POST /v1/speech` and `POST /v1/translations`, while the public `GET /v1/languages` and `GET /v1/voices` answer `200`. The code is already Plotweaver-first on every route; the remaining fault is the key's account access period in Plotweaver, not the wiring. Replace the value with a key whose account is current and redeploy.
+
+**Earlier note (checked 2026-12-16):** the stored `PLOTWEAVER_API_KEY` is valid —
 `GET /api/plotweaver/languages` and `GET /api/plotweaver/voices` answer `200` —
 but `POST /speech`, `/translations` and `/transcriptions` answer `403` with
 `{"detail":{"code":"access_expired","message":"Your access period has ended.
