@@ -187,6 +187,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
     play: '<path d="m9 6 10 6-10 6z" fill="currentColor" stroke="none"/>',
+    learnSquare: '<rect x="3.5" y="4" width="17" height="16" rx="5"/><path d="m10.4 9.2 4.2 2.8-4.2 2.8z"/>',
     check: '<path d="m5 12 4 4L19 6"/>',
     star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
     sparkles: '<path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/>',
@@ -809,14 +810,24 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     mobileNav.hidden = false;
     document.body.classList.add('has-mobile-bottom-navigation');
     const items = [
-      { route: 'voice_lessons', label: 'Learn', ico: 'book', active: page === 'index' || page === 'voice_lessons' || page.startsWith('voice-') || ['languages', 'course', 'lesson', 'kids'].includes(page) },
-      { route: 'heritage-library', label: 'Explore', ico: 'quote', active: ['heritage-library', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'keepers', 'about'].includes(page) },
-      { route: 'profile', label: 'Progress', ico: 'user', active: ['profile', 'voice-progress', 'parent-progress'].includes(page) },
+      { route: 'index', label: 'Home', ico: 'home', active: page === 'index' },
+      { route: 'voice_lessons', label: 'Learn', ico: 'learnSquare', active: page === 'voice_lessons' || page.startsWith('voice-') || ['languages', 'course', 'lesson', 'kids'].includes(page) },
+      { route: 'heritage-library', label: 'Explore', ico: 'compass', active: ['heritage-library', 'oral_genre', 'oriki', 'owe', 'owe_add', 'owe_detail', 'owe_story', 'owe_reflection', 'voices', 'keepers', 'about'].includes(page) },
       { route: 'families', label: 'Family', ico: 'people', active: NAV_GROUPS[page] === 'families' }
     ];
     mobileNav.innerHTML = items.map((item) => {
-      return `<a href="#/${item.route}" data-route="${item.route}" class="mobile-tab mobile-navigation-item ${item.active ? 'active' : ''}"${item.active ? ' aria-current="page"' : ''}>${icon(item.ico, 20)}<span>${item.label}</span></a>`;
-    }).join('');
+      return `<a href="#/${item.route}" data-route="${item.route}" class="mobile-tab mobile-navigation-item ${item.active ? 'active' : ''}"${item.active ? ' aria-current="page"' : ''} aria-label="${esc(item.label)}">${icon(item.ico, 22)}<span class="mobile-tab-label">${item.label}</span></a>`;
+    }).join('') + `<a href="#/profile" data-route="profile" class="mobile-tab mobile-navigation-item mobile-tab-avatar ${['profile', 'voice-progress', 'parent-progress'].includes(page) ? 'active' : ''}"${['profile', 'voice-progress', 'parent-progress'].includes(page) ? ' aria-current="page"' : ''} aria-label="${currentUser ? 'Your profile' : 'Sign in'}">${mobileTabAvatar(currentUser)}</a>`;
+  }
+
+  /** A face for the last tab: profile picture, then initials, then a plain icon. */
+  function mobileTabAvatar(user) {
+    const avatarUrl = typeof user?.avatar === 'string' ? user.avatar.trim() : '';
+    if (avatarUrl) return `<img class="mobile-tab-face" src="${esc(avatarUrl)}" alt="" aria-hidden="true" />`;
+    const letters = String(user?.name || user?.email || '').trim().split(/\s+/).slice(0, 2)
+      .map((part) => part.charAt(0)).join('').toUpperCase();
+    if (letters) return `<span class="mobile-tab-face mobile-tab-face-initials" aria-hidden="true">${esc(letters)}</span>`;
+    return `<span class="mobile-tab-face mobile-tab-face-guest" aria-hidden="true">${icon('user', 18)}</span>`;
   }
 
   function renderFooter() {

@@ -9683,12 +9683,6 @@ body[data-page="index"] .brand { min-width: 0; gap: 8px; }
 #main .landing-pathway strong { font-size: 13px; font-weight: 700; line-height: 18px; }
 #main .landing-pathway small { font-size: 11px; font-weight: 400; line-height: 16px; }
 .landing-content-grid { gap: 16px; padding-bottom: 32px; }
-.mobile-nav .mobile-tab {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 15px;
-}
-.mobile-nav .mobile-tab .icon { width: 24px; height: 24px; }
 
 .story-paragraph-pair {
   display: grid;
@@ -12297,70 +12291,7 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
   .tonal-pair-card { transition: none; }
 }
 
-@media (max-width: 959px) {
-  #mobile-nav[hidden] { display: none !important; }
-
-  .mobile-bottom-navigation {
-    position: fixed;
-    z-index: 70;
-    right: auto;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    left: 50%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: center;
-    width: min(calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)), 720px);
-    min-height: 72px;
-    padding: 5px 0;
-    border: 0;
-    border-radius: 999px;
-    background: rgba(251, 248, 238, .98);
-    box-shadow: 0 12px 30px rgba(34, 54, 43, .16), inset 0 0 0 1px rgba(86, 108, 97, .15);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    transform: translateX(-50%);
-  }
-
-  .mobile-navigation-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    width: 100%;
-    min-width: 0;
-    min-height: 58px;
-    border-radius: 999px;
-    color: #60766d;
-    text-align: center;
-    font-size: 11px;
-    font-weight: 650;
-    line-height: 1.15;
-    -webkit-tap-highlight-color: transparent;
-    transition: color var(--id-dur) ease, background-color var(--id-dur) ease, transform var(--id-dur) ease;
-  }
-
-  .mobile-navigation-item .icon {
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
-  }
-
-  .mobile-navigation-item > span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .mobile-navigation-item:hover,
-  .mobile-navigation-item.active {
-    color: #345f4d;
-  }
-
-  .mobile-navigation-item:active { transform: scale(.96); }
-
-}
+/* The phone tab bar is defined once, at the end of this file. */
 
 @media (max-width: 900px) {
   body.has-mobile-bottom-navigation #main {
@@ -14237,12 +14168,6 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
 }
 
 /* 6. Mobile bottom navigation --------------------------------------------- */
-.mobile-nav.mobile-bottom-navigation {
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  backdrop-filter: saturate(180%) blur(16px);
-  border-top: 1px solid color-mix(in srgb, var(--green) 14%, transparent);
-}
 
 .mobile-nav .mobile-tab:active { transform: scale(.96); }
 
@@ -14380,64 +14305,7 @@ body.academy-reference-shell ::selection { background: #c9eed2; color: #075e2b; 
     touch-action: none;
   }
   #mobile-menu .mobile-menu-close { min-width: 44px; min-height: 44px; }
-  .mobile-nav.mobile-bottom-navigation {
-    position: fixed;
-    z-index: 100;
-    inset-inline: 0;
-    inset-block-end: 0;
-    /* The narrow-screen pill sets left:50% + translateX(-50%). This full-width
-       bar must clear that transform or half of it sits off-screen. */
-    transform: none;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
-    border-top: 1px solid rgba(15, 23, 42, 0.08);
-    background: rgba(249, 250, 248, .97);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-  }
-  /* Six parent tabs, so three columns keep both rows even. */
-  body[data-page^="parent-"] #mobile-nav.mobile-bottom-navigation {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  body[data-page^="parent-"].has-mobile-bottom-navigation #main {
-    padding-bottom: calc(146px + env(safe-area-inset-bottom));
-  }
-  .mobile-navigation-item {
-    position: relative;
-    display: flex;
-    min-width: 44px;
-    min-height: 52px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 3px 4px;
-    border-radius: 12px;
-    color: #475569;
-    font-size: 11px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .mobile-navigation-item .icon { width: 21px; height: 21px; }
-  .mobile-navigation-item[aria-current="page"] .icon {
-    padding: 3px;
-    border-radius: 50%;
-    background: #1b4332;
-    color: #FFFFFF;
-  }
-  .mobile-navigation-item[aria-current="page"] {
-    background: #e5efe8;
-    color: #1b4332;
-    font-weight: 700;
-  }
-  .mobile-navigation-item[aria-current="page"]::after {
-    position: absolute;
-    inset: auto 12px 0;
-    border-block-end: 2px solid #2d8a4e;
-    content: "";
-  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -16006,4 +15874,164 @@ html body #parent-drawer :is(button, a) { text-transform: none; letter-spacing: 
   .family-drawer-title,
   .family-drawer-link,
   .family-drawer-foot { opacity: 1; transform: none; }
+}
+
+/* ==========================================================================
+   Phone tab bar
+   One dark floating pill across every app page: four destinations and a face.
+   Icons only, so the bar stays quiet; the active tab is a soft cap of light.
+   ========================================================================== */
+@media (max-width: 959px) {
+  body #mobile-nav[hidden] { display: none !important; }
+
+  body .mobile-nav.mobile-bottom-navigation {
+    position: fixed;
+    z-index: 100;
+    inset: auto 12px calc(10px + env(safe-area-inset-bottom)) 12px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    width: auto;
+    max-width: 520px;
+    min-height: 0;
+    height: 60px;
+    margin-inline: auto;
+    padding: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    background:
+      linear-gradient(180deg, #2A2D33 0%, #202329 100%);
+    box-shadow:
+      0 1px 2px rgba(9, 12, 16, 0.28),
+      0 14px 34px rgba(9, 12, 16, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    transform: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body .mobile-nav .mobile-navigation-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    width: 100%;
+    min-width: 44px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.82);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color 150ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+      transform 150ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  body .mobile-nav .mobile-navigation-item .icon {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    stroke-width: 2;
+  }
+
+  /* The label stays for screen readers and for anyone who lands on the bar
+     with a keyboard; the bar itself shows icons only. */
+  body .mobile-nav .mobile-navigation-item > .mobile-tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body .mobile-nav .mobile-navigation-item:hover {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  body .mobile-nav .mobile-navigation-item[aria-current="page"],
+  body .mobile-nav .mobile-navigation-item.active {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  body .mobile-nav .mobile-navigation-item[aria-current="page"]::after,
+  body .mobile-nav .mobile-navigation-item.active::after {
+    content: none;
+  }
+
+  body .mobile-nav .mobile-navigation-item:active { transform: scale(0.96); }
+
+  body .mobile-nav .mobile-navigation-item:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.9);
+    outline-offset: 2px;
+  }
+
+  /* The last tab is a face, so it keeps its own circle inside the cap. */
+  body .mobile-nav .mobile-tab-face {
+    display: block;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+    background: #E9EDE9;
+  }
+
+  body .mobile-nav .mobile-tab-face-initials,
+  body .mobile-nav .mobile-tab-face-guest {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #12352A;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  body .mobile-nav .mobile-tab-face-guest {
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  body .mobile-nav .mobile-tab-avatar[aria-current="page"] .mobile-tab-face,
+  body .mobile-nav .mobile-tab-avatar.active .mobile-tab-face {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+  }
+}
+
+@media (max-width: 900px) {
+  body.has-mobile-bottom-navigation #main {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .mobile-nav .mobile-navigation-item { transition: none; }
+  body .mobile-nav .mobile-navigation-item:active { transform: none; }
+}
+
+@media (forced-colors: active) {
+  body .mobile-nav.mobile-bottom-navigation { border: 1px solid CanvasText; }
+  body .mobile-nav .mobile-navigation-item[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

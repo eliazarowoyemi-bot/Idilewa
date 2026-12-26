@@ -224,6 +224,16 @@ The plan cards stack below 960px and keep every part: flourish, price, period, s
 
 Plans and checkout exist only as standalone pages. The app shell redirects `#/pricing` to `/pricing.html` and `#/payment` to `/payment.html` in `render()` and has no pricing view of its own; `tests/pricingPage.test.js` fails if `app.js` renders one again. The FAQ and support-assistant knowledge carry the same three plans and prices, so a price change means updating `src/billingCatalog.js`, `src/faqKnowledge.js` and `src/supportAssistantKnowledge.js` together.
 
+## Phone Tab Bar
+
+One bar exists for the whole app, built in `renderMobileNav()` (`app.js`) and styled by the "Phone tab bar" block at the end of `styles.css`. Do not add a second mobile bar or restyle the item classes anywhere else; the cream pill and the full-width white bar that used to live in the middle of the stylesheet are gone on purpose and `tests/mobileTabBar.test.js` fails if either returns.
+
+- Shape: a dark charcoal pill, `60px` tall, `999px` radius, inset `12px` from the sides, floating `10px` above `env(safe-area-inset-bottom)`. It is a `repeat(5, minmax(0, 1fr))` grid at `max-width: 959px` and is hidden entirely on parent, tutor and AI conversation pages.
+- Slots: Home, Learn, Explore, Family, and the account face last. Icons only at `24px` with a `2px` stroke; labels stay in the markup as `.mobile-tab-label` and are hidden visually, never removed.
+- Current tab: a cap of `rgba(255, 255, 255, 0.16)` with the icon at full white, plus `aria-current="page"`. No underline, no coloured icon chip.
+- The face falls back from `user.avatar` to initials to a plain figure, so a signed-out visitor still sees a person, not a broken image.
+- Clear the bar: `#main` keeps `116px` of bottom padding, and the support bubble sits `90px` up (`166px` for its panel).
+
 ## Shipping To Production
 
 `main` is the only deploy branch. Vercel builds every push to it and points `idilewa.com` at the result — project `idilewa`, team `idilewa1`, `prj_5fqiqzVLmDyVhIiieubEKiJJ7Tj7`. There is no GitHub Pages or Netlify deploy for the domain; the Cloudflare Workers and Netlify integrations build but do not serve it.
