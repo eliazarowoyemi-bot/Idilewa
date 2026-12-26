@@ -141,7 +141,7 @@ export function createFamilyTaskStudio({
           <select name="repeat">${REPEATS.map((repeat) => `<option value="${esc(repeat)}">${esc(repeat)}</option>`).join('')}</select>
         </label>
         <div class="fts-actions">
-          <button type="submit" class="fts-primary"${disabled}>${busy ? 'Sending…' : isTutor ? 'Send task' : 'Set task'}</button>
+          <button type="submit" class="fts-primary"${disabled}>${busy ? 'Sending…' : 'Send task'}</button>
           <span class="fts-status" role="status" data-fts="status">${esc(message.text)}</span>
         </div>
       </form>
@@ -268,7 +268,7 @@ export function createFamilyTaskStudio({
     if (busy) return;
     const draft = readForm(form);
     if (!draft.childId) {
-      setStatus('Add a child first, then set the task.', 'error');
+      setStatus('Add a child first, then send the task.', 'error');
       return;
     }
     if (!draft.title) {
@@ -283,8 +283,7 @@ export function createFamilyTaskStudio({
     }
     try {
       const result = await request('POST', { type: 'task', ...draft });
-      const delivered = result?.delivery?.emails ? ' The email is on its way.' : '';
-      setStatus(result.message || 'Task set.' + delivered, 'success');
+      setStatus(result.message || 'Task sent.', 'success');
       if (typeof onCreated === 'function') onCreated(result, snapshot);
       const refreshed = draftFor(form.module.value, form.degree.value);
       form.elements.title.value = refreshed.title;
@@ -294,7 +293,7 @@ export function createFamilyTaskStudio({
       listOpen = true;
       await refresh();
       paint();
-      setStatus((result.message || 'Task set.') + delivered, 'success');
+      setStatus(result.message || 'Task sent.', 'success');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The task could not be saved.', 'error');
     } finally {
@@ -302,7 +301,7 @@ export function createFamilyTaskStudio({
       const live = root.querySelector('button[type="submit"]');
       if (live) {
         live.disabled = false;
-        live.textContent = isTutor ? 'Send task' : 'Set task';
+        live.textContent = 'Send task';
       }
     }
   });

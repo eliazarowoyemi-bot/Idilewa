@@ -396,3 +396,19 @@ test('the composer explains a child whose sign-in is missing', async () => {
   assert.match(source, /idilewa:task-for-child/, 'the event the cards fire is the one it hears');
   assert.match(source, /Your children could not be loaded just now/, 'a failed load is not dressed up as an empty family');
 });
+
+test('sending a task is worded as sending, everywhere it can be done', async () => {
+  const studio = await readFile(new URL('../src/familyTaskStudio.js', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../src/familyTasks.js', import.meta.url), 'utf8');
+
+  assert.match(studio, /class="fts-primary"\$\{disabled\}>/, 'the composer still has one primary action');
+  assert.match(studio, /\$\{busy \? 'Sending…' : 'Send task'\}/, 'and it sends');
+  assert.doesNotMatch(studio, /'Set task'/, 'a parent is not asked to set work aside');
+  assert.match(studio, /live\.textContent = 'Send task';/, 'the button returns to the same words after a send');
+
+  assert.match(page, /\$\{editing \? 'Save changes' : 'Send task'\}/, 'the page button sends a new task and saves an edit');
+  assert.doesNotMatch(page, /'Save task'/, 'the old words are gone');
+
+  assert.match(studio, /setStatus\(result\.message \|\| 'Task sent\.', 'success'\)/, 'the composer repeats what the server reported');
+  assert.match(page, /setMessage\(typeof result\?\.message === 'string' \? result\.message : 'Task sent\.'\)/, 'and so does the page');
+});

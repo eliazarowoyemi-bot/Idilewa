@@ -553,7 +553,7 @@ function taskFormMarkup(task = null) {
         <label class="ft-field ft-field-full">Task details (optional)<textarea name="description" maxlength="500" placeholder="Add a short, helpful note.">${escapeHtml(task?.description || '')}</textarea></label>
       </div>
       <p class="ft-helper">Repeat schedules are saved as a preference; they do not automatically create future tasks. No screen-time limit is changed by a reward.</p>
-      <div class="ft-actions"><button class="ft-button" type="submit">${editing ? 'Save changes' : 'Save task'}</button><button class="ft-button ft-button-quiet" type="button" data-view="tasks">Cancel</button></div>
+      <div class="ft-actions"><button class="ft-button" type="submit">${editing ? 'Save changes' : 'Send task'}</button><button class="ft-button ft-button-quiet" type="button" data-view="tasks">Cancel</button></div>
     </form></section>`}`;
 }
 
@@ -909,8 +909,8 @@ main?.addEventListener('submit', async (event) => {
         await requestApi('PATCH', { ...payload, action: 'edit' });
         setMessage('Task updated.');
       } else {
-        await requestApi('POST', payload);
-        setMessage('Task created.');
+        const result = await requestApi('POST', payload);
+        setMessage(typeof result?.message === 'string' ? result.message : 'Task sent.');
       }
       state.view = 'tasks';
       state.editTaskId = '';
