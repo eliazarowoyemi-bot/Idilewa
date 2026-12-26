@@ -26,6 +26,27 @@ const TTS_MODEL_FALLBACKS = [
 ];
 const AUDIO_MODEL_FALLBACKS = ['gemini-3-flash-preview', ...GEMINI_FALLBACK_MODELS];
 
+// A retired or overloaded model can accept the connection and then never
+// answer. Waiting on it again for every phrase is minutes of a child's lesson,
+// so a model that times out is skipped for a while.
+const SLOW_MODEL_TTL_MS = 10 * 60 * 1000;
+const slowModels = new Map();
+
+function isSlowModel(model) {
+  const until = slowModels.get(model) || 0;
+  if (until > Date.now()) return true;
+  slowModels.delete(model);
+  return false;
+}
+
+function markSlowModel(model) {
+  if (model) slowModels.set(model, Date.now() + SLOW_MODEL_TTL_MS);
+}
+
+export function forgetSlowModels() {
+  slowModels.clear();
+}
+
 const LANGUAGE_NAMES = Object.freeze({
   en: 'English',
   yo: 'Yorùbá',
@@ -95,13 +116,17 @@ async function callGemini({ config, model, body, fetchImpl, timeoutMs = 30_000 }
     });
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-    throw new AiServiceError(
+    if (timedOut) markSlowModel(model);
+    const failure = new AiServiceError(
       timedOut
         ? 'The voice service took too long to respond. Try a shorter phrase.'
         : 'The voice service could not be reached. Try again shortly.',
       503,
       { cause: error },
     );
+    failure.retryWithNextModel = timedOut;
+    failure.url = geminiEndpoint(config, model);
+    throw failure;
   }
 
   if (!response.ok) {
@@ -143,21 +168,34 @@ async function callGemini({ config, model, body, fetchImpl, timeoutMs = 30_000 }
 }
 
 /**
- * Try each model in turn. A model-level failure, or a per-model quota, moves to
- * the next name; a credential failure stops immediately.
+ * Try each model in turn. A model-level failure, a per-model quota or a timeout
+ * moves to the next name; a credential failure stops immediately. The whole
+ * chain keeps to a budget so the route can still answer inside its time limit.
  */
-async function callGeminiChain({ config, models, body, fetchImpl, timeoutMs }) {
+async function callGeminiChain({ config, models, body, fetchImpl, timeoutMs, budgetMs = 40_000 }) {
+  const deadline = Date.now() + budgetMs;
+  const ordered = [...new Set(models.filter(Boolean))]
+    .sort((first, second) => Number(isSlowModel(first)) - Number(isSlowModel(second)));
+  const perModelMs = Number.isFinite(timeoutMs) ? timeoutMs : 30_000;
   let lastError;
-  for (const model of [...new Set(models.filter(Boolean))]) {
+  for (const model of ordered) {
+    const remaining = deadline - Date.now();
+    if (remaining < 3_000) break;
     try {
-      const result = await callGemini({ config, model, body, fetchImpl, timeoutMs });
+      const result = await callGemini({
+        config,
+        model,
+        body,
+        fetchImpl,
+        timeoutMs: Math.max(3_000, Math.min(perModelMs, remaining)),
+      });
       return { result, model };
     } catch (error) {
       lastError = error;
       if (!error.modelUnavailable && !error.retryWithNextModel) throw error;
     }
   }
-  throw lastError;
+  throw lastError || new AiServiceError('The voice service took too long to respond. Try a shorter phrase.', 503);
 }
 
 function collectText(result) {
@@ -192,6 +230,8 @@ async function markYorubaForSpeech({ phrase, language, config, fetchImpl }) {
       models: [config.audioModel, ...(config.fallbackModels || []), ...AUDIO_MODEL_FALLBACKS],
       fetchImpl,
       timeoutMs: 12_000,
+      // Marking is a nicety; the phrase must still be spoken inside the budget.
+      budgetMs: 12_000,
       body: {
         contents: [{
           role: 'user',

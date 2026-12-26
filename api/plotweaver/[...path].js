@@ -239,6 +239,8 @@ async function serveWithFallbackVoiceService({ path, body, res }) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Voice-Provider', 'idilewa');
+    // Which model answered, so a slow or retired one can be seen from a browser.
+    if (result.model) res.setHeader('X-Voice-Model', result.model);
     res.status(200).send(result.audio);
     return true;
   }
@@ -609,6 +611,43 @@ async function probeService(name, apiKey) {
   }
 }
 
+/**
+ * Which speech models the backup key can actually reach. A retired model name
+ * answers nothing at all, and a phrase then waits out its timeout, so the owner
+ * needs the list rather than a guess.
+ */
+async function probeBackupModels(config) {
+  const url = `${String(config.baseUrl || '').replace(/\/+$/, '')}/models?pageSize=200`;
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json', 'x-goog-api-key': config.apiKey },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) return { url, ok: false, status: response.status };
+    const payload = await response.json();
+    const names = Array.isArray(payload?.models)
+      ? payload.models
+        .map((entry) => String(entry?.name || '').replace(/^models\//, ''))
+        .filter((name) => /tts|audio/i.test(name))
+      : [];
+    return {
+      url,
+      ok: true,
+      status: response.status,
+      configured: config.ttsModel,
+      configuredAvailable: names.includes(config.ttsModel),
+      ttsModels: names.slice(0, 25),
+    };
+  } catch (error) {
+    return {
+      url,
+      ok: false,
+      status: null,
+      detail: error instanceof Error ? error.message : 'The model list could not be read.',
+    };
+  }
+}
+
 async function buildDiagnostics({ probe }) {
   const apiKey = getApiKey();
   const services = serviceMap();
@@ -648,6 +687,15 @@ async function buildDiagnostics({ probe }) {
     ...(probe ? { probes: {} } : {}),
   };
   if (!probe) return payload;
+
+  if (backup.configured) {
+    try {
+      const { voiceConfig } = await import('../../src/server/voiceService.js');
+      payload.backup.models = await probeBackupModels(voiceConfig(process.env));
+    } catch {
+      payload.backup.models = { ok: false, status: null, detail: 'The backup voice is not configured.' };
+    }
+  }
 
   const names = ['languages', 'voices', 'translations', 'speech'];
   const results = await Promise.allSettled(names.map((name) => probeService(name, apiKey)));

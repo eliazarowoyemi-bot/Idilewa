@@ -6,7 +6,7 @@ import { getRecommendedPlotweaverVoice } from '../src/plotweaverClient.js';
 import {
   hasYorubaToneMarks, isYorubaLanguage, needsYorubaToneMarks,
 } from '../src/yorubaToneMarks.js';
-import { synthesizeSpeech, translateText } from '../src/server/voiceService.js';
+import { forgetSlowModels, synthesizeSpeech, translateText } from '../src/server/voiceService.js';
 
 const VOICE_CONFIG = {
   provider: 'gemini',
@@ -395,5 +395,87 @@ test('the plain diagnostics view says nothing it has not checked', async () => {
     const response = createResponse();
     await plotweaverHandler(request({ path: 'diagnostics' }), response);
     assert.equal(response.body.verdict, undefined);
+  });
+});
+
+test('a model that never answers moves to the next voice instead of failing the phrase', async () => {
+  forgetSlowModels();
+  const models = [];
+  const result = await synthesizeSpeech({
+    text: 'Ẹ káàárọ̀',
+    language: 'yo',
+    config: { ...VOICE_CONFIG, ttsModel: 'hanging-model' },
+    fetchImpl: async (url) => {
+      const model = String(url).split('/models/')[1].split(':')[0];
+      models.push(model);
+      if (model === 'hanging-model') {
+        const timeout = new Error('the model never answered');
+        timeout.name = 'TimeoutError';
+        throw timeout;
+      }
+      return geminiAudioResponse();
+    },
+  });
+
+  assert.equal(models[0], 'hanging-model', 'the configured model is still asked first');
+  assert.notEqual(result.model, 'hanging-model', 'and a phrase is never left unspoken');
+  assert.ok(result.audio.length > 0);
+});
+
+test('a model that timed out is skipped while it is still unwell', async () => {
+  forgetSlowModels();
+  const models = [];
+  const fetchImpl = async (url) => {
+    const model = String(url).split('/models/')[1].split(':')[0];
+    models.push(model);
+    if (model === 'hanging-model') {
+      const timeout = new Error('the model never answered');
+      timeout.name = 'TimeoutError';
+      throw timeout;
+    }
+    return geminiAudioResponse();
+  };
+  const config = { ...VOICE_CONFIG, ttsModel: 'hanging-model' };
+
+  await synthesizeSpeech({ text: 'Báwo ni?', language: 'yo', config, fetchImpl });
+  models.length = 0;
+  await synthesizeSpeech({ text: 'Báwo ni?', language: 'yo', config, fetchImpl });
+
+  assert.ok(!models.includes('hanging-model'), 'the second phrase does not wait on it again');
+  forgetSlowModels();
+});
+
+test('a probe names the backup model a retired name has to be replaced with', async () => {
+  await withEnv({
+    PLOTWEAVER_API_KEY: 'test-plotweaver-key',
+    GEMINI_API_KEY: 'gemini-test-key',
+    GEMINI_BASE_URL: 'https://gemini.example.test/v1beta',
+    GEMINI_TTS_MODEL: 'retired-tts-model',
+  }, async (useFetch) => {
+    useFetch(async (url) => {
+      const parsed = new URL(String(url));
+      if (parsed.pathname.endsWith('/models')) {
+        return jsonResponse({
+          models: [
+            { name: 'models/gemini-3.8-flash-tts' },
+            { name: 'models/gemini-3-flash-preview' },
+            { name: 'models/gemini-3.8-flash-lite-tts' },
+          ],
+        });
+      }
+      return jsonResponse([{ code: 'yo', name: 'Yoruba', services: ['tts'] }]);
+    });
+
+    const response = createResponse();
+    await plotweaverHandler(request({ path: 'diagnostics?probe=1' }), response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.backup.models.configured, 'retired-tts-model');
+    assert.equal(response.body.backup.models.configuredAvailable, false, 'the pinned name is gone');
+    assert.deepEqual(
+      response.body.backup.models.ttsModels,
+      ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'],
+      'so the owner is given the current speech models',
+    );
   });
 });
