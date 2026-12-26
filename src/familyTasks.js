@@ -494,10 +494,14 @@ function renderTaskPage() {
     state.data.tasks.length ? 'No tasks in this view' : 'No tasks yet',
     role === 'parent' ? 'Create the first task for a linked learner.' : 'Your parent or guardian can add a task for you here.',
   );
+  const stranded = parentsStrandedChildren();
   const childrenMarkup = role === 'parent'
     ? `<section class="ft-section"><h2>Linked learners</h2>${state.data.children.length
       ? state.data.children.map((child) => `<div class="ft-child-row"><span><strong>${escapeHtml(child.name)}</strong><small>Family points</small></span><strong>${Number(child.points) || 0}</strong></div>`).join('')
-      : emptyState('No linked learners yet', 'Complete family approval in the parent portal before assigning tasks.')}</section>`
+      : emptyState('No linked learners yet',
+        stranded.length
+          ? `${strandedLabel(stranded)} on your dashboard without a working sign-in, so a task cannot reach ${stranded.length > 1 ? 'them' : 'this child'} yet. Delete the profile in My Children and add it again.`
+          : 'Add a child in the family portal, then set their first task here.')}</section>`
     : `<section class="ft-section"><h2>Your points</h2><p><strong>${Number(state.data.points) || 0}</strong> points are available. Points for a task are added only after parent approval.</p></section>`;
   const aside = role === 'parent'
     ? `${childrenMarkup}<section class="ft-section"><h2>Family approvals</h2><p>Submitted tasks appear here for your review. Approving a task awards its points once; requesting changes returns it to the learner’s task list.</p></section>`
@@ -509,17 +513,34 @@ function renderTaskPage() {
     </section><aside>${aside}</aside></div>`;
 }
 
+function parentsStrandedChildren() {
+  const list = state.data?.unlinkedChildren;
+  return Array.isArray(list) ? list : [];
+}
+
+function strandedLabel(children) {
+  const names = children.map((child) => child?.name).filter(Boolean);
+  if (!names.length) return 'A child';
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 function taskFormMarkup(task = null) {
   const role = state.data.role;
   const editing = Boolean(task);
   const children = state.data.children || [];
+  const stranded = parentsStrandedChildren();
   const assignedChildId = editing ? task.child_id : children[0]?.id || '';
   const childSelector = role === 'parent'
     ? `<label class="ft-field">Assign to<select name="childId" required>${children.map((child) => `<option value="${escapeHtml(child.id)}" ${child.id === assignedChildId ? 'selected' : ''}>${escapeHtml(child.name)}</option>`).join('')}</select></label>`
     : '';
   const dueAt = task?.due_at ? dateTimeLocal(task.due_at) : '';
   return `${noticeMarkup()}${pageHeading(editing ? 'Update this task.' : 'Create a family task.', 'Give the task a clear name, a language, and a point value. Child tasks always require parent approval.')}
-    ${role === 'parent' && !children.length ? `<section class="ft-section">${emptyState('Family approval is needed first', 'Link a learner in the parent portal before creating tasks.')}<p><a class="ft-button" href="/parents.html#/parent-children">Open family portal</a></p></section>` : `
+    ${role === 'parent' && !children.length ? `<section class="ft-section">${emptyState(
+      stranded.length ? 'That child has no working sign-in' : 'Add a child first',
+      stranded.length
+        ? `${strandedLabel(stranded)} on your dashboard without a working sign-in, so a task cannot reach ${stranded.length > 1 ? 'them' : 'this child'} yet.`
+        : 'A child profile created in the family portal can be given work straight away.')}<p><a class="ft-button" href="/parents.html#/parent-children">Open My Children</a></p></section>` : `
     <section class="ft-section"><form class="ft-form" data-form="task">
       <input type="hidden" name="taskId" value="${escapeHtml(task?.id || '')}" />
       <div class="ft-fields">

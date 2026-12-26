@@ -57,13 +57,20 @@ function parentByLearnerId(users) {
 }
 
 /**
- * Every learner a guardian can hand a task to. A child added a minute ago is
- * here too: the sign-in was created with the profile, so it does not have to
- * wait for the child to sign in before schoolwork can be set.
+ * Every learner a guardian can hand a task to, plus the children whose sign-in
+ * went missing. A child added a minute ago is here too: the sign-in was created
+ * with the profile, so it does not have to wait for the child to sign in before
+ * schoolwork can be set.
+ *
+ * A child that shows on the dashboard but has no sign-in used to vanish from
+ * this list without a word, so the parent was told "Add a child first" while
+ * looking at their children. Those rows now come back as `unlinked` so the
+ * task card can say what is actually wrong.
  */
-export async function loadGuardianLearners(admin, parent) {
+export async function loadGuardianRoster(admin, parent) {
   const parentId = parent.id;
   const learners = new Map();
+  const unlinked = [];
 
   const { data: childRows, error: childError } = await admin
     .from('children')
@@ -84,7 +91,10 @@ export async function loadGuardianLearners(admin, parent) {
 
   for (const child of childRows || []) {
     const learnerId = childRowByLearner.get(child.id);
-    if (!learnerId) continue;
+    if (!learnerId) {
+      unlinked.push({ childRowId: child.id, name: child.name || 'Learner' });
+      continue;
+    }
     learners.set(learnerId, {
       id: learnerId,
       childRowId: child.id,
@@ -134,7 +144,17 @@ export async function loadGuardianLearners(admin, parent) {
     }
   }
 
-  return [...learners.values()];
+  const linked = new Set([...learners.values()].map((learner) => learner.childRowId).filter(Boolean));
+  return {
+    children: [...learners.values()],
+    unlinked: unlinked.filter((child) => !linked.has(child.childRowId)),
+  };
+}
+
+/** The learners only, for callers that do not need the unlinked report. */
+export async function loadGuardianLearners(admin, parent) {
+  const { children } = await loadGuardianRoster(admin, parent);
+  return children;
 }
 
 /**

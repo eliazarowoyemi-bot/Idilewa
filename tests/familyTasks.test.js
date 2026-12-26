@@ -15,6 +15,7 @@ import {
   validateAlarm,
   validatePushSubscription,
 } from '../src/server/familyTasksHandler.js';
+import { loadGuardianLearners } from '../src/server/familyLearners.js';
 import familyTaskPushDispatchHandler from '../src/server/familyTaskPush.js';
 
 function mockAdmin(tables) {
@@ -322,4 +323,76 @@ test('a refused account is not dressed up as an outage', async () => {
   assert.match(source, /Tasks are not open for this account yet\./, 'the panel says what is happening');
   assert.doesNotMatch(source, /Family plan/, 'tasks are no longer sold as a plan feature');
   assert.doesNotMatch(source, /href="\/pricing"/, 'so the refusal must not send a family to pricing');
+});
+
+
+test('a child on the dashboard with no sign-in is reported, not silently dropped', async () => {
+  const childRowId = '123e4567-e89b-42d3-a456-426614174040';
+  const admin = mockAdmin({
+    children: [{ id: childRowId, parent_user_id: 'parent-id', name: 'Ada', status: 'active' }],
+    guardian_access_requests: [],
+    profiles: [],
+    auth_users: [],
+  });
+  const context = await resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' });
+
+  assert.deepEqual(context.children, [], 'a task cannot reach a child with no sign-in');
+  assert.deepEqual(context.unlinked, [{ childRowId, name: 'Ada' }], 'the parent is told which child is stranded');
+});
+
+test('a linked child is never reported as unlinked', async () => {
+  const childRowId = '123e4567-e89b-42d3-a456-426614174050';
+  const learnerId = '123e4567-e89b-42d3-a456-426614174051';
+  const admin = mockAdmin({
+    children: [{ id: childRowId, parent_user_id: 'parent-id', name: 'Bisi', status: 'active' }],
+    guardian_access_requests: [],
+    profiles: [],
+    auth_users: [{ id: learnerId, user_metadata: { child_id: childRowId, parent_user_id: 'parent-id' } }],
+  });
+  const context = await resolveFamilyContext(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' });
+
+  assert.deepEqual(context.children.map((child) => [child.id, child.name]), [[learnerId, 'Bisi']]);
+  assert.deepEqual(context.unlinked, []);
+});
+
+test('the learner-only loader still answers with the roster array', async () => {
+  const childRowId = '123e4567-e89b-42d3-a456-426614174060';
+  const learnerId = '123e4567-e89b-42d3-a456-426614174061';
+  const admin = mockAdmin({
+    children: [{ id: childRowId, parent_user_id: 'parent-id', name: 'Tunde', status: 'active' }],
+    guardian_access_requests: [],
+    profiles: [],
+    auth_users: [{ id: learnerId, user_metadata: { child_id: childRowId, parent_user_id: 'parent-id' } }],
+  });
+  const children = await loadGuardianLearners(admin, { id: 'parent-id', email: 'parent@example.com', role: 'parent' });
+  assert.deepEqual(children.map((child) => child.id), [learnerId]);
+});
+
+test('the task API hands the stranded children to the dashboard', async () => {
+  const source = await readFile(new URL('../src/server/familyTasksHandler.js', import.meta.url), 'utf8');
+  assert.match(source, /unlinkedChildren: context\.unlinked \|\| \[\]/, 'the snapshot carries the report');
+});
+
+test('a parent sets a task from the children page and from each child card', async () => {
+  const source = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  const childrenPageStart = source.indexOf("renderParentWorkspace('parent-children'");
+  const childrenPage = source.slice(childrenPageStart, source.indexOf('function renderParentProgress(', childrenPageStart));
+
+  assert.ok(childrenPageStart > 0, 'the children page renders');
+  assert.match(childrenPage, /id="parentTaskStudio"/, 'the composer sits on the children page');
+  assert.match(childrenPage, /data-action="parent-add-child"/, 'a parent still creates the child in place');
+  assert.match(childrenPage, /Add your first child/, 'the empty page offers the add-child button');
+  assert.doesNotMatch(childrenPage, /only after a guardian-approved account is connected/, 'adding a child needs no approval');
+  assert.match(source, /data-action="parent-task-for-child"/, 'each child card can hand work to the composer');
+  assert.match(source, /case 'parent-task-for-child':[\s\S]{0,80}parentTaskStudioFocus\(el\.dataset\.id\)/, 'the card action reaches the composer');
+  assert.match(source, /new CustomEvent\('idilewa:task-for-child'/, 'the composer is addressed by event, not by reference');
+});
+
+test('the composer explains a child whose sign-in is missing', async () => {
+  const source = await readFile(new URL('../src/familyTaskStudio.js', import.meta.url), 'utf8');
+  assert.match(source, /unlinkedChildren/, 'the composer reads the report');
+  assert.match(source, /without a working sign-in/, 'and says which child cannot receive a task');
+  assert.match(source, /function focusChild\(childId\)/, 'a child card can point the composer at one child');
+  assert.match(source, /idilewa:task-for-child/, 'the event the cards fire is the one it hears');
+  assert.match(source, /Your children could not be loaded just now/, 'a failed load is not dressed up as an empty family');
 });

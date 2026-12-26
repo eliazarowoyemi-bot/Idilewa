@@ -129,7 +129,7 @@ test('registration applies the allowance instead of the retired database limit',
 test('family tasks are free for every family, with no plan read on the path', () => {
   assert.doesNotMatch(familyTaskSource, /assertFamilyTasksAllowed/, 'the plan gate is gone');
   assert.doesNotMatch(familyTaskSource, /resolveParentEntitlement/, 'tasks never consult a subscription');
-  assert.match(familyTaskSource, /loadGuardianLearners/, 'a parent sees the children they added');
+  assert.match(familyTaskSource, /loadGuardianRoster/, 'a parent sees the children they added');
   assert.match(familyTaskSource, /loadTutorLearners/, 'and a tutor sees the children their family approved');
 });
 

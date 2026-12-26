@@ -141,6 +141,7 @@ async function loadSnapshot(admin, profile, context) {
     userId: profile.id,
     role: profile.role,
     children: context.children,
+    unlinkedChildren: context.unlinked || [],
     points: Number(profile.points) || 0,
     tasks,
     alarms,

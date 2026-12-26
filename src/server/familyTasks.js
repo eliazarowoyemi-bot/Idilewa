@@ -1,5 +1,5 @@
 import { GuardianConsentError } from './guardianConsent.js';
-import { loadGuardianLearners, loadTutorLearners } from './familyLearners.js';
+import { loadGuardianRoster, loadTutorLearners } from './familyLearners.js';
 
 export const FAMILY_TASK_LANGUAGES = Object.freeze([
   'Yorùbá',
@@ -103,8 +103,8 @@ export function requireFamilyReward(value) {
 
 export async function resolveFamilyContext(admin, profile) {
   if (profile.role === 'parent') {
-    const children = await loadGuardianLearners(admin, profile);
-    return { parentId: profile.id, children };
+    const { children, unlinked } = await loadGuardianRoster(admin, profile);
+    return { parentId: profile.id, children, unlinked };
   }
 
   if (profile.role === 'child') {
