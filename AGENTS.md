@@ -235,6 +235,18 @@ A task is written to `family_tasks` first and delivered second, in `deliverAssig
 - The button says **Send task** everywhere a new task is created. `Save changes` remains for editing an existing task, because an edit is not a send.
 - Mail needs `IDILEWA_BREVO` (plus `BREVO_SENDER_EMAIL`/`BREVO_SENDER_NAME`); without it `sendAssignmentEmail` returns false and nothing is lost.
 
+## Plotweaver Voice (the paid studio)
+
+`PLOTWEAVER_API_KEY` is the account behind every voice product. It lives in Vercel's **production** target and is read only on the server, by `api/plotweaver/[...path].js` and `api/translate.js`. It is never sent to a browser.
+
+- **Adding or rotating the key requires a new deployment.** Vercel injects environment variables at build time, so an existing deployment keeps the old (or missing) value. `GET /api/plotweaver/diagnostics` reports `key.configured` and `key.source`; both must be set before blaming the code.
+- The proxy covers speech, transcriptions, translations, cloned voices (`POST /v1/voices`), one-off reference speech (`/v1/speech/clone`) and the language and voice catalogues. Lesson pages never name a provider: they call `src/voiceClient.js`, which calls `src/plotweaverClient.js`.
+- Provider truth travels in the `X-Voice-Provider` header (`plotweaver` or `idilewa`), and `voiceProviderLabel`/`voiceProviderNote` turn it into words a learner can read.
+- **An account-level refusal (401/402/403, `access_expired`) falls back to the Ìdíléwa backup voice even when the caller named a voice**, because no voice can answer from an expired account and silence teaches nothing. Transient failures (5xx, timeouts) still refuse rather than swap a named voice.
+- `GET /api/plotweaver/status` says `studioVoice` (a key is present) **and** `studioVerified` / `studioReason`, taken from the last real call this instance made. A key on its own proves nothing: Plotweaver answers `/v1/languages` and `/v1/voices` even when the access period has ended.
+- `GET /api/plotweaver/diagnostics?probe=1` (same-origin only) sends one real call per service and returns a `verdict` with the sentence the owner needs. `access_expired` means renew the plan at app.plotweaver.app, then update the key and redeploy.
+- `GET /v1/usage/summary` on the account answers `totals.failed_requests`; a large count with `successful_requests: 0` is the signature of an expired access period rather than a code fault.
+
 ## Phone Tab Bar
 
 One bar exists for the whole app, built in `renderMobileNav()` (`app.js`) and styled by the "Phone tab bar" block at the end of `styles.css`. Do not add a second mobile bar or restyle the item classes anywhere else; the cream pill and the full-width white bar that used to live in the middle of the stylesheet are gone on purpose and `tests/mobileTabBar.test.js` fails if either returns.

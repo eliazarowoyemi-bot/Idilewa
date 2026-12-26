@@ -95,6 +95,10 @@ export async function getPlotweaverStatus() {
   const status = await response.json();
   return {
     studioVoice: status?.studioVoice === true,
+    // `studioVoice` only says a key is present. These say what that key last did.
+    studioVerified: typeof status?.studioVerified === 'string' ? status.studioVerified : 'unknown',
+    studioReason: typeof status?.studioReason === 'string' ? status.studioReason : 'unknown',
+    studioCheckedAt: typeof status?.studioCheckedAt === 'string' ? status.studioCheckedAt : '',
     fallbackVoice: status?.fallbackVoice === true,
     voiceCloning: status?.voiceCloning === true,
     transcription: status?.transcription === true,

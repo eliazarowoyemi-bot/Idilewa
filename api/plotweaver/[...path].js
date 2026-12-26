@@ -398,6 +398,44 @@ async function callUpstream({ path, method, apiKey, body, contentType, searchPar
   return { ok: true, status: upstream.status, url: String(url), json };
 }
 
+let lastStudioCall = { at: 0, fingerprint: '', ok: null, reason: 'unknown', status: null, detail: '' };
+
+/** Why the studio refused, in the words the owner needs to act on. */
+function studioRefusalReason(result) {
+  const detail = String(result?.detail || '');
+  if (/access_expired|access period/i.test(detail)) return 'access_expired';
+  if ([401, 402, 403].includes(result?.status)) return 'refused';
+  if (result?.status === 429) return 'quota';
+  if (Number(result?.status) >= 500) return 'unreachable';
+  return 'rejected';
+}
+
+/**
+ * Account-level refusals hit every voice, every language and every route, so a
+ * caller's named voice cannot be honoured by anyone. Transient errors are not in
+ * this set: a busy studio must not silently change whose voice a child hears.
+ */
+function isAccountLevelRefusal(result) {
+  if (!result) return false;
+  return ['access_expired', 'refused'].includes(studioRefusalReason(result));
+}
+
+/** Tests run several deployments in one process; each starts with no history. */
+export function resetStudioMemory() {
+  lastStudioCall = { at: 0, fingerprint: '', ok: null, reason: 'unknown', status: null, detail: '' };
+}
+
+function rememberStudioCall(apiKey, result) {
+  lastStudioCall = {
+    at: Date.now(),
+    fingerprint: keyFingerprint(apiKey),
+    ok: result?.ok === true,
+    reason: result?.ok === true ? 'ok' : studioRefusalReason(result),
+    status: Number.isInteger(result?.status) ? result.status : null,
+    detail: String(result?.detail || '').slice(0, 200),
+  };
+}
+
 function sendUpstreamResult(result, res, provider) {
   if (result.audio) {
     res.setHeader('Content-Type', result.contentType);
@@ -478,6 +516,7 @@ function sendCombinedFailure(result, backupError, res) {
 
 async function proxyRequest({ path, method, apiKey, body, contentType, searchParams, res }) {
   const result = await callUpstream({ path, method, apiKey, body, contentType, searchParams });
+  rememberStudioCall(apiKey, result);
   return result.ok
     ? sendUpstreamResult(result, res, path === 'speech' ? 'plotweaver' : '')
     : sendUpstreamFailure(result, res);
@@ -718,10 +757,17 @@ export default async function handler(req, res) {
 
   if (path === 'status') {
     const apiKey = getApiKey();
+    // A key on its own proves nothing: Plotweaver answers metadata routes even
+    // when the account's access period has ended. The last real call is the only
+    // evidence worth showing, and it costs nothing to report.
+    const observed = lastStudioCall.fingerprint === keyFingerprint(apiKey) ? lastStudioCall : null;
     return sendJson(res, 200, {
       studioVoice: Boolean(apiKey),
+      studioVerified: observed ? (observed.ok ? 'ok' : 'blocked') : 'unknown',
+      studioReason: observed ? observed.reason : 'unknown',
+      ...(observed?.at ? { studioCheckedAt: new Date(observed.at).toISOString() } : {}),
       fallbackVoice: hasFallbackVoiceService(),
-      voiceCloning: Boolean(apiKey),
+      voiceCloning: Boolean(apiKey) && !(observed && isAccountLevelRefusal(observed)),
       transcription: Boolean(apiKey) || hasFallbackVoiceService(),
       translation: Boolean(apiKey) || hasFallbackVoiceService(),
       urls: serviceMap(),
@@ -804,11 +850,14 @@ export default async function handler(req, res) {
         contentType,
         searchParams,
       });
+      rememberStudioCall(apiKey, upstream);
       if (upstream.ok) return sendUpstreamResult(upstream, res, 'plotweaver');
       upstreamFailure = upstream;
     }
 
-    const keepRequestedVoice = Boolean(callerVoice);
+    // A named voice is a promise, but an expired account cannot keep it for any
+    // voice. Silence teaches nothing, so the backup speaks and says so.
+    const keepRequestedVoice = Boolean(callerVoice) && !isAccountLevelRefusal(upstreamFailure);
     if (!keepRequestedVoice && hasFallbackVoiceService()) {
       try {
         const served = await serveWithFallbackVoiceService({ path, body, res });
