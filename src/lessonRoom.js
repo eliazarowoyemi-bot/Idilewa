@@ -60,6 +60,7 @@ const state = {
   screenStream: null,
   screenStopping: false,
   isHost: false,
+  isTutor: false,
   hostRequest: null,
   devices: { video: [], audio: [] },
   deviceIds: storedDeviceIds(),
@@ -154,7 +155,7 @@ function injectStyle() {
     .stage.has-peers .tile.is-self .tile-status{display:none}
     .stage.is-presenting .tile.is-self{position:static;width:auto}
     .tile{position:relative;background:#0d2318;border-radius:18px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;min-height:180px;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 4px 12px rgba(0,0,0,0.03)}
-    .tile video{width:100%;height:100%;object-fit:cover;display:block;background:#0d2318}
+    .tile video{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;background:#0d2318}
     /* A shared screen is the lesson: full width, uncropped, with the faces below. */
     .stage.is-presenting{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
     .stage.is-presenting .tile.is-screen{grid-column:1/-1;grid-row:1;aspect-ratio:auto;min-height:clamp(220px,52vh,660px);background:#08150f}
@@ -166,14 +167,16 @@ function injectStyle() {
     .present-dot{width:9px;height:9px;border-radius:9999px;background:#15803d;animation:roomPulse 1.8s var(--id-ease) infinite;flex:none}
     @media (max-width:900px){.present-bar{margin:10px 12px 0;padding:10px 12px;font-size:13px}.stage.is-presenting .tile.is-screen{min-height:clamp(180px,38vh,420px)}}
     .tile.is-hidden video{display:none}
-    .tile-avatar{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#1b4332,#0d2318 70%)}
+    /* Initials are the fallback for a tile with no picture: never cover a live camera. */
+    .tile:not(.is-hidden) .tile-avatar{display:none}
+    .tile-avatar{position:absolute;inset:0;z-index:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#1b4332,#0d2318 70%)}
     .tile-avatar span{width:74px;height:74px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700;letter-spacing:-0.02em}
-    .tile-bar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(6,24,15,0.62);color:#fff;font-size:12.5px;font-weight:600;backdrop-filter:blur(6px)}
+    .tile-bar{position:absolute;z-index:2;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(6,24,15,0.62);color:#fff;font-size:12.5px;font-weight:600;backdrop-filter:blur(6px)}
     .tile-bar .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .tile-badges{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}
     .tile-badges svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-    .tile-status{position:absolute;top:10px;left:10px;font-size:11.5px;font-weight:650;letter-spacing:0.02em;padding:4px 9px;border-radius:9999px;background:rgba(6,24,15,0.62);color:#fff}
-    .tile-needs-tap{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,24,15,0.55);color:#fff;font-size:14px;font-weight:650;border:0;cursor:pointer}
+    .tile-status{position:absolute;z-index:2;top:10px;left:10px;font-size:11.5px;font-weight:650;letter-spacing:0.02em;padding:4px 9px;border-radius:9999px;background:rgba(6,24,15,0.62);color:#fff}
+    .tile-needs-tap{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(6,24,15,0.55);color:#fff;font-size:14px;font-weight:650;border:0;cursor:pointer}
     .room-side{background:var(--id-card);border:1px solid var(--id-line);border-radius:20px;display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 150px);overflow:hidden}
     .room-side h2{margin:0;padding:16px 18px 10px;font-size:15px;letter-spacing:-0.02em}
     .room-side-body{overflow:auto;padding:0 18px 16px;flex:1}
@@ -316,6 +319,7 @@ async function loadRoom(roomId) {
     }
   }
   state.isHost = room?.isHost === true;
+  state.isTutor = room?.isTutor === true;
   return room;
 }
 
@@ -329,11 +333,21 @@ async function refreshHost() {
   state.hostRequest = (async () => {
     try {
       const room = await fetchRoom(state.roomId, await sessionToken());
-      if (room?.isHost !== true) return;
+      const wasTutor = state.isTutor;
+      state.isTutor = room?.isTutor === true;
+      if (room?.isHost !== true) {
+        // A tutor account that is signed in but not the lesson owner still gets
+        // the reason and the tutor controls, never a dead greyed control.
+        if (state.isTutor && !wasTutor) {
+          if (state.phase === 'live') renderRoom();
+          else if (state.phase === 'prejoin') renderPrejoin(state.me.error);
+        }
+        return;
+      }
       state.isHost = true;
       if (state.phase === 'live') {
         renderRoom();
-        toast('You are the tutor for this lesson. Share your screen when you are ready.');
+        toast('You are the tutor for this lesson. Share your screen with the child when you are ready.');
       } else if (state.phase === 'prejoin') {
         renderPrejoin(state.me.error);
       }
@@ -596,11 +610,11 @@ function renderPanel() {
 function hostHint() {
   if (!state.isHost) return '';
   if (!screenSupported()) {
-    return '<p class="note">You are the tutor for this lesson. Screen sharing needs a computer, so open this room on a laptop or desktop to share your screen.</p>';
+    return '<p class="note">You are the tutor for this lesson. The camera and microphone work on this device. Screen sharing needs a laptop or desktop, so open this room on a computer to share your screen with the child.</p>';
   }
   return `<div class="room-host-actions">
-      <p class="note">You are the tutor for this lesson. Share a worksheet, a book page or your whole screen so the learner can follow along.</p>
-      <button type="button" class="btn" data-room-action="join-share">Join and share my screen</button>
+      <p class="note">You are the tutor for this lesson. Share a worksheet, a book page or your whole screen with the child so they can follow along.</p>
+      <button type="button" class="btn" data-room-action="join-share">Join and share screen with child</button>
     </div>`;
 }
 
@@ -609,16 +623,32 @@ function hostHint() {
  * live, so the host gets a named banner with the action inside it.
  */
 function hostScreenBanner() {
-  if (!state.isHost || !screenSupported() || state.phase !== 'live') return '';
+  if (state.phase !== 'live') return '';
+  if (!state.isHost) {
+    // A signed-in tutor whose account the room did not tie to this lesson gets
+    // the reason in plain words, so nobody hunts for a share control that hides.
+    if (!state.isTutor) return '';
+    return `<div class="room-host-banner" role="status">
+        <p><strong>Sign in as the tutor who created this lesson.</strong> That tutor can share the screen with the child.</p>
+      </div>`;
+  }
   if (state.me.screen) {
     return `<div class="room-host-banner" role="status">
         <p><strong>You are sharing your screen.</strong> Everyone in the room can see it.</p>
         <button type="button" class="btn" data-room-action="screen">Stop sharing</button>
       </div>`;
   }
+  if (!screenSupported()) {
+    // The button still carries its name for the tutor, and it explains the one
+    // thing that is missing: a computer with screen capture.
+    return `<div class="room-host-banner" role="status">
+        <p><strong>You are the tutor for this lesson.</strong> Screen sharing needs a laptop or desktop. Open this room on a computer to share your screen with the child.</p>
+        <button type="button" class="btn primary" data-room-action="screen">Share screen with child</button>
+      </div>`;
+  }
   return `<div class="room-host-banner" role="status">
-      <p><strong>You are the tutor for this lesson.</strong> Share your screen so the learner can follow along.</p>
-      <button type="button" class="btn primary" data-room-action="screen">Share my screen</button>
+      <p><strong>You are the tutor for this lesson.</strong> Share your screen with the child so they can follow along.</p>
+      <button type="button" class="btn primary" data-room-action="screen">Share screen with child</button>
     </div>`;
 }
 
@@ -750,15 +780,16 @@ function shareControlMarkup() {
   const canShare = canShareScreen({ isHost: state.isHost, supported });
   const sharing = Boolean(state.me.screen);
   if (canShare) {
-    return `<button type="button" class="ctrl ${sharing ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${sharing}">${ICONS.screen}<span class="label">${sharing ? 'Stop sharing' : 'Share screen'}</span></button>`;
+    return `<button type="button" class="ctrl ${sharing ? 'is-on' : ''}" data-room-action="screen" aria-pressed="${sharing}" title="${sharing ? 'Stop sharing your screen' : 'Share screen with child'}">${ICONS.screen}<span class="label">${sharing ? 'Stop sharing' : 'Share screen with child'}</span></button>`;
   }
-  // A signed-in tutor whose account the room did not recognise would otherwise
-  // see nothing at all and assume the feature is missing.
-  if (!state.me.userId) return '';
-  const reason = supported
+  // A tutor always sees the control by name. A tap explains what is missing —
+  // the lesson creator's sign-in, or a computer with screen capture — instead
+  // of a dead grey button that looks like a missing feature.
+  if (!state.isTutor) return '';
+  const reason = !state.isHost
     ? 'Only the tutor who created this lesson can share the screen. Sign in as that tutor to share.'
-    : 'Screen sharing needs a computer. Open this room on a laptop or desktop.';
-  return `<button type="button" class="ctrl" data-room-action="screen-explain" disabled title="${reason}">${ICONS.screen}<span class="label">Screen</span></button>`;
+    : 'Screen sharing needs a laptop or desktop. Open this room on a computer to share your screen with the child.';
+  return `<button type="button" class="ctrl" data-room-action="screen-explain" title="${reason}" aria-label="${reason}">${ICONS.screen}<span class="label">Share screen with child</span></button>`;
 }
 
 function controlsMarkup() {
@@ -1580,11 +1611,7 @@ async function toggleScreen() {
     return;
   }
   if (!screenSupported()) {
-    toast('Screen sharing needs a computer. Open the lesson room in Chrome, Edge or Safari on a laptop or desktop.');
-    return;
-  }
-  if (mediaBusy('camera')) {
-    toast('Your camera is still starting. Give it a moment.');
+    toast('Screen sharing needs a laptop or desktop. Open this room on a computer to share your screen with the child.');
     return;
   }
   let display;
@@ -1979,10 +2006,9 @@ function onAction(action) {
     case 'screen': void toggleScreen(); break;
     case 'join-share': void joinThenShare(); break;
     case 'screen-explain': {
-      const supported = screenSupported();
-      toast(supported
+      toast(!state.isHost
         ? 'Only the tutor who created this lesson can share the screen. Sign in as that tutor to share.'
-        : 'Screen sharing needs a computer. Open the lesson room in Chrome, Edge or Safari on a laptop or desktop.');
+        : 'Screen sharing needs a laptop or desktop. Open this room on a computer to share your screen with the child.');
       break;
     }
     case 'people': togglePanel('people'); break;

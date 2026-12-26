@@ -217,21 +217,27 @@ test('only the tutor who created the lesson may share a screen', () => {
 test('the host cannot miss the screen control once the lesson is live', () => {
   // A banner with the action inside it, not only a small toolbar icon.
   assert.match(room, /function hostScreenBanner\(\)/);
-  assert.match(room, /if \(!state\.isHost \|\| !screenSupported\(\) \|\| state\.phase !== 'live'\) return '';/);
-  assert.match(room, /<strong>You are the tutor for this lesson\.<\/strong> Share your screen so the learner can follow along\./);
-  assert.match(room, /data-room-action="screen">Share my screen<\/button>/);
+  assert.match(room, /if \(state\.phase !== 'live'\) return '';/);
+  assert.match(room, /<strong>You are the tutor for this lesson\.<\/strong> Share your screen with the child so they can follow along\./);
+  assert.match(room, /data-room-action="screen">Share screen with child<\/button>/);
   assert.match(room, /<strong>You are sharing your screen\.<\/strong>/);
   assert.match(room, /\$\{hostScreenBanner\(\)\}/);
 
   // The lobby offers to join and share in one press.
-  assert.match(room, /data-room-action="join-share">Join and share my screen<\/button>/);
+  assert.match(room, /data-room-action="join-share">Join and share screen with child<\/button>/);
   assert.match(room, /async function joinThenShare\(\) \{\n  await join\(\);/);
   assert.match(room, /case 'join-share': void joinThenShare\(\); break;/);
 
-  // A signed-in tutor the room did not recognise gets the reason, not silence.
+  // A tutor always sees the control by name; a tap explains what is missing.
   assert.match(room, /case 'screen-explain': \{/);
-  assert.match(room, /if \(!state\.me\.userId\) return '';/);
+  assert.match(room, /if \(!state\.isTutor\) return '';/);
   assert.match(room, /data-room-action="screen-explain"/);
+  assert.match(room, /Share screen with child<\/span><\/button>`;/);
+
+  // A phone cannot capture its own screen, so the host still gets the button
+  // and the banner explains the one thing that is missing.
+  assert.match(room, /if \(!screenSupported\(\)\) \{\n    \/\/ The button still carries its name for the tutor/);
+  assert.match(room, /Screen sharing needs a laptop or desktop\. Open this room on a computer to share your screen with the child\./);
 });
 
 test('no media button can be swallowed by a request that never ends', () => {
@@ -253,7 +259,7 @@ test('the room asks again for the host when the session arrives late', () => {
   assert.match(room, /async function refreshHost\(\)/);
   assert.match(room, /state\.me\.userId = session\.user\.id;\n      void refreshHost\(\);/);
   assert.match(room, /await supabase\.auth\.refreshSession\(\);/);
-  assert.match(room, /You are the tutor for this lesson\. Share your screen when you are ready\./);
+  assert.match(room, /You are the tutor for this lesson\. Share your screen with the child when you are ready\./);
 });
 
 test('the room lists the cameras, so a dead default one is not the end', () => {
@@ -287,18 +293,21 @@ test('the booking owner counts as the host when the meeting row disagrees', () =
   assert.match(server, /async function hostIdsFor\(admin, meeting\)/);
   assert.match(server, /\.from\('lesson_bookings'\)/);
   assert.match(server, /\.eq\('meeting_id', meeting\.id\)/);
+  assert.match(server, /\.limit\(5\)/);
   assert.match(server, /return hosts\.has\(userId\);/);
-  assert.match(server, /const isHost = await callerIsHost\(admin, req, meeting\);/);
+  assert.match(server, /const isHost = await callerIsHost\(admin, userId, meeting\);/);
+  assert.match(server, /const isTutor = await callerIsTutor\(admin, userId\);/);
 });
 
 test('the room learns who the host is from the server, not from the browser', () => {
   assert.match(room, /Authorization: `Bearer \$\{token\}`/);
   assert.match(room, /state\.isHost = room\?\.isHost === true;/);
-  assert.match(server, /const isHost = await callerIsHost\(admin, req, meeting\);/);
+  assert.match(room, /state\.isTutor = room\?\.isTutor === true;/);
+  assert.match(server, /const isHost = await callerIsHost\(admin, userId, meeting\);/);
   assert.match(server, /\.select\('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at,educator_id'\)/);
   // The host id decides the answer; it is never handed to the browser.
   assert.doesNotMatch(server, /educator_id:\s*meeting\.educator_id/);
-  assert.match(server, /isHost,\n      id: meeting\.id,/);
+  assert.match(server, /isHost,\n      isTutor,\n      id: meeting\.id,/);
 });
 
 test('a shared screen is the big picture, even with the camera off', () => {
@@ -317,6 +326,15 @@ test('a shared screen is the big picture, even with the camera off', () => {
   assert.match(room, /id="roomPresenter"/);
   assert.match(room, /You are sharing your screen\. Everyone in the room can see it\./);
   assert.match(room, /is sharing a screen\. It is on the big screen below\./);
+});
+
+test('a live camera is never hidden behind the initials avatar', () => {
+  // The avatar sits on top of the video unless the tile hides it, which made a
+  // working camera look switched off in the room while the preview worked.
+  assert.match(room, /\.tile:not\(\.is-hidden\) \.tile-avatar\{display:none\}/);
+  assert.match(room, /\.tile video\{position:relative;z-index:1;/);
+  assert.match(room, /\.tile-avatar\{position:absolute;inset:0;z-index:0;/);
+  assert.match(room, /showVideo = showsVideo\(\{ cam, screen, hasVideoTrack \}\)/);
 });
 
 test('stopping a screen twice does not toast twice', () => {

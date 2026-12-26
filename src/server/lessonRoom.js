@@ -30,9 +30,13 @@ async function hostIdsFor(admin, meeting) {
         .from('lesson_bookings')
         .select('educator_id')
         .eq('meeting_id', meeting.id)
-        .maybeSingle();
-      const booked = typeof data?.educator_id === 'string' ? data.educator_id.trim() : '';
-      if (booked) ids.add(booked);
+        .limit(5);
+      // One meeting can be shared by several booking rows, so read them all
+      // instead of failing on a multi-row answer and losing the booking owner.
+      for (const row of Array.isArray(data) ? data : []) {
+        const booked = typeof row?.educator_id === 'string' ? row.educator_id.trim() : '';
+        if (booked) ids.add(booked);
+      }
     } catch {
       // The meeting owner above is still enough to answer.
     }
@@ -40,17 +44,45 @@ async function hostIdsFor(admin, meeting) {
   return ids;
 }
 
-async function callerIsHost(admin, req, meeting) {
-  const hosts = meeting instanceof Set ? meeting : await hostIdsFor(admin, meeting);
-  if (!hosts.size) return false;
+/**
+ * The signed-in caller, proved by a real session token. No token, an expired
+ * token and an anonymous visitor all answer ''. The id stays on the server.
+ */
+async function callerUserId(req, admin) {
   const header = req.headers?.authorization || req.headers?.Authorization || '';
   const match = typeof header === 'string' ? header.match(/^Bearer ([A-Za-z0-9._~-]+)$/) : null;
-  if (!match) return false;
+  if (!match) return '';
   try {
     const { data, error } = await admin.auth.getUser(match[1]);
-    const userId = data?.user?.id;
-    if (error || !userId) return false;
-    return hosts.has(userId);
+    if (error) return '';
+    return data?.user?.id || '';
+  } catch {
+    return '';
+  }
+}
+
+async function callerIsHost(admin, userId, meeting) {
+  if (!userId) return false;
+  const hosts = meeting instanceof Set ? meeting : await hostIdsFor(admin, meeting);
+  if (!hosts.size) return false;
+  return hosts.has(userId);
+}
+
+/**
+ * Whether the caller is a tutor account at all. It lets the room show a tutor
+ * the share control and the reason it cannot share yet, without ever handing
+ * out the meeting owner's id.
+ */
+async function callerIsTutor(admin, userId) {
+  if (!userId) return false;
+  try {
+    const { data, error } = await admin
+      .from('profiles')
+      .select('role')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) return false;
+    return ['educator', 'tutor'].includes(data?.role);
   } catch {
     return false;
   }
@@ -105,13 +137,16 @@ export default async function handler(req, res) {
   // Who created the lesson decides who owns the screen, so the caller's identity
   // is checked here rather than trusted from the browser. The tutor's id never
   // leaves this endpoint: only the answer comes back.
-  const isHost = await callerIsHost(admin, req, meeting);
+  const userId = await callerUserId(req, admin);
+  const isHost = await callerIsHost(admin, userId, meeting);
+  const isTutor = await callerIsTutor(admin, userId);
 
   // The room never hands out an external meeting link or passcode: the lesson
   // itself happens inside idilewa.com.
   return sendApiJson(res, 200, {
     room: {
       isHost,
+      isTutor,
       id: meeting.id,
       topic: meeting.topic,
       details: meeting.details,

@@ -138,7 +138,15 @@ screen so the learner sees the worksheet while they talk.
   tutor and the learner alike.
 - **Browser support:** `getDisplayMedia` is a desktop feature. Chrome, Edge,
   Firefox and Safari on macOS support it; iOS and most Android browsers do not,
-  so the tutor sees "Screen sharing needs a computer" instead of a dead button.
+  so the tutor still sees the **Share screen with child** control, and a banner
+  explains that a laptop or desktop is needed, instead of a dead grey button.
+- **Host recognition:** `/api/dashboard/lesson-room` answers `isHost` and
+  `isTutor` from the signed-in token (the owner's id never leaves the server).
+  A signed-in tutor who did not create the lesson sees the reason the share
+  control cannot open, by name.
+- **Live camera tiles:** initials are the fallback only. A tile with a live video
+  track hides `.tile-avatar`, so the picture is never covered in the room. The
+  pre-join preview and the live room now use the same camera track.
 - **Camera off is fine:** the screen plays even when the camera is off, and
   stopping the share hands the video sender back to the camera.
 
