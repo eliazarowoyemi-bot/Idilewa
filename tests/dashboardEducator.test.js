@@ -107,6 +107,60 @@ test('educator dashboard GET returns educator data for authenticated tutor', asy
   }
 });
 
+test('a learner-sent pending request reaches the tutor dashboard name-only', async () => {
+  const restoreSecrets = withTestSecrets();
+  const previousFetch = globalThis.fetch;
+  const childId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const connection = {
+    id: requestId,
+    child_id: childId,
+    educator_id: educatorId,
+    guardian_request_id: null,
+    status: 'pending_guardian',
+    initiated_by: 'learner',
+    learner_message: 'Please help me with Yorùbá tones.',
+    created_at: new Date().toISOString(),
+  };
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(input);
+    if (url.pathname === '/auth/v1/user') {
+      return jsonResponse({ id: educatorId, email: 'tutor@example.com', email_confirmed_at: '2026-01-01T00:00:00.000Z' });
+    }
+    if (url.pathname === '/rest/v1/profiles') {
+      if ((url.searchParams.get('id') || '').startsWith('in.(')) {
+        return jsonResponse([{ id: childId, name: 'Tomi', role: 'child', bio: 'private learner bio', email: 'learner@example.com' }]);
+      }
+      if (url.searchParams.get('role') === 'eq.parent' || url.searchParams.get('role') === 'eq.child') return jsonResponse([]);
+      return jsonResponse({ id: educatorId, email: 'tutor@example.com', name: 'Tutor', role: 'educator', points: 0, streak: 0, parent_consent_request_id: null });
+    }
+    if (url.pathname === '/rest/v1/educator_connection_requests') {
+      return jsonResponse((init.method || 'GET') === 'GET' ? [connection] : []);
+    }
+    if (['/rest/v1/guardian_access_requests', '/rest/v1/tutor_teaching_requests', '/rest/v1/tutor_messages', '/rest/v1/lesson_feedback', '/rest/v1/educator_zoom_meetings', '/rest/v1/children', '/rest/v1/progress', '/rest/v1/code_submissions', '/rest/v1/voice_submissions'].includes(url.pathname)) {
+      return jsonResponse([]);
+    }
+    throw new Error(`Unexpected mocked request: ${url.pathname} ${init.method || 'GET'}`);
+  };
+  const response = createResponse();
+  try {
+    await handler({ method: 'GET', headers: { authorization: 'Bearer test.session.token' }, url: '/api/dashboard/educator' }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.requests.length, 1);
+    assert.equal(response.body.requests[0].learner, 'Tomi');
+    assert.equal(response.body.requests[0].status, 'pending_guardian');
+    assert.equal(response.body.requests[0].initiatedBy, 'learner');
+    assert.equal(response.body.notifications.length, 1);
+    assert.equal(response.body.notifications[0].learner, 'Tomi');
+    assert.equal(response.body.notifications[0].type, 'tutor_request');
+    const serialised = JSON.stringify({ requests: response.body.requests, notifications: response.body.notifications });
+    assert.equal(serialised.includes('private learner bio'), false, 'pending requests stay name-only');
+    assert.equal(serialised.includes('learner@example.com'), false, 'learner emails stay private');
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreSecrets();
+  }
+});
+
 test('accepting a teaching request does not mutate the guardian connection', async () => {
   const restoreSecrets = withTestSecrets();
   const connection = {

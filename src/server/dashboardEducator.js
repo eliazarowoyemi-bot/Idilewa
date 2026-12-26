@@ -115,9 +115,9 @@ export default async function handler(req, res) {
 
     const { data: connections, error: connectionError } = await admin
       .from('educator_connection_requests')
-      .select('id,child_id,guardian_request_id,status,created_at')
+      .select('id,child_id,guardian_request_id,status,initiated_by,learner_message,created_at')
       .eq('educator_id', profile.id)
-      .in('status', ['pending', 'approved', 'declined', 'withdrawn', 'expired'])
+      .in('status', ['pending_guardian', 'pending', 'approved', 'declined', 'withdrawn', 'expired'])
       .order('created_at', { ascending: false })
       .limit(200);
     if (connectionError) throw new GuardianConsentError(503, 'Your learner connections could not be loaded.');
@@ -133,7 +133,24 @@ export default async function handler(req, res) {
       guardianRequests = data || [];
     }
     const guardianById = new Map(guardianRequests.map((request) => [request.id, request]));
-    const validConnections = (connections || []).filter((connection) => {
+    // A request the learner sent from their own dashboard has no guardian
+    // access row. It reaches the tutor straight away, name-only while pending.
+    const allConnections = connections || [];
+    const learnerInitiatedIds = [...new Set(allConnections
+      .filter((connection) => connection.initiated_by === 'learner')
+      .map((connection) => connection.child_id)
+      .filter(Boolean))];
+    let learnerInitiatedProfiles = [];
+    if (learnerInitiatedIds.length) {
+      const { data, error } = await admin
+        .from('profiles')
+        .select('id,name,role')
+        .in('id', learnerInitiatedIds);
+      if (error) throw new GuardianConsentError(503, 'Learner accounts could not be checked.');
+      learnerInitiatedProfiles = Array.isArray(data) ? data : [];
+    }
+    const validConnections = allConnections.filter((connection) => {
+      if (connection.initiated_by === 'learner') return true;
       const guardian = guardianById.get(connection.guardian_request_id);
       return guardian?.status === 'used' && guardian.claimed_by === connection.child_id;
     });
@@ -212,6 +229,11 @@ export default async function handler(req, res) {
     const teachingByConnection = new Map(teachingRequests.map((item) => [item.connection_request_id, item]));
 
     const learnerNames = new Map(guardianRequests.map((request) => [request.claimed_by, request.learner_alias]));
+    for (const learner of learnerInitiatedProfiles) {
+      if (learner?.id && !learnerNames.get(learner.id)) {
+        learnerNames.set(learner.id, learner.name || 'Learner');
+      }
+    }
     const learnerBioById = new Map(learnerProfiles.map((learner) => [
       learner.id,
       typeof learner.bio === 'string' ? learner.bio.trim().slice(0, 500) : '',
@@ -320,6 +342,17 @@ export default async function handler(req, res) {
       learners: analytics,
       families,
       children,
+      notifications: validConnections
+        .filter((connection) => connection.status === 'pending' || connection.status === 'pending_guardian')
+        .map((connection) => ({
+          id: connection.id,
+          type: connection.initiated_by === 'learner' ? 'tutor_request' : 'connection_request',
+          childId: connection.child_id,
+          learner: learnerNames.get(connection.child_id) || 'Learner',
+          message: connection.learner_message || '',
+          guardianApprovalPending: connection.status === 'pending_guardian',
+          createdAt: connection.created_at,
+        })),
       requests: validConnections.map((connection) => {
         const teaching = teachingByConnection.get(connection.id);
         return {
@@ -327,6 +360,9 @@ export default async function handler(req, res) {
           childId: connection.child_id,
           learner: learnerNames.get(connection.child_id) || 'Learner',
           status: connection.status,
+          initiatedBy: connection.initiated_by || (connection.guardian_request_id ? 'guardian' : ''),
+          learnerMessage: connection.learner_message || '',
+          guardianApprovalPending: connection.status === 'pending_guardian',
           requestedAt: connection.created_at,
           teachingDecision: teaching?.decision || null,
           teachingRequestId: teaching?.id || null,
