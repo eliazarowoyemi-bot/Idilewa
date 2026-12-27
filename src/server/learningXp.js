@@ -16,6 +16,59 @@ function serviceClient() {
   return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 }
 
+function isMissingFunctionError(error) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '').toLowerCase();
+  return code === 'PGRST202'
+    || code === '42883'
+    || message.includes('could not find the function')
+    || message.includes('function') && message.includes('does not exist');
+}
+
+async function profilePoints(admin, userId) {
+  const { data, error } = await admin.from('profiles').select('points').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return Number.isFinite(Number(data?.points)) ? Number(data.points) : null;
+}
+
+/**
+ * Fallback ledger for deployments where the SQL migration has not landed yet.
+ * It uses the existing voice_submissions table, with a reserved `[xp]` text so
+ * a normal voice record can never be mistaken for an award.
+ */
+async function awardThroughVoiceLedger(admin, { userId, lessonId, points, score, language }) {
+  const awardText = '[xp] Pronunciation pass';
+  const { data: existing, error: readError } = await admin.from('voice_submissions')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('lesson_id', lessonId)
+    .eq('text', awardText)
+    .limit(1)
+    .maybeSingle();
+  if (readError) throw readError;
+  if (existing) {
+    return { awarded: 0, total: await profilePoints(admin, userId), note: 'XP already earned for this lesson.' };
+  }
+
+  const { error: insertError } = await admin.from('voice_submissions').insert({
+    user_id: userId,
+    text: awardText,
+    target_lang: String(language || 'yo').slice(0, 12),
+    audio_score: Number.isFinite(score) ? score : 100,
+    pitch_hz: 0,
+    lesson_id: lessonId,
+  });
+  if (insertError) throw insertError;
+
+  const current = await profilePoints(admin, userId);
+  const next = (current || 0) + points;
+  const { error: updateError } = await admin.from('profiles')
+    .update({ points: next, updated_at: new Date().toISOString() })
+    .eq('id', userId);
+  if (updateError) throw updateError;
+  return { awarded: points, total: next, note: '' };
+}
+
 /**
  * Award XP for one passed lesson, once. The ledger's unique key is the
  * idempotency guard; a repeat pass returns zero instead of farming points.
@@ -50,6 +103,15 @@ export async function awardSpeechXp({ req, lessonId, score, language, points = S
       p_score: Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : null,
       p_language: String(language || '').slice(0, 12),
     });
+    if (error && isMissingFunctionError(error)) {
+      return await awardThroughVoiceLedger(admin, {
+        userId,
+        lessonId: String(lessonId).slice(0, 80),
+        points: Math.max(1, Math.min(100, Math.round(Number(points) || SPEECH_XP))),
+        score: Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : 100,
+        language,
+      });
+    }
     if (error) {
       console.error('[xp] The XP ledger did not accept this award.', { message: error.message });
       return { awarded: 0, total: null, note: 'XP could not be saved yet.' };
