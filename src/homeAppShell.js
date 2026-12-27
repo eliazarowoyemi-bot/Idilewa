@@ -127,6 +127,8 @@ let currentTab = 'learn';
 let activeGameId = null;
 let languageGuard = false;
 let quizWasOpen = false;
+const MAX_HEARTS = 99;
+const HEART_STEP = 2;
 let stats = { streak: 1, lastDay: '', hearts: 5, bonusPoints: 0 };
 let focusFrame = 0;
 let phase2Api = null;
@@ -167,7 +169,7 @@ function getProgressData() {
 function completedStageCount() {
   const data = getProgressData();
   return Object.values(data).reduce((total, list) => (
-    total + (Array.isArray(list) ? list.filter((value) => Number.isInteger(value) && value >= 0 && value < 20).length : 0)
+    total + (Array.isArray(list) ? list.filter((value) => Number.isInteger(value) && value >= 0).length : 0)
   ), 0);
 }
 
@@ -186,7 +188,7 @@ function loadStats() {
   const next = {
     streak,
     lastDay: today,
-    hearts: Number.isFinite(Number(saved.hearts)) ? Math.min(5, Math.max(0, Math.round(Number(saved.hearts)))) : 5,
+    hearts: Number.isFinite(Number(saved.hearts)) ? Math.min(MAX_HEARTS, Math.max(0, Math.round(Number(saved.hearts)))) : 5,
     bonusPoints: Number.isFinite(Number(saved.bonusPoints)) ? Math.max(0, Math.round(Number(saved.bonusPoints))) : 0,
   };
   try {
@@ -216,7 +218,7 @@ function renderStats() {
     if (key in values) element.textContent = String(values[key]);
   });
   const heartsButton = byId('appHeartsBtn');
-  if (heartsButton) heartsButton.setAttribute('aria-label', `Hearts: ${stats.hearts} of 5. Open the language challenge`);
+  if (heartsButton) heartsButton.setAttribute('aria-label', `Hearts: ${stats.hearts}. Open the language challenge`);
   refreshDailyQuest();
   phase3Api?.refreshArena?.();
 }
@@ -828,7 +830,7 @@ function bindStatsAndQuiz() {
     const syncQuiz = () => {
       const open = overlay.getAttribute('aria-hidden') === 'false';
       if (open && !quizWasOpen) {
-        stats.hearts = Math.max(0, stats.hearts - 1);
+        stats.hearts = Math.max(0, stats.hearts - HEART_STEP);
         saveStats();
         renderStats();
       }
@@ -839,7 +841,7 @@ function bindStatsAndQuiz() {
     byId('sharedContinue')?.addEventListener('click', () => {
       const feedback = byId('sharedFeedback')?.textContent || '';
       if (quizWasOpen && /Correct!/.test(feedback)) {
-        stats.hearts = Math.min(5, stats.hearts + 1);
+        stats.hearts = Math.min(MAX_HEARTS, stats.hearts + HEART_STEP);
         stats.bonusPoints += 5;
         saveStats();
         renderStats();
@@ -1097,7 +1099,15 @@ function initAppShell() {
     getStreak: () => stats.streak,
     getPoints: () => totalPoints(),
     loseHeart: () => {
-      stats.hearts = Math.max(0, stats.hearts - 1);
+      stats.hearts = Math.max(0, stats.hearts - HEART_STEP);
+      saveStats();
+      renderStats();
+      return stats.hearts;
+    },
+    addHearts: (amount = HEART_STEP) => {
+      const step = Number(amount);
+      if (!Number.isFinite(step) || step <= 0) return stats.hearts;
+      stats.hearts = Math.min(MAX_HEARTS, stats.hearts + Math.round(step));
       saveStats();
       renderStats();
       return stats.hearts;
