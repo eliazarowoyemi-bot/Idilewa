@@ -91,7 +91,9 @@ test('the tutor directory keeps one list with no category labels', () => {
   assert.doesNotMatch(directory, /id="verified-grid"/);
   assert.match(directory, /id="tutor-grid"/);
   assert.match(directory, /const badged = verified\.filter/);
-  assert.match(directory, /Blue Tick Means Every Document Is Approved/);
+  assert.doesNotMatch(directory, /Blue Tick Means Every Document Is Approved/);
+  assert.doesNotMatch(directory, /Blue Tick Is Never The Whole Story/);
+  assert.match(directory, /See How To Become A Verified Tutor/);
 });
 
 test('preset avatars exist and are the only plain avatar_url a tutor may save', async () => {
