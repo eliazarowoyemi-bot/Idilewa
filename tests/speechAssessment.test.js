@@ -65,6 +65,26 @@ test('correct words with the wrong tones do not pass', () => {
   assert.match(result.guidance, /tone/i);
 });
 
+test('a dropped consonant from the recogniser still matches a measured word', () => {
+  const ile = assessPronunciation({
+    expected: 'Ilé',
+    recognised: 'ie',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 2]),
+  });
+  assert.equal(ile.wordAccuracy, 100);
+  assert.equal(ile.soundAccuracy, 100);
+  assert.equal(ile.status, 'passed');
+  const story = assessPronunciation({
+    expected: 'Ìtàn',
+    recognised: 'ịta',
+    language: 'yo',
+    acoustic: toneAcoustic([0, 0]),
+  });
+  assert.equal(story.wordAccuracy, 100);
+  assert.equal(story.status, 'passed');
+});
+
 test('a measured Yorùbá p variant still matches its word', () => {
   const result = assessPronunciation({
     expected: 'Pupa',

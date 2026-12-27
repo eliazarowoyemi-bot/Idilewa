@@ -15,6 +15,7 @@ const PHRASE_VOICE_OVERRIDES = new Map([
   ['yo:ọjà', 'ayomide'],
   ['yo:rìn', 'aderonke'],
   ['yo:ẹ káàsán', 'ayomide'],
+  ['yo:ìtàn', 'ayomide'],
   // No Plotweaver voice clears the word check for Pupa yet; keep the voice
   // that at least holds the level tones instead of retrying on every tap.
   ['yo:pupa', 'folake'],

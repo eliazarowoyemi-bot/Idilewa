@@ -42,6 +42,9 @@ const HAUSA_FOLDS = Object.freeze({ 'ɓ': 'b', 'ɗ': 'd', 'ƙ': 'k', 'ƴ': 'y' }
 // different answers; keep the list to the forms measured for this word.
 const WORD_ALIASES = Object.freeze({
   pupa: ['ukpa', 'kpukpa', 'kpupa', 'kpukwa'],
+  ile: ['ie'],
+  itan: ['ita', 'ito'],
+  rin: ['ri', 're'],
 });
 
 /** Canonical language code for a display name or BCP-47 tag. */

@@ -143,14 +143,14 @@ test('a reference with the right tone but the wrong word tries another voice', a
     }
     if (href.includes('/transcriptions')) {
       transcriptions += 1;
-      return new Response(JSON.stringify({ text: transcriptions === 1 ? 'ie' : 'ilé' }), {
+      return new Response(JSON.stringify({ text: transcriptions === 1 ? 'ie' : 'ajá mi' }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
     }
     if (href.includes('/speech')) {
       const body = JSON.parse(options.body || '{}');
-      return new Response(wavFromSegments([200, 300]), {
+      return new Response(wavFromSegments([200, 300, 200]), {
         status: 200,
         headers: { 'content-type': 'audio/wav', 'x-voice': body.voice_id },
       });
@@ -162,15 +162,15 @@ test('a reference with the right tone but the wrong word tries another voice', a
       ok: true,
       status: 200,
       contentType: 'audio/wav',
-      audio: wavFromSegments([200, 300]),
+      audio: wavFromSegments([200, 300, 200]),
       headers: new Headers({ 'x-voice': 'folake' }),
     };
     const chosen = await improveToneReference({
       upstream,
       apiKey: 'test-key',
       language: 'yo',
-      text: 'Ilé',
-      body: JSON.stringify({ text: 'Ilé', language: 'yo' }),
+      text: 'Ajá mi',
+      body: JSON.stringify({ text: 'Ajá mi', language: 'yo' }),
     });
     assert.ok(chosen);
     assert.equal(chosen.headers.get('x-voice'), 'ayomide');
@@ -184,6 +184,7 @@ test('a reference with the right tone but the wrong word tries another voice', a
 test('hand-checked short words keep their chosen voice', () => {
   assert.equal(referenceVoiceOverride('yo', 'Ilé'), 'ayomide');
   assert.equal(referenceVoiceOverride('yo', 'Rìn'), 'aderonke');
+  assert.equal(referenceVoiceOverride('yo', 'Ìtàn'), 'ayomide');
   assert.equal(referenceVoiceOverride('yo', 'Pupa'), 'folake');
   assert.equal(referenceVoiceOverride('yo', 'Báwo ni'), '');
 });
