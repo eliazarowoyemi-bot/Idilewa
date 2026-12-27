@@ -190,9 +190,33 @@ function pearsonCorrelation(first, second) {
   return numerator / Math.sqrt(varianceA * varianceB);
 }
 
-function compareHeardLevels(expectedSyllables, heardLevels) {
+function compareHeardLevels(expectedSyllables, heardLevels, pitchSamples = []) {
   const target = expectedSyllables.map((syllable) => TONE_VALUES[syllable.tone] ?? TONE_VALUES.M);
   const heard = resampleLevels(heardLevels, target.length);
+  if (!heard.length) return null;
+  if (target.length === 1) {
+    // One syllable has no second syllable to compare a level against. Judge
+    // the tone by steadiness instead: a level tone must not slide through the
+    // syllable. A different level cannot be told apart without a baseline.
+    const raw = (Array.isArray(pitchSamples) ? pitchSamples : [])
+      .map(Number)
+      .filter((value) => Number.isFinite(value) && value > 0)
+      .sort((a, b) => a - b);
+    if (!raw.length) return null;
+    const median = raw[Math.floor(raw.length / 2)];
+    const low = raw[Math.floor(raw.length * 0.1)] || raw[0];
+    const high = raw[Math.floor(raw.length * 0.9)] || raw[raw.length - 1];
+    const slide = median > 0 ? (high - low) / median : 0;
+    const accuracy = Math.round(Math.min(100, Math.max(40, 100 - Math.max(0, slide - 0.14) * 220)));
+    return {
+      accuracy,
+      verified: true,
+      source: 'pitch',
+      expected: target,
+      heard,
+      feedback: accuracy < 70 ? 'Keep the tone level through the whole syllable.' : '',
+    };
+  }
   if (heard.length < 2) return null;
   const targetSpread = Math.max(...target) - Math.min(...target);
   const heardSpread = Math.max(...heard) - Math.min(...heard);
@@ -499,8 +523,9 @@ export function assessPronunciation({
 
   let tone = { accuracy: null, verified: false, source: 'none', compared: 0, feedback: '', expected: [], heard: [] };
   if (LEXICAL_TONE_LANGUAGES.has(code) && expectedSyllables.length) {
-    const heardLevels = normalizedPitchLevels(pitchSampleList(acoustic));
-    const contour = compareHeardLevels(expectedSyllables, heardLevels);
+    const pitchSamples = pitchSampleList(acoustic);
+    const heardLevels = normalizedPitchLevels(pitchSamples);
+    const contour = compareHeardLevels(expectedSyllables, heardLevels, pitchSamples);
     if (contour) {
       tone = {
         accuracy: contour.accuracy,

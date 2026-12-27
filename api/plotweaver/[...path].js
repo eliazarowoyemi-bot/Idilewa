@@ -382,15 +382,41 @@ async function serveAssessment({ req, body, apiKey, searchParams, res }) {
     }
   }
 
-  const result = assessPronunciation({
-    expected,
-    recognised,
-    language,
-    acoustic,
-    lessonId,
-    translation,
-  });
-  result.provider = provider;
+  const grade = (text, resultProvider) => {
+    const graded = assessPronunciation({
+      expected,
+      recognised: text,
+      language,
+      acoustic,
+      lessonId,
+      translation,
+    });
+    graded.provider = resultProvider;
+    return graded;
+  };
+
+  let result = grade(recognised, provider);
+  // STORM can drop or reshape a short Yorùbá word. When its transcript does not
+  // line up, ask the Gemini audio model once and keep the transcript that
+  // actually matches. A different word still fails; only a real match passes.
+  if (recognised && result.wordAccuracy < 85) {
+    try {
+      const backup = await transcribeAudio({ audio, mimeType, language });
+      if (backup?.text) {
+        const backupResult = grade(backup.text, 'idilewa');
+        if (backupResult.wordAccuracy >= 80 && backupResult.wordAccuracy > result.wordAccuracy + 10) {
+          console.info('[assess] The backup transcription matched the target better.', {
+            from: result.wordAccuracy,
+            to: backupResult.wordAccuracy,
+          });
+          result = backupResult;
+          provider = 'idilewa';
+        }
+      }
+    } catch {
+      // The first transcript still stands when the backup is unavailable.
+    }
+  }
   if (result.status === 'passed') {
     const award = await awardSpeechXp({
       req,
@@ -525,14 +551,15 @@ async function nativeVoiceIdsFor(language, apiKey) {
 export async function improveToneReference({ upstream, apiKey, language, text, body }) {
   if (!isTonalLanguage(language) || !text || text.length > 80) return null;
   const current = scoreReference({ audio: upstream.audio, text, language });
-  if (!current || current.score === null) return null;
   const currentVoice = upstream.headers?.get?.('x-voice') || '';
-  if (current.score >= REFERENCE_TONE_MIN) {
+  if (current?.score !== null && current?.score !== undefined && current.score >= REFERENCE_TONE_MIN) {
     rememberReferenceVoice(language, text, currentVoice);
     return null;
   }
 
-  let best = { result: upstream, score: current.score, voice: currentVoice };
+  // A clip with no readable contour still deserves a different voice: another
+  // voice may produce a trace the checker can score.
+  let best = { result: upstream, score: Number.isFinite(current?.score) ? current.score : -1, voice: currentVoice };
   const candidates = await nativeVoiceIdsFor(language, apiKey);
   for (const voiceId of candidates.filter((id) => id !== currentVoice).slice(0, 2)) {
     let attemptBody;

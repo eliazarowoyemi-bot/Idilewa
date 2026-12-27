@@ -172,6 +172,30 @@ test('a short word with no measurable pitch does not pass on tone marks alone', 
   assert.match(result.guidance, /tones/i);
 });
 
+test('a one-syllable level tone passes when it stays steady', () => {
+  const result = assessPronunciation({
+    expected: 'Rìn',
+    recognised: 'Rìn',
+    language: 'yo',
+    acoustic: toneAcoustic([1]),
+  });
+  assert.equal(result.toneVerified, true);
+  assert.equal(result.toneAccuracy, 100);
+  assert.equal(result.status, 'passed');
+});
+
+test('a one-syllable tone that slides through the syllable retries', () => {
+  const result = assessPronunciation({
+    expected: 'Rìn',
+    recognised: 'Rìn',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 3]),
+  });
+  assert.equal(result.toneVerified, true);
+  assert.equal(result.toneAccuracy < 70, true);
+  assert.equal(result.status, 'needs_improvement');
+});
+
 test('a level tone passes when the voice stays steady', () => {
   const result = assessPronunciation({
     expected: 'Omi',
