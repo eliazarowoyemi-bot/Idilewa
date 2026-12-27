@@ -3903,7 +3903,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return `<a href="${childDashboardHref(item.section)}" data-route="profile" data-section="${item.section}" class="${className}${isActive ? ' is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, size)}<span>${item.label}</span></a>`;
     };
     const links = CHILD_DASHBOARD_NAV.map((item) => navLink(item, 17, 'family-sidebar-link')).join('');
-    const drawerLinks = CHILD_DASHBOARD_NAV.map((item) => navLink(item, 18, 'family-drawer-link')).join('');
+    const drawerLinks = [
+      `<a href="/?visit=home" class="family-drawer-link">${icon('home', 18)}<span>Home</span></a>`,
+      ...CHILD_DASHBOARD_NAV.map((item) => navLink(item, 18, 'family-drawer-link'))
+    ].join('');
     const currentTitle = CHILD_DASHBOARD_NAV.find((item) => item.section === section)?.label || 'Overview';
     const topbarTitle = section === 'overview'
       ? `<div class="family-dashboard-welcome"><span class="family-welcome-line"><span class="family-welcome-greet">Welcome back,</span><strong>${esc(name.trim().split(/\s+/)[0] || 'Learner')}</strong><a class="family-welcome-toggle" href="${childDashboardHref('profile')}" data-route="profile" data-section="profile" aria-label="Open your profile">${icon('chevronDown', 16)}</a></span><small>Your learning, in one place.</small></div>`
