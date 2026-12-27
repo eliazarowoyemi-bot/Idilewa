@@ -64,6 +64,19 @@ test('correct words with the wrong tones do not pass', () => {
   assert.match(result.guidance, /tone/i);
 });
 
+test('a tonal phrase cannot pass without a tone it can verify', () => {
+  const result = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: 'Ẹ káàsán',
+    language: 'yo',
+  });
+  assert.equal(result.wordAccuracy, 100);
+  assert.equal(result.toneVerified, false);
+  assert.equal(result.status, 'needs_improvement');
+  assert.equal(result.xpAwarded, 0);
+  assert.match(result.guidance, /tones/i);
+});
+
 test('wrong words fail even when the tone shape is plausible', () => {
   const result = assessPronunciation({
     expected: 'Ẹ káàsán',
@@ -133,16 +146,29 @@ test('sound accuracy catches a dropped syllable and flow follows pace and voice'
   assert.equal(fluencyFromAcoustic(null, 4), null);
 });
 
-test('a short word with too little pitch movement falls back to its tone marks', () => {
+test('a short word passes when its measured pitch rise matches the tone', () => {
+  const result = assessPronunciation({
+    expected: 'Ilé',
+    recognised: 'Ilé',
+    language: 'yo',
+    acoustic: { durationMs: 800, voicedRatio: 0.8, averageRms: 0.1, peakRms: 0.3, pitchSamples: [140, 150, 160, 170] },
+  });
+  assert.equal(result.toneVerified, true);
+  assert.equal(result.toneAccuracy, 100);
+  assert.equal(result.status, 'passed');
+});
+
+test('a short word with no measurable pitch does not pass on tone marks alone', () => {
   const result = assessPronunciation({
     expected: 'Ilé',
     recognised: 'Ilé',
     language: 'yo',
     acoustic: { durationMs: 800, voicedRatio: 0.8, averageRms: 0.1, peakRms: 0.3, pitchSamples: [140, 142, 141, 140] },
   });
-  assert.equal(result.toneVerified, true);
-  assert.equal(result.toneAccuracy, 100);
-  assert.equal(result.status, 'passed');
+  assert.equal(result.toneVerified, false);
+  assert.equal(result.toneAccuracy, null);
+  assert.equal(result.status, 'needs_improvement');
+  assert.match(result.guidance, /tones/i);
 });
 
 test('tone comparison normalises the speaker register', () => {

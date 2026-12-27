@@ -33,7 +33,7 @@ const PASS_TONES = 70;
 const PASS_OVERALL = 80;
 const PASS_CLARITY = 45;
 const XP_PER_PASS = 10;
-const MIN_PITCH_RANGE_HZ = 18;
+const MIN_PITCH_RANGE_HZ = 12;
 const MAX_PITCH_SAMPLES = 500;
 
 const HAUSA_FOLDS = Object.freeze({ 'ɓ': 'b', 'ɗ': 'd', 'ƙ': 'k', 'ƴ': 'y' });
@@ -203,6 +203,8 @@ function compareHeardLevels(expectedSyllables, heardLevels) {
   const accuracy = Math.round(Math.min(100, Math.max(0, ((correlation + 1) / 2) * 100)));
   return {
     accuracy,
+    verified: true,
+    source: 'pitch',
     expected: target,
     heard,
     feedback: toneCorrection(expectedSyllables, target, heard),
@@ -241,7 +243,7 @@ function compareToneMarks(expectedSyllables, recognisedSyllables, recognisedText
     if (expectedSyllables[index].tone === recognisedSyllables[index].tone) matches += 1;
   }
   const accuracy = compared ? Math.round((matches / compared) * 100) : null;
-  return { accuracy, verified: compared > 0, compared, feedback: '' };
+  return { accuracy, verified: compared > 0, source: 'marks', compared, feedback: '' };
 }
 
 function alignmentThreshold(length) {
@@ -430,6 +432,9 @@ function guidanceFor({
       const hint = missed.length ? ` Listen for “${missed.join('”, “')}”.` : '';
       return `We heard “${recognisedText}”. The target is “${expectedText}”.${hint} Listen once more and repeat it slowly.`;
     }
+    if (isLexicalToneLanguage(tone.language) && (tone.source !== 'pitch' || !tone.verified)) {
+      return 'We heard the words, but not enough of the tones to check them. Record once more in a quiet place, a little closer to the microphone.';
+    }
     if (Number.isFinite(tone.accuracy) && tone.accuracy < PASS_TONES) {
       return `Your words were right. ${toneFeedback || 'Listen for the rise and fall of the tones, then try again.'}`;
     }
@@ -474,7 +479,7 @@ export function assessPronunciation({
   const clarity = clarityFromAcoustic(acoustic);
   const expectedSyllables = syllablesWithTone(expectedText, code);
 
-  let tone = { accuracy: null, verified: false, compared: 0, feedback: '', expected: [], heard: [] };
+  let tone = { accuracy: null, verified: false, source: 'none', compared: 0, feedback: '', expected: [], heard: [] };
   if (LEXICAL_TONE_LANGUAGES.has(code) && expectedSyllables.length) {
     const heardLevels = normalizedPitchLevels(pitchSampleList(acoustic));
     const contour = compareHeardLevels(expectedSyllables, heardLevels);
@@ -482,6 +487,7 @@ export function assessPronunciation({
       tone = {
         accuracy: contour.accuracy,
         verified: true,
+        source: contour.source,
         compared: expectedSyllables.length,
         feedback: contour.feedback,
         expected: contour.expected,
@@ -499,7 +505,10 @@ export function assessPronunciation({
   const noSpeech = !recognisedWords.length;
   const unclear = !noSpeech && clarity !== null && clarity < PASS_CLARITY;
   const wordsPassed = word.accuracy >= PASS_WORDS;
-  const tonesPassed = !tonal || !tone.verified || tone.accuracy >= PASS_TONES;
+  // A tonal language cannot pass on words or written tone marks alone. The
+  // engine needs the learner's own pitch contour to confirm the meaning.
+  const pitchVerified = tone.source === 'pitch' && tone.verified;
+  const tonesPassed = !tonal || (pitchVerified && tone.accuracy >= PASS_TONES);
   const overall = noSpeech ? 0 : weightedOverall(word.accuracy, tone.accuracy, sound, fluency);
   const overallPassed = overall >= PASS_OVERALL;
   const status = noSpeech
@@ -519,8 +528,8 @@ export function assessPronunciation({
     recognised: recognisedText,
     language: code,
     wordAccuracy: word.accuracy,
-    toneAccuracy: Number.isFinite(tone.accuracy) ? tone.accuracy : null,
-    toneVerified: tone.verified,
+    toneAccuracy: pitchVerified && Number.isFinite(tone.accuracy) ? tone.accuracy : null,
+    toneVerified: pitchVerified,
     soundAccuracy: sound,
     fluency,
     clarity,
