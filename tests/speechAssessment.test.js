@@ -9,7 +9,13 @@ import {
   soundAccuracyFor,
   speechSoundUnits,
 } from '../src/speechAssessment.js';
-import { assessSpeech } from '../src/voiceAssessment.js';
+import {
+  assessSpeech,
+  clearAssessmentCache,
+  isSilentAcoustic,
+  speechAudioConstraints,
+  speechRecorderOptions,
+} from '../src/voiceAssessment.js';
 import { detectPitch, frameRms } from '../src/pitchAnalysis.js';
 import { renderSpeechScorecard } from '../src/speechScorecard.js';
 import { awardSpeechXp } from '../src/server/learningXp.js';
@@ -117,6 +123,32 @@ test('tone comparison normalises the speaker register', () => {
   assert.equal(compareContourTones(target, lowVoice).accuracy, 100);
 });
 
+test('each supported tone language keeps its own diacritics, and Kiswahili is not scored for tone', () => {
+  const igbo = assessPronunciation({
+    expected: 'Ndeewo',
+    recognised: 'Ndeewo',
+    language: 'ig-NG',
+    acoustic: toneAcoustic([1, 1, 2, 2]),
+  });
+  const hausa = assessPronunciation({
+    expected: 'Ina kwana',
+    recognised: 'Ina kwana',
+    language: 'ha-NG',
+    acoustic: toneAcoustic([1, 1, 2, 2]),
+  });
+  const swahili = assessPronunciation({
+    expected: 'Habari ya asubuhi',
+    recognised: 'Habari ya asubuhi',
+    language: 'sw-KE',
+    acoustic: toneAcoustic([1, 1, 2, 2]),
+  });
+  assert.equal(igbo.language, 'ig');
+  assert.equal(hausa.language, 'ha');
+  assert.equal(swahili.language, 'sw');
+  assert.equal(swahili.toneAccuracy, null);
+  assert.equal(swahili.status, 'passed');
+});
+
 test('pitch detection finds a voiced sine wave and ignores silence', () => {
   const sampleRate = 16_000;
   const frame = new Float32Array(1024);
@@ -207,6 +239,66 @@ test('the browser client posts one multipart recording and returns the server ve
   assert.match(received, /name="lessonKey"/);
   assert.match(received, /name="acoustic"/);
   assert.equal(authorization, 'Bearer learner-token');
+});
+
+test('silent audio is refused locally before any upload', async () => {
+  const acoustic = { durationMs: 2_000, voicedRatio: 0, averageRms: 0.0003, peakRms: 0.001, pitchSamples: [] };
+  assert.equal(isSilentAcoustic(acoustic), true);
+  let calls = 0;
+  const result = await assessSpeech({
+    recording: new Blob(['quiet'], { type: 'audio/webm' }),
+    expected: 'Ẹ káàsán',
+    language: 'yo',
+    lessonKey: 'yo:local-silence',
+    acoustic,
+    window: { fetch: async () => { calls += 1; throw new Error('network should not be used'); } },
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.status, 'no_speech');
+  assert.equal(result.localOnly, true);
+  assert.equal(result.xpAwarded, 0);
+  assert.match(result.xpNote, /no audio was sent/i);
+  assert.equal(speechAudioConstraints().sampleRate.ideal, 16_000);
+  assert.equal(speechRecorderOptions().audioBitsPerSecond, 32_000);
+});
+
+test('the same recording uploads once and does not claim XP twice', async () => {
+  clearAssessmentCache();
+  let calls = 0;
+  await withServer((req, res) => {
+    calls += 1;
+    req.resume();
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      expected: 'Ẹ káàsán',
+      recognised: 'Ẹ káàsán',
+      language: 'yo',
+      wordAccuracy: 100,
+      toneAccuracy: 100,
+      soundAccuracy: 100,
+      fluency: 100,
+      clarity: 94,
+      overall: 100,
+      status: 'passed',
+      xpAwarded: 10,
+    }));
+  }, async (base) => {
+    const recording = new Blob(['same practice audio'], { type: 'audio/webm' });
+    const args = {
+      recording,
+      expected: 'Ẹ káàsán',
+      language: 'yo',
+      lessonKey: 'yo:duplicate-test',
+      acoustic: { durationMs: 1_200, voicedFrames: 70, voicedRatio: 0.8, pitchSamples: [140, 180] },
+      window: { fetch: (path, init) => fetch(`${base}${path}`, init) },
+    };
+    const first = await assessSpeech(args);
+    const second = await assessSpeech(args);
+    assert.equal(first.xpAwarded, 10);
+    assert.equal(second.xpAwarded, 0);
+    assert.match(second.xpNote, /already checked/i);
+  });
+  assert.equal(calls, 1);
 });
 
 test('XP is never awarded to an anonymous caller', async () => {

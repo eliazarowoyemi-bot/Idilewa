@@ -40,7 +40,12 @@ import { loadAiChatConversation, sendAiChatMessage } from './src/aiChatClient.js
 import {
   synthesizeSpeech, transcribeSpeech, translateWithService, voiceProviderLabel, voiceProviderNote,
 } from './src/voiceClient.js';
-import { assessSpeech, createAcousticCapture } from './src/voiceAssessment.js';
+import {
+  assessSpeech,
+  createAcousticCapture,
+  speechAudioConstraints,
+  speechRecorderOptions,
+} from './src/voiceAssessment.js';
 import { renderSpeechScorecard } from './src/speechScorecard.js';
 import {
   getVoicePracticeCompletionKey,
@@ -1744,7 +1749,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: speechAudioConstraints() });
     } catch (error) {
       if (status) status.textContent = error instanceof Error
         ? `Microphone access failed: ${error.message}`
@@ -5075,7 +5080,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: speechAudioConstraints() });
       if (!aiChatPageActive || languageRevision !== aiChatLanguageRevision) {
         stream.getTracks().forEach((track) => track.stop());
         return;
@@ -7349,7 +7354,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       render();
       let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: speechAudioConstraints() });
       } catch (error) {
         if (operation !== voicePracticeOperation) return;
         const message = error instanceof Error ? `Microphone access failed: ${error.message}` : 'Microphone access failed.';
@@ -7370,7 +7375,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       voicePracticeAcoustic = createAcousticCapture(stream);
       let recorder;
       try {
-        recorder = new MediaRecorder(stream);
+        try {
+          recorder = new MediaRecorder(stream, speechRecorderOptions());
+        } catch {
+          recorder = new MediaRecorder(stream);
+        }
         voicePracticeRecorder = recorder;
       } catch (error) {
         stream.getTracks().forEach((track) => track.stop());

@@ -7,9 +7,88 @@
  * word, tone and clarity scores, so the page never guesses a result.
  */
 import { detectPitch, frameRms } from './pitchAnalysis.js';
-import { normalizeLanguageCode } from './speechAssessment.js';
+import { assessPronunciation, normalizeLanguageCode } from './speechAssessment.js';
 
 const DEFAULT_MAX_MS = 10_000;
+const ASSESSMENT_CACHE_MS = 120_000;
+const ASSESSMENT_CACHE_LIMIT = 20;
+const assessmentCache = new Map();
+const inFlightAssessments = new Map();
+
+/**
+ * Audio constraints that keep the upload small and the voice clean. The
+ * sample rate is ideal rather than required, because some mobile browsers
+ * refuse a hard 16 kHz constraint.
+ */
+export function speechAudioConstraints() {
+  return {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+    channelCount: { ideal: 1 },
+    sampleRate: { ideal: 16_000 },
+  };
+}
+
+/** Opus at 32 kbps is clear speech at a fraction of a default recording. */
+export function speechRecorderOptions(mimeType = '') {
+  return {
+    ...(mimeType ? { mimeType } : {}),
+    audioBitsPerSecond: 32_000,
+  };
+}
+
+/**
+ * True when the local acoustic profile contains no usable speech. The check is
+ * deliberately conservative: it only refuses a clip that is both very quiet
+ * and has almost no pitched frames, so a soft or shy learner still gets a
+ * transcription.
+ */
+export function isSilentAcoustic(acoustic) {
+  if (!acoustic || typeof acoustic !== 'object') return false;
+  const durationMs = Number(acoustic.durationMs) || 0;
+  const voicedRatio = Number(acoustic.voicedRatio) || 0;
+  const peakRms = Number(acoustic.peakRms) || 0;
+  const hasPitch = Array.isArray(acoustic.pitchSamples) && acoustic.pitchSamples.length > 0;
+  if (durationMs < 300) return true;
+  return !hasPitch && voicedRatio < 0.02 && peakRms < 0.01;
+}
+
+function assessmentFingerprint({ recording, lessonKey, lessonId, acoustic }) {
+  return [
+    lessonKey || lessonId || '',
+    recording?.size || 0,
+    recording?.type || '',
+    acoustic?.durationMs || 0,
+    acoustic?.voicedFrames || 0,
+    acoustic?.averageRms || 0,
+    acoustic?.peakRms || 0,
+    Array.isArray(acoustic?.pitchSamples) ? acoustic.pitchSamples.length : 0,
+  ].join('|');
+}
+
+function readAssessmentCache(key) {
+  const entry = assessmentCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > ASSESSMENT_CACHE_MS) {
+    assessmentCache.delete(key);
+    return null;
+  }
+  return entry.result;
+}
+
+function writeAssessmentCache(key, result) {
+  if (assessmentCache.size >= ASSESSMENT_CACHE_LIMIT) {
+    assessmentCache.delete(assessmentCache.keys().next().value);
+  }
+  assessmentCache.set(key, { at: Date.now(), result });
+}
+
+/** Test hook: one conversation should start with a clean cache. */
+export function clearAssessmentCache() {
+  assessmentCache.clear();
+  inFlightAssessments.clear();
+}
 
 function extensionForType(type = '') {
   if (/wav/i.test(type)) return 'wav';
@@ -122,15 +201,19 @@ export async function startSpeechRecording({
     throw new Error('This browser cannot record audio. Use a browser with microphone support.');
   }
 
-  const stream = await media.getUserMedia({ audio: true });
+  const stream = await media.getUserMedia({ audio: speechAudioConstraints() });
   let recorder;
   try {
-    recorder = mimeType
-      ? new MediaRecorderCtor(stream, { mimeType })
-      : new MediaRecorderCtor(stream);
+    recorder = new MediaRecorderCtor(stream, speechRecorderOptions(mimeType));
   } catch (error) {
-    stream.getTracks().forEach((track) => track.stop());
-    throw new Error(`Audio recording could not start: ${error instanceof Error ? error.message : 'unknown error'}.`);
+    try {
+      recorder = mimeType
+        ? new MediaRecorderCtor(stream, { mimeType })
+        : new MediaRecorderCtor(stream);
+    } catch (fallbackError) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw new Error(`Audio recording could not start: ${fallbackError instanceof Error ? fallbackError.message : 'unknown error'}.`);
+    }
   }
 
   const chunks = [];
@@ -219,26 +302,21 @@ export async function startSpeechRecording({
   };
 }
 
-/** Post a recording and its acoustic profile. Resolves to the assessment. */
-export async function assessSpeech({
+async function postAssessment({
   recording,
-  expected,
-  language = 'yo',
-  lessonId = null,
-  lessonKey = '',
-  translation = '',
-  acoustic = null,
-  accessToken = '',
-  window: browserWindow = globalThis.window,
-} = {}) {
-  const phrase = String(expected ?? '').trim();
-  if (!recording || !recording.size) throw new Error('Record the phrase before asking for a check.');
-  if (!phrase) throw new Error('This lesson has no phrase to compare against.');
-
+  phrase,
+  language,
+  lessonId,
+  lessonKey,
+  translation,
+  acoustic,
+  accessToken,
+  browserWindow,
+}) {
   const form = new FormData();
   form.append('audio', recording, `practice.${extensionForType(recording.type)}`);
   form.append('expected', phrase);
-  form.append('language', normalizeLanguageCode(language));
+  form.append('language', language);
   if (lessonId !== null && lessonId !== undefined) form.append('lessonId', String(lessonId));
   if (lessonKey) form.append('lessonKey', String(lessonKey).slice(0, 120));
   if (translation) form.append('translation', String(translation).slice(0, 500));
@@ -271,6 +349,79 @@ export async function assessSpeech({
     throw new Error('The pronunciation service returned an incomplete result. Try again.');
   }
   return result;
+}
+
+/**
+ * Post a recording and its acoustic profile. Resolves to the assessment.
+ * Silence is refused locally, before any audio leaves the device, and the same
+ * clip is never uploaded twice.
+ */
+export async function assessSpeech({
+  recording,
+  expected,
+  language = 'yo',
+  lessonId = null,
+  lessonKey = '',
+  translation = '',
+  acoustic = null,
+  accessToken = '',
+  window: browserWindow = globalThis.window,
+} = {}) {
+  const phrase = String(expected ?? '').trim();
+  if (!recording || !recording.size) throw new Error('Record the phrase before asking for a check.');
+  if (!phrase) throw new Error('This lesson has no phrase to compare against.');
+  const code = normalizeLanguageCode(language);
+
+  if (isSilentAcoustic(acoustic)) {
+    const result = assessPronunciation({
+      expected: phrase,
+      recognised: '',
+      language: code,
+      lessonId,
+      translation,
+      acoustic,
+    });
+    return {
+      ...result,
+      provider: 'local',
+      localOnly: true,
+      xpAwarded: 0,
+      xpNote: 'No audio was sent because the recording was silent.',
+    };
+  }
+
+  const key = assessmentFingerprint({ recording, lessonKey, lessonId, acoustic });
+  const cached = readAssessmentCache(key);
+  if (cached) {
+    return {
+      ...cached,
+      xpAwarded: 0,
+      xpNote: cached.xpAwarded
+        ? 'This recording was already checked.'
+        : cached.xpNote || 'This recording was already checked.',
+    };
+  }
+  const pending = inFlightAssessments.get(key);
+  if (pending) return pending;
+
+  const task = postAssessment({
+    recording,
+    phrase,
+    language: code,
+    lessonId,
+    lessonKey,
+    translation,
+    acoustic,
+    accessToken,
+    browserWindow,
+  }).then((result) => {
+    writeAssessmentCache(key, result);
+    return result;
+  }).finally(() => {
+    inFlightAssessments.delete(key);
+  });
+  inFlightAssessments.set(key, task);
+  return task;
 }
 
 export function assessmentPassed(result) {

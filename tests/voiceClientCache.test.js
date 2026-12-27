@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { clearVoiceCaches, synthesizeSpeech, translateWithService } from '../src/voiceClient.js';
+
+test('repeated speech and translation calls use the local cache', async () => {
+  clearVoiceCaches();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    calls += 1;
+    if (String(url).includes('/speech')) {
+      return new Response(new Blob(['audio bytes'], { type: 'audio/wav' }), {
+        status: 200,
+        headers: { 'x-voice-provider': 'plotweaver' },
+      });
+    }
+    return new Response(JSON.stringify({ translated_text: 'Ẹ káàsán', translated: 'Ẹ káàsán', provider: 'gemini' }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+  try {
+    const first = await synthesizeSpeech({ text: 'Ẹ káàsán', language: 'yo' });
+    const second = await synthesizeSpeech({ text: 'Ẹ káàsán', language: 'yo' });
+    assert.equal(first, second);
+    assert.equal(first.provider, 'plotweaver');
+    assert.equal(calls, 1);
+
+    const translationA = await translateWithService({ text: 'Good afternoon', targetLanguage: 'yo' });
+    const translationB = await translateWithService({ text: 'Good afternoon', targetLanguage: 'yo' });
+    assert.equal(translationA, translationB);
+    assert.equal(translationA.translated, 'Ẹ káàsán');
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearVoiceCaches();
+  }
+});
