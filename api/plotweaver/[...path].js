@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { guardApiRequest, isSameOrigin } from '../../src/server/requestGuard.js';
 import { chargeAndRespond } from '../../src/server/learningCredits.js';
 import { getGeminiConfig } from '../../src/server/aiConversation.js';
-import { synthesizeSpeech, transcribeAudio } from '../../src/server/voiceService.js';
+import { synthesizeSpeech, transcribeAudio, translateText as translateWithBackup } from '../../src/server/voiceService.js';
+import { assessPronunciation, normalizeLanguageCode } from '../../src/speechAssessment.js';
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
@@ -11,6 +12,7 @@ const MULTIPART_FIELDS = {
   voices: new Set(['name', 'description', 'language', 'reference_text', 'start_s', 'end_s', 'consent_prompt_id', 'file']),
   'speech/clone': new Set(['text', 'language', 'reference_text', 'model', 'fast', 'normalize', 'reference_audio']),
   transcriptions: new Set(['language', 'timestamps', 'response_format', 'keyterms', 'domain', 'format', 'file']),
+  assess: new Set(['audio', 'file', 'expected', 'language', 'lessonId', 'translation', 'acoustic']),
 };
 const ALLOWED_ORIGINS = new Set([
   'https://www.idilewa.com',
@@ -159,11 +161,13 @@ async function parseMultipart(body, contentType, path) {
   }
 
   const isClone = path === 'voices' || path === 'speech/clone';
+  const isAssess = path === 'assess';
   if (isClone && incoming.get('consent') !== 'yes') {
     return { error: { status: 400, message: 'Confirm that you own the voice or have permission to clone it.' } };
   }
 
-  const file = incoming.get(path === 'speech/clone' ? 'reference_audio' : 'file');
+  const file = incoming.get(isAssess ? 'audio' : path === 'speech/clone' ? 'reference_audio' : 'file')
+    || (isAssess ? incoming.get('file') : null);
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_REQUEST_BYTES) {
     return { error: { status: 400, message: 'Choose an audio file no larger than 4 MB.' } };
   }
@@ -179,6 +183,12 @@ async function parseMultipart(body, contentType, path) {
   const language = incoming.get('language');
   if (typeof language !== 'string' || !LANGUAGE_CODE_PATTERN.test(language)) {
     return { error: { status: 400, message: 'Choose a supported audio language.' } };
+  }
+  if (isAssess) {
+    const expected = incoming.get('expected');
+    if (typeof expected !== 'string' || !expected.trim() || expected.trim().length > 300) {
+      return { error: { status: 400, message: 'Send the expected phrase, up to 300 characters, with the recording.' } };
+    }
   }
   if (isClone) {
     const voiceName = incoming.get('name');
@@ -259,6 +269,132 @@ async function serveWithFallbackVoiceService({ path, body, res }) {
   }
 
   return false;
+}
+
+function acousticFromField(raw) {
+  if (typeof raw !== 'string' || !raw || raw.length > 20_000) return null;
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const numbers = (input, limit, min, max) => (Array.isArray(input)
+    ? input
+      .map(Number)
+      .filter((entry) => Number.isFinite(entry) && entry >= min && entry <= max)
+      .slice(0, limit)
+    : []);
+  return {
+    durationMs: Math.max(0, Number(value.durationMs) || 0),
+    voicedRatio: Math.min(1, Math.max(0, Number(value.voicedRatio) || 0)),
+    averageRms: Math.max(0, Number(value.averageRms) || 0),
+    peakRms: Math.max(0, Number(value.peakRms) || 0),
+    pitchSamples: numbers(value.pitchSamples, 500, 50, 1_200),
+  };
+}
+
+function transcriptionTextFrom(payload) {
+  const candidates = [
+    payload?.text,
+    payload?.transcript,
+    payload?.transcription,
+    payload?.data?.text,
+    payload?.result?.text,
+    payload?.segments?.[0]?.text,
+  ];
+  const text = candidates.find((entry) => typeof entry === 'string' && entry.trim());
+  return text ? text.trim() : '';
+}
+
+/**
+ * One recording in, three facts out. Plotweaver transcribes first because the
+ * subscription pays for its STORM model; the Ìdíléwa backup only answers when
+ * the studio cannot. A silent clip is a valid result, not a provider failure,
+ * so it still reaches the assessment as "no speech".
+ */
+async function serveAssessment({ body, apiKey, searchParams, res }) {
+  const file = body.get('audio') || body.get('file');
+  const expected = String(body.get('expected') || '').trim();
+  const language = normalizeLanguageCode(String(body.get('language') || 'en'));
+  const lessonId = String(body.get('lessonId') || '').slice(0, 40) || null;
+  const translation = String(body.get('translation') || '').trim().slice(0, 500);
+  const acoustic = acousticFromField(body.get('acoustic'));
+  const audio = Buffer.from(await file.arrayBuffer());
+  const mimeType = file.type || 'audio/webm';
+  const filename = String(file.name || 'practice.webm').slice(0, 80);
+
+  let recognised = '';
+  let provider = '';
+  let upstreamFailure = null;
+  let studioAnswered = false;
+
+  if (apiKey) {
+    const form = new FormData();
+    form.append('file', new File([audio], filename, { type: mimeType }), filename);
+    form.append('language', language);
+    const upstream = await callUpstream({
+      path: 'transcriptions',
+      method: 'POST',
+      apiKey,
+      body: form,
+      contentType: '',
+      searchParams,
+    });
+    rememberStudioCall(apiKey, upstream);
+    if (upstream.ok) {
+      studioAnswered = true;
+      recognised = transcriptionTextFrom(upstream.json);
+      provider = 'plotweaver';
+    } else {
+      upstreamFailure = upstream;
+    }
+  }
+
+  // A 200 with no words is a silent clip, not a reason to try another provider.
+  if (!studioAnswered) {
+    try {
+      const fallback = await transcribeAudio({ audio, mimeType, language });
+      recognised = fallback.text;
+      provider = 'idilewa';
+    } catch (error) {
+      if (error?.statusCode !== 422) {
+        if (upstreamFailure) {
+          const failure = sendCombinedFailure(upstreamFailure, error, res);
+          return failure;
+        }
+        throw error;
+      }
+      provider = provider || 'idilewa';
+    }
+  }
+
+  const result = assessPronunciation({
+    expected,
+    recognised,
+    language,
+    acoustic,
+    lessonId,
+    translation,
+  });
+  result.provider = provider;
+  if (!result.translation && language !== 'en') {
+    try {
+      const translated = await translateWithBackup({
+        text: expected,
+        sourceLanguage: language,
+        targetLanguage: 'en',
+      });
+      result.translation = translated.translatedText;
+    } catch {
+      // A translation is a bonus; the scorecard still shows the target phrase.
+    }
+  }
+  return sendJson(res, 200, result, {
+    'Cache-Control': 'no-store',
+    ...(provider ? { 'X-Voice-Provider': provider } : {}),
+  });
 }
 
 function upstreamUrlFor(path, searchParams) {
@@ -784,7 +920,8 @@ export default async function handler(req, res) {
     || path === 'speech'
     || path === 'speech/clone'
     || path === 'transcriptions'
-    || path === 'translations';
+    || path === 'translations'
+    || path === 'assess';
   if (!supportedRoute) return sendJson(res, 404, { error: 'Idilewa voice service resource not found.' });
 
   const allowedMethods = path === 'languages' || path === 'status' || path === 'diagnostics'
@@ -799,7 +936,7 @@ export default async function handler(req, res) {
 
   // Listening to a voice and transcribing a child's speech are voice practice,
   // so they draw on the daily credits. Listing languages and voices is free.
-  if (path === 'speech' || path === 'transcriptions' || path === 'translations') {
+  if (path === 'speech' || path === 'transcriptions' || path === 'translations' || path === 'assess') {
     if (await chargeAndRespond(req, res, 'voice', sendJson)) return undefined;
   }
 
@@ -835,7 +972,7 @@ export default async function handler(req, res) {
 
   // Speech and transcription still work on the fallback key alone, so only the
   // studio-only routes insist on Plotweaver credentials here.
-  const requiresKey = !['languages', 'status', 'speech', 'transcriptions'].includes(path);
+  const requiresKey = !['languages', 'status', 'speech', 'transcriptions', 'assess'].includes(path);
   const apiKey = getApiKey();
   if (requiresKey && !apiKey) {
     return sendJson(res, 503, { error: 'Idilewa voice service is not configured on this deployment.' });
@@ -847,7 +984,7 @@ export default async function handler(req, res) {
     const read = await readRequestBody(req);
     if (read.error) return sendJson(res, read.error.status, { error: read.error.message });
 
-    if (path === 'transcriptions' || path === 'voices' || path === 'speech/clone') {
+    if (path === 'transcriptions' || path === 'voices' || path === 'speech/clone' || path === 'assess') {
       const parsed = await parseMultipart(read.body, contentType, path);
       if (parsed.error) return sendJson(res, parsed.error.status, { error: parsed.error.message });
       body = parsed.formData;
@@ -872,6 +1009,26 @@ export default async function handler(req, res) {
     }
     if (type && !['builtin', 'cloned'].includes(type)) {
       return sendJson(res, 400, { error: 'Choose built-in or cloned voices.' });
+    }
+  }
+
+  if (req.method === 'POST' && path === 'assess') {
+    try {
+      return await serveAssessment({ body, apiKey, searchParams, res });
+    } catch (error) {
+      const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
+      console.error('[assess] Pronunciation check failed.', {
+        url: typeof error?.url === 'string' ? error.url : '',
+        errorType: error instanceof Error ? error.name : 'UnknownError',
+      });
+      return sendJson(res, status, {
+        error: error?.code === 'AI_PROVIDER_NOT_CONFIGURED'
+          ? 'The pronunciation check is not configured on this deployment. Add PLOTWEAVER_API_KEY or GEMINI_API_KEY.'
+          : error instanceof Error
+            ? error.message
+            : 'The pronunciation check could not complete this recording.',
+        ...(typeof error?.url === 'string' && error.url ? { url: error.url } : {}),
+      });
     }
   }
 

@@ -27,7 +27,7 @@ test('voice lessons unlock sequentially after the previous lesson completes', ()
   assert.match(appSource, /hasVoicePracticeCompletion\(state\.trainer\.completed/);
   assert.match(appSource, /practiceLessons\[activeIndex \+ 1\] \|\| null/);
   assert.match(appSource, /practiceCompleted[\s\S]*?Complete this lesson to continue/);
-  assert.match(appSource, /The next lesson is unlocked\./);
+  assert.match(appSource, /Nicely done! Words/);
 });
 
 test('parent tutor and child account surfaces keep visible sign-out actions', () => {

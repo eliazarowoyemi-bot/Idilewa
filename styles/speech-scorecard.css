@@ -1,0 +1,248 @@
+/* Pronunciation scorecard, shared by the lesson runner and Speaking Practice. */
+
+.speech-score {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--id-border-hairline, rgba(15, 23, 42, 0.08));
+  border-radius: 16px;
+  background: var(--id-surface-well, var(--p1-surface-soft, #F3F4F6));
+  color: var(--id-ink, var(--p1-ink, #0F172A));
+}
+
+.speech-score[data-status="pass"] {
+  border-color: color-mix(in srgb, var(--id-leaf, var(--p1-primary-bright, #2d8a4e)) 38%, transparent);
+  background: color-mix(in srgb, var(--id-leaf, var(--p1-primary-bright, #2d8a4e)) 10%, var(--id-surface-card, var(--p1-surface, #FFFFFF)));
+}
+
+.speech-score[data-status="retry"] {
+  border-color: color-mix(in srgb, var(--id-clay, var(--p1-danger, #b08968)) 38%, transparent);
+  background: color-mix(in srgb, var(--id-clay, var(--p1-danger, #b08968)) 9%, var(--id-surface-card, var(--p1-surface, #FFFFFF)));
+}
+
+.speech-score__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.speech-score__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.speech-score[data-status="pass"] .speech-score__status {
+  color: var(--id-forest, var(--p1-primary, #1b4332));
+}
+
+.speech-score[data-status="retry"] .speech-score__status {
+  color: color-mix(in srgb, var(--id-clay, var(--p1-danger, #b08968)) 82%, var(--id-ink, #0F172A));
+}
+
+.speech-score__status span {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: currentColor;
+  color: var(--id-surface-card, var(--p1-surface, #FFFFFF));
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.speech-score__xp {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--id-leaf, var(--p1-primary-bright, #2d8a4e));
+  color: var(--id-surface-card, var(--p1-surface, #FFFFFF));
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.speech-score__target,
+.speech-score__heard {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--id-ink-soft, var(--p1-ink-muted, #475569));
+}
+
+.speech-score__target span,
+.speech-score__heard span {
+  font-weight: 700;
+  color: var(--id-ink-soft, var(--p1-ink-muted, #475569));
+}
+
+.speech-score__target strong,
+.speech-score__heard strong {
+  color: var(--id-ink, var(--p1-ink, #0F172A));
+  font-weight: 800;
+}
+
+.speech-score__metrics {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.speech-score__metric {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.speech-score__metric dt {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--id-ink, var(--p1-ink, #0F172A));
+}
+
+.speech-score__metric dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+
+.speech-score__metric b {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.speech-score__metric small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--id-ink-soft, var(--p1-ink-muted, #475569));
+}
+
+.speech-score__bar {
+  display: block;
+  height: 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--id-ink, var(--p1-ink, #0F172A)) 12%, transparent);
+  overflow: hidden;
+}
+
+.speech-score__fill {
+  display: block;
+  width: var(--score, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--id-forest, var(--p1-primary, #1b4332));
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.speech-score[data-status="retry"] .speech-score__fill {
+  background: color-mix(in srgb, var(--id-clay, var(--p1-danger, #b08968)) 82%, var(--id-ink, #0F172A));
+}
+
+.speech-score__metric.is-empty b {
+  color: var(--id-ink-soft, var(--p1-ink-muted, #475569));
+  font-weight: 700;
+}
+
+.speech-score__trace {
+  margin: 0;
+  padding: 8px 10px 6px;
+  border-radius: 12px;
+  background: var(--id-surface-card, var(--p1-surface, #FFFFFF));
+  border: 1px solid var(--id-border-hairline, rgba(15, 23, 42, 0.08));
+}
+
+.speech-score__trace svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.speech-score__trace-grid {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.12;
+}
+
+.speech-score__trace-expected,
+.speech-score__trace-heard {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.speech-score__trace-expected {
+  stroke: var(--id-forest, var(--p1-primary, #1b4332));
+}
+
+.speech-score__trace-heard {
+  stroke: color-mix(in srgb, var(--id-clay, var(--p1-danger, #b08968)) 82%, var(--id-ink, #0F172A));
+  stroke-dasharray: 7 5;
+}
+
+.speech-score__trace figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--id-ink-soft, var(--p1-ink-muted, #475569));
+}
+
+.speech-score__trace figcaption span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.speech-score__key {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.speech-score__key--expected {
+  background: var(--id-forest, var(--p1-primary, #1b4332));
+}
+
+.speech-score__key--heard {
+  background: color-mix(in srgb, var(--id-clay, var(--p1-danger, #b08968)) 82%, var(--id-ink, #0F172A));
+}
+
+.speech-score__feedback {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--id-ink, var(--p1-ink, #0F172A));
+}
+
+@media (max-width: 480px) {
+  .speech-score {
+    padding: 14px;
+  }
+
+  .speech-score__metric {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speech-score__fill {
+    transition: none;
+  }
+}

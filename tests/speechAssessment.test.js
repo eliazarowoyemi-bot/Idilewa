@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import test from 'node:test';
+import { assessPronunciation, compareContourTones, normalizedPitchLevels } from '../src/speechAssessment.js';
+import { assessSpeech } from '../src/voiceAssessment.js';
+import { detectPitch, frameRms } from '../src/pitchAnalysis.js';
+import { renderSpeechScorecard } from '../src/speechScorecard.js';
+
+function toneAcoustic(levels) {
+  const pitchSamples = levels.flatMap((level) => Array.from({ length: 12 }, () => 100 + level * 45));
+  return {
+    durationMs: 1_400,
+    voicedRatio: 0.8,
+    averageRms: 0.12,
+    peakRms: 0.4,
+    pitchSamples,
+  };
+}
+
+test('a clean repeat passes and awards ten XP', () => {
+  const result = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: 'Ẹ káàsán',
+    language: 'yo-NG',
+    acoustic: toneAcoustic([1, 2, 0, 2]),
+    translation: 'Good afternoon',
+  });
+  assert.equal(result.status, 'passed');
+  assert.equal(result.passed, true);
+  assert.equal(result.xpAwarded, 10);
+  assert.equal(result.wordAccuracy, 100);
+  assert.ok(result.toneAccuracy >= 70);
+  assert.equal(result.language, 'yo');
+  assert.equal(result.translation, 'Good afternoon');
+});
+
+test('correct words with the wrong tones do not pass', () => {
+  const result = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: 'E kaasan',
+    language: 'yo',
+    acoustic: toneAcoustic([2, 2, 2, 2]),
+  });
+  assert.equal(result.wordAccuracy, 100);
+  assert.equal(result.toneVerified, true);
+  assert.equal(result.toneAccuracy < 70, true);
+  assert.equal(result.status, 'needs_improvement');
+  assert.equal(result.passed, false);
+  assert.equal(result.xpAwarded, 0);
+  assert.match(result.guidance, /tone/i);
+});
+
+test('wrong words fail even when the tone shape is plausible', () => {
+  const result = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: 'Báwo ni',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 2, 1, 2]),
+  });
+  assert.equal(result.status, 'needs_improvement');
+  assert.equal(result.wordAccuracy < 60, true);
+  assert.equal(result.xpAwarded, 0);
+});
+
+test('silence is reported as no speech instead of a pass', () => {
+  const result = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: '',
+    language: 'yo',
+    acoustic: { durationMs: 900, voicedRatio: 0.01, averageRms: 0, peakRms: 0.01, pitchSamples: [] },
+  });
+  assert.equal(result.status, 'no_speech');
+  assert.equal(result.passed, false);
+  assert.equal(result.clarity, 0);
+  assert.equal(result.xpAwarded, 0);
+  assert.match(result.guidance, /microphone|no speech/i);
+});
+
+test('voice activity lifts a truncated transcript over the pass line', () => {
+  const result = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: 'kaasan',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 2, 0, 2]),
+  });
+  assert.equal(result.status, 'passed');
+  assert.equal(result.wordAccuracy >= 70, true);
+});
+
+test('tone comparison normalises the speaker register', () => {
+  const target = [{ tone: 'M' }, { tone: 'H' }, { tone: 'M' }, { tone: 'L' }];
+  const highVoice = [200, 260, 200, 160];
+  const lowVoice = [100, 140, 100, 70];
+  const high = normalizedPitchLevels(highVoice).map((value) => Math.round(value * 10) / 10);
+  const low = normalizedPitchLevels(lowVoice).map((value) => Math.round(value * 10) / 10);
+  assert.deepEqual(high, low);
+  assert.equal(compareContourTones(target, highVoice).accuracy, 100);
+  assert.equal(compareContourTones(target, lowVoice).accuracy, 100);
+});
+
+test('pitch detection finds a voiced sine wave and ignores silence', () => {
+  const sampleRate = 16_000;
+  const frame = new Float32Array(1024);
+  for (let index = 0; index < frame.length; index += 1) {
+    frame[index] = Math.sin((2 * Math.PI * 180 * index) / sampleRate) * 0.4;
+  }
+  const pitch = detectPitch(frame, sampleRate);
+  assert.ok(pitch >= 170 && pitch <= 195, `expected ~180 Hz, received ${pitch}`);
+  assert.ok(frameRms(frame) > 0.1);
+  assert.equal(detectPitch(new Float32Array(1024), sampleRate), 0);
+});
+
+test('the scorecard renders every metric, the tone trace and an escaped phrase', () => {
+  const result = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: 'Ẹ káàsán',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 2, 0, 2]),
+  });
+  result.expected = '<script>Ẹ káàsán</script>';
+  const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[character]));
+  const html = renderSpeechScorecard(result, { escape });
+  assert.match(html, /data-status="pass"/);
+  assert.match(html, /Words/);
+  assert.match(html, /Tones/);
+  assert.match(html, /Clarity/);
+  assert.match(html, /\+10 XP/);
+  assert.match(html, /speech-score__trace-expected/);
+  assert.match(html, /speech-score__trace-heard/);
+  assert.ok(!html.includes('<script>'));
+  assert.match(html, /&lt;script&gt;/);
+});
+
+async function withServer(handler, run) {
+  const server = http.createServer(handler);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    return await run(`http://127.0.0.1:${port}`);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+test('the browser client posts one multipart recording and returns the server verdict', async () => {
+  let received = '';
+  await withServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    received = Buffer.concat(chunks).toString('utf8');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      expected: 'Ẹ káàsán',
+      recognised: 'Ẹ káàsán',
+      language: 'yo',
+      wordAccuracy: 96,
+      toneAccuracy: 92,
+      clarity: 94,
+      status: 'passed',
+      xpAwarded: 10,
+    }));
+  }, async (base) => {
+    const recording = new Blob(['practice audio'], { type: 'audio/webm' });
+    const result = await assessSpeech({
+      recording,
+      expected: 'Ẹ káàsán',
+      language: 'yo-NG',
+      lessonId: 3,
+      acoustic: { durationMs: 1_200, voicedRatio: 0.8, pitchSamples: [140, 180] },
+      window: { fetch: (path, init) => fetch(`${base}${path}`, init) },
+    });
+    assert.equal(result.status, 'passed');
+    assert.equal(result.wordAccuracy, 96);
+  });
+  assert.match(received, /name="audio"/);
+  assert.match(received, /name="expected"/);
+  assert.match(received, /name="language"/);
+  assert.match(received, /name="lessonId"/);
+  assert.match(received, /name="acoustic"/);
+});
+
+test('a refused check keeps the server sentence for the learner', async () => {
+  await withServer((req, res) => {
+    req.resume();
+    res.writeHead(503, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'The pronunciation check is not configured on this deployment.' }));
+  }, async (base) => {
+    const recording = new Blob(['practice audio'], { type: 'audio/webm' });
+    await assert.rejects(
+      assessSpeech({
+        recording,
+        expected: 'Ẹ káàsán',
+        language: 'yo',
+        window: { fetch: (path, init) => fetch(`${base}${path}`, init) },
+      }),
+      (error) => {
+        assert.equal(error.status, 503);
+        assert.match(error.message, /not configured/i);
+        return true;
+      },
+    );
+  });
+});

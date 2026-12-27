@@ -39,10 +39,12 @@ test('recording is transcribed from the active microphone and the waveform reads
   assert.match(appSource, /voicePracticeRouteKey\(location\)/);
 });
 
-test('voice lessons gate on the scoped transcript and never assign a mock pronunciation score', () => {
+test('voice lessons gate on the scoped assessment and only store a measured score', () => {
   assert.match(appSource, /hasVoicePracticeCompletion\(state\.trainer\.completed, previousContext\)/);
   assert.match(appSource, /recordVoicePracticeCompletion\(/);
-  assert.match(appSource, /audioScore: null/);
+  assert.match(appSource, /assessSpeech\(/);
+  assert.match(appSource, /renderSpeechScorecard\(/);
+  assert.match(appSource, /audioScore: Number\.isFinite\(result\.overall\) \? result\.overall : null/);
   assert.doesNotMatch(appSource, /audioScore:\s*90|score:\s*90/);
   assert.match(styleSource, /@media \(max-width: 600px\)[\s\S]*?\.voice-practice-page \.voice-practice-language-grid[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(styleSource, /\.voice-practice-page \.voice-practice-card \{[\s\S]*?max-width: 1080px;[\s\S]*?grid-template-columns: minmax\(260px, \.78fr\)/);

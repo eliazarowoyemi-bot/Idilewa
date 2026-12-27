@@ -11,6 +11,10 @@
 // document exists.
 
 import { synthesizeSpeech, transcribeSpeech, translateWithService } from './voiceClient.js';
+import { compareContourTones, normalizedPitchLevels } from './speechAssessment.js';
+import { detectPitch } from './pitchAnalysis.js';
+
+export { detectPitch };
 
 export const LAB_LANGUAGES = Object.freeze(['Yorùbá', 'Igbo', 'Hausa', 'Kiswahili']);
 
@@ -1886,45 +1890,6 @@ export function playToneContour(phrase, language = 'Yorùbá', { rate = 1, baseH
   }
 }
 
-/** Normalised autocorrelation pitch detector for a short time-domain buffer. */
-export function detectPitch(buffer, sampleRate) {
-  if (!buffer?.length || !sampleRate) return 0;
-  let energy = 0;
-  for (let index = 0; index < buffer.length; index += 1) energy += buffer[index] * buffer[index];
-  const rms = Math.sqrt(energy / buffer.length);
-  if (rms < 0.008) return 0;
-
-  const size = buffer.length;
-  const correlations = new Float32Array(size);
-  for (let lag = 0; lag < size; lag += 1) {
-    let sum = 0;
-    for (let index = 0; index < size - lag; index += 1) sum += buffer[index] * buffer[index + lag];
-    correlations[lag] = sum;
-  }
-
-  let dip = 0;
-  while (dip < size - 1 && correlations[dip] > correlations[dip + 1]) dip += 1;
-
-  let best = -1;
-  let bestIndex = -1;
-  for (let index = dip; index < size; index += 1) {
-    if (correlations[index] > best) {
-      best = correlations[index];
-      bestIndex = index;
-    }
-  }
-  if (bestIndex <= 0) return 0;
-
-  const previous = correlations[bestIndex - 1] ?? 0;
-  const current = correlations[bestIndex];
-  const next = correlations[bestIndex + 1] ?? 0;
-  const a = (previous + next - 2 * current) / 2;
-  const b = (next - previous) / 2;
-  const peak = a ? bestIndex - b / (2 * a) : bestIndex;
-  const frequency = sampleRate / peak;
-  return frequency >= 70 && frequency <= 500 ? Math.round(frequency) : 0;
-}
-
 const VOICE_MIRROR_MARKUP = `
   <div class="id-voice-mirror__head">
     <div>
@@ -2134,7 +2099,12 @@ export function contourFeedback(target, samples, language = 'Yorùbá') {
   const correction = mismatches.length
     ? ` Work on this next: ${mismatches.slice(0, 2).join('; ')}.`
     : ' Now keep the same shape at speaking speed.';
-  return `${opening}${correction} Repeat once slowly, then compare again. This compares pitch shape only; it is practice feedback, not a pronunciation certificate.`;
+  const toneComparison = compareContourTones(
+    target.map((point) => ({ text: point.text, tone: point.tone })),
+    normalizedPitchLevels(samples),
+  );
+  const syllableCorrection = toneComparison?.feedback ? ` ${toneComparison.feedback}` : '';
+  return `${opening}${correction}${syllableCorrection} Repeat once slowly, then compare again. This compares pitch shape only; it is practice feedback, not a pronunciation certificate.`;
 }
 
 async function toggleVoiceRecording() {

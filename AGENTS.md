@@ -258,6 +258,20 @@ A task is written to `family_tasks` first and delivered second, in `deliverAssig
 - `GEMINI_TTS_MODEL` is pinned in Vercel, and a pinned model that is **listed** can still be dead: `gemini-2.5-flash-preview-tts` appears in the key's model list and never answers, which cost every cold instance 15s and then failed the phrase. The pin is `gemini-3.8-flash-tts`; `?probe=1` reports `backup.models.configuredAvailable` and the live `X-Voice-Model` header names the model that actually answered.
 - Verified end to end on idilewa.com with the studio refused: speech 200 in ~6s (`x-voice-provider: idilewa`, `x-voice-model: gemini-3.8-flash-tts`), a spoken Yorùbá phrase transcribed back correctly, translation served by Gemini, and cloning answering 403 with the renewal sentence.
 
+## Pronunciation Assessment
+
+Recording is evidence, not a result. A lesson completes, unlocks the next stage and awards XP only after `/api/assess-speech` returns `status: 'passed'`; the server transcribes the clip and compares words, tones and clarity.
+
+- `src/speechAssessment.js` is the pure scoring engine (`assessPronunciation`, `compareContourTones`, `normalizedPitchLevels`). It is shared by the browser and the serverless handler, so it must stay free of DOM and network code.
+- `src/pitchAnalysis.js` owns the autocorrelation detector and RMS helper used by the tone studio, the live recorder and the tests. One detector, not two.
+- `src/voiceAssessment.js` is the browser side: `startSpeechRecording` records one phrase with a 10-second ceiling and returns the blob plus its acoustic profile (`voicedRatio`, `averageRms`, `durationMs`, `pitchSamples`); `assessSpeech` posts them to `/api/assess-speech`.
+- `src/speechScorecard.js` renders the words, tones, clarity, the expected-versus-heard tone trace and Momo's correction. Styles live in `styles/speech-scorecard.css`, imported by `app.js` and `src/homeAppShell.js`.
+- `/api/assess-speech` is a Vercel rewrite onto `api/plotweaver/assess`. It is not a new function file, because the Hobby plan allows twelve. The handler transcribes through Plotweaver first, falls back to the Gemini voice service, then scores locally. It charges the voice credit and is multipart-only.
+- Tone accuracy needs `acoustic.pitchSamples`. When they are missing, the scorecard says "Not scored" and a phrase with tone marks can still pass on words alone; never invent a tone percentage.
+- A silent clip is `no_speech`, never a pass. The threshold copies live in `src/speechAssessment.js` (`PASS_WORDS`, `PASS_TONES`, `PASS_CLARITY`); change them there, not in a page.
+- Both speaking surfaces use it: the Speaking Practice page in `app.js` (`#/voice-practice`) and the phase 2 flashcard runner in `src/phase2LearningPath.js`. The flashcard Check button stays disabled until the recording passes.
+- `tests/speechAssessment.test.js` covers pass, wrong words, wrong tones, silence, partial transcripts, pitch detection, escaping and the real multipart client. `tests/voicePracticeInterface.test.js` and `tests/introMotion.test.js` assert the new gating copy.
+
 ## Phone Tab Bar
 
 One bar exists for the whole app, built in `renderMobileNav()` (`app.js`) and styled by the "Phone tab bar" block at the end of `styles.css`. Do not add a second mobile bar or restyle the item classes anywhere else; the cream pill and the full-width white bar that used to live in the middle of the stylesheet are gone on purpose and `tests/mobileTabBar.test.js` fails if either returns.
