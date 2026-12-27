@@ -5,6 +5,13 @@ import { getGeminiConfig } from '../../src/server/aiConversation.js';
 import { synthesizeSpeech, transcribeAudio, translateText as translateWithBackup } from '../../src/server/voiceService.js';
 import { assessPronunciation, normalizeLanguageCode } from '../../src/speechAssessment.js';
 import { awardSpeechXp } from '../../src/server/learningXp.js';
+import {
+  cachedReferenceVoice,
+  isTonalLanguage,
+  REFERENCE_TONE_MIN,
+  rememberReferenceVoice,
+  scoreReference,
+} from '../../src/server/speechReference.js';
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
@@ -466,6 +473,98 @@ async function defaultVoiceIdFor(language, apiKey) {
   return LANGUAGE_VOICE_OVERRIDES[language]
     || languageDefaults.byLanguage.get(language)
     || '';
+}
+
+let voiceCatalog = { at: 0, byLanguage: new Map() };
+const REFERENCE_VOICE_PREFERENCE = ['ayomide', 'folake', 'aderonke', 'abiola'];
+
+/** Built-in voices that actually speak a tonal language, best first. */
+async function nativeVoiceIdsFor(language, apiKey) {
+  if (!language || !apiKey) return [];
+  if (Date.now() - voiceCatalog.at > 10 * 60 * 1000) {
+    voiceCatalog = { at: Date.now(), byLanguage: new Map() };
+  }
+  if (voiceCatalog.byLanguage.has(language)) return voiceCatalog.byLanguage.get(language);
+  try {
+    const url = new URL(`${PLOTWEAVER_BASE_URL}/voices`);
+    url.searchParams.set('language', language);
+    url.searchParams.set('type', 'builtin');
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json', 'X-API-Key': apiKey },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return [];
+    const list = await response.json();
+    if (!Array.isArray(list)) return [];
+    const ids = list
+      .filter((voice) => typeof voice?.voice_id === 'string' && voice.voice_id)
+      .filter((voice) => {
+        if (voice.is_native === false) return false;
+        const native = Array.isArray(voice.native_languages) ? voice.native_languages : [];
+        if (native.length) return native.includes(language);
+        return Array.isArray(voice.languages) && voice.languages.includes(language);
+      })
+      .map((voice) => voice.voice_id);
+    ids.sort((a, b) => {
+      const first = REFERENCE_VOICE_PREFERENCE.indexOf(a);
+      const second = REFERENCE_VOICE_PREFERENCE.indexOf(b);
+      return (first < 0 ? 99 : first) - (second < 0 ? 99 : second);
+    });
+    voiceCatalog.byLanguage.set(language, ids);
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The reference audio has to match the written tones too. A provider voice can
+ * flatten the final high of a phrase while still holding a native accent, so
+ * score the generated clip and try the next native voice when it misses.
+ */
+export async function improveToneReference({ upstream, apiKey, language, text, body }) {
+  if (!isTonalLanguage(language) || !text || text.length > 80) return null;
+  const current = scoreReference({ audio: upstream.audio, text, language });
+  if (!current || current.score === null) return null;
+  const currentVoice = upstream.headers?.get?.('x-voice') || '';
+  if (current.score >= REFERENCE_TONE_MIN) {
+    rememberReferenceVoice(language, text, currentVoice);
+    return null;
+  }
+
+  let best = { result: upstream, score: current.score, voice: currentVoice };
+  const candidates = await nativeVoiceIdsFor(language, apiKey);
+  for (const voiceId of candidates.filter((id) => id !== currentVoice).slice(0, 2)) {
+    let attemptBody;
+    try {
+      attemptBody = JSON.stringify({ ...JSON.parse(body), voice_id: voiceId });
+    } catch {
+      break;
+    }
+    const attempt = await callUpstream({
+      path: 'speech',
+      method: 'POST',
+      apiKey,
+      body: attemptBody,
+      contentType: 'application/json',
+      searchParams: new URLSearchParams(),
+    });
+    if (!attempt.ok || !attempt.audio) continue;
+    const scored = scoreReference({ audio: attempt.audio, text, language });
+    if (!scored || scored.score === null) continue;
+    if (scored.score > best.score) best = { result: attempt, score: scored.score, voice: voiceId };
+    if (scored.score >= REFERENCE_TONE_MIN) break;
+  }
+
+  if (best.result === upstream) return null;
+  rememberReferenceVoice(language, text, best.voice);
+  console.info('[plotweaver] Chose a tone-consistent reference voice.', {
+    language,
+    from: currentVoice,
+    to: best.voice,
+    score: best.score,
+  });
+  return best.result;
 }
 
 function jsonField(body, field) {
@@ -1063,15 +1162,18 @@ export default async function handler(req, res) {
     // A voice the caller named is a promise about whose voice the learner
     // hears, so it is never swapped for another provider behind their back.
     const callerVoice = path === 'speech' ? requestedVoiceId(body) : '';
+    const speechLanguage = path === 'speech' ? jsonField(body, 'language') : '';
+    const speechText = path === 'speech' ? jsonField(body, 'text') : '';
     let upstreamBody = body;
     if (path === 'speech' && !callerVoice) {
-      const language = jsonField(body, 'language');
-      upstreamBody = withVoiceForLanguage(body, await defaultVoiceIdFor(language, apiKey));
+      const selectedVoice = cachedReferenceVoice(speechLanguage, speechText)
+        || await defaultVoiceIdFor(speechLanguage, apiKey);
+      upstreamBody = withVoiceForLanguage(body, selectedVoice);
     }
 
     let upstreamFailure = null;
     if (apiKey) {
-      const upstream = await callUpstream({
+      let upstream = await callUpstream({
         path,
         method: req.method,
         apiKey,
@@ -1080,6 +1182,15 @@ export default async function handler(req, res) {
         searchParams,
       });
       rememberStudioCall(apiKey, upstream);
+      if (upstream.ok && path === 'speech' && !callerVoice) {
+        upstream = await improveToneReference({
+          upstream,
+          apiKey,
+          language: speechLanguage,
+          text: speechText,
+          body: upstreamBody,
+        }) || upstream;
+      }
       if (upstream.ok) return sendUpstreamResult(upstream, res, 'plotweaver');
       upstreamFailure = upstream;
     }
