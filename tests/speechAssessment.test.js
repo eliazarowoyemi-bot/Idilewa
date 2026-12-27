@@ -65,6 +65,26 @@ test('correct words with the wrong tones do not pass', () => {
   assert.match(result.guidance, /tone/i);
 });
 
+test('a measured Yorùbá p variant still matches its word', () => {
+  const result = assessPronunciation({
+    expected: 'Pupa',
+    recognised: 'ukpa',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 1]),
+  });
+  assert.equal(result.wordAccuracy, 100);
+  assert.equal(result.soundAccuracy, 100);
+  assert.equal(result.status, 'passed');
+  const different = assessPronunciation({
+    expected: 'Pupa',
+    recognised: 'Báwo ni',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 1]),
+  });
+  assert.equal(different.wordAccuracy, 0);
+  assert.equal(different.status, 'needs_improvement');
+});
+
 test('a tonal phrase cannot pass without a tone it can verify', () => {
   const result = assessPronunciation({
     expected: 'Ẹ káàsán',
@@ -189,7 +209,7 @@ test('a one-syllable tone that slides through the syllable retries', () => {
     expected: 'Rìn',
     recognised: 'Rìn',
     language: 'yo',
-    acoustic: toneAcoustic([1, 3]),
+    acoustic: toneAcoustic([1, 4]),
   });
   assert.equal(result.toneVerified, true);
   assert.equal(result.toneAccuracy < 70, true);

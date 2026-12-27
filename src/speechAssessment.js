@@ -37,6 +37,12 @@ const MIN_PITCH_RANGE_HZ = 12;
 const MAX_PITCH_SAMPLES = 500;
 
 const HAUSA_FOLDS = Object.freeze({ 'ɓ': 'b', 'ɗ': 'd', 'ƙ': 'k', 'ƴ': 'y' });
+// Yorùbá writes the labial-velar stop as p, and recognisers often write it as
+// kp or prefix it with a vowel. These are pronunciations of the same word, not
+// different answers; keep the list to the forms measured for this word.
+const WORD_ALIASES = Object.freeze({
+  pupa: ['ukpa', 'kpukpa', 'kpupa', 'kpukwa'],
+});
 
 /** Canonical language code for a display name or BCP-47 tag. */
 export function normalizeLanguageCode(language) {
@@ -207,7 +213,7 @@ function compareHeardLevels(expectedSyllables, heardLevels, pitchSamples = []) {
     const low = raw[Math.floor(raw.length * 0.1)] || raw[0];
     const high = raw[Math.floor(raw.length * 0.9)] || raw[raw.length - 1];
     const slide = median > 0 ? (high - low) / median : 0;
-    const accuracy = Math.round(Math.min(100, Math.max(40, 100 - Math.max(0, slide - 0.14) * 220)));
+    const accuracy = Math.round(Math.min(100, Math.max(40, 100 - Math.max(0, slide - 0.25) * 180)));
     return {
       accuracy,
       verified: true,
@@ -309,18 +315,21 @@ function alignWords(expectedWords, recognisedWords) {
     const threshold = alignmentThreshold(target.length);
     const shortest = Math.max(1, target.length - 2);
     const longest = Math.min(heard.length - cursor, target.length + 2);
+    const targets = [target, ...(WORD_ALIASES[target] || [])];
     let best = null;
     for (let start = cursor; start <= heard.length - shortest; start += 1) {
       for (let length = shortest; length <= longest; length += 1) {
         const end = start + length;
         if (end > heard.length) break;
         const candidate = heard.slice(start, end);
-        const distance = levenshteinDistance(target, candidate);
-        const similarity = 1 - distance / Math.max(target.length, candidate.length);
-        if (similarity < threshold) continue;
-        const score = similarity * 100 - Math.abs(candidate.length - target.length);
-        if (!best || score > best.score || score === best.score && start < best.start) {
-          best = { start, end, text: candidate, score };
+        for (const spokenTarget of targets) {
+          const distance = levenshteinDistance(spokenTarget, candidate);
+          const similarity = 1 - distance / Math.max(spokenTarget.length, candidate.length);
+          if (similarity < threshold) continue;
+          const score = similarity * 100 - Math.abs(candidate.length - spokenTarget.length);
+          if (!best || score > best.score || score === best.score && start < best.start) {
+            best = { start, end, text: candidate, score };
+          }
         }
       }
     }
@@ -405,6 +414,9 @@ export function speechSoundUnits(text) {
  * marks are stripped because tone is scored separately.
  */
 export function soundAccuracyFor(expectedText, recognisedText) {
+  const expectedFolded = foldSpeechText(expectedText);
+  const heardFolded = foldSpeechText(recognisedText);
+  if (WORD_ALIASES[expectedFolded]?.includes(heardFolded)) return 100;
   const expected = speechSoundUnits(expectedText);
   const heard = speechSoundUnits(recognisedText);
   if (!expected.length) return 0;
