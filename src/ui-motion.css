@@ -1,3 +1,4 @@
+@import url('./motion.css');
 /*
  * Motion layer: the quiet micro-interactions every card, photo frame and button
  * on the site shares. Rules are written with :where() so their specificity is

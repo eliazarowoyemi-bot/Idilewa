@@ -1,0 +1,471 @@
+/* ==========================================================================
+   Ìdíléwa Motion Atlas
+   --------------------------------------------------------------------------
+   The single shared motion layer for every page. It is opt-in: `motion.js`
+   adds `id-motion` to <html> only when the visitor accepts motion, so a
+   blocked script or a reduced-motion preference leaves the page completely
+   still and fully visible.
+
+   GPU contract: transitions and keyframes write transform, opacity and
+   clip-path only. Sticky/snap/padding rules are static layout, never animated.
+   ========================================================================== */
+
+:root {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-control: cubic-bezier(0.2, 0, 0, 1);
+  --motion-dur-tap: 120ms;
+  --motion-dur-control: 160ms;
+  --motion-dur-card: 220ms;
+  --motion-dur-view: 380ms;
+  --motion-dur-reveal: 520ms;
+  --motion-stagger: 45ms;
+  --motion-lift: -3px;
+  --motion-press: scale(0.96, 0.93);
+  --motion-header: 80px;
+  --motion-origin-x: 50%;
+  --motion-origin-y: 50%;
+  --motion-origin-dx: 0px;
+  --motion-origin-dy: 12px;
+  --motion-scroll: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ------------------------------------------------------------------------
+     01. Scroll progress — a fixed rail driven by scroll(), with a JS variable
+     fallback for browsers without animation-timeline.
+     ------------------------------------------------------------------------ */
+  html.id-motion .id-motion-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 120;
+    height: 3px;
+    pointer-events: none;
+    background: rgba(27, 67, 50, 0.08);
+  }
+
+  html.id-motion .id-motion-progress > span {
+    display: block;
+    height: 100%;
+    transform: scaleX(var(--motion-scroll));
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, #1b4332, #2d6a4f 62%, #b08968);
+    animation: id-motion-scroll linear both;
+    animation-timeline: scroll(root block);
+  }
+
+  @keyframes id-motion-scroll {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  /* ------------------------------------------------------------------------
+     02. Sticky chrome — frosted navigation hands off to sticky sub-bars.
+     ------------------------------------------------------------------------ */
+  html.id-motion :where(.site-header, .premium-header, .id-nav, .faq-header, .pricing-header) {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    background: rgba(250, 250, 249, 0.82);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+
+  html.id-motion :where(.site-primary-nav, .id-nav__links, .premium-links) {
+    transition: opacity var(--motion-dur-control) var(--motion-ease-control);
+  }
+
+  /* Hick's law: an active exercise dims the secondary chrome, never removes it. */
+  html.id-motion.is-motion-focus :where(.site-primary-nav, .id-nav__links, .premium-links, .mobile-nav, .faq-nav) {
+    opacity: 0.58;
+  }
+
+  html.id-motion.is-motion-focus :where(.site-primary-nav, .id-nav__links, .premium-links, .mobile-nav, .faq-nav):hover,
+  html.id-motion.is-motion-focus :where(.site-primary-nav, .id-nav__links, .premium-links, .mobile-nav, .faq-nav):focus-within {
+    opacity: 1;
+  }
+
+  /* ------------------------------------------------------------------------
+     03. Reveal + stagger — 18px lift, 45ms apart, rescued by JS.
+     ------------------------------------------------------------------------ */
+  html.id-motion [data-motion-atlas] {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+
+  html.id-motion [data-motion-atlas].is-motion-in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity var(--motion-dur-reveal) var(--motion-ease),
+      transform 640ms var(--motion-ease);
+    transition-delay: calc(var(--motion-index, 0) * var(--motion-stagger));
+  }
+
+  html.id-motion [data-motion-atlas="stagger"] > * {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  html.id-motion [data-motion-atlas="stagger"].is-motion-in > * {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 420ms var(--motion-ease),
+      transform 560ms var(--motion-ease);
+    transition-delay: calc(var(--motion-index, 0) * var(--motion-stagger));
+  }
+
+  /* ------------------------------------------------------------------------
+     04. Press + follow-through — squash, then an elastic release.
+     ------------------------------------------------------------------------ */
+  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .testPause, .p2-btn) {
+    transform-origin: 50% 70%;
+    transition:
+      transform var(--motion-dur-control) var(--motion-ease),
+      opacity var(--motion-dur-control) var(--motion-ease-control);
+  }
+
+  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .testPause, .p2-btn):active,
+  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .testPause, .p2-btn).is-motion-pressing {
+    transform: var(--motion-press);
+    transition-duration: 80ms;
+  }
+
+  html.id-motion .is-motion-releasing {
+    animation: id-motion-release 360ms var(--motion-ease) both;
+  }
+
+  @keyframes id-motion-release {
+    0% { transform: var(--motion-press); }
+    58% { transform: scale(1.018); }
+    100% { transform: scale(1); }
+  }
+
+  /* ------------------------------------------------------------------------
+     05. Card hover + secondary action — the card lifts, the arrow steps right.
+     ------------------------------------------------------------------------ */
+  html.id-motion :where(.card, .pv-plan, .tutor-card, .game-card, .homeFeature, .journeyCard, .heritage-entry-card, .heritage-collection-card, .p2-card) {
+    transition:
+      transform var(--motion-dur-card) var(--motion-ease),
+      opacity var(--motion-dur-card) var(--motion-ease-control);
+  }
+
+  html.id-motion :where(.card, .pv-plan, .tutor-card, .game-card, .homeFeature, .journeyCard, .heritage-entry-card, .heritage-collection-card, .p2-card):hover {
+    transform: translate3d(0, var(--motion-lift), 0);
+  }
+
+  html.id-motion :where(.card, .pv-plan, .tutor-card, .game-card, .homeFeature, .journeyCard, .heritage-entry-card, .heritage-collection-card, .p2-card) :where(.arrow, .arrow-icon, [data-motion-arrow], .pv-plan__arrow, .journeyCard__arrow) {
+    transition: transform var(--motion-dur-card) var(--motion-ease);
+  }
+
+  html.id-motion :where(.card, .pv-plan, .tutor-card, .game-card, .homeFeature, .journeyCard, .heritage-entry-card, .heritage-collection-card, .p2-card):hover :where(.arrow, .arrow-icon, [data-motion-arrow], .pv-plan__arrow, .journeyCard__arrow) {
+    transform: translate3d(4px, 0, 0) rotate(4deg);
+  }
+
+  /* ------------------------------------------------------------------------
+     06. Von Restorff — the one conversion action carries an ambient halo.
+     ------------------------------------------------------------------------ */
+  html.id-motion :where(.sakuga-hero-primary, .pv-plan--featured, .id-btn--primary, .mk-primary) {
+    box-shadow:
+      0 0 0 1px rgba(27, 67, 50, 0.08),
+      0 14px 34px rgba(27, 67, 50, 0.16);
+  }
+
+  html.id-motion :where(.sakuga-hero-primary, .pv-plan--featured, .id-btn--primary, .mk-primary):hover {
+    transform: translate3d(0, -2px, 0);
+  }
+
+  /* ------------------------------------------------------------------------
+     07. Fitts's law — frequent controls are 48px and answer in 120ms.
+     ------------------------------------------------------------------------ */
+  html.id-motion :where(.sakuga-hero-primary, .sakuga-hero-secondary, .pv-cta, .mk-btn, .testNav, .testPause, [data-motion-cta], #testPause) {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  html.id-motion :where(.sakuga-hero-primary, .sakuga-hero-secondary, .pv-cta, .mk-btn, .testNav, .testPause):hover {
+    transition-duration: var(--motion-dur-tap);
+  }
+
+  /* ------------------------------------------------------------------------
+     08. Origin-aware dialogs — a 40ms anticipation dip, then expansion.
+     ------------------------------------------------------------------------ */
+  html.id-motion :where(dialog[open], .modal.is-open, .dialog.is-open, [role="dialog"].is-open) {
+    transform-origin: var(--motion-origin-x) var(--motion-origin-y);
+    animation: id-motion-dialog-in var(--motion-dur-view) var(--motion-ease) both;
+  }
+
+  @keyframes id-motion-dialog-in {
+    0% {
+      opacity: 0;
+      transform: translate3d(var(--motion-origin-dx), var(--motion-origin-dy), 0) scale(0.95);
+    }
+    12% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(0.96);
+    }
+    72% {
+      transform: translate3d(0, 0, 0) scale(1.006);
+    }
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  html.id-motion dialog::backdrop {
+    animation: id-motion-backdrop-in 280ms var(--motion-ease) both;
+  }
+
+  @keyframes id-motion-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* ------------------------------------------------------------------------
+     09. Scroll snap + rubber banding — rails and panes stop chaining.
+     ------------------------------------------------------------------------ */
+  html.id-motion :where(.testTrack, [data-motion-track]) {
+    overscroll-behavior-x: contain;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html.id-motion :where(.testSlide, [data-motion-track] > *) {
+    scroll-snap-align: center;
+    scroll-snap-stop: normal;
+  }
+
+  html.id-motion [data-motion-track] {
+    cursor: grab;
+  }
+
+  html.id-motion [data-motion-track].is-dragging {
+    cursor: grabbing;
+  }
+
+  html.id-motion :where(#main canvas, [data-game-canvas], .game-stage) {
+    overscroll-behavior: contain;
+    touch-action: manipulation;
+  }
+
+  /* Stacking cards: pricing stays readable, cards settle into a short stack. */
+  html[data-motion-page="pricing"] .pv-plans {
+    scroll-snap-type: y proximity;
+  }
+
+  html[data-motion-page="pricing"] .pv-plan {
+    scroll-snap-align: start;
+  }
+
+  /* ------------------------------------------------------------------------
+     10. Split scroll + scrollytelling — only where the page explicitly opts in.
+     ------------------------------------------------------------------------ */
+  html.id-motion [data-motion-split] {
+    display: grid;
+    grid-template-columns: minmax(250px, 0.72fr) minmax(0, 1.6fr);
+    gap: clamp(20px, 3vw, 40px);
+    align-items: start;
+  }
+
+  html.id-motion [data-motion-split] > :first-child {
+    position: sticky;
+    top: calc(var(--motion-header) + 20px);
+    align-self: start;
+    max-height: calc(100dvh - var(--motion-header) - 40px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  html.id-motion [data-motion-scrolly] {
+    position: relative;
+  }
+
+  html.id-motion [data-motion-scrolly] > :first-child {
+    position: sticky;
+    top: calc(var(--motion-header) + 24px);
+    z-index: 1;
+  }
+
+  /* Home: the broken grid keeps one column on a phone. */
+  html[data-motion-page="home"] .home-v2 .hero {
+    position: relative;
+  }
+
+  html[data-motion-page="home"] .home-v2 .hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 6% 8% auto;
+    width: min(28vw, 260px);
+    height: min(28vw, 260px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(176, 137, 104, 0.16), transparent 68%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  @media (min-width: 980px) {
+    html[data-motion-page="home"] .home-v2 .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      align-items: center;
+      column-gap: clamp(24px, 4vw, 58px);
+    }
+
+    html[data-motion-page="home"] .home-v2 .heroText {
+      transform: translate3d(0, -8px, 0);
+    }
+
+    html[data-motion-page="home"] .home-v2 .art {
+      transform: translate3d(0, 16px, 0);
+    }
+  }
+
+  /* Pricing: featured plan keeps a quiet halo, cards reveal in order. */
+  html[data-motion-page="pricing"] .pv-hero-photo {
+    transform: translate3d(0, var(--motion-parallax, 0px), 0) scale(var(--motion-zoom, 1));
+    transform-origin: 50% 50%;
+  }
+
+  /* Tutors: cards answer earlier than the page chrome. */
+  html[data-motion-page="tutors"] #tutor-grid > * {
+    transition-delay: calc(var(--motion-index, 0) * var(--motion-stagger));
+  }
+
+  /* Heritage: the directory and stage rail stay put while the story scrolls. */
+  html[data-motion-page="heritage"] :where(.heritage-stage-nav, .heritage-learning-panel, .heritage-filters) {
+    position: sticky;
+    top: calc(var(--motion-header) + 12px);
+    z-index: 8;
+  }
+
+  /* FAQ: the category rail is the sticky sub-bar. */
+  html[data-motion-page="faq"] :where(.faq-categories, .faq-nav) {
+    position: sticky;
+    top: calc(var(--motion-header) + 12px);
+    z-index: 8;
+  }
+
+  /* Parent/tutor dashboards: the progress feed owns the centre. */
+  html[data-motion-page="dashboard"] :where(.profile-columns, .main-content) {
+    scrollbar-gutter: stable;
+  }
+
+  /* Details animate their body with clip-path; the DOM stays native. */
+  html.id-motion :where(details[open] > :not(summary)) {
+    animation: id-motion-accordion-in 300ms var(--motion-ease) both;
+  }
+
+  @keyframes id-motion-accordion-in {
+    from {
+      opacity: 0;
+      clip-path: inset(0 0 100% 0);
+      transform: translate3d(0, -4px, 0);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+      transform: none;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     11. Ambient arcs + parallax — a few pixels, never over the copy.
+     ------------------------------------------------------------------------ */
+  html.id-motion :where([data-motion-parallax], .pv-hero-photo) {
+    transform: translate3d(0, var(--motion-parallax, 0px), 0) scale(var(--motion-zoom, 1));
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+
+  html.id-motion [data-motion-ambient="float"] {
+    animation: id-motion-float 7s ease-in-out infinite;
+  }
+
+  @keyframes id-motion-float {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.2deg); }
+    50% { transform: translate3d(0, -5px, 0) rotate(1.2deg); }
+  }
+
+  /* ------------------------------------------------------------------------
+     12. Peak-end celebration — a transform-only burst at milestone moments.
+     ------------------------------------------------------------------------ */
+  .id-motion-burst {
+    position: fixed;
+    z-index: 9998;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .id-motion-burst i {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--motion-hue, #1b4332);
+    opacity: 0;
+    animation: id-motion-burst 900ms var(--motion-ease) both;
+  }
+
+  @keyframes id-motion-burst {
+    0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translate3d(var(--motion-x, 0), var(--motion-y, 0), 0) rotate(var(--motion-r, 0deg)) scale(0.4); }
+  }
+}
+
+/* Reduced motion: every reveal and every loop is neutralised, not hidden. */
+@media (prefers-reduced-motion: reduce) {
+  html.id-motion [data-motion-atlas],
+  html.id-motion [data-motion-atlas].is-motion-in,
+  html.id-motion [data-motion-atlas="stagger"] > *,
+  html.id-motion [data-motion-atlas="stagger"].is-motion-in > * {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  html.id-motion .id-motion-progress,
+  html.id-motion [data-motion-ambient],
+  html.id-motion .id-motion-burst {
+    display: none;
+  }
+
+  html.id-motion :where(.site-header, .premium-header, .id-nav) {
+    position: static;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html.id-motion [data-motion-split],
+  html.id-motion [data-motion-scrolly] {
+    display: revert;
+  }
+
+  html.id-motion [data-motion-split] > :first-child,
+  html.id-motion [data-motion-scrolly] > :first-child {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* Small screens: never force a two-pane split or a sticky aside. */
+@media (max-width: 760px) {
+  html.id-motion [data-motion-split] {
+    display: block;
+  }
+
+  html.id-motion [data-motion-split] > :first-child,
+  html.id-motion [data-motion-scrolly] > :first-child {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  html.id-motion :where(.site-header, .premium-header, .id-nav) {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
