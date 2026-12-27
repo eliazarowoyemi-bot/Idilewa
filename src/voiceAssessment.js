@@ -98,25 +98,44 @@ function extensionForType(type = '') {
   return 'webm';
 }
 
+function closeAudioContext(context) {
+  if (!context || context.state === 'closed') return;
+  try {
+    const closing = context.close?.();
+    if (closing && typeof closing.catch === 'function') closing.catch(() => {});
+  } catch {
+    /* A context that is already gone needs no cleanup. */
+  }
+}
+
 /**
  * Watch a live microphone stream and describe what the clip actually contains.
  * Returns a stop() that closes the audio graph and hands back the profile.
  */
-export function createAcousticCapture(stream, { window: browserWindow = globalThis.window } = {}) {
+export function createAcousticCapture(stream, {
+  window: browserWindow = globalThis.window,
+  context: providedContext = null,
+} = {}) {
   const AudioContextCtor = browserWindow?.AudioContext || browserWindow?.webkitAudioContext;
-  if (!AudioContextCtor || !stream) return { stop: () => null };
+  if (!stream || (!providedContext && !AudioContextCtor)) return { stop: () => null };
 
-  let context;
+  let context = providedContext;
   let source;
   let analyser;
   let frame = 0;
   try {
-    context = new AudioContextCtor();
+    if (!context) context = new AudioContextCtor();
+    // iOS starts a new context suspended. Resuming here keeps the pitch trace
+    // alive even when the user gesture has already been consumed by getUserMedia.
+    if (context.state === 'suspended' && typeof context.resume === 'function') {
+      void context.resume().catch(() => {});
+    }
     source = context.createMediaStreamSource(stream);
     analyser = context.createAnalyser();
     analyser.fftSize = 1024;
     source.connect(analyser);
   } catch {
+    closeAudioContext(context);
     return { stop: () => null };
   }
 
@@ -170,9 +189,7 @@ export function createAcousticCapture(stream, { window: browserWindow = globalTh
       } catch {
         // The graph may already be gone.
       }
-      if (context && context.state !== 'closed') {
-        void context.close().catch(() => {});
-      }
+      closeAudioContext(context);
       return {
         durationMs: Math.max(0, Date.now() - stats.startedAt),
         frames: stats.frames,
@@ -201,7 +218,28 @@ export async function startSpeechRecording({
     throw new Error('This browser cannot record audio. Use a browser with microphone support.');
   }
 
-  const stream = await media.getUserMedia({ audio: speechAudioConstraints() });
+  const AudioContextCtor = browserWindow?.AudioContext || browserWindow?.webkitAudioContext;
+  let audioContext = null;
+  if (AudioContextCtor) {
+    try {
+      audioContext = new AudioContextCtor();
+      // Create and unlock the context inside the tap, before the microphone
+      // permission await, so iOS does not leave it suspended.
+      if (audioContext.state === 'suspended' && typeof audioContext.resume === 'function') {
+        void audioContext.resume().catch(() => {});
+      }
+    } catch {
+      audioContext = null;
+    }
+  }
+
+  let stream;
+  try {
+    stream = await media.getUserMedia({ audio: speechAudioConstraints() });
+  } catch (error) {
+    closeAudioContext(audioContext);
+    throw error;
+  }
   let recorder;
   try {
     recorder = new MediaRecorderCtor(stream, speechRecorderOptions(mimeType));
@@ -212,12 +250,13 @@ export async function startSpeechRecording({
         : new MediaRecorderCtor(stream);
     } catch (fallbackError) {
       stream.getTracks().forEach((track) => track.stop());
+      closeAudioContext(audioContext);
       throw new Error(`Audio recording could not start: ${fallbackError instanceof Error ? fallbackError.message : 'unknown error'}.`);
     }
   }
 
   const chunks = [];
-  const capture = createAcousticCapture(stream, { window: browserWindow });
+  const capture = createAcousticCapture(stream, { window: browserWindow, context: audioContext });
   const startedAt = Date.now();
   let timer = 0;
   let finished = false;

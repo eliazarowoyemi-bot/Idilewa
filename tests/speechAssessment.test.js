@@ -12,6 +12,7 @@ import {
 import {
   assessSpeech,
   clearAssessmentCache,
+  createAcousticCapture,
   isSilentAcoustic,
   speechAudioConstraints,
   speechRecorderOptions,
@@ -171,6 +172,31 @@ test('a short word with no measurable pitch does not pass on tone marks alone', 
   assert.match(result.guidance, /tones/i);
 });
 
+test('a level tone passes when the voice stays steady', () => {
+  const result = assessPronunciation({
+    expected: 'Omi',
+    recognised: 'Omi',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 1, 1, 1]),
+  });
+  assert.equal(result.toneVerified, true);
+  assert.equal(result.toneAccuracy, 100);
+  assert.equal(result.status, 'passed');
+});
+
+test('a level tone fails when the voice jumps between syllables', () => {
+  const result = assessPronunciation({
+    expected: 'Omi',
+    recognised: 'Omi',
+    language: 'yo',
+    acoustic: toneAcoustic([2, 2, 0, 0]),
+  });
+  assert.equal(result.toneVerified, true);
+  assert.equal(result.toneAccuracy < 70, true);
+  assert.equal(result.status, 'needs_improvement');
+  assert.match(result.guidance, /level/i);
+});
+
 test('tone comparison normalises the speaker register', () => {
   const target = [{ tone: 'M' }, { tone: 'H' }, { tone: 'M' }, { tone: 'L' }];
   const highVoice = [200, 260, 200, 160];
@@ -298,6 +324,47 @@ test('the browser client posts one multipart recording and returns the server ve
   assert.match(received, /name="lessonKey"/);
   assert.match(received, /name="acoustic"/);
   assert.equal(authorization, 'Bearer learner-token');
+});
+
+test('acoustic capture resumes a suspended audio context', () => {
+  let resumed = 0;
+  let closed = 0;
+  const analyser = {
+    fftSize: 0,
+    getFloatTimeDomainData(buffer) {
+      buffer.fill(0);
+    },
+  };
+  const context = {
+    state: 'suspended',
+    sampleRate: 16_000,
+    createMediaStreamSource() {
+      return { connect() {}, disconnect() {} };
+    },
+    createAnalyser() {
+      return analyser;
+    },
+    resume() {
+      resumed += 1;
+      this.state = 'running';
+      return Promise.resolve();
+    },
+    close() {
+      closed += 1;
+      this.state = 'closed';
+      return Promise.resolve();
+    },
+  };
+  const windowStub = {
+    AudioContext: function AudioContext() { return context; },
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
+  };
+  const capture = createAcousticCapture({}, { window: windowStub, context });
+  const profile = capture.stop();
+  assert.equal(resumed, 1);
+  assert.equal(closed, 1);
+  assert.ok(profile.frames >= 1);
 });
 
 test('silent audio is refused locally before any upload', async () => {

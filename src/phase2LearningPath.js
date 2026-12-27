@@ -510,6 +510,8 @@ export function initPhase2Learning(ctx = {}) {
   let recordedChunks = [];
   let recordedAudioUrl = null;
   let recordingActive = false;
+  let runnerRecordingUrl = null;
+  let runnerRecordingAudio = null;
 
   // Runner state
   const runnerState = {
@@ -814,10 +816,36 @@ export function initPhase2Learning(ctx = {}) {
   /* Audio Recording Helper (MediaRecorder + Local Playback)             */
   /* ------------------------------------------------------------------ */
 
+  function stopRunnerPlayback() {
+    if (runnerRecordingAudio) {
+      try {
+        runnerRecordingAudio.pause();
+      } catch {
+        /* The element may already be detached. */
+      }
+      runnerRecordingAudio = null;
+    }
+    if (runnerRecordingUrl) {
+      URL.revokeObjectURL(runnerRecordingUrl);
+      runnerRecordingUrl = null;
+    }
+  }
+
+  function playRunnerRecording() {
+    if (!runnerRecordingAudio) return;
+    try {
+      runnerRecordingAudio.currentTime = 0;
+      runnerRecordingAudio.play().catch(() => {});
+    } catch {
+      /* Autoplay can be blocked; the button stays available. */
+    }
+  }
+
   function stopActiveRecording() {
     runnerSpeechOperation += 1;
     runnerSpeechSession?.cancel();
     runnerSpeechSession = null;
+    stopRunnerPlayback();
     if (activeRecorder && recordingActive) {
       try {
         activeRecorder.stop();
@@ -901,6 +929,11 @@ export function initPhase2Learning(ctx = {}) {
       try {
         const { blob, acoustic } = await session.stop();
         if (operation !== runnerSpeechOperation || !runnerState.open) return;
+        stopRunnerPlayback();
+        runnerRecordingUrl = URL.createObjectURL(blob);
+        runnerRecordingAudio = new Audio(runnerRecordingUrl);
+        playRunnerRecording();
+        renderRunner();
         const accessToken = await getOptionalSessionAccessToken().catch(() => '');
         const result = await assessSpeech({
           recording: blob,
@@ -927,6 +960,7 @@ export function initPhase2Learning(ctx = {}) {
     }
 
     const operation = ++runnerSpeechOperation;
+    stopRunnerPlayback();
     runnerState.speechStatus = 'starting';
     runnerState.speechError = '';
     renderRunner();
@@ -1098,10 +1132,10 @@ export function initPhase2Learning(ctx = {}) {
             : speechStatus === 'error'
               ? runnerState.speechError
               : speechStatus === 'retry'
-                ? 'Not passed yet. Listen once more, then tap Record and try again.'
+                ? 'Not passed yet. Tap Play recording to hear yourself, then try again.'
                 : speechStatus === 'passed'
                   ? 'Pronunciation passed. Tap Check to continue.'
-                  : 'Listen, then tap Record and say the phrase. Your words and tones are checked before XP is awarded.';
+                  : 'Listen, then tap Record and say the phrase. Tap Stop to hear it back and check your words and tones.';
       bodyMarkup = `
         <div class="p2-flip-stage">
           <button type="button" class="p2-flip-card${runnerState.cardFlipped ? ' is-flipped' : ''}" id="p2FlipCard" aria-label="Tap to flip flashcard">
@@ -1123,6 +1157,7 @@ export function initPhase2Learning(ctx = {}) {
           <button type="button" class="p2-audio-chip" data-p2-speak="normal">🔊 Listen</button>
           <button type="button" class="p2-audio-chip p2-audio-chip--slow" data-p2-speak="slow">🐢 Slow</button>
           <button type="button" class="p2-audio-chip p2-audio-chip--record${speechStatus === 'recording' ? ' is-recording' : ''}" id="p2RecordBtn"${recordDisabled ? ' disabled' : ''}>${recordLabel}</button>
+          ${runnerRecordingUrl ? '<button type="button" class="p2-audio-chip p2-audio-chip--playback" id="p2PlayRecording">▶ Play recording</button>' : ''}
           <button type="button" class="p2-audio-chip p2-audio-chip--save${saved ? ' is-saved' : ''}" id="p2SaveBtn">${saved ? '★ Saved' : '☆ Save'}</button>
         </div>
         <p class="p2-record-status" id="p2RecordStatus" aria-live="polite">${escapeHtml(speechStatusText)}</p>
@@ -1756,6 +1791,10 @@ export function initPhase2Learning(ctx = {}) {
     }
     if (target.closest('#p2RecordBtn')) {
       void toggleFlashcardAssessment();
+      return;
+    }
+    if (target.closest('#p2PlayRecording')) {
+      playRunnerRecording();
       return;
     }
     if (target.closest('#p2SaveBtn')) {

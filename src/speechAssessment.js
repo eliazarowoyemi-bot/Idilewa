@@ -194,11 +194,29 @@ function compareHeardLevels(expectedSyllables, heardLevels) {
   const target = expectedSyllables.map((syllable) => TONE_VALUES[syllable.tone] ?? TONE_VALUES.M);
   const heard = resampleLevels(heardLevels, target.length);
   if (heard.length < 2) return null;
-  // A two-syllable word often has too little pitch movement for a reliable
-  // contour. Leave that case to the written tone marks instead of scoring a
-  // flat trace as a wrong answer.
-  const spread = Math.max(...heard) - Math.min(...heard);
-  if (heard.length <= 2 && spread < 0.12) return null;
+  const targetSpread = Math.max(...target) - Math.min(...target);
+  const heardSpread = Math.max(...heard) - Math.min(...heard);
+
+  // A level tone (M-M, L-L, H-H) has no contour to correlate. Reward a steady
+  // voice instead: pearsonCorrelation would return 0 for every level target
+  // because the expected series has no variance.
+  if (targetSpread < 0.12) {
+    const accuracy = Math.round(Math.min(100, Math.max(40, 100 - Math.max(0, heardSpread - 0.3) * 120)));
+    return {
+      accuracy,
+      verified: true,
+      source: 'pitch',
+      expected: target,
+      heard,
+      feedback: heardSpread > 0.35
+        ? 'Keep the tone level. Do not let your voice rise or fall sharply between the syllables.'
+        : '',
+    };
+  }
+
+  // A flat trace cannot confirm a rise or fall. Leave that case to the written
+  // tone marks instead of scoring a flat trace as a wrong answer.
+  if (heard.length <= 2 && heardSpread < 0.12) return null;
   const correlation = pearsonCorrelation(target, heard);
   const accuracy = Math.round(Math.min(100, Math.max(0, ((correlation + 1) / 2) * 100)));
   return {
