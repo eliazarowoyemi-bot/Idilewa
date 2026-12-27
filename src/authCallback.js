@@ -163,7 +163,7 @@ async function initializeAuthCallback() {
       return;
     }
     if (destination === 'profile') {
-      window.location.replace('/profile.html');
+      window.location.replace('/learner-portal.html');
       return;
     }
     if (destination === 'tutor-login') {

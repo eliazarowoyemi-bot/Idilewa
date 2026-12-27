@@ -78,7 +78,7 @@ The Vite configuration includes **28 HTML entry files**. Most files are small sh
 | `lesson.html` / `lesson` | Individual practice view inside the language curriculum. Provides a focused lesson, response/activity controls, and completion/progress behavior. Route parameters select the language, level, module, and lesson. |
 | `kids.html` / `kids` | Audience page for children. Emphasizes short phrases, shared stories, playful practice, and coding, with links into the learning paths. |
 | `educator-portal.html` | Signed-in tutor workspace (Supabase-backed) for approved learner connections, progress, Zoom lessons, and profile settings. The former `tutor.html` marketing page has been removed; `/tutor` and `/tutor.html` redirect here. |
-| `profile.html` / `profile` | Learner progress dashboard. Shows current language/level, completion progress, a learning streak, points, and a timeline. Supported lesson and game completions sync for signed-in learners; guest state and unsupported interactions remain browser-local. |
+| `learner-portal.html` | Live learner workspace for child accounts: approved tutors, connection requests, lessons, live classroom, and learning progress, all backed by Supabase. The retired `profile.html` route redirects here. |
 | `login.html` / `login` | Legacy sign-in entry that redirects to the family auth screens: `#/parent-login` (`parents.html`) for sign-in and `#/parent-signup` when `mode=signup`. Parent and learner accounts now share one family authentication flow built on Supabase Auth. |
 | `pricing.html` / `pricing` | Plans preview with monthly/yearly selection and Explorer/Family-style plan concepts. The page calls out that final scope/details are not set; it does not implement a live subscription or payment service. |
 

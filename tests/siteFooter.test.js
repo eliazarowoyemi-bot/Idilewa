@@ -36,7 +36,7 @@ test('mobile primary navigation has four labelled destinations and one current p
   assert.match(navigation, /aria-label="Primary navigation"/);
   assert.match(navigation, /href="\/voice_lessons\.html"/);
   assert.match(navigation, /href="\/heritage-library"/);
-  assert.match(navigation, /href="\/profile\.html"/);
+  assert.match(navigation, /href="\/learner-portal\.html"/);
   assert.match(navigation, /href="\/parents\.html#\/parent-login"/);
   assert.equal(links.filter(([, , attributes]) => attributes.includes('aria-current="page"')).length, 1);
   assert.match(navigation, /Explore<\/span>/);

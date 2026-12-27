@@ -24,7 +24,7 @@ let accountSignOutInProgress = false;
 
 const NAVIGATION_DESTINATIONS = [
   ['Your learning', [
-    ['/profile.html', 'My Progress'],
+    ['/learner-portal.html', 'My Learning'],
     ['/learner-login.html', 'Learner Sign In'],
     ['/heritage-library', 'Heritage Library'],
     ['/ai-conversation.html', 'AI Conversation'],
@@ -140,7 +140,7 @@ function renderNavigationLinks(drawer, user = null) {
 
   const destinations = NAVIGATION_DESTINATIONS.map(([label, links]) => [
     label,
-    user ? links : links.filter(([href]) => href !== '/profile.html'),
+    user ? links : links.filter(([href]) => href !== '/learner-portal.html'),
   ]).filter(([, links]) => links.length > 0);
 
   region.replaceChildren(...destinations.map(([label, links]) => {
@@ -367,14 +367,14 @@ function getAccountDestination(user) {
   }
   if (user?.role === 'child') {
     return {
-      role: 'Child profile',
-      dashboard: { href: '/profile.html', label: 'Child profile' },
+      role: 'Learner',
+      dashboard: { href: '/learner-portal.html', label: 'Learning workspace' },
       secondary: { href: '/kids.html', label: 'Start learning' },
     };
   }
   return {
     role: 'Learner',
-    dashboard: { href: '/profile.html', label: 'My progress' },
+    dashboard: { href: '/learner-portal.html', label: 'My learning workspace' },
   };
 }
 

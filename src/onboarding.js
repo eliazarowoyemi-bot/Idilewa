@@ -1056,7 +1056,7 @@ async function profileScreenApp(renderId) {
       <a class="primary-button" href="/pricing.html">View plans <span aria-hidden="true">→</span></a>
     </section>
     <nav class="menu-card" aria-label="Profile links">
-      <a href="/profile.html">Settings <span aria-hidden="true">›</span></a>
+      <a href="/learner-portal.html">Settings <span aria-hidden="true">›</span></a>
       <a href="/parents.html#/parent-children">Link a Parent <span aria-hidden="true">›</span></a>
       <a href="/faq.html">Help &amp; Support <span aria-hidden="true">›</span></a>
       <a href="/about.html">About Ìdíléwa <span aria-hidden="true">›</span></a>
@@ -1290,7 +1290,7 @@ async function start() {
       return;
     }
     if (user.role === 'adult') {
-      window.location.replace('/profile.html');
+      window.location.replace('/learner-portal.html');
       return;
     }
     if (user.role === 'child') {

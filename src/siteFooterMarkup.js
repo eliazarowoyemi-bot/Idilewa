@@ -37,7 +37,7 @@ const bottomNavigationItems = [
   {
     key: 'progress',
     label: 'Progress',
-    href: '/profile.html',
+    href: '/learner-portal.html',
     icon: '<path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-6"/>',
   },
   {

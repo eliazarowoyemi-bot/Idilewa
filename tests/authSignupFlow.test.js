@@ -96,11 +96,11 @@ test('successful sign-ups send each role to its intended destination', async () 
   assert.match(authDialogSource, /beginMfaCheck\('parent', user, message, 'parent-dashboard'\)/);
   assert.doesNotMatch(authDialogSource, /data-auth-form="child" data-mode="signup"/);
   assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user, 'Welcome back\. Your child account is ready\.', 'child-dashboard'\)/);
-  assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/profile\.html'/);
+  assert.match(authDialogSource, /route === 'child-dashboard'\s*\? '\/learner-portal\.html'/);
   assert.match(callbackSource, /destination === 'tutor-profile'[\s\S]*?\/educator-portal\.html#\/tutor-profile/);
   assert.match(callbackSource, /destination === 'tutor-dashboard'[\s\S]*?\/educator-portal\.html#\/tutor-dashboard/);
   assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);
-  assert.match(callbackSource, /destination === 'profile'[\s\S]*?\/profile\.html/);
+  assert.match(callbackSource, /destination === 'profile'[\s\S]*?\/learner-portal\.html/);
 });
 
 test('forgot-password action remains compact and matches the auth field shape', () => {
@@ -190,7 +190,7 @@ test('parent sign-in is password-based on the family auth screen', () => {
   assert.match(supabaseClientSource, /if \(expectedRole && !roleMatches\)/);
   assert.match(supabaseClientSource, /startsWith\('This email belongs to '\)/);
   assert.match(authDialogSource, /accountRole === 'adult'/);
-  assert.match(authDialogSource, /: '\/profile\.html'\);/);
+  assert.match(authDialogSource, /: '\/learner-portal\.html'\);/);
   assert.match(supabaseClientSource, /Email codes are only available for password recovery/);
   assert.match(supabaseClientSource, /export async function requestPasswordReset\(email\)/);
   assert.match(supabaseClientSource, /export async function verifyPasswordRecoveryCode\(email, token\)/);
