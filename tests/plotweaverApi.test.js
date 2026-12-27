@@ -474,7 +474,7 @@ test('the paid studio answers speech before the fallback voice service', async (
         const speech = calls.filter((call) => call.path === '/v1/speech');
         assert.equal(speech.length, 1);
         // Yorùbá text must not be read by the account's English default voice.
-        assert.equal(speech[0].body.voice_id, 'aderonke');
+        assert.equal(speech[0].body.voice_id, 'folake');
         assert.equal(speech[0].body.language, 'yo');
       },
     }),

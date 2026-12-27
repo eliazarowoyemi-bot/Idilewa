@@ -431,6 +431,11 @@ function upstreamUrlFor(path, searchParams) {
 
 let languageDefaults = { at: 0, byLanguage: new Map() };
 
+// The provider default for Yorùbá, aderonke, renders the final high of
+// "Ẹ káàsán" too low for the tone checker. Folake keeps a measurable rise on
+// the phrases used to verify the assessment engine.
+const LANGUAGE_VOICE_OVERRIDES = Object.freeze({ yo: 'folake' });
+
 /**
  * The voice Plotweaver recommends for a language. Speech without a voice_id is
  * read by the account default, which is an English voice, so a Yorùbá phrase
@@ -458,7 +463,9 @@ async function defaultVoiceIdFor(language, apiKey) {
       return '';
     }
   }
-  return languageDefaults.byLanguage.get(language) || '';
+  return LANGUAGE_VOICE_OVERRIDES[language]
+    || languageDefaults.byLanguage.get(language)
+    || '';
 }
 
 function jsonField(body, field) {
