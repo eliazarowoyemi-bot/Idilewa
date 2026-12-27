@@ -3,6 +3,11 @@
 Reference state as of the last deployment. Keep this file in sync when DNS or the
 Vercel project changes.
 
+**Last production deploy: 2026-12-27** (`main` at `51532b1`). The live build serves
+`/assets/index-lzD55yAL.js`, `/assets/index-xNKCRcti.css` and
+`/assets/styles-B4En8yrc.css`; the live `lesson-room` asset is
+`/assets/lesson-room-CuD8DvjL.js`.
+
 ## Hosting facts
 
 | Item | Value |
@@ -204,6 +209,56 @@ curl.exe -s -H "Authorization: Bearer <token>" "https://idilewa.com/api/dashboar
 
 Expected: `"isHost":false` without a token, `"isHost":true` for the tutor who
 created that meeting, and no `educator_id` in either reply.
+
+## Flashcard pronunciation check (live 2026-12-27)
+
+The stage flashcard **Record** button no longer marks a card correct on its own.
+It records a short clip and sends it to `POST /api/plotweaver/transcriptions`
+through `src/voiceClient.js` (`transcribeSpeech`), then compares the transcript
+with the lesson word before the card can be passed.
+
+- **Matching:** `src/pronunciationCheck.js` (`normalizeSpokenText`,
+  `spokenMatchesTarget`) strips case, punctuation, tone marks, underdots and
+  Hausa hooked letters, requires every expected word in order, and allows at most
+  two extra heard words. An empty or wrong transcript fails.
+- **Pass:** the card shows "Correct! You said …" and enables **Got It · Check**;
+  XP is given only on pass.
+- **Fail:** wrong or rubbish speech uses the existing wrong-answer flow (heart
+  loss, wrong drawer, **Try again**) and says "Not quite. You said …".
+- **Service error or no audio:** asks the child to record again. It never says
+  correct and never passes the card.
+- **Limit:** the check compares the words the speech model heard, not exact tone
+  or pitch.
+
+Verified live on 2026-12-27: the production bundle
+`/assets/index-BBVEflwH.js` contains the pronunciation check and the
+"Not quite. You said …" retry copy, `/assets/index-BkPjxmhp.css` contains the
+`is-pass` and `is-fail` status colours, `/api/plotweaver/status` reports
+`transcription: true`, and the diagnostics probe verdict is `"code":"ok"`. A
+real microphone recording and a live Plotweaver transcript were not tested, and
+no one viewed the updated card in a browser.
+
+## Tutor marketplace and child dashboard (live 2026-12-27)
+
+- **Tutor marketplace** (`5e79360`): the two blue tick explanation paragraphs
+  near the verification badge are removed. The line "Are You A Tutor? See How To
+  Become A Verified Tutor." and its link stay. `tests/liveTutors.test.js`
+  asserts that the removed text is absent and the link is present.
+- **Child dashboard mobile layout** (`1a2ea75`): a block at the end of
+  `styles.css`, scoped to `body[data-page="profile"] .child-workspace`, overrides
+  the `dashboardSkin.css` topbar grid so the header stays on one row (menu,
+  brand, bell and avatar). Stat cards run icon, label and number in one
+  horizontal card up to 980px. The page heading stacks and the "Find a tutor"
+  button goes full width below 760px. Small-screen tweaks apply at 380px.
+- The same deploy merges `main` up to `8ff211d` (pronunciation assessment
+  engine and speech XP ledger).
+
+Verified on 2026-12-27 after the deploy: the live `/profile.html` links
+`/assets/styles-B4En8yrc.css`, which contains the child dashboard overrides,
+and the live `/tutors.html` has the removed blue tick text. The child dashboard
+layout was checked earlier only with a local mock page at 320, 390 and 768px
+(no sideways scroll, header 65px tall, 76px stat cards). A real signed-in child
+session was not viewed in a browser.
 
 ## Verify
 
