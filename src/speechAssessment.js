@@ -194,6 +194,11 @@ function compareHeardLevels(expectedSyllables, heardLevels) {
   const target = expectedSyllables.map((syllable) => TONE_VALUES[syllable.tone] ?? TONE_VALUES.M);
   const heard = resampleLevels(heardLevels, target.length);
   if (heard.length < 2) return null;
+  // A two-syllable word often has too little pitch movement for a reliable
+  // contour. Leave that case to the written tone marks instead of scoring a
+  // flat trace as a wrong answer.
+  const spread = Math.max(...heard) - Math.min(...heard);
+  if (heard.length <= 2 && spread < 0.12) return null;
   const correlation = pearsonCorrelation(target, heard);
   const accuracy = Math.round(Math.min(100, Math.max(0, ((correlation + 1) / 2) * 100)));
   return {

@@ -133,6 +133,18 @@ test('sound accuracy catches a dropped syllable and flow follows pace and voice'
   assert.equal(fluencyFromAcoustic(null, 4), null);
 });
 
+test('a short word with too little pitch movement falls back to its tone marks', () => {
+  const result = assessPronunciation({
+    expected: 'Ilé',
+    recognised: 'Ilé',
+    language: 'yo',
+    acoustic: { durationMs: 800, voicedRatio: 0.8, averageRms: 0.1, peakRms: 0.3, pitchSamples: [140, 142, 141, 140] },
+  });
+  assert.equal(result.toneVerified, true);
+  assert.equal(result.toneAccuracy, 100);
+  assert.equal(result.status, 'passed');
+});
+
 test('tone comparison normalises the speaker register', () => {
   const target = [{ tone: 'M' }, { tone: 'H' }, { tone: 'M' }, { tone: 'L' }];
   const highVoice = [200, 260, 200, 160];
