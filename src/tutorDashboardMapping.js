@@ -52,7 +52,7 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
   const requests = Array.isArray(source.requests) ? source.requests : [];
 
   const learners = requests
-    .filter((request) => request.status === 'approved' || request.status === 'pending')
+    .filter((request) => request.status === 'approved' || request.status === 'pending' || request.status === 'pending_guardian')
     .map((request) => {
       const extra = analytics.get(request.childId) || {};
       const completed = Number(request.completedLessons) || Number(extra.completedLessons) || 0;
@@ -64,6 +64,9 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
         level: levelFor(completed),
         guardian: true,
         status: request.status === 'approved' ? 'Approved' : 'Pending',
+        initiatedBy: request.initiatedBy || '',
+        guardianApprovalPending: request.status === 'pending_guardian' || request.guardianApprovalPending === true,
+        learnerMessage: request.learnerMessage || '',
         progress: Math.max(0, Math.min(100, completed * 10)),
         connectionId: request.id,
         completedLessons: completed,

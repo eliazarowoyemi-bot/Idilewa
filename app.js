@@ -683,12 +683,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return createSiteBrandMarkup();
   }
 
-  function renderHeader(page) {
+  function renderHeader(page, childDashboardPage = false) {
     const academyShell = page === 'index' || page === 'voice_lessons' || page.startsWith('voice-');
     document.body.classList.toggle('academy-reference-shell', academyShell);
     const siteHeader = document.getElementById('site-header');
-    siteHeader.hidden = page.startsWith('tutor');
-    if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families') {
+    siteHeader.hidden = page.startsWith('tutor') || childDashboardPage;
+    if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families' || childDashboardPage) {
       siteHeader.innerHTML = '';
       return;
     }
@@ -793,15 +793,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
-  function renderMobileNav(page) {
+  function renderMobileNav(page, childDashboardPage = false) {
     const currentUser = getCurrentUser();
     const parentPortal = currentUser?.role === 'parent'
       && ['parent-dashboard', 'parent-children', 'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings'].includes(page);
     const mobileNav = document.getElementById('mobile-nav');
     mobileNav.className = 'mobile-nav mobile-bottom-navigation';
     mobileNav.setAttribute('aria-label', 'Primary navigation');
-    // Parent dashboards navigate from the slide-in drawer, so they never get a tab bar.
-    if (parentPortal || page === 'ai-conversation' || page.startsWith('tutor') || currentUser?.role === 'educator') {
+    // Parent and child dashboards navigate from the slide-in drawer, so they never get a tab bar.
+    if (parentPortal || page === 'ai-conversation' || page.startsWith('tutor') || currentUser?.role === 'educator' || childDashboardPage) {
       mobileNav.replaceChildren();
       mobileNav.hidden = true;
       document.body.classList.remove('has-mobile-bottom-navigation');
@@ -3648,7 +3648,330 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     </section>`;
   }
 
-  function renderProfile() {
+  const CHILD_DASHBOARD_NAV = [
+    { section: 'overview', label: 'Overview', icon: 'home' },
+    { section: 'tutors', label: 'Find a tutor', icon: 'search' },
+    { section: 'my-tutors', label: 'My tutors', icon: 'people' },
+    { section: 'requests', label: 'Connection requests', icon: 'send' },
+    { section: 'lessons', label: 'Lessons', icon: 'video' },
+    { section: 'progress', label: 'Progress', icon: 'chart' },
+    { section: 'profile', label: 'My profile', icon: 'user' },
+  ];
+  const CHILD_DASHBOARD_SECTIONS = new Set(CHILD_DASHBOARD_NAV.map((item) => item.section));
+  const CHILD_REQUEST_STATUS_COPY = {
+    pending_guardian: 'Waiting for your guardian',
+    pending: 'Waiting for your tutor',
+    approved: 'Approved',
+    declined: 'Declined',
+    withdrawn: 'Withdrawn',
+    expired: 'Expired',
+  };
+
+  function childDashboardHref(section) {
+    return `#/profile?section=${encodeURIComponent(section)}`;
+  }
+
+  function childAllTutors(data) {
+    const tutors = Array.isArray(data?.tutors) ? data.tutors : [];
+    const directory = Array.isArray(data?.directory) ? data.directory : [];
+    const requests = Array.isArray(data?.requests) ? data.requests : [];
+    const connectedIds = new Set(tutors.map((tutor) => tutor.id).filter(Boolean));
+    const openStatusById = new Map();
+    for (const request of requests) {
+      if (request?.tutorId && ['pending', 'pending_guardian', 'approved'].includes(request.status)) {
+        if (!openStatusById.has(request.tutorId) || request.status === 'approved') {
+          openStatusById.set(request.tutorId, request.status);
+        }
+      }
+    }
+    const byId = new Map();
+    for (const tutor of directory) {
+      if (tutor?.id) byId.set(tutor.id, { ...(byId.get(tutor.id) || {}), ...tutor });
+    }
+    for (const tutor of tutors) {
+      if (tutor?.id) byId.set(tutor.id, { ...(byId.get(tutor.id) || {}), ...tutor });
+    }
+    for (const request of requests) {
+      if (request?.tutorId && request.tutor && !byId.has(request.tutorId)) {
+        byId.set(request.tutorId, {
+          id: request.tutorId,
+          name: request.tutor,
+          bio: '',
+          teachingFocus: '',
+          teachingLanguage: '',
+          avatarUrl: '',
+          registered: true,
+          verified: false,
+          badged: false,
+        });
+      }
+    }
+    return [...byId.values()]
+      .map((tutor) => ({
+        ...tutor,
+        connected: connectedIds.has(tutor.id) || openStatusById.get(tutor.id) === 'approved',
+        requestStatus: connectedIds.has(tutor.id)
+          ? 'approved'
+          : (openStatusById.get(tutor.id) || ''),
+      }))
+      .sort((a, b) => Number(Boolean(b.badged)) - Number(Boolean(a.badged))
+        || Number(Boolean(b.verified)) - Number(Boolean(a.verified))
+        || String(a.name || '').localeCompare(String(b.name || '')));
+  }
+
+  function renderChildTutorCard(tutor) {
+    const name = tutor.name || 'Tutor';
+    const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
+    const connected = tutor.connected === true || tutor.requestStatus === 'approved';
+    const pending = tutor.requestStatus === 'pending' || tutor.requestStatus === 'pending_guardian';
+    let action;
+    if (connected) {
+      action = `<a class="family-button family-button-outline" href="${childDashboardHref('my-tutors')}" data-route="profile" data-section="my-tutors">View my tutors ${icon('arrow', 14)}</a>`;
+    } else if (pending) {
+      action = `<span class="child-tutor-pending">${icon('check', 14)} ${tutor.requestStatus === 'pending_guardian' ? 'Waiting for guardian' : 'Request sent'}</span>`;
+    } else {
+      action = `<button type="button" class="family-button family-button-primary" data-action="child-request-tutor" data-id="${esc(tutor.id)}">Request tutor ${icon('send', 14)}</button>`;
+    }
+    return `<article class="family-tutor-card child-tutor-card">
+      ${renderTutorAvatar(tutor)}
+      <div class="family-tutor-copy">
+        <strong>${esc(name)}</strong>
+        ${tutorStatusBadge(tutor)}
+        <small>${esc(focus || 'Ìdíléwa tutor')}</small>
+        ${tutor.bio ? `<span class="family-tutor-bio">${esc(tutor.bio)}</span>` : '<span class="family-tutor-bio family-tutor-empty">This tutor has not added a short bio yet.</span>'}
+        <div class="child-tutor-actions">${action}</div>
+      </div>
+    </article>`;
+  }
+
+  function renderChildTutorGroup({ eyebrow, title, copy, tutors, emptyCopy }) {
+    return `<section class="family-panel child-tutor-section" aria-label="${esc(title)}">
+      <div class="family-section-heading"><div><span class="family-eyebrow">${esc(eyebrow)}</span><h2>${esc(title)}</h2><p>${esc(copy)}</p></div></div>
+      ${tutors.length ? `<div class="family-tutor-grid">${tutors.map(renderChildTutorCard).join('')}</div>` : `<p class="family-empty-inline">${esc(emptyCopy)}</p>`}
+    </section>`;
+  }
+
+  function childEmptyPanel(title, copy, action = '') {
+    return `<section class="family-panel child-empty-panel"><div class="family-empty-card"><span>${icon('sparkles', 20)}</span><h2>${esc(title)}</h2><p>${esc(copy)}</p>${action}</div></section>`;
+  }
+
+  function renderChildTutorDirectory(data) {
+    if (childDashboardLoading && !childDashboardData) {
+      return '<section class="family-panel"><p class="family-empty-inline">Loading all tutors…</p></section>';
+    }
+    const allTutors = childAllTutors(data);
+    const badged = allTutors.filter((tutor) => tutor.badged);
+    const registered = allTutors.filter((tutor) => !tutor.badged);
+    const guardianApproval = data?.permissions?.requiresGuardianApproval !== false && data?.category === 'child';
+    return `<header class="family-page-heading"><div><span class="family-eyebrow">Find a tutor</span><h1>All available tutors</h1><p>Badged tutors come first, followed by every registered tutor on Idilewa.</p></div><div class="family-heading-actions"><button type="button" class="family-button family-button-outline" data-action="child-refresh-dashboard">${icon('refresh', 14)} Refresh tutors</button></div></header>
+      ${childDashboardError ? `<div class="family-data-state is-error" role="alert"><span>${esc(childDashboardError)}</span></div>` : ''}
+      ${renderChildTutorGroup({
+        eyebrow: 'Badged tutors',
+        title: 'Badged tutors',
+        copy: 'Every required document is on file and the badge fee is paid.',
+        tutors: badged,
+        emptyCopy: 'No badged tutors are listed right now. Every registered tutor is shown below.',
+      })}
+      ${renderChildTutorGroup({
+        eyebrow: 'Registered on Idilewa',
+        title: 'All registered tutors',
+        copy: 'Every other registered tutor. Badged tutors are listed first above.',
+        tutors: registered,
+        emptyCopy: 'No other registered tutors are listed right now.',
+      })}
+      <p class="family-privacy-note">${icon('lock', 14)} When you send a request, your tutor is emailed at once and gets a notification on their tutor dashboard.${guardianApproval ? ' Your parent or guardian also approves the connection first.' : ''}</p>`;
+  }
+
+  function renderChildOverview(data, learner) {
+    const tutors = Array.isArray(data?.tutors) ? data.tutors : [];
+    const requests = Array.isArray(data?.requests) ? data.requests : [];
+    const progress = data?.progress || {};
+    const pendingRequests = requests.filter((request) => ['pending', 'pending_guardian'].includes(request.status));
+    const allTutors = childAllTutors(data);
+    const meetingList = (Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [])
+      .filter((meeting) => meeting && !meeting.endedAt)
+      .slice(0, 3);
+    const requestRows = requests.slice(0, 4).map((request) => `<li class="child-list-row"><span class="family-request-icon">${icon('send', 14)}</span><div><strong>${esc(request.tutor || 'Tutor')}</strong><small>${esc(CHILD_REQUEST_STATUS_COPY[request.status] || request.status)}</small></div></li>`).join('');
+    const tutorPreview = allTutors.slice(0, 4).map((tutor) => `<li class="child-list-row"><span class="family-tutor-avatar">${esc(tutorInitials(tutor.name))}</span><div><strong>${esc(tutor.name || 'Tutor')}</strong><small>${tutor.badged ? 'Badged tutor' : tutor.verified ? 'Verified tutor' : 'Registered tutor'}</small></div></li>`).join('');
+    const lessonRows = meetingList.map((meeting) => `<li class="child-list-row"><span class="family-activity-dot">${icon('video', 13)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(meetingWhenText(meeting.startAt))} · ${esc(meetingStatusText(meeting))}</small></div></li>`).join('');
+    return `<header class="family-page-heading"><div><span class="family-eyebrow">Child dashboard</span><h1>Welcome back, ${esc(learner.name || 'Learner')}.</h1><p>Find a tutor, follow your requests and keep learning at your own pace.</p></div><div class="family-heading-actions"><a class="family-button family-button-primary" href="${childDashboardHref('tutors')}" data-route="profile" data-section="tutors">Find a tutor ${icon('arrow', 14)}</a></div></header>
+      <div class="family-stat-grid child-stat-grid" aria-label="Learning statistics">
+        <article class="family-stat-card"><span>${icon('people', 18)}</span><small>My tutors</small><strong>${tutors.length}</strong></article>
+        <article class="family-stat-card"><span>${icon('send', 18)}</span><small>Open requests</small><strong>${pendingRequests.length}</strong></article>
+        <article class="family-stat-card"><span>${icon('book', 18)}</span><small>Lessons completed</small><strong>${Number(progress.completedLessons) || 0}</strong></article>
+        <article class="family-stat-card"><span>${icon('star', 18)}</span><small>Practice points</small><strong>${Number(learner.points) || 0}</strong></article>
+      </div>
+      <div class="family-reference-primary-grid child-overview-grid">
+        <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Starting with badged tutors</span><h2>Tutors you can ask</h2></div><a class="family-text-link" href="${childDashboardHref('tutors')}" data-route="profile" data-section="tutors">See all tutors</a></div>${tutorPreview ? `<ul class="child-list">${tutorPreview}</ul>` : '<p class="family-empty-inline">No tutors are listed yet. Check again soon.</p>'}</section>
+        <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Your requests</span><h2>Connection requests</h2></div><a class="family-text-link" href="${childDashboardHref('requests')}" data-route="profile" data-section="requests">View requests</a></div>${requestRows ? `<ul class="child-list">${requestRows}</ul>` : '<p class="family-empty-inline">You have not sent a tutor request yet.</p>'}</section>
+      </div>
+      <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Zoom lessons</span><h2>Your upcoming lessons</h2></div><a class="family-text-link" href="${childDashboardHref('lessons')}" data-route="profile" data-section="lessons">View lessons</a></div>${lessonRows ? `<ul class="child-list">${lessonRows}</ul>` : '<p class="family-empty-inline">No lessons scheduled yet. When your tutor plans a lesson it appears here.</p>'}</section>`;
+  }
+
+  function renderChildMyTutors(data) {
+    const tutors = Array.isArray(data?.tutors) ? data.tutors : [];
+    return `<header class="family-page-heading"><div><span class="family-eyebrow">My tutors</span><h1>Your approved tutors</h1><p>These tutors accepted your connection and can plan lessons with you.</p></div></header>
+      ${tutors.length ? `<div class="family-tutor-grid">${tutors.map((tutor) => renderChildTutorCard({ ...tutor, connected: true, requestStatus: 'approved' })).join('')}</div>` : childEmptyPanel('No approved tutors yet', 'Send a request from Find a tutor. Once your tutor and guardian approve, your tutor appears here.', `<a class="family-button family-button-primary" href="${childDashboardHref('tutors')}" data-route="profile" data-section="tutors">Find a tutor ${icon('arrow', 14)}</a>`)}`;
+  }
+
+  function renderChildRequests(data) {
+    const requests = Array.isArray(data?.requests) ? data.requests : [];
+    if (!requests.length) {
+      return `<header class="family-page-heading"><div><span class="family-eyebrow">Connection requests</span><h1>Your requests</h1><p>Track every tutor request you have sent.</p></div></header>
+        ${childEmptyPanel('No connection requests yet', 'Choose a tutor from Find a tutor and send your first request.', `<a class="family-button family-button-primary" href="${childDashboardHref('tutors')}" data-route="profile" data-section="tutors">Find a tutor ${icon('arrow', 14)}</a>`)}`;
+    }
+    return `<header class="family-page-heading"><div><span class="family-eyebrow">Connection requests</span><h1>Your requests</h1><p>Your tutor is emailed and notified as soon as you send a request.</p></div></header>
+      <section class="family-panel"><ul class="child-list">${requests.map((request) => `<li class="child-list-row"><span class="family-request-icon">${icon('send', 14)}</span><div><strong>${esc(request.tutor || 'Tutor')}</strong><small>${esc(CHILD_REQUEST_STATUS_COPY[request.status] || request.status)}${request.requestedAt ? ` · ${esc(meetingWhenText(request.requestedAt))}` : ''}</small>${request.status === 'pending_guardian' ? '<small>Your guardian decides first. Your tutor has been notified.</small>' : ''}${request.message ? `<small>Your note: ${esc(request.message)}</small>` : ''}</div><span class="child-status-pill child-status-${esc(request.status || 'pending')}">${esc(CHILD_REQUEST_STATUS_COPY[request.status] || request.status || 'Pending')}</span></li>`).join('')}</ul></section>`;
+  }
+
+  function renderChildLessons(data) {
+    const meetings = Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [];
+    if (!meetings.length) {
+      return `<header class="family-page-heading"><div><span class="family-eyebrow">Lessons</span><h1>Your lessons</h1><p>Zoom lessons from your approved tutors appear here.</p></div></header>
+        ${childEmptyPanel('No lessons yet', 'When your tutor schedules a lesson, the time and lesson room appear here.')}`;
+    }
+    return `<header class="family-page-heading"><div><span class="family-eyebrow">Lessons</span><h1>Your lessons</h1><p>Join a lesson from its room when your tutor starts it.</p></div></header>
+      <div class="child-lesson-grid">${meetings.map((meeting) => {
+        const status = meetingStatusText(meeting);
+        const join = meeting.joinUrl && meeting.authorised !== false
+          ? `<a class="family-button family-button-primary" href="${esc(meeting.roomUrl || meeting.joinUrl)}" target="_blank" rel="noopener">Open lesson room ${icon('arrow', 14)}</a>`
+          : '';
+        return `<article class="family-panel child-lesson-card"><div class="family-section-heading"><div><span class="family-eyebrow">${esc(status)}</span><h2>${esc(meeting.topic || 'Zoom lesson')}</h2></div></div><p class="child-meta">${icon('calendar', 14)} ${esc(meetingWhenText(meeting.startAt))} · ${Number(meeting.durationMinutes) || 30} min</p>${meeting.details ? `<p class="family-tutor-bio">${esc(meeting.details)}</p>` : ''}${meeting.password ? `<p class="child-meta">Passcode: <strong>${esc(meeting.password)}</strong></p>` : ''}${meeting.authorised === false ? '<p class="family-privacy-note">Your guardian has been asked to authorise this classroom invitation.</p>' : ''}${join ? `<div class="child-tutor-actions">${join}</div>` : ''}</article>`;
+      }).join('')}</div>`;
+  }
+
+  function renderChildProgress(data, learner) {
+    const progress = data?.progress || {};
+    const completedLessons = Number(progress.completedLessons) || 0;
+    const codingSessions = Number(progress.codingSessions) || 0;
+    const voicePractices = Number(progress.voicePractices) || 0;
+    const averageVoiceScore = progress.averageVoiceScore === null || progress.averageVoiceScore === undefined ? null : Number(progress.averageVoiceScore);
+    const percent = Math.min(100, Math.round((completedLessons / 8) * 100));
+    return `<header class="family-page-heading"><div><span class="family-eyebrow">Learning progress</span><h1>Your progress</h1><p>Your completed lessons, practice and points in one place.</p></div></header>
+      <div class="family-stat-grid child-stat-grid">
+        <article class="family-stat-card"><span>${icon('book', 18)}</span><small>Lessons completed</small><strong>${completedLessons}</strong></article>
+        <article class="family-stat-card"><span>${icon('sparkles', 18)}</span><small>Learning streak</small><strong>${Number(learner.streak) || state.streak} <em>days</em></strong></article>
+        <article class="family-stat-card"><span>${icon('star', 18)}</span><small>Practice points</small><strong>${Number(learner.points) || state.points}</strong></article>
+        <article class="family-stat-card"><span>${icon('mic', 18)}</span><small>Voice score</small><strong>${averageVoiceScore === null ? '—' : `${Math.round(averageVoiceScore)}%`}</strong></article>
+      </div>
+      <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Starter path</span><h2>Your learning path</h2></div><span class="family-status">${percent}%</span></div><div class="profile-progress-track" role="progressbar" aria-label="Starter path progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div><div class="profile-progress-footer"><span>${completedLessons} of 8 starter lessons completed</span><a class="family-text-link" href="${childDashboardHref('lessons')}" data-route="profile" data-section="lessons">View lessons ${icon('arrow', 14)}</a></div></section>
+      <div class="family-reference-primary-grid child-overview-grid">
+        <section class="family-panel"><span class="family-eyebrow">Practice mix</span><h2>Practice at a glance</h2><ul class="child-list"><li class="child-list-row"><span class="family-activity-dot">${icon('code', 13)}</span><div><strong>Coding sessions</strong><small>${codingSessions} completed</small></div></li><li class="child-list-row"><span class="family-activity-dot">${icon('mic', 13)}</span><div><strong>Voice practices</strong><small>${voicePractices} completed</small></div></li></ul></section>
+        <section class="family-panel"><span class="family-eyebrow">Next step</span><h2>Keep going</h2><p class="family-empty-inline">Continue a lesson or practise with your tutor in your learning workspace.</p><div class="child-tutor-actions"><a class="family-button family-button-primary" href="/learner-portal.html">Open my learning workspace ${icon('arrow', 14)}</a></div></section>
+      </div>`;
+  }
+
+  function renderChildProfileSection(data, learner) {
+    const guardians = data?.guardian || {};
+    return `<header class="family-page-heading"><div><span class="family-eyebrow">My profile</span><h1>Your learner profile</h1><p>Your account details and learning workspace links.</p></div></header>
+      <div class="family-reference-primary-grid child-overview-grid">
+        <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Account</span><h2>${esc(learner.name || 'Learner')}</h2></div></div><ul class="child-list"><li class="child-list-row"><span class="family-activity-dot">${icon('user', 13)}</span><div><strong>Name</strong><small>${esc(learner.name || 'Learner')}</small></div></li><li class="child-list-row"><span class="family-activity-dot">${icon('send', 13)}</span><div><strong>Email</strong><small>${esc(learner.email || getCurrentUser()?.email || 'Not provided')}</small></div></li><li class="child-list-row"><span class="family-activity-dot">${icon('shield', 13)}</span><div><strong>Guardian</strong><small>${guardians.linked ? esc(guardians.name || 'Your parent or guardian') : 'Not linked yet'}</small></div></li></ul><div class="child-tutor-actions"><a class="family-button family-button-primary" href="/learner-portal.html">Open my learning workspace ${icon('arrow', 14)}</a><button type="button" class="family-button family-button-outline" data-action="profile-sign-out">Sign out</button></div></section>
+        <section class="family-panel"><span class="family-eyebrow">Privacy</span><h2>Your information stays safe</h2><p class="family-empty-inline">Tutors only see your learning record after you and your guardian approve a connection. Your tutor's email address is never shown to you.</p><p class="family-privacy-note">${icon('lock', 14)} Requests are shared with your tutor as soon as you send them, and your guardian approves the connection for a child account.</p></section>
+      </div>`;
+  }
+
+  function renderChildDashboardSection(section, data, learner) {
+    if (section === 'tutors') return renderChildTutorDirectory(data);
+    if (section === 'my-tutors') return renderChildMyTutors(data);
+    if (section === 'requests') return renderChildRequests(data);
+    if (section === 'lessons') return renderChildLessons(data);
+    if (section === 'progress') return renderChildProgress(data, learner);
+    if (section === 'profile') return renderChildProfileSection(data, learner);
+    return renderChildOverview(data, learner);
+  }
+
+  function renderChildDashboardWorkspace(section, content, data) {
+    const user = getCurrentUser();
+    const name = user?.name || data?.learner?.name || 'Learner';
+    const initial = name.trim().charAt(0).toUpperCase() || 'L';
+    const navLink = (item, size, className) => {
+      const isActive = item.section === section;
+      return `<a href="${childDashboardHref(item.section)}" data-route="profile" data-section="${item.section}" class="${className}${isActive ? ' is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, size)}<span>${item.label}</span></a>`;
+    };
+    const links = CHILD_DASHBOARD_NAV.map((item) => navLink(item, 17, 'family-sidebar-link')).join('');
+    const drawerLinks = CHILD_DASHBOARD_NAV.map((item) => navLink(item, 18, 'family-drawer-link')).join('');
+    const currentTitle = CHILD_DASHBOARD_NAV.find((item) => item.section === section)?.label || 'Overview';
+    const topbarTitle = section === 'overview'
+      ? `<div class="family-dashboard-welcome"><span class="family-welcome-line"><span class="family-welcome-greet">Welcome back,</span><strong>${esc(name.trim().split(/\s+/)[0] || 'Learner')}</strong><a class="family-welcome-toggle" href="${childDashboardHref('profile')}" data-route="profile" data-section="profile" aria-label="Open your profile">${icon('chevronDown', 16)}</a></span><small>Your learning, in one place.</small></div>`
+      : `<div class="family-topbar-crumbs"><a href="${childDashboardHref('overview')}" data-route="profile" data-section="overview">Child Dashboard</a><span class="breadcrumb-sep" aria-hidden="true"></span><strong>${esc(currentTitle)}</strong></div>`;
+    const meetingCount = childZoomMeetings.filter(meetingIsActive).length;
+    const topbarActions = `<div class="family-topbar-actions family-topbar-actions-dashboard"><button type="button" class="family-reference-notifications" data-action="open-meeting-notifications" data-viewer="child" aria-label="Zoom lesson notifications${meetingCount ? `, ${meetingCount} to join` : ''}">${icon('bell', 18)}${meetingCount ? `<span>${meetingCount}</span>` : ''}</button><a href="${childDashboardHref('profile')}" data-route="profile" data-section="profile" class="family-topbar-profile" aria-label="Open child profile"><span class="family-topbar-avatar">${esc(initial)}</span><span><strong>Child account</strong><small>Child dashboard</small></span></a></div>`;
+    const topbarHome = `<a class="family-topbar-home" href="/?visit=home" aria-label="Ìdíléwa home">${brandLogo()}</a>`;
+    const sidebarBrand = `${brandLogo()}<small>Child Dashboard</small>`;
+    const drawerToggle = `<button class="family-topbar-menu" type="button" data-action="toggle-parent-drawer" aria-label="Open menu" aria-expanded="false" aria-controls="parent-drawer">${icon('menu', 20)}</button>`;
+    const drawer = `<div class="family-drawer" id="parent-drawer" hidden>
+      <button class="family-drawer-backdrop" type="button" data-action="close-parent-drawer" aria-label="Close menu" tabindex="-1"></button>
+      <aside class="family-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="parent-drawer-title">
+        <div class="family-drawer-head"><span class="family-drawer-brand">${brandLogo()}</span><button class="family-drawer-close" type="button" data-action="close-parent-drawer" aria-label="Close menu">${icon('close', 20)}</button></div>
+        <p class="family-drawer-title" id="parent-drawer-title">Child navigation</p>
+        <nav class="family-drawer-nav" aria-label="Child dashboard">${drawerLinks}</nav>
+        <div class="family-drawer-foot"><span class="family-drawer-avatar">${esc(initial)}</span><span class="family-drawer-user"><strong>${esc(name)}</strong><small>Child account</small></span><button class="family-drawer-signout" type="button" data-action="profile-sign-out">Sign out</button></div>
+      </aside>
+    </div>`;
+    return `<div class="family-workspace family-workspace-parent-dashboard family-workspace-parent-dashboard-reference child-workspace">
+      <aside class="family-sidebar"><a class="family-sidebar-brand" href="${childDashboardHref('overview')}" data-route="profile" data-section="overview" aria-label="Child dashboard home">${sidebarBrand}</a>
+        <nav class="family-sidebar-nav" aria-label="Child dashboard">${links}</nav>
+        <aside class="family-sidebar-note"><span>${icon('shield', 18)}</span><strong>Learn with care</strong><p>Your guardian approves tutor connections for a child account.</p></aside>
+        <button type="button" class="family-sidebar-user" aria-label="Sign out of child account" data-action="profile-sign-out"><span class="family-avatar">${esc(initial)}</span><span><strong>${esc(name)}</strong><small>Child · Sign out</small></span>${icon('arrow', 14)}</button>
+      </aside>
+      <div class="family-workspace-main"><header class="family-topbar">${drawerToggle}${topbarHome}${topbarTitle}${topbarActions}</header>
+        <div class="family-workspace-content">${content}</div>
+      </div>
+      ${drawer}
+    </div>`;
+  }
+
+  function renderChildDashboard(params = {}) {
+    const section = CHILD_DASHBOARD_SECTIONS.has(params?.section) ? params.section : 'overview';
+    const user = getCurrentUser();
+    const data = childDashboardData || {};
+    const fallbackName = getProfileDetails().name.trim() || user?.name || 'Learner';
+    const learner = data.learner
+      ? { ...data.learner, name: data.learner.name || fallbackName }
+      : { name: fallbackName, email: user?.email || '', points: state.points, streak: state.streak, guardianManaged: false, category: 'child' };
+    let content;
+    if (!childDashboardData) {
+      if (childDashboardError) {
+        content = `<header class="family-page-heading"><div><span class="family-eyebrow">Child dashboard</span><h1>Your dashboard could not be loaded.</h1><p>${esc(childDashboardError)}</p></div><div class="family-heading-actions"><button type="button" class="family-button family-button-primary" data-action="child-refresh-dashboard">${icon('refresh', 14)} Try again</button></div></header>`;
+      } else {
+        content = `<header class="family-page-heading"><div><span class="family-eyebrow">Child dashboard</span><h1>Loading your dashboard…</h1><p>Bringing in your tutors, requests and lessons.</p></div></header><section class="family-panel"><p class="family-empty-inline">Loading your tutors and requests…</p></section>`;
+      }
+    } else {
+      const body = renderChildDashboardSection(section, data, learner);
+      content = childDashboardError
+        ? `<div class="family-data-state is-error" role="alert"><span>${esc(childDashboardError)}</span></div>${body}`
+        : body;
+    }
+    return renderChildDashboardWorkspace(section, content, data);
+  }
+
+  function openChildTutorRequestModal(educatorId) {
+    const tutor = childAllTutors(childDashboardData).find((item) => item.id === educatorId);
+    if (!tutor) {
+      showToast('That tutor is no longer available. Refresh the tutor list and try again.', 'error');
+      return;
+    }
+    const guardianApproval = childDashboardData?.permissions?.requiresGuardianApproval !== false && childDashboardData?.category === 'child';
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-request-modal" role="dialog" aria-modal="true" aria-labelledby="childRequestTitle">
+      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close tutor request">${icon('close', 19)}</button>
+      <div class="family-tutor-modal-top">${renderTutorAvatar(tutor)}<div><span class="section-kicker">Tutor request</span><h2 id="childRequestTitle" tabindex="-1">Request ${esc(tutor.name || 'a tutor')}</h2><p>${esc([tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ') || 'Ìdíléwa tutor')}</p></div></div>
+      <p>Your tutor gets an email and a notification on their tutor dashboard as soon as you send this request.${guardianApproval ? ' Your parent or guardian also approves the connection first.' : ''}</p>
+      <form data-form="child-tutor-request" class="child-request-form" data-educator-id="${esc(tutor.id)}">
+        <label for="childTutorRequestMessage">What would you like help with? (optional)</label>
+        <textarea id="childTutorRequestMessage" name="message" rows="3" maxlength="500" placeholder="For example: I want to practise Yorùbá tones."></textarea>
+        <p class="child-request-hint">500 characters at most. Keep it general and do not share private details.</p>
+        <p class="family-auth-error" data-child-request-error role="alert" hidden></p>
+        <div class="family-tutor-modal-actions"><button type="submit" class="family-button family-button-primary">Send request ${icon('send', 14)}</button><button type="button" class="family-button" data-action="close-modal">Cancel</button></div>
+      </form>
+    </section></div>`;
+    document.getElementById('childRequestTitle')?.focus({ preventScroll: true });
+  }
+
+  function renderProfile(params = {}) {
+    const currentProfileUser = getCurrentUser();
+    if (currentProfileUser?.role === 'child') return renderChildDashboard(params);
     const profile = getProfileDetails();
     const name = profile.name.trim() || 'Learner';
     const initial = name.charAt(0).toUpperCase();
@@ -5036,6 +5359,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   let childZoomMeetingsLoaded = false;
   let childZoomMeetingsLoading = false;
   let childZoomMeetingsUserId = '';
+  let childDashboardData = null;
+  let childDashboardUserId = '';
+  let childDashboardError = '';
+  let childDashboardLoading = false;
+  let childTutorRequestSending = false;
   let parentDashboardLoading = false;
   let parentDashboardError = '';
   let parentDashboardRequest = 0;
@@ -5916,29 +6244,90 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
   }
 
-  async function loadChildrenZoomMeetings() {
+  async function loadChildrenZoomMeetings(force = false) {
     const user = getCurrentUser();
     if (!user || user.role !== 'child') return;
-    if (childZoomMeetingsUserId && childZoomMeetingsUserId !== user.id) {
+    if ((childZoomMeetingsUserId && childZoomMeetingsUserId !== user.id)
+      || (childDashboardUserId && childDashboardUserId !== user.id)) {
       childZoomMeetings = [];
       childZoomMeetingsLoaded = false;
       childZoomMeetingsUserId = '';
+      childDashboardData = null;
+      childDashboardUserId = '';
+      childDashboardError = '';
     }
-    if (childZoomMeetingsLoading || childZoomMeetingsLoaded) return;
+    if (childZoomMeetingsLoading || (childZoomMeetingsLoaded && !force)) return;
     childZoomMeetingsLoading = true;
+    childDashboardLoading = true;
+    childDashboardError = '';
+    if (parseLocation().page === 'profile') render();
     try {
       const data = await getRoleDashboard('/api/dashboard/child');
       if (getCurrentUser()?.id !== user.id) return;
+      childDashboardData = data && typeof data === 'object' ? data : {};
+      childDashboardUserId = user.id;
       childZoomMeetings = Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [];
       childZoomMeetingsLoaded = true;
       childZoomMeetingsUserId = user.id;
     } catch (error) {
-      childZoomMeetings = [];
+      childZoomMeetings = childZoomMeetingsLoaded ? childZoomMeetings : [];
+      childDashboardError = error instanceof Error ? error.message : 'Your child dashboard could not be loaded.';
       childZoomMeetingsLoaded = true;
+      childZoomMeetingsUserId = user.id;
     } finally {
       childZoomMeetingsLoading = false;
+      childDashboardLoading = false;
       const page = parseLocation().page;
       if (page === 'profile') render();
+    }
+  }
+
+  async function handleChildTutorRequestSubmit(form) {
+    if (childTutorRequestSending) return;
+    const educatorId = form.dataset.educatorId || '';
+    const message = String(new FormData(form).get('message') || '').trim().slice(0, 500);
+    const submitButton = form.querySelector('button[type="submit"]');
+    const errorElement = form.querySelector('[data-child-request-error]');
+    if (!educatorId) return;
+    childTutorRequestSending = true;
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = 'Sending request…';
+    }
+    if (errorElement) {
+      errorElement.textContent = '';
+      errorElement.hidden = true;
+    }
+    try {
+      const token = await getOptionalSessionAccessToken();
+      if (!token) throw new Error('Sign in again to send this request.');
+      const response = await fetch('/api/dashboard/child', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ action: 'request-tutor', educatorId, message }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Your request could not be sent.');
+      closeModal();
+      showToast(result.message || 'Request sent. Your tutor has been emailed and notified in their tutor dashboard.', 'success');
+      await loadChildrenZoomMeetings(true);
+      render();
+    } catch (error) {
+      const note = error instanceof Error ? error.message : 'Your request could not be sent.';
+      if (errorElement) {
+        errorElement.textContent = note;
+        errorElement.hidden = false;
+      } else showToast(note, 'error');
+      if (submitButton?.isConnected) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Send request';
+      }
+    } finally {
+      childTutorRequestSending = false;
     }
   }
 
@@ -7493,7 +7882,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'connect_teachers': return renderConnectTeachers();
       case 'connect_students': return renderConnectStudents();
       case 'voices': return renderVoices();
-      case 'profile': return renderProfile();
+      case 'profile': return renderProfile(params);
       case 'contact': return renderContact();
       case 'privacy': return renderPrivacy();
       default: return renderGeneric(page);
@@ -8031,8 +8420,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     if (params.lang && LANGUAGES.some((l) => l.id === params.lang)) state.currentLang = params.lang;
     if (params.level && ['beginner', 'intermediate', 'advanced', 'growing', 'fluent'].includes(params.level)) state.level = normalizeCourseLevel(params.level);
-    renderHeader(page);
-    renderMobileNav(page);
+    const childDashboardPage = page === 'profile' && currentUser?.role === 'child';
+    renderHeader(page, childDashboardPage);
+    renderMobileNav(page, childDashboardPage);
     const gradeTitle = page === 'voice-audio' ? getVoiceGradePath(params.grade)?.name : '';
     const title = page === 'index'
       ? 'Our Language. Our Future.'
@@ -8043,7 +8433,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const pageMarkup = assignUniqueRouteImages(page, renderPage(page, params))
       .replace(/(?:African )?Voice (?:African Language )?Trainer/gi, 'Voice Lessons')
       .replace(/Voice Studio/gi, 'Voice Lessons');
-    if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families') {
+    if (page === 'ai-conversation' || page.startsWith('tutor') || page.startsWith('parent') || page === 'families' || (page === 'profile' && currentUser?.role === 'child')) {
       document.body.dataset.page = page;
       document.getElementById('main').innerHTML = pageMarkup;
     } else if (page === 'index') {
@@ -8666,6 +9056,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     switch (action) {
+      case 'child-request-tutor':
+        openChildTutorRequestModal(el.dataset.id || '');
+        break;
+      case 'child-refresh-dashboard':
+        void loadChildrenZoomMeetings(true);
+        break;
       case 'toggle-parent-drawer':
         if (parentDrawerIsOpen()) closeParentDrawer({ restoreFocus: true });
         else openParentDrawer();
@@ -9949,6 +10345,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       void handleTutorZoomLessonSubmit(form);
       return;
     }
+    if (form.matches('[data-form="child-tutor-request"]')) {
+      event.preventDefault();
+      void handleChildTutorRequestSubmit(form);
+      return;
+    }
     const type = form.dataset.form;
     if (!type) return;
     event.preventDefault();
@@ -10369,12 +10770,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const data = await getRoleDashboard('/api/dashboard/child');
       if (getCurrentUser()?.id !== user.id) return;
       const next = Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [];
-      const changed = JSON.stringify(next) !== JSON.stringify(childZoomMeetings);
+      const before = JSON.stringify({ data: childDashboardData, meetings: childZoomMeetings });
+      childDashboardData = data && typeof data === 'object' ? data : {};
+      childDashboardUserId = user.id;
+      childDashboardError = '';
+      const changed = JSON.stringify({ data: childDashboardData, meetings: next }) !== before;
       childZoomMeetings = next;
       childZoomMeetingsLoaded = true;
       childZoomMeetingsUserId = user.id;
       if (changed && parseLocation().page === 'profile') render();
-    } catch (_) { /* keep the last loaded meetings */ }
+    } catch (_) { /* keep the last loaded dashboard */ }
   }
 
   window.setInterval(() => {

@@ -291,6 +291,13 @@ test('learner can ask a guardian to approve a tutor', async () => {
     const emailBody = JSON.parse(email.init.body);
     assert.equal(emailBody.to[0].email, 'parent@example.com');
     assert.match(emailBody.htmlContent, /guardian-connection\.html\?token=[0-9a-f]{64}/);
+
+    const tutorEmailCall = backend.calls.filter(({ url }) => url.origin === 'https://api.brevo.com')
+      .map(({ init }) => JSON.parse(init.body))
+      .find((body) => body.to?.[0]?.email === 'tutor@example.com');
+    assert.ok(tutorEmailCall, 'the tutor is emailed at once as well');
+    assert.match(tutorEmailCall.htmlContent, /Túndé/);
+    assert.match(tutorEmailCall.htmlContent, /Tomi|tones|Please help/);
   } finally {
     backend.restore();
     restoreSecrets();

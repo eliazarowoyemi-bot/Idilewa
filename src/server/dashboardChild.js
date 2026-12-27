@@ -19,6 +19,7 @@ import {
   sendGuardianEmail,
 } from './guardianConsent.js';
 import { lessonRoomUrl } from './lessonRoom.js';
+import { sendBrevoEmail } from './brevoEmail.js';
 import {
   bookingStatusFor,
   isMissingTable,
@@ -46,6 +47,45 @@ const TUTOR_ROLES = new Set(['educator', 'tutor']);
 const OPEN_STATUSES = ['pending_guardian', 'pending', 'approved'];
 const REQUEST_LIFETIME_MS = 14 * 24 * 60 * 60 * 1000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const TUTOR_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function tutorWorkspaceUrl() {
+  try {
+    return `${getProductionOrigin()}/educator-portal.html`;
+  } catch (_) {
+    return '/educator-portal.html';
+  }
+}
+
+// The tutor is told at once, both by email and on their own dashboard. The
+// dashboard notification is the pending connection row this request creates.
+async function notifyTutorOfLearnerRequest(educator, profile, message, guardianPending) {
+  const email = typeof educator?.email === 'string' ? educator.email.trim().toLowerCase() : '';
+  if (!email || !TUTOR_EMAIL_PATTERN.test(email)) {
+    console.error('[dashboard/child] Tutor request email skipped: the tutor has no valid email on file.');
+    return false;
+  }
+  const learnerName = profile.name || 'A learner';
+  const tutorName = educator.name || 'Tutor';
+  const focus = educator.teaching_focus ? ` for ${educator.teaching_focus}` : '';
+  const dashboardUrl = tutorWorkspaceUrl();
+  const noteText = message ? ` Their note: ${message}` : '';
+  const approvalText = guardianPending
+    ? ' Their parent or guardian must approve the request before lesson details can be shared.'
+    : '';
+  try {
+    await sendBrevoEmail({
+      to: email,
+      subject: `${learnerName} sent you a tutor request on Idilewa`,
+      text: `${learnerName} asked to connect with you${focus} on Idilewa.${noteText}${approvalText} Open your tutor dashboard to review the request: ${dashboardUrl}`,
+      html: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Idilewa tutor request</title><body style="margin:0;background:#f3f6f1;color:#20372b;font:16px/1.6 'Nunito',sans-serif"><main style="max-width:600px;margin:32px auto;background:#fff;padding:32px;border:1px solid #e4ebe2;border-radius:18px"><p style="color:#28734d;font-weight:bold;letter-spacing:1px">IDÍLẸ́WÀ · TUTOR REQUEST</p><h1 style="color:#173f32;font-size:24px">You have a new tutor request</h1><p><strong>${escapeEmailHtml(learnerName)}</strong> asked to connect with you${focus ? ` for <strong>${escapeEmailHtml(educator.teaching_focus)}</strong>` : ''} on Idilewa.</p>${message ? `<p style="background:#f4f8f4;border-radius:12px;padding:12px 14px">“${escapeEmailHtml(message)}”</p>` : ''}${guardianPending ? '<p>Their parent or guardian must approve the request before lesson details can be shared.</p>' : ''}<p><a href="${escapeEmailHtml(dashboardUrl)}" style="display:inline-block;background:#087744;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:bold">Open your tutor dashboard</a></p><p style="font-size:13px;color:#718076">A notification is also waiting in your tutor dashboard.</p><p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p></main></body></html>`,
+    });
+    return true;
+  } catch (error) {
+    console.error(`[dashboard/child] Tutor request email to ${tutorName} could not be sent.`, error);
+    return false;
+  }
+}
 
 async function requestTutor(admin, profile, res, body) {
   const educatorId = typeof body.educatorId === 'string' ? body.educatorId.trim() : '';
@@ -58,7 +98,7 @@ async function requestTutor(admin, profile, res, body) {
 
   const { data: educator, error: educatorError } = await admin
     .from('profiles')
-    .select('id,name,role,teaching_focus,tutor_directory_listed')
+    .select('id,name,role,email,teaching_focus,tutor_directory_listed')
     .eq('id', educatorId)
     .maybeSingle();
   if (educatorError) throw new GuardianConsentError(503, 'That tutor could not be checked.');
@@ -105,10 +145,11 @@ async function requestTutor(admin, profile, res, body) {
       }
       throw new GuardianConsentError(503, 'Your request could not be saved.');
     }
+    await notifyTutorOfLearnerRequest(educator, profile, message, false);
     return sendApiJson(res, 201, {
       status: 'pending',
       requestId: direct?.id || null,
-      message: `Request sent to ${educator.name || 'your tutor'}. They accept or decline it, then appear under My Tutors.`,
+      message: `Request sent to ${educator.name || 'your tutor'}. They have been emailed and notified in their tutor dashboard, and can accept or decline it.`,
     });
   }
 
@@ -167,9 +208,10 @@ async function requestTutor(admin, profile, res, body) {
     .from('educator_connection_requests')
     .update({ guardian_notified_at: new Date().toISOString() })
     .eq('id', created?.id || '');
+  await notifyTutorOfLearnerRequest(educator, profile, message, true);
 
   return sendApiJson(res, 202, {
-    message: `Request sent to your guardian. Once ${educator.name || 'your tutor'} is approved, your tutor can reply.`,
+    message: `Request sent to your guardian. ${educator.name || 'Your tutor'} has also been emailed and notified in their tutor dashboard; they can reply once approved.`,
   });
 }
 
@@ -645,9 +687,9 @@ export default async function handler(req, res) {
         .limit(25),
       admin
         .from('educator_connection_requests')
-        .select('id,educator_id,status,created_at,decided_at')
+        .select('id,educator_id,status,created_at,decided_at,initiated_by,learner_message')
         .eq('child_id', profile.id)
-        .in('status', ['pending', 'approved', 'declined', 'withdrawn', 'expired'])
+        .in('status', ['pending_guardian', 'pending', 'approved', 'declined', 'withdrawn', 'expired'])
         .order('created_at', { ascending: false })
         .limit(50),
       admin
@@ -680,7 +722,7 @@ export default async function handler(req, res) {
         .eq('tutor_directory_listed', true)
         .neq('id', profile.id)
         .order('name', { ascending: true })
-        .limit(50),
+        .limit(200),
     ]);
 
     if (meetingError || connectionError || progressError || codeError || voiceError || guardianError || directoryError) {
@@ -788,10 +830,13 @@ export default async function handler(req, res) {
       .filter((row) => educatorById.has(row.educator_id))
       .map((row) => ({
         id: row.id,
+        tutorId: row.educator_id,
         tutor: educatorById.get(row.educator_id).name || 'Tutor',
         status: row.status,
         requestedAt: row.created_at,
         decidedAt: row.decided_at || null,
+        initiatedBy: row.initiated_by || '',
+        message: row.learner_message || '',
       }));
 
     const connectedIds = new Set(
@@ -814,9 +859,16 @@ export default async function handler(req, res) {
     );
     const withBadge = (tutor) => ({
       ...tutor,
+      registered: true,
       verified: verification.get(tutor.id)?.verified === true,
       badged: verification.get(tutor.id)?.badged === true,
     });
+    // Badged tutors lead the child directory, then verified tutors, then every
+    // other registered tutor in name order.
+    const tutorOrder = (a, b) => Number(Boolean(b.badged)) - Number(Boolean(a.badged))
+      || Number(Boolean(b.verified)) - Number(Boolean(a.verified))
+      || String(a.name || '').localeCompare(String(b.name || ''));
+
 
     const category = categoryForRole(profile.role) || 'child';
     const metadata = await readLearnerMetadata(admin, profile.id);
@@ -862,9 +914,9 @@ export default async function handler(req, res) {
       feedbackAvailable,
       messageTemplates: MESSAGE_TEMPLATES,
       switchable: [{ id: profile.id, name: profile.name || 'Learner', category }],
-      tutors: tutors.map(withBadge),
+      tutors: tutors.map(withBadge).sort(tutorOrder),
       requests,
-      directory: directory.map(withBadge),
+      directory: directory.map(withBadge).sort(tutorOrder),
       progress: {
         completedLessons: analytics.completedLessons,
         codingSessions: analytics.codingSessions,

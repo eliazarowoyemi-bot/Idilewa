@@ -200,6 +200,7 @@ function tutorInitials(name) {
 }
 
 function verifiedBadge(tutor) {
+  if (tutor?.badged === true) return '<span class="pill verified" title="Every required document is on file and the badge fee is paid">Badged</span>';
   return tutor?.verified === true
     ? '<span class="pill verified" title="Identity, documents and safeguarding reviewed">Verified</span>'
     : '';
@@ -232,8 +233,8 @@ function tutorsPage() {
 function requestFormPage(tutor) {
   const child = state.data?.permissions?.requiresGuardianApproval !== false;
   return `${hero('Tutor request', 'Ask to connect', child
-    ? 'Your parent or guardian approves this first. The tutor sees nothing until they do.'
-    : 'This goes straight to your tutor. They accept or decline it, then appear under My Tutors.')}
+    ? 'Your tutor is emailed and notified in their tutor dashboard right away. Your parent or guardian also approves the connection first.'
+    : 'Your tutor is emailed and notified in their tutor dashboard right away. They accept or decline it, then appear under My Tutors.')}
     ${card(`Request ${tutor.name}`, `<label class="field"><span>What would you like help with? (optional)</span>
         <textarea id="tutor-message" maxlength="500" rows="4" placeholder="For example: I want to practise Yoruba tones."></textarea></label>
       <p class="muted"><small>${child ? 'Your guardian reads this note before deciding.' : 'Your tutor reads this note.'} 500 characters at most.</small></p>
@@ -241,7 +242,10 @@ function requestFormPage(tutor) {
 }
 
 function directoryPage() {
-  const directory = state.data?.directory || [];
+  const directory = [...(state.data?.directory || [])].sort((a, b) =>
+    Number(Boolean(b.badged)) - Number(Boolean(a.badged))
+    || Number(Boolean(b.verified)) - Number(Boolean(a.verified))
+    || String(a.name || '').localeCompare(String(b.name || '')));
   if (state.requestTutorId) {
     const tutor = directory.find((row) => row.id === state.requestTutorId);
     if (tutor) return requestFormPage(tutor);
@@ -258,8 +262,8 @@ function directoryPage() {
     </section>`).join('');
   const child = state.data?.permissions?.requiresGuardianApproval !== false;
   return `${hero('Find a tutor', 'Find a Tutor', child
-    ? 'Every request goes to your parent or guardian first. No tutor can see it until they approve.'
-    : 'Request any tutor directly. They accept or decline, then appear under My Tutors.')}
+    ? 'Badged tutors come first, followed by every registered tutor. Your tutor is notified at once, and your parent or guardian approves the connection.'
+    : 'Badged tutors come first, followed by every registered tutor. Request any tutor directly; they are emailed and notified at once.')}
     <div class="grid">${cards}</div>
     <div class="actions"><a class="market-link" href="/tutors">Browse the tutor marketplace</a></div>`;
 }

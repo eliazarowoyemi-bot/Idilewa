@@ -7,7 +7,7 @@ const styles = await readFile(new URL('../styles.css', import.meta.url), 'utf8')
 const support = await readFile(new URL('../src/supportAssistant.css', import.meta.url), 'utf8');
 
 function navSource() {
-  const start = app.indexOf('function renderMobileNav(page) {');
+  const start = app.search(/function renderMobileNav\(page[^)]*\) \{/);
   assert.ok(start > 0, 'the tab bar is built in renderMobileNav');
   const end = app.indexOf('function renderFooter(', start);
   assert.ok(end > start, 'the bar code ends before the footer');

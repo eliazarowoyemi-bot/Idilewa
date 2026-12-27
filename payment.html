@@ -132,11 +132,6 @@
               <strong>Bank</strong>
               <span>Transfer</span>
             </button>
-            <button class="payment-method" type="button" role="radio" aria-checked="false" data-payment-method="other">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
-              <strong>Other</strong>
-              <span>Methods</span>
-            </button>
           </div>
           <section class="card-details" id="stripeCheckout" aria-labelledby="stripeCheckoutTitle">
             <div class="card-details-head">
@@ -153,6 +148,12 @@
               <a href="/parents.html#/parent-login">Sign In To Your Parent Account</a>
               <a href="/parents.html#/parent-signup">Create A Parent Account</a>
             </div>
+          </section>
+          <section class="bank-transfer-panel" id="bankTransferPanel" hidden aria-labelledby="bankTransferTitle">
+            <div class="card-details-head">
+              <h3 id="bankTransferTitle">Bank Transfer</h3>
+            </div>
+            <div id="bankTransferContent"></div>
           </section>
           <p class="card-security">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z" fill="currentColor"/></svg>

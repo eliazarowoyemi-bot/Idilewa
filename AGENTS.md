@@ -224,6 +224,15 @@ The plan cards stack below 960px and keep every part: flourish, price, period, s
 
 Plans and checkout exist only as standalone pages. The app shell redirects `#/pricing` to `/pricing.html` and `#/payment` to `/payment.html` in `render()` and has no pricing view of its own; `tests/pricingPage.test.js` fails if `app.js` renders one again. The FAQ and support-assistant knowledge carry the same three plans and prices, so a price change means updating `src/billingCatalog.js`, `src/faqKnowledge.js` and `src/supportAssistantKnowledge.js` together.
 
+## Bank Transfer Payments
+
+`/payment` has a manual Bank Transfer tab backed by `readBankTransferConfig` in `src/server/billing.js` and `renderBankTransferPanel` in `src/paymentPage.js`. The bank tab never calls Stripe. It shows signed-in parents the account name, account number, sort code, the amount in the bank currency and a payment reference, plus copy details and email payment proof actions.
+
+- Vercel variables: `IDILEWA_BANK_NAME`, `IDILEWA_BANK_ACCOUNT_NAME` and `IDILEWA_BANK_ACCOUNT_NUMBER` are required; the tab shows a support message until all three exist. `IDILEWA_BANK_SORT_CODE`, `IDILEWA_BANK_ROUTING_NUMBER`, `IDILEWA_BANK_IBAN`, `IDILEWA_BANK_SWIFT`, `IDILEWA_BANK_CURRENCY` and `IDILEWA_BANK_INSTRUCTIONS` are optional. `SUPPORT_EMAIL` receives the proof.
+- These are public business details, not secrets, and the server reads them at request time through `GET /api/payments/config`. Adding or changing them in Vercel needs a new deployment; they are never baked into `dist/`.
+- Bank details saved in Vercel do not activate Stripe. Card and Link still use Stripe, and they only charge when the Stripe account reports `charges_enabled: true`. Check it with `GET /api/payments/config?diagnose=1`; the account's bank and payout details belong in the Stripe Dashboard, not Vercel.
+- The payment tables accept ngn and usd by default. Apply `supabase/migrations/20261226140000_checkout_currencies.sql` before selling in GBP, EUR, JPY, CAD or AUD by card; without it the payment row fails its currency constraint.
+
 ## Family Task Delivery
 
 A task is written to `family_tasks` first and delivered second, in `deliverAssignment` (`src/server/familyTasksHandler.js`). The dashboard notification is the fallback that always works; email is the extra.

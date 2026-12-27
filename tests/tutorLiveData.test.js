@@ -337,6 +337,20 @@ test('an approved family shows its photo, bio and guardian; a pending request do
   assert.equal(pending.guardianName, '');
 });
 
+test('a learner-sent request reaches the tutor dashboard while the guardian is still deciding', () => {
+  const mapped = mapTutorDashboard({
+    requests: [
+      { id: 'c9', childId: 'k9', learner: 'Tomi', status: 'pending_guardian', initiatedBy: 'learner', learnerMessage: 'Please help with tones.' },
+    ],
+  });
+  assert.equal(mapped.learners.length, 1);
+  assert.equal(mapped.learners[0].name, 'Tomi');
+  assert.equal(mapped.learners[0].status, 'Pending');
+  assert.equal(mapped.learners[0].guardianApprovalPending, true);
+  assert.equal(mapped.learners[0].avatarUrl, null, 'a pending learner request stays name-only');
+  assert.equal(mapped.learners[0].guardianName, '');
+});
+
 test('a family photo reaches the learner card markup, and initials remain the fallback', () => {
   assert.match(page, /function avatar\(p\)\{[^}]*avatarUrl/);
   assert.match(page, /avatar-photo/);

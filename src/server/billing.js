@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
-import { getPlanQuote } from '../billingCatalog.js';
+import { getCurrency, getPlanQuote } from '../billingCatalog.js';
 import {
   createGuardianAdmin,
   escapeEmailHtml,
@@ -130,6 +130,46 @@ export function readStripePublishableKey(env = process.env) {
   return '';
 }
 
+function cleanPublicText(value, maxLength = 240) {
+  if (typeof value !== 'string') return '';
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  return cleaned.length <= maxLength ? cleaned : cleaned.slice(0, maxLength).trim();
+}
+
+/**
+ * Public bank-transfer details shown on the payment page. These are business
+ * account details, never secrets; they are read at run time so an operator can
+ * set them in Vercel without rebuilding. The panel only becomes available when
+ * the bank name, account name and account number are all present.
+ */
+export function readBankTransferConfig(env = process.env) {
+  const bankName = cleanPublicText(env.IDILEWA_BANK_NAME, 100);
+  const accountName = cleanPublicText(env.IDILEWA_BANK_ACCOUNT_NAME, 120);
+  const accountNumber = cleanPublicText(env.IDILEWA_BANK_ACCOUNT_NUMBER, 60);
+  const sortCode = cleanPublicText(env.IDILEWA_BANK_SORT_CODE, 30);
+  const routingNumber = cleanPublicText(env.IDILEWA_BANK_ROUTING_NUMBER, 30);
+  const iban = cleanPublicText(env.IDILEWA_BANK_IBAN, 60);
+  const swift = cleanPublicText(env.IDILEWA_BANK_SWIFT, 30);
+  const instructions = cleanPublicText(env.IDILEWA_BANK_INSTRUCTIONS, 400);
+  const configuredCurrency = cleanPublicText(env.IDILEWA_BANK_CURRENCY, 3).toUpperCase();
+  const bankCurrency = getCurrency(configuredCurrency) ? configuredCurrency : '';
+  const configuredSupport = cleanPublicText(env.SUPPORT_EMAIL, 254).toLowerCase();
+  const supportEmail = EMAIL_PATTERN.test(configuredSupport) ? configuredSupport : 'idilewa2026@gmail.com';
+  return {
+    available: Boolean(bankName && accountName && accountNumber),
+    bankName,
+    accountName,
+    accountNumber,
+    sortCode,
+    routingNumber,
+    iban,
+    swift,
+    bankCurrency,
+    instructions,
+    supportEmail,
+  };
+}
+
 function redactStripeSecrets(value) {
   return String(value || '').replace(/(sk|rk)_(live|test)_[A-Za-z0-9_]+/g, '[redacted]')
     .replace(/whsec_[A-Za-z0-9_]+/g, '[redacted]');
@@ -155,8 +195,10 @@ export function describeCheckoutStripeError(error) {
   if (error.statusCode === 403 || error.type === 'StripePermissionError') {
     return new GuardianConsentError(503, 'The Stripe key does not have permission to start checkout. Use the live secret key, or allow Checkout Sessions and Customers access.');
   }
-  if (/live charges|activate your account|account.*(disabled|review)|charges_enabled/i.test(message)) {
-    return new GuardianConsentError(503, 'Stripe is not ready for live payments yet. Finish Stripe account activation in your Stripe Dashboard, then try again.');
+  if (error.code === 'testmode_charges_only'
+    || error.code === 'account_inactive'
+    || /live charges|test charges|activate your account|account.*(disabled|review|inactive|not.*active)|charges_enabled|not.*activated/i.test(message)) {
+    return new GuardianConsentError(503, 'Stripe has not activated live payments for this account yet. Finish Stripe account activation in your Stripe Dashboard, then try again.');
   }
   if (/\blink\b/i.test(message) && /\bcard\b/i.test(message)) {
     return new GuardianConsentError(503, 'Stripe Link needs card payments enabled. Enable Link in your Stripe payment method settings, then try again.');
@@ -167,17 +209,34 @@ export function describeCheckoutStripeError(error) {
   return new GuardianConsentError(502, 'Stripe could not prepare the payment form. Please try again.');
 }
 
+function requirementNames(value) {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 20) : [];
+}
+
+export function summarizeStripeAccount(account = {}) {
+  const requirements = account.requirements || {};
+  return {
+    stripeAccountId: typeof account.id === 'string' ? account.id : null,
+    stripeAccountCountry: typeof account.country === 'string' ? account.country : null,
+    stripeAccountType: typeof account.type === 'string' ? account.type : null,
+    stripeChargesEnabled: Boolean(account.charges_enabled),
+    stripePayoutsEnabled: Boolean(account.payouts_enabled),
+    stripeDetailsSubmitted: Boolean(account.details_submitted),
+    stripeAccountStatus: account.charges_enabled ? 'ready' : 'account-not-active',
+    stripeDisabledReason: typeof requirements.disabled_reason === 'string' ? requirements.disabled_reason : null,
+    stripeRequirementsDue: requirementNames(requirements.currently_due),
+    stripeRequirementsPastDue: requirementNames(requirements.past_due),
+    stripeRequirementsPending: requirementNames(requirements.pending_verification),
+  };
+}
+
 async function stripeAccountDiagnostic(secretKey) {
   if (secretKey.status !== 'ready') return { stripeAccountStatus: 'secret-key-not-usable' };
   try {
     const stripe = createStripeClient();
     const account = await stripe.accounts.retrieve();
     const live = readStripeSecretKey().startsWith('sk_live_') || readStripeSecretKey().startsWith('rk_live_');
-    return {
-      stripeKeyMode: live ? 'live' : 'test',
-      stripeChargesEnabled: Boolean(account?.charges_enabled),
-      stripeAccountStatus: account?.charges_enabled ? 'ready' : 'account-not-active',
-    };
+    return { stripeKeyMode: live ? 'live' : 'test', ...summarizeStripeAccount(account) };
   } catch (error) {
     console.error('[payments/config] Stripe account check failed.', stripeErrorLog(error));
     if (error?.statusCode === 401 || error?.type === 'StripeAuthenticationError') {
@@ -202,6 +261,7 @@ export async function configHandler(req, res) {
     checkoutReady: secretKey.status === 'ready',
     secretKeyStatus: secretKey.status,
     secretKeyVariable: secretKey.variable,
+    bankTransfer: readBankTransferConfig(),
   };
   if (readQuery(req, 'diagnose') === '1') {
     Object.assign(body, await stripeAccountDiagnostic(secretKey));
@@ -666,12 +726,22 @@ export async function checkoutHandler(req, res) {
           .select('id')
           .maybeSingle();
         if (error) {
+          console.error('[payments/checkout] Payment record could not be created.', {
+            code: error.code,
+            message: String(error.message || '').slice(0, 300),
+          });
           if (error.code === '23505') {
             throw new GuardianConsentError(409, 'Another checkout is still open. Refresh the page and try again.');
           }
+          if (error.code === '23514') {
+            throw new GuardianConsentError(400, 'The selected plan or currency is not accepted by the payment system. Choose another currency and try again.');
+          }
           throw new GuardianConsentError(503, 'Your checkout could not be prepared. Please try again.');
         }
-        if (!data?.id) throw new GuardianConsentError(503, 'Your checkout could not be prepared. Please try again.');
+        if (!data?.id) {
+          console.error('[payments/checkout] Payment record insert returned no id.');
+          throw new GuardianConsentError(503, 'Your checkout could not be prepared. Please try again.');
+        }
         attempt = {
           id: data.id,
           parent_user_id: profile.id,

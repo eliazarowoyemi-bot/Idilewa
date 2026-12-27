@@ -252,13 +252,18 @@ securely in Vercel Production:
 | `ZOOM_CLIENT_ID` | Zoom Server-to-Server OAuth client ID. |
 | `ZOOM_CLIENT_SECRET` | Zoom Server-to-Server OAuth client secret. |
 | `APP_BASE_URL` | Must remain `https://idilewa.com` so consent and checkout return links use the canonical host. |
+| `IDILEWA_BANK_NAME`, `IDILEWA_BANK_ACCOUNT_NAME`, `IDILEWA_BANK_ACCOUNT_NUMBER` | Public bank details for the manual Bank Transfer tab. The tab shows a support message until all three are set. |
+| `IDILEWA_BANK_SORT_CODE`, `IDILEWA_BANK_ROUTING_NUMBER`, `IDILEWA_BANK_IBAN`, `IDILEWA_BANK_SWIFT`, `IDILEWA_BANK_CURRENCY`, `IDILEWA_BANK_INSTRUCTIONS` | Optional extra bank details and the bank account currency shown on the Bank Transfer tab. |
 
 The payment API validates all six Zoom, Brevo, and Stripe server secrets at
 startup; the publishable key is public and is not one of those secrets.
 Apply `supabase/migrations/20261202100000_zoom_session_bookings.sql` followed by
-`supabase/migrations/20261202130000_usd_embedded_checkout.sql` before enabling
+`supabase/migrations/20261202130000_usd_embedded_checkout.sql`, followed by
+`supabase/migrations/20261226140000_checkout_currencies.sql`, before enabling
 the updated checkout (`npx supabase db push` after linking the Supabase
-project). The migration preserves existing NGN payment history and active NGN
+project). The currency migration allows every currency the pricing catalogue can
+charge in the payment and subscription tables; without it, GBP/EUR/JPY/CAD/AUD
+checkouts fail before Stripe is called. The migration preserves existing NGN payment history and active NGN
 subscriptions while new Premium ($49/month, $490/year) and Family
 ($29/month, $290/year) subscriptions use USD. Prices are configured server-side
 with inline Stripe `price_data`; no `STRIPE_PRICE_*` environment variables or
