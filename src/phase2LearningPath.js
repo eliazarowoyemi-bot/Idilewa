@@ -23,6 +23,7 @@ import { getPronunciationGuide } from './legacyLearningEngine.js';
 import { speakPhrase as speakPhraseAudio } from './phraseSpeech.js';
 import { assessSpeech, startSpeechRecording } from './voiceAssessment.js';
 import { renderSpeechScorecard } from './speechScorecard.js';
+import { getOptionalSessionAccessToken } from './supabaseClient.js';
 
 const STAGES = [
   'Welcome & greetings',
@@ -900,13 +901,16 @@ export function initPhase2Learning(ctx = {}) {
       try {
         const { blob, acoustic } = await session.stop();
         if (operation !== runnerSpeechOperation || !runnerState.open) return;
+        const accessToken = await getOptionalSessionAccessToken().catch(() => '');
         const result = await assessSpeech({
           recording: blob,
           expected: ex.native,
           language: runnerState.lang,
           lessonId: runnerState.stageIndex + 1,
+          lessonKey: `${runnerState.lang}:${runnerState.stageIndex + 1}`,
           translation: ex.english,
           acoustic,
+          accessToken,
         });
         if (operation !== runnerSpeechOperation || !runnerState.open) return;
         runnerState.speechResult = result;

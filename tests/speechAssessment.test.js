@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
-import { assessPronunciation, compareContourTones, normalizedPitchLevels } from '../src/speechAssessment.js';
+import {
+  assessPronunciation,
+  compareContourTones,
+  fluencyFromAcoustic,
+  normalizedPitchLevels,
+  soundAccuracyFor,
+  speechSoundUnits,
+} from '../src/speechAssessment.js';
 import { assessSpeech } from '../src/voiceAssessment.js';
 import { detectPitch, frameRms } from '../src/pitchAnalysis.js';
 import { renderSpeechScorecard } from '../src/speechScorecard.js';
+import { awardSpeechXp } from '../src/server/learningXp.js';
 
 function toneAcoustic(levels) {
   const pitchSamples = levels.flatMap((level) => Array.from({ length: 12 }, () => 100 + level * 45));
@@ -87,6 +95,17 @@ test('voice activity lifts a truncated transcript over the pass line', () => {
   assert.equal(result.wordAccuracy >= 70, true);
 });
 
+test('sound accuracy catches a dropped syllable and flow follows pace and voice', () => {
+  assert.deepEqual(speechSoundUnits('Ẹ káàsán'), ['e', 'kaa', 'sa', 'n']);
+  assert.equal(soundAccuracyFor('Ẹ káàsán', 'Ẹ káàsán'), 100);
+  assert.ok(soundAccuracyFor('Ẹ káàsán', 'káàsán') < 100);
+  assert.ok(soundAccuracyFor('Ẹ káàsán', 'Báwo ni') < 50);
+  const steady = fluencyFromAcoustic({ durationMs: 900, voicedRatio: 0.8 }, 4);
+  const gappy = fluencyFromAcoustic({ durationMs: 4_000, voicedRatio: 0.15 }, 4);
+  assert.ok(steady > gappy);
+  assert.equal(fluencyFromAcoustic(null, 4), null);
+});
+
 test('tone comparison normalises the speaker register', () => {
   const target = [{ tone: 'M' }, { tone: 'H' }, { tone: 'M' }, { tone: 'L' }];
   const highVoice = [200, 260, 200, 160];
@@ -123,8 +142,11 @@ test('the scorecard renders every metric, the tone trace and an escaped phrase',
   }[character]));
   const html = renderSpeechScorecard(result, { escape });
   assert.match(html, /data-status="pass"/);
+  assert.match(html, /Overall/);
   assert.match(html, /Words/);
   assert.match(html, /Tones/);
+  assert.match(html, /Sounds/);
+  assert.match(html, /Flow/);
   assert.match(html, /Clarity/);
   assert.match(html, /\+10 XP/);
   assert.match(html, /speech-score__trace-expected/);
@@ -146,7 +168,9 @@ async function withServer(handler, run) {
 
 test('the browser client posts one multipart recording and returns the server verdict', async () => {
   let received = '';
+  let authorization = '';
   await withServer(async (req, res) => {
+    authorization = req.headers.authorization || '';
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     received = Buffer.concat(chunks).toString('utf8');
@@ -168,6 +192,8 @@ test('the browser client posts one multipart recording and returns the server ve
       expected: 'Ẹ káàsán',
       language: 'yo-NG',
       lessonId: 3,
+      lessonKey: 'yo:beginner:3',
+      accessToken: 'learner-token',
       acoustic: { durationMs: 1_200, voicedRatio: 0.8, pitchSamples: [140, 180] },
       window: { fetch: (path, init) => fetch(`${base}${path}`, init) },
     });
@@ -178,7 +204,15 @@ test('the browser client posts one multipart recording and returns the server ve
   assert.match(received, /name="expected"/);
   assert.match(received, /name="language"/);
   assert.match(received, /name="lessonId"/);
+  assert.match(received, /name="lessonKey"/);
   assert.match(received, /name="acoustic"/);
+  assert.equal(authorization, 'Bearer learner-token');
+});
+
+test('XP is never awarded to an anonymous caller', async () => {
+  const result = await awardSpeechXp({ req: { headers: {} }, lessonId: 'yo:beginner:1' });
+  assert.equal(result.awarded, 0);
+  assert.match(result.note, /sign in/i);
 });
 
 test('a refused check keeps the server sentence for the learner', async () => {

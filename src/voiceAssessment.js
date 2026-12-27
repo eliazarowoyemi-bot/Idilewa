@@ -225,8 +225,10 @@ export async function assessSpeech({
   expected,
   language = 'yo',
   lessonId = null,
+  lessonKey = '',
   translation = '',
   acoustic = null,
+  accessToken = '',
   window: browserWindow = globalThis.window,
 } = {}) {
   const phrase = String(expected ?? '').trim();
@@ -238,14 +240,17 @@ export async function assessSpeech({
   form.append('expected', phrase);
   form.append('language', normalizeLanguageCode(language));
   if (lessonId !== null && lessonId !== undefined) form.append('lessonId', String(lessonId));
+  if (lessonKey) form.append('lessonKey', String(lessonKey).slice(0, 120));
   if (translation) form.append('translation', String(translation).slice(0, 500));
   if (acoustic) form.append('acoustic', JSON.stringify(acoustic));
 
   const fetchImpl = browserWindow?.fetch || globalThis.fetch;
+  const headers = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
   const response = await fetchImpl('/api/assess-speech', {
     method: 'POST',
     body: form,
     cache: 'no-store',
+    headers,
   });
 
   let result;

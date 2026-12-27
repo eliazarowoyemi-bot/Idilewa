@@ -4,6 +4,7 @@ import { chargeAndRespond } from '../../src/server/learningCredits.js';
 import { getGeminiConfig } from '../../src/server/aiConversation.js';
 import { synthesizeSpeech, transcribeAudio, translateText as translateWithBackup } from '../../src/server/voiceService.js';
 import { assessPronunciation, normalizeLanguageCode } from '../../src/speechAssessment.js';
+import { awardSpeechXp } from '../../src/server/learningXp.js';
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
@@ -12,7 +13,7 @@ const MULTIPART_FIELDS = {
   voices: new Set(['name', 'description', 'language', 'reference_text', 'start_s', 'end_s', 'consent_prompt_id', 'file']),
   'speech/clone': new Set(['text', 'language', 'reference_text', 'model', 'fast', 'normalize', 'reference_audio']),
   transcriptions: new Set(['language', 'timestamps', 'response_format', 'keyterms', 'domain', 'format', 'file']),
-  assess: new Set(['audio', 'file', 'expected', 'language', 'lessonId', 'translation', 'acoustic']),
+  assess: new Set(['audio', 'file', 'expected', 'language', 'lessonId', 'lessonKey', 'translation', 'acoustic']),
 };
 const ALLOWED_ORIGINS = new Set([
   'https://www.idilewa.com',
@@ -314,11 +315,12 @@ function transcriptionTextFrom(payload) {
  * the studio cannot. A silent clip is a valid result, not a provider failure,
  * so it still reaches the assessment as "no speech".
  */
-async function serveAssessment({ body, apiKey, searchParams, res }) {
+async function serveAssessment({ req, body, apiKey, searchParams, res }) {
   const file = body.get('audio') || body.get('file');
   const expected = String(body.get('expected') || '').trim();
   const language = normalizeLanguageCode(String(body.get('language') || 'en'));
   const lessonId = String(body.get('lessonId') || '').slice(0, 40) || null;
+  const lessonKey = String(body.get('lessonKey') || '').trim().slice(0, 120);
   const translation = String(body.get('translation') || '').trim().slice(0, 500);
   const acoustic = acousticFromField(body.get('acoustic'));
   const audio = Buffer.from(await file.arrayBuffer());
@@ -379,6 +381,18 @@ async function serveAssessment({ body, apiKey, searchParams, res }) {
     translation,
   });
   result.provider = provider;
+  if (result.status === 'passed') {
+    const award = await awardSpeechXp({
+      req,
+      lessonId: lessonKey || result.lessonId,
+      score: result.overall,
+      language: result.language,
+      points: result.xpAwarded,
+    });
+    result.xpAwarded = award.awarded;
+    result.xpTotal = award.total;
+    result.xpNote = award.note;
+  }
   if (!result.translation && language !== 'en') {
     try {
       const translated = await translateWithBackup({
@@ -1014,7 +1028,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST' && path === 'assess') {
     try {
-      return await serveAssessment({ body, apiKey, searchParams, res });
+      return await serveAssessment({ req, body, apiKey, searchParams, res });
     } catch (error) {
       const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
       console.error('[assess] Pronunciation check failed.', {

@@ -68,6 +68,27 @@
   font-variant-numeric: tabular-nums;
 }
 
+.speech-score__xp.is-note {
+  background: color-mix(in srgb, var(--id-ink, var(--p1-ink, #0F172A)) 8%, transparent);
+  color: var(--id-ink-soft, var(--p1-ink-muted, #475569));
+}
+
+.speech-score__overall {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--id-border-hairline, rgba(15, 23, 42, 0.08));
+  background: var(--id-surface-card, var(--p1-surface, #FFFFFF));
+  color: var(--id-ink-soft, var(--p1-ink-muted, #475569));
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.speech-score__overall b {
+  color: var(--id-ink, var(--p1-ink, #0F172A));
+  font-weight: 800;
+}
+
 .speech-score__target,
 .speech-score__heard {
   margin: 0;

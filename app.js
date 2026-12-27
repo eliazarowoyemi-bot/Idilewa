@@ -7426,13 +7426,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           const lesson = trainerLessonFor(lessonId, language);
           const expected = lesson?.phrase || '';
           if (!expected) throw new Error('This lesson has no phrase to compare against.');
+          const accessToken = await getOptionalSessionAccessToken().catch(() => '');
           const result = await assessSpeech({
             recording,
             expected,
             language,
             lessonId,
+            lessonKey: `${language}:${state.trainer.level}:${lessonId}`,
             translation: lesson?.translation || '',
             acoustic,
+            accessToken,
           });
           if (operation !== voicePracticeOperation
             || completionKey && voicePracticeRouteKey() !== completionKey) return;

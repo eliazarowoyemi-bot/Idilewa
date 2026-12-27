@@ -260,17 +260,19 @@ A task is written to `family_tasks` first and delivered second, in `deliverAssig
 
 ## Pronunciation Assessment
 
-Recording is evidence, not a result. A lesson completes, unlocks the next stage and awards XP only after `/api/assess-speech` returns `status: 'passed'`; the server transcribes the clip and compares words, tones and clarity.
+Recording is evidence, not a result. A lesson completes, unlocks the next stage and awards XP only after `/api/assess-speech` returns `status: 'passed'`; the server transcribes the clip and compares words, tones, sounds and flow.
 
 - `src/speechAssessment.js` is the pure scoring engine (`assessPronunciation`, `compareContourTones`, `normalizedPitchLevels`). It is shared by the browser and the serverless handler, so it must stay free of DOM and network code.
 - `src/pitchAnalysis.js` owns the autocorrelation detector and RMS helper used by the tone studio, the live recorder and the tests. One detector, not two.
 - `src/voiceAssessment.js` is the browser side: `startSpeechRecording` records one phrase with a 10-second ceiling and returns the blob plus its acoustic profile (`voicedRatio`, `averageRms`, `durationMs`, `pitchSamples`); `assessSpeech` posts them to `/api/assess-speech`.
-- `src/speechScorecard.js` renders the words, tones, clarity, the expected-versus-heard tone trace and Momo's correction. Styles live in `styles/speech-scorecard.css`, imported by `app.js` and `src/homeAppShell.js`.
+- `src/speechScorecard.js` renders words, tones, sounds, flow, clarity, the overall score, the expected-versus-heard tone trace and Momo's correction. Styles live in `styles/speech-scorecard.css`, imported by `app.js` and `src/homeAppShell.js`.
 - `/api/assess-speech` is a Vercel rewrite onto `api/plotweaver/assess`. It is not a new function file, because the Hobby plan allows twelve. The handler transcribes through Plotweaver first, falls back to the Gemini voice service, then scores locally. It charges the voice credit and is multipart-only.
+- The score weights are words 40%, tones 30%, sounds 20% and flow 10%. Missing signals are removed and the remaining weights are renormalised. Sounds are a syllable-level approximation (`soundAccuracyFor`), not a phoneme model; do not rename the metric to phonemes until a real acoustic model is in place.
 - Tone accuracy needs `acoustic.pitchSamples`. When they are missing, the scorecard says "Not scored" and a phrase with tone marks can still pass on words alone; never invent a tone percentage.
-- A silent clip is `no_speech`, never a pass. The threshold copies live in `src/speechAssessment.js` (`PASS_WORDS`, `PASS_TONES`, `PASS_CLARITY`); change them there, not in a page.
+- A silent or noisy clip is `no_speech` or `unclear`, never a pass. Clarity gates a retry and is not part of the overall score, so background noise does not quietly lower a learner's mark. Thresholds live in `src/speechAssessment.js` (`PASS_WORDS` 80, `PASS_TONES` 70, `PASS_OVERALL` 80, `PASS_CLARITY` 45); change them there, not in a page.
+- XP is server-awarded. The browser sends the learner's bearer token and a stable `lessonKey`; `src/server/learningXp.js` verifies the session and calls `award_speech_xp`, which writes the `speech_xp_awards` ledger and increments `profiles.points`. The unique key on `(user_id, lesson_id)` stops repeat passes farming points. The migration is `supabase/migrations/20261227090000_speech_xp_awards.sql`; without it the scorecard says XP could not be saved, so apply it before deploying this change.
 - Both speaking surfaces use it: the Speaking Practice page in `app.js` (`#/voice-practice`) and the phase 2 flashcard runner in `src/phase2LearningPath.js`. The flashcard Check button stays disabled until the recording passes.
-- `tests/speechAssessment.test.js` covers pass, wrong words, wrong tones, silence, partial transcripts, pitch detection, escaping and the real multipart client. `tests/voicePracticeInterface.test.js` and `tests/introMotion.test.js` assert the new gating copy.
+- `tests/speechAssessment.test.js` covers pass, wrong words, wrong tones, silence, partial transcripts, sound/flow scoring, anonymous XP refusal, pitch detection, escaping and the real multipart client. `tests/voicePracticeInterface.test.js` and `tests/introMotion.test.js` assert the new gating copy.
 
 ## Phone Tab Bar
 

@@ -60,6 +60,10 @@ export function renderSpeechScorecard(result, { escape = defaultEscape } = {}) {
   const status = STATUS_COPY[result.status] || STATUS_COPY.needs_improvement;
   const heard = String(result.recognised || '').trim();
   const translation = String(result.translation || '').trim();
+  const overall = scoreValue(result.overall);
+  const xp = result.xpAwarded
+    ? `+${Number(result.xpAwarded)} XP`
+    : String(result.xpNote || '').trim();
   const toneHint = result.toneVerified === false && result.toneAccuracy === null
     ? 'Record with a microphone so the rise and fall can be checked.'
     : '';
@@ -67,13 +71,16 @@ export function renderSpeechScorecard(result, { escape = defaultEscape } = {}) {
     <section class="speech-score" data-status="${status.tone}" aria-live="polite">
       <header class="speech-score__head">
         <span class="speech-score__status"><span aria-hidden="true">${status.icon}</span>${escape(status.label)}</span>
-        ${result.status === 'passed' && result.xpAwarded ? `<span class="speech-score__xp">+${Number(result.xpAwarded)} XP</span>` : ''}
+        ${overall !== null ? `<span class="speech-score__overall">Overall <b>${overall}%</b></span>` : ''}
+        ${xp ? `<span class="speech-score__xp${result.xpAwarded ? '' : ' is-note'}">${escape(xp)}</span>` : ''}
       </header>
       <p class="speech-score__target"><span>Say</span> <strong lang="${escape(result.language || '')}">${escape(result.expected || '')}</strong>${translation ? ` <span>·</span> ${escape(translation)}` : ''}</p>
       <p class="speech-score__heard"><span>Heard</span> <strong>${heard ? `“${escape(heard)}”` : 'Nothing yet'}</strong></p>
       <dl class="speech-score__metrics">
         ${metric('Words', result.wordAccuracy)}
         ${metric('Tones', result.toneAccuracy, toneHint)}
+        ${metric('Sounds', result.soundAccuracy)}
+        ${metric('Flow', result.fluency)}
         ${metric('Clarity', result.clarity)}
       </dl>
       ${toneTrace(result.toneTrace)}

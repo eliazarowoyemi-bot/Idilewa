@@ -28,9 +28,11 @@ const LANGUAGE_ALIASES = Object.freeze({
 });
 
 const TONE_VALUES = Object.freeze({ H: 0.95, M: 0.55, L: 0.18 });
-const PASS_WORDS = 60;
-const PASS_TONES = 60;
+const PASS_WORDS = 80;
+const PASS_TONES = 70;
+const PASS_OVERALL = 80;
 const PASS_CLARITY = 45;
+const XP_PER_PASS = 10;
 const MIN_PITCH_RANGE_HZ = 18;
 const MAX_PITCH_SAMPLES = 500;
 
@@ -302,6 +304,82 @@ function wordAccuracyFor(expectedWords, recognisedWords) {
   };
 }
 
+function levenshteinDistance(first, second) {
+  const a = Array.isArray(first) ? first : Array.from(String(first ?? ''));
+  const b = Array.isArray(second) ? second : Array.from(String(second ?? ''));
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+/**
+ * A rough sound unit for comparison: consonant-plus-vowel syllables where the
+ * orthography allows it, single letters otherwise. It is not a phoneme model,
+ * but it catches a missed syllable that word matching alone would forgive.
+ */
+export function speechSoundUnits(text) {
+  const folded = foldSpeechText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const words = folded.split(/\s+/).filter(Boolean);
+  const units = [];
+  for (const word of words) {
+    const matches = [...word.matchAll(/([^aeiouɛɔ]*)([aeiouɛɔ]+)/gi)];
+    if (!matches.length) {
+      units.push(...Array.from(word).filter((letter) => /[a-zɓɗƙƴ]/i.test(letter)));
+      continue;
+    }
+    let consumed = 0;
+    for (const match of matches) {
+      units.push(match[0]);
+      consumed = match.index + match[0].length;
+    }
+    const rest = word.slice(consumed).replace(/[^a-zɓɗƙƴ]/gi, '');
+    if (rest) units.push(...Array.from(rest));
+  }
+  return units;
+}
+
+/**
+ * Sound accuracy compares the expected and heard syllable sequences. Tone
+ * marks are stripped because tone is scored separately.
+ */
+export function soundAccuracyFor(expectedText, recognisedText) {
+  const expected = speechSoundUnits(expectedText);
+  const heard = speechSoundUnits(recognisedText);
+  if (!expected.length) return 0;
+  if (!heard.length) return 0;
+  const distance = levenshteinDistance(expected, heard);
+  const longest = Math.max(expected.length, heard.length);
+  return Math.round(Math.min(100, Math.max(0, (1 - distance / longest) * 100)));
+}
+
+/**
+ * Fluency looks at pace and continuity, not vocabulary. A phrase delivered in
+ * one smooth breath scores higher than the same words with long gaps.
+ */
+export function fluencyFromAcoustic(acoustic, expectedUnits) {
+  if (!acoustic || typeof acoustic !== 'object') return null;
+  const durationMs = Number(acoustic.durationMs);
+  if (!Number.isFinite(durationMs) || durationMs <= 0) return null;
+  const units = Math.max(1, Number(expectedUnits) || 1);
+  const expectedMs = units * 220;
+  const durationScore = Math.min(1, Math.max(0, 1 - Math.abs(durationMs - expectedMs) / Math.max(expectedMs, 700)));
+  const voicedRatio = Math.min(1, Math.max(0, Number(acoustic.voicedRatio) || 0));
+  const continuity = Math.min(1, voicedRatio / 0.45);
+  return Math.round((durationScore * 0.65 + continuity * 0.35) * 100);
+}
+
 /**
  * Audio texture: how much of the clip carried voice, how loud it was and how
  * long the learner held the phrase. Silence and a dropped microphone score low.
@@ -319,16 +397,21 @@ export function clarityFromAcoustic(acoustic) {
   return Math.round(Math.min(100, Math.max(0, (voicedScore * 0.45 + volumeScore * 0.35 + durationScore * 0.2) * 100)));
 }
 
-function weightedOverall(word, tone, clarity) {
-  const parts = [[word, 0.5]];
+function weightedOverall(word, tone, sound, fluency) {
+  // Proposed learner weighting: words 40%, tones 30%, sounds 20%, flow 10%.
+  // Missing signals are removed and the remaining weights are renormalised.
+  const parts = [[word, 0.4]];
   if (Number.isFinite(tone)) parts.push([tone, 0.3]);
-  if (Number.isFinite(clarity)) parts.push([clarity, 0.2]);
+  if (Number.isFinite(sound)) parts.push([sound, 0.2]);
+  if (Number.isFinite(fluency)) parts.push([fluency, 0.1]);
   const totalWeight = parts.reduce((sum, [, weight]) => sum + weight, 0);
   const total = parts.reduce((sum, [value, weight]) => sum + value * weight, 0);
   return Math.round(total / totalWeight);
 }
 
-function guidanceFor({ status, word, tone, clarity, expectedText, recognisedText, toneFeedback }) {
+function guidanceFor({
+  status, word, tone, sound, fluency, clarity, expectedText, recognisedText, toneFeedback,
+}) {
   if (status === 'no_speech') {
     return 'We did not hear any words. Check your microphone, then record the phrase once more.';
   }
@@ -344,6 +427,12 @@ function guidanceFor({ status, word, tone, clarity, expectedText, recognisedText
     if (Number.isFinite(tone.accuracy) && tone.accuracy < PASS_TONES) {
       return `Your words were right. ${toneFeedback || 'Listen for the rise and fall of the tones, then try again.'}`;
     }
+    if (Number.isFinite(sound) && sound < 70) {
+      return 'A syllable was not clear enough. Break the phrase into its sounds, then join them again slowly.';
+    }
+    if (Number.isFinite(fluency) && fluency < 55) {
+      return 'Try the whole phrase in one smooth breath. Short gaps between words make it harder to follow.';
+    }
     if (Number.isFinite(clarity) && clarity < PASS_CLARITY) {
       return 'Your words were right, but the recording was hard to hear. Try once more in a quieter room.';
     }
@@ -354,7 +443,7 @@ function guidanceFor({ status, word, tone, clarity, expectedText, recognisedText
     : isLexicalToneLanguage(tone.language) && !tone.verified
       ? ' Tone marks were not heard clearly enough to score, so keep practising the rise and fall.'
       : '';
-  return `Nicely done! Words ${word.accuracy}%.${toneLine}${Number.isFinite(clarity) ? ` Clarity ${clarity}%.` : ''}`;
+  return `Nicely done! Words ${word.accuracy}%.${toneLine}${Number.isFinite(sound) ? ` Sounds ${sound}%.` : ''}${Number.isFinite(fluency) ? ` Flow ${fluency}%.` : ''}${Number.isFinite(clarity) ? ` Clarity ${clarity}%.` : ''}`;
 }
 
 /**
@@ -399,19 +488,22 @@ export function assessPronunciation({
   }
 
   const tonal = LEXICAL_TONE_LANGUAGES.has(code);
+  const sound = soundAccuracyFor(expectedText, recognisedText);
+  const fluency = fluencyFromAcoustic(acoustic, speechSoundUnits(expectedText).length);
   const noSpeech = !recognisedWords.length;
   const unclear = !noSpeech && clarity !== null && clarity < PASS_CLARITY;
   const wordsPassed = word.accuracy >= PASS_WORDS;
   const tonesPassed = !tonal || !tone.verified || tone.accuracy >= PASS_TONES;
+  const overall = noSpeech ? 0 : weightedOverall(word.accuracy, tone.accuracy, sound, fluency);
+  const overallPassed = overall >= PASS_OVERALL;
   const status = noSpeech
     ? 'no_speech'
     : unclear
       ? 'unclear'
-      : wordsPassed && tonesPassed
+      : wordsPassed && tonesPassed && overallPassed
         ? 'passed'
         : 'needs_improvement';
 
-  const overall = noSpeech ? 0 : weightedOverall(word.accuracy, tone.accuracy, clarity);
   const pitchSamples = pitchSampleList(acoustic);
   const registerHz = pitchSamples.length
     ? Math.round(pitchSamples.slice().sort((a, b) => a - b)[Math.floor(pitchSamples.length / 2)])
@@ -423,13 +515,16 @@ export function assessPronunciation({
     wordAccuracy: word.accuracy,
     toneAccuracy: Number.isFinite(tone.accuracy) ? tone.accuracy : null,
     toneVerified: tone.verified,
+    soundAccuracy: sound,
+    fluency,
     clarity,
     overall,
     registerHz,
     status,
-    xpAwarded: status === 'passed' ? 10 : 0,
+    xpAwarded: status === 'passed' ? XP_PER_PASS : 0,
     // The lesson runner reads these; a failed attempt never completes a stage.
     passed: status === 'passed',
+    passCriteria: { overall: PASS_OVERALL, words: PASS_WORDS, tones: PASS_TONES },
     words: word.words,
     lessonId: lessonId === null || lessonId === undefined ? null : String(lessonId),
     translation: String(translation ?? '').trim(),
@@ -441,6 +536,8 @@ export function assessPronunciation({
       status,
       word,
       tone: { ...tone, language: code },
+      sound,
+      fluency,
       clarity,
       expectedText,
       recognisedText,
