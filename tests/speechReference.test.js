@@ -185,6 +185,7 @@ test('hand-checked short words keep their chosen voice', () => {
   assert.equal(referenceVoiceOverride('yo', 'Ilé'), 'ayomide');
   assert.equal(referenceVoiceOverride('yo', 'Rìn'), 'aderonke');
   assert.equal(referenceVoiceOverride('yo', 'Ìtàn'), 'ayomide');
+  assert.equal(referenceVoiceOverride('yo', 'Orúkọ mi ni Adé'), 'aderonke');
   assert.equal(referenceVoiceOverride('yo', 'Pupa'), 'folake');
   assert.equal(referenceVoiceOverride('yo', 'Báwo ni'), '');
 });

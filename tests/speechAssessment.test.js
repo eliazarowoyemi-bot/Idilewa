@@ -85,6 +85,17 @@ test('a dropped consonant from the recogniser still matches a measured word', ()
   assert.equal(story.status, 'passed');
 });
 
+test('a measured b/d confusion in a name still matches its word', () => {
+  const result = assessPronunciation({
+    expected: 'Orúkọ mi ni Adé',
+    recognised: 'orúkọ mi ni abe',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 2, 1, 2]),
+  });
+  assert.equal(result.wordAccuracy, 100);
+  assert.equal(result.words[3].correct, true);
+});
+
 test('a measured Yorùbá p variant still matches its word', () => {
   const result = assessPronunciation({
     expected: 'Pupa',

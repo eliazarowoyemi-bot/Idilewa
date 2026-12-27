@@ -45,6 +45,7 @@ const WORD_ALIASES = Object.freeze({
   ile: ['ie'],
   itan: ['ita', 'ito'],
   rin: ['ri', 're'],
+  ade: ['abe'],
 });
 
 /** Canonical language code for a display name or BCP-47 tag. */
