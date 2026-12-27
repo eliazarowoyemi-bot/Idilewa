@@ -93,7 +93,17 @@ const STREAK_POPS = [
 ];
 
 function stageName(stageIndex) {
-  return STAGES[((stageIndex % STAGES.length) + STAGES.length) % STAGES.length];
+  const base = STAGES[((stageIndex % STAGES.length) + STAGES.length) % STAGES.length];
+  const band = Math.floor(stageIndex / STAGES.length);
+  return band === 0 ? base : `${base} · Level ${band + 1}`;
+}
+
+function curriculumEntry(entries, stageIndex) {
+  const baseIndex = ((stageIndex % entries.length) + entries.length) % entries.length;
+  const band = Math.floor(stageIndex / entries.length);
+  const base = entries[baseIndex];
+  if (band === 0) return base;
+  return [base[0], `${base[1]} · Level ${band + 1}`, base[2]];
 }
 
 function badgeForStage(stageIndex) {
@@ -485,7 +495,7 @@ function splitWords(text) {
 function buildWordBankExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
   const baseIndex = ((stageIndex % 40) + 40) % 40;
-  const current = entries[baseIndex];
+  const current = curriculumEntry(entries, stageIndex);
   const targetTokens = splitWords(current[1]);
   const distractorPool = [];
   for (const offset of [3, 6, 9, 13, 17]) {
@@ -516,7 +526,7 @@ function buildWordBankExercise(lang, stageIndex) {
 function buildFlashcardExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
   const baseIndex = ((stageIndex % 40) + 40) % 40;
-  const current = entries[baseIndex];
+  const current = curriculumEntry(entries, stageIndex);
   return {
     type: 'flashcard',
     promptTitle: 'Translate & Listen',
@@ -530,7 +540,7 @@ function buildFlashcardExercise(lang, stageIndex) {
 function buildMcqExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
   const baseIndex = ((stageIndex % 40) + 40) % 40;
-  const current = entries[baseIndex];
+  const current = curriculumEntry(entries, stageIndex);
   const options = [
     { text: current[1], correct: true },
     { text: entries[(baseIndex + 4) % 40][1], correct: false },
@@ -804,7 +814,7 @@ export function initPhase2Learning(ctx = {}) {
     const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
     const items = [];
     for (let i = unit.start; i < unit.end; i += 1) {
-      const entry = entries[((i % 40) + 40) % 40];
+      const entry = curriculumEntry(entries, i);
       items.push({ index: i, entry });
     }
     const grammar = GRAMMAR_TIPS[lang]?.[unit.baseId] || GRAMMAR_TIPS['Yorùbá'][1];
@@ -1632,7 +1642,7 @@ export function initPhase2Learning(ctx = {}) {
 
     const activeEntry = (lang) => {
       const list = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-      return list[((studioDeckIndex % list.length) + list.length) % list.length];
+      return curriculumEntry(list, studioDeckIndex);
     };
 
     const syncStudioCard = (preferTextarea = false) => {
