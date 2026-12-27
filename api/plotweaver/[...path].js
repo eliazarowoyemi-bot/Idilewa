@@ -9,6 +9,8 @@ import {
   cachedReferenceVoice,
   isTonalLanguage,
   REFERENCE_TONE_MIN,
+  REFERENCE_WORD_MIN,
+  referenceVoiceOverride,
   rememberReferenceVoice,
   scoreReference,
 } from '../../src/server/speechReference.js';
@@ -544,22 +546,61 @@ async function nativeVoiceIdsFor(language, apiKey) {
 }
 
 /**
- * The reference audio has to match the written tones too. A provider voice can
- * flatten the final high of a phrase while still holding a native accent, so
- * score the generated clip and try the next native voice when it misses.
+ * What the studio's own recogniser hears in a short reference clip. It is the
+ * same recogniser the learner is graded with, so a dropped consonant is caught
+ * before the clip reaches a lesson.
  */
+async function transcribeReferenceAudio({ audio, language, apiKey }) {
+  if (!Buffer.isBuffer(audio) || !audio.length || !apiKey) return '';
+  const form = new FormData();
+  form.append('file', new File([audio], 'reference.wav', { type: 'audio/wav' }), 'reference.wav');
+  form.append('language', language);
+  const result = await callUpstream({
+    path: 'transcriptions',
+    method: 'POST',
+    apiKey,
+    body: form,
+    contentType: '',
+    searchParams: new URLSearchParams(),
+  });
+  rememberStudioCall(apiKey, result);
+  return result.ok ? transcriptionTextFrom(result.json) : '';
+}
+
+function isShortReference(text) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  return words.length <= 2 && String(text).length <= 24;
+}
+
 export async function improveToneReference({ upstream, apiKey, language, text, body }) {
   if (!isTonalLanguage(language) || !text || text.length > 80) return null;
-  const current = scoreReference({ audio: upstream.audio, text, language });
+  const checkWords = isShortReference(text);
+  const grade = async (result) => {
+    const transcript = checkWords
+      ? await transcribeReferenceAudio({ audio: result.audio, language, apiKey })
+      : text;
+    const scored = scoreReference({
+      audio: result.audio,
+      text,
+      language,
+      recognised: transcript || '',
+    });
+    return scored ? { ...scored, wordAccuracy: checkWords ? scored.wordAccuracy : 100 } : null;
+  };
+  const combined = (score) => (Number.isFinite(score?.score) ? score.score : 0) * 0.6
+    + (Number.isFinite(score?.wordAccuracy) ? score.wordAccuracy : 0) * 0.4;
+
+  const current = await grade(upstream);
   const currentVoice = upstream.headers?.get?.('x-voice') || '';
-  if (current?.score !== null && current?.score !== undefined && current.score >= REFERENCE_TONE_MIN) {
+  if (current?.score >= REFERENCE_TONE_MIN && current.wordAccuracy >= REFERENCE_WORD_MIN) {
     rememberReferenceVoice(language, text, currentVoice);
     return null;
   }
 
   // A clip with no readable contour still deserves a different voice: another
-  // voice may produce a trace the checker can score.
-  let best = { result: upstream, score: Number.isFinite(current?.score) ? current.score : -1, voice: currentVoice };
+  // voice may produce a trace the checker can score. The same is true when the
+  // clip has the right contour but the word itself was dropped by the voice.
+  let best = { result: upstream, score: current, voice: currentVoice };
   const candidates = await nativeVoiceIdsFor(language, apiKey);
   for (const voiceId of candidates.filter((id) => id !== currentVoice).slice(0, 2)) {
     let attemptBody;
@@ -577,19 +618,25 @@ export async function improveToneReference({ upstream, apiKey, language, text, b
       searchParams: new URLSearchParams(),
     });
     if (!attempt.ok || !attempt.audio) continue;
-    const scored = scoreReference({ audio: attempt.audio, text, language });
-    if (!scored || scored.score === null) continue;
-    if (scored.score > best.score) best = { result: attempt, score: scored.score, voice: voiceId };
-    if (scored.score >= REFERENCE_TONE_MIN) break;
+    const scored = await grade(attempt);
+    if (!scored) continue;
+    if (combined(scored) > combined(best.score)) best = { result: attempt, score: scored, voice: voiceId };
+    if (scored.score >= REFERENCE_TONE_MIN && scored.wordAccuracy >= REFERENCE_WORD_MIN) break;
   }
 
-  if (best.result === upstream) return null;
+  if (best.result === upstream) {
+    // Keep the best available voice even when it is imperfect. Otherwise every
+    // Listen for that phrase repeats two transcriptions and two extra voices.
+    if (best.score) rememberReferenceVoice(language, text, currentVoice);
+    return null;
+  }
   rememberReferenceVoice(language, text, best.voice);
   console.info('[plotweaver] Chose a tone-consistent reference voice.', {
     language,
     from: currentVoice,
     to: best.voice,
-    score: best.score,
+    score: best.score?.score ?? null,
+    words: best.score?.wordAccuracy ?? null,
   });
   return best.result;
 }
@@ -1192,9 +1239,11 @@ export default async function handler(req, res) {
     const speechLanguage = path === 'speech' ? jsonField(body, 'language') : '';
     const speechText = path === 'speech' ? jsonField(body, 'text') : '';
     let upstreamBody = body;
+    let cachedVoice = '';
     if (path === 'speech' && !callerVoice) {
-      const selectedVoice = cachedReferenceVoice(speechLanguage, speechText)
-        || await defaultVoiceIdFor(speechLanguage, apiKey);
+      cachedVoice = cachedReferenceVoice(speechLanguage, speechText)
+        || referenceVoiceOverride(speechLanguage, speechText);
+      const selectedVoice = cachedVoice || await defaultVoiceIdFor(speechLanguage, apiKey);
       upstreamBody = withVoiceForLanguage(body, selectedVoice);
     }
 

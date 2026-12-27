@@ -4,6 +4,7 @@ import {
   cachedReferenceVoice,
   clearReferenceVoiceCache,
   isTonalLanguage,
+  referenceVoiceOverride,
   rememberReferenceVoice,
   scoreReference,
 } from '../src/server/speechReference.js';
@@ -88,6 +89,12 @@ test('a tone-consistent reference voice replaces a bad default', async () => {
         { voice_id: 'folake', native_languages: ['yo'], is_native: true },
       ]), { status: 200, headers: { 'content-type': 'application/json' } });
     }
+    if (href.includes('/transcriptions')) {
+      return new Response(JSON.stringify({ text: 'Omi' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
     if (href.includes('/speech')) {
       const body = JSON.parse(options.body || '{}');
       const audio = body.voice_id === 'ayomide' ? wavFromSegments([200, 200]) : wavFromSegments([300, 120]);
@@ -120,4 +127,63 @@ test('a tone-consistent reference voice replaces a bad default', async () => {
     globalThis.fetch = originalFetch;
     clearReferenceVoiceCache();
   }
+});
+
+test('a reference with the right tone but the wrong word tries another voice', async () => {
+  const originalFetch = globalThis.fetch;
+  let transcriptions = 0;
+  clearReferenceVoiceCache();
+  globalThis.fetch = async (url, options = {}) => {
+    const href = String(url);
+    if (href.includes('/voices')) {
+      return new Response(JSON.stringify([
+        { voice_id: 'ayomide', native_languages: ['yo'], is_native: true },
+        { voice_id: 'folake', native_languages: ['yo'], is_native: true },
+      ]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (href.includes('/transcriptions')) {
+      transcriptions += 1;
+      return new Response(JSON.stringify({ text: transcriptions === 1 ? 'ie' : 'ilé' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (href.includes('/speech')) {
+      const body = JSON.parse(options.body || '{}');
+      return new Response(wavFromSegments([200, 300]), {
+        status: 200,
+        headers: { 'content-type': 'audio/wav', 'x-voice': body.voice_id },
+      });
+    }
+    throw new Error(`Unexpected fetch: ${href}`);
+  };
+  try {
+    const upstream = {
+      ok: true,
+      status: 200,
+      contentType: 'audio/wav',
+      audio: wavFromSegments([200, 300]),
+      headers: new Headers({ 'x-voice': 'folake' }),
+    };
+    const chosen = await improveToneReference({
+      upstream,
+      apiKey: 'test-key',
+      language: 'yo',
+      text: 'Ilé',
+      body: JSON.stringify({ text: 'Ilé', language: 'yo' }),
+    });
+    assert.ok(chosen);
+    assert.equal(chosen.headers.get('x-voice'), 'ayomide');
+    assert.ok(transcriptions >= 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearReferenceVoiceCache();
+  }
+});
+
+test('hand-checked short words keep their chosen voice', () => {
+  assert.equal(referenceVoiceOverride('yo', 'Ilé'), 'ayomide');
+  assert.equal(referenceVoiceOverride('yo', 'Rìn'), 'aderonke');
+  assert.equal(referenceVoiceOverride('yo', 'Pupa'), 'folake');
+  assert.equal(referenceVoiceOverride('yo', 'Báwo ni'), '');
 });
