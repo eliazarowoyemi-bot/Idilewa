@@ -2,7 +2,18 @@ import { createHash } from 'node:crypto';
 import { guardApiRequest, isSameOrigin } from '../../src/server/requestGuard.js';
 import { chargeAndRespond } from '../../src/server/learningCredits.js';
 import { getGeminiConfig } from '../../src/server/aiConversation.js';
-import { synthesizeSpeech, transcribeAudio } from '../../src/server/voiceService.js';
+import { synthesizeSpeech, transcribeAudio, translateText as translateWithBackup } from '../../src/server/voiceService.js';
+import { assessPronunciation, normalizeLanguageCode } from '../../src/speechAssessment.js';
+import { awardSpeechXp } from '../../src/server/learningXp.js';
+import {
+  cachedReferenceVoice,
+  isTonalLanguage,
+  REFERENCE_TONE_MIN,
+  REFERENCE_WORD_MIN,
+  referenceVoiceOverride,
+  rememberReferenceVoice,
+  scoreReference,
+} from '../../src/server/speechReference.js';
 const PLOTWEAVER_BASE_URL = 'https://api.plotweaver.app/v1';
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
@@ -11,6 +22,7 @@ const MULTIPART_FIELDS = {
   voices: new Set(['name', 'description', 'language', 'reference_text', 'start_s', 'end_s', 'consent_prompt_id', 'file']),
   'speech/clone': new Set(['text', 'language', 'reference_text', 'model', 'fast', 'normalize', 'reference_audio']),
   transcriptions: new Set(['language', 'timestamps', 'response_format', 'keyterms', 'domain', 'format', 'file']),
+  assess: new Set(['audio', 'file', 'expected', 'language', 'lessonId', 'lessonKey', 'translation', 'acoustic']),
 };
 const ALLOWED_ORIGINS = new Set([
   'https://www.idilewa.com',
@@ -66,6 +78,9 @@ function applyCors(req, res) {
 
 function getRoute(req) {
   const url = new URL(req.url || '/', 'https://idilewa.local');
+  if (url.pathname === '/api/assess-speech') {
+    return { path: 'assess', searchParams: url.searchParams };
+  }
   const prefix = '/api/plotweaver';
   const path = url.pathname.startsWith(prefix)
     ? url.pathname.slice(prefix.length).replace(/^\/+|\/+$/g, '')
@@ -159,11 +174,13 @@ async function parseMultipart(body, contentType, path) {
   }
 
   const isClone = path === 'voices' || path === 'speech/clone';
+  const isAssess = path === 'assess';
   if (isClone && incoming.get('consent') !== 'yes') {
     return { error: { status: 400, message: 'Confirm that you own the voice or have permission to clone it.' } };
   }
 
-  const file = incoming.get(path === 'speech/clone' ? 'reference_audio' : 'file');
+  const file = incoming.get(isAssess ? 'audio' : path === 'speech/clone' ? 'reference_audio' : 'file')
+    || (isAssess ? incoming.get('file') : null);
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_REQUEST_BYTES) {
     return { error: { status: 400, message: 'Choose an audio file no larger than 4 MB.' } };
   }
@@ -179,6 +196,12 @@ async function parseMultipart(body, contentType, path) {
   const language = incoming.get('language');
   if (typeof language !== 'string' || !LANGUAGE_CODE_PATTERN.test(language)) {
     return { error: { status: 400, message: 'Choose a supported audio language.' } };
+  }
+  if (isAssess) {
+    const expected = incoming.get('expected');
+    if (typeof expected !== 'string' || !expected.trim() || expected.trim().length > 300) {
+      return { error: { status: 400, message: 'Send the expected phrase, up to 300 characters, with the recording.' } };
+    }
   }
   if (isClone) {
     const voiceName = incoming.get('name');
@@ -261,6 +284,171 @@ async function serveWithFallbackVoiceService({ path, body, res }) {
   return false;
 }
 
+function acousticFromField(raw) {
+  if (typeof raw !== 'string' || !raw || raw.length > 20_000) return null;
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const numbers = (input, limit, min, max) => (Array.isArray(input)
+    ? input
+      .map(Number)
+      .filter((entry) => Number.isFinite(entry) && entry >= min && entry <= max)
+      .slice(0, limit)
+    : []);
+  return {
+    durationMs: Math.max(0, Number(value.durationMs) || 0),
+    voicedRatio: Math.min(1, Math.max(0, Number(value.voicedRatio) || 0)),
+    averageRms: Math.max(0, Number(value.averageRms) || 0),
+    peakRms: Math.max(0, Number(value.peakRms) || 0),
+    pitchSamples: numbers(value.pitchSamples, 500, 50, 1_200),
+  };
+}
+
+function transcriptionTextFrom(payload) {
+  const candidates = [
+    payload?.text,
+    payload?.transcript,
+    payload?.transcription,
+    payload?.data?.text,
+    payload?.result?.text,
+    payload?.segments?.[0]?.text,
+  ];
+  const text = candidates.find((entry) => typeof entry === 'string' && entry.trim());
+  return text ? text.trim() : '';
+}
+
+/**
+ * One recording in, three facts out. Plotweaver transcribes first because the
+ * subscription pays for its STORM model; the Ìdíléwa backup only answers when
+ * the studio cannot. A silent clip is a valid result, not a provider failure,
+ * so it still reaches the assessment as "no speech".
+ */
+async function serveAssessment({ req, body, apiKey, searchParams, res }) {
+  const file = body.get('audio') || body.get('file');
+  const expected = String(body.get('expected') || '').trim();
+  const language = normalizeLanguageCode(String(body.get('language') || 'en'));
+  const lessonId = String(body.get('lessonId') || '').slice(0, 40) || null;
+  const lessonKey = String(body.get('lessonKey') || '').trim().slice(0, 120);
+  const translation = String(body.get('translation') || '').trim().slice(0, 500);
+  const acoustic = acousticFromField(body.get('acoustic'));
+  const audio = Buffer.from(await file.arrayBuffer());
+  const mimeType = file.type || 'audio/webm';
+  const filename = String(file.name || 'practice.webm').slice(0, 80);
+
+  let recognised = '';
+  let provider = '';
+  let upstreamFailure = null;
+  let studioAnswered = false;
+
+  if (apiKey) {
+    const form = new FormData();
+    form.append('file', new File([audio], filename, { type: mimeType }), filename);
+    form.append('language', language);
+    const upstream = await callUpstream({
+      path: 'transcriptions',
+      method: 'POST',
+      apiKey,
+      body: form,
+      contentType: '',
+      searchParams,
+    });
+    rememberStudioCall(apiKey, upstream);
+    if (upstream.ok) {
+      studioAnswered = true;
+      recognised = transcriptionTextFrom(upstream.json);
+      provider = 'plotweaver';
+    } else {
+      upstreamFailure = upstream;
+    }
+  }
+
+  // A 200 with no words is a silent clip, not a reason to try another provider.
+  if (!studioAnswered) {
+    try {
+      const fallback = await transcribeAudio({ audio, mimeType, language });
+      recognised = fallback.text;
+      provider = 'idilewa';
+    } catch (error) {
+      if (error?.statusCode !== 422) {
+        if (upstreamFailure) {
+          const failure = sendCombinedFailure(upstreamFailure, error, res);
+          return failure;
+        }
+        throw error;
+      }
+      provider = provider || 'idilewa';
+    }
+  }
+
+  const grade = (text, resultProvider) => {
+    const graded = assessPronunciation({
+      expected,
+      recognised: text,
+      language,
+      acoustic,
+      lessonId,
+      translation,
+    });
+    graded.provider = resultProvider;
+    return graded;
+  };
+
+  let result = grade(recognised, provider);
+  // STORM can drop or reshape a short Yorùbá word. When its transcript does not
+  // line up, ask the Gemini audio model once and keep the transcript that
+  // actually matches. A different word still fails; only a real match passes.
+  if (recognised && result.wordAccuracy < 85) {
+    try {
+      const backup = await transcribeAudio({ audio, mimeType, language });
+      if (backup?.text) {
+        const backupResult = grade(backup.text, 'idilewa');
+        if (backupResult.wordAccuracy >= 80 && backupResult.wordAccuracy > result.wordAccuracy + 10) {
+          console.info('[assess] The backup transcription matched the target better.', {
+            from: result.wordAccuracy,
+            to: backupResult.wordAccuracy,
+          });
+          result = backupResult;
+          provider = 'idilewa';
+        }
+      }
+    } catch {
+      // The first transcript still stands when the backup is unavailable.
+    }
+  }
+  if (result.status === 'passed') {
+    const award = await awardSpeechXp({
+      req,
+      lessonId: lessonKey || result.lessonId,
+      score: result.overall,
+      language: result.language,
+      points: result.xpAwarded,
+    });
+    result.xpAwarded = award.awarded;
+    result.xpTotal = award.total;
+    result.xpNote = award.note;
+  }
+  if (!result.translation && language !== 'en') {
+    try {
+      const translated = await translateWithBackup({
+        text: expected,
+        sourceLanguage: language,
+        targetLanguage: 'en',
+      });
+      result.translation = translated.translatedText;
+    } catch {
+      // A translation is a bonus; the scorecard still shows the target phrase.
+    }
+  }
+  return sendJson(res, 200, result, {
+    'Cache-Control': 'no-store',
+    ...(provider ? { 'X-Voice-Provider': provider } : {}),
+  });
+}
+
 function upstreamUrlFor(path, searchParams) {
   const upstreamUrl = new URL(`${PLOTWEAVER_BASE_URL}/${path}`);
   if (path === 'languages') {
@@ -277,6 +465,11 @@ function upstreamUrlFor(path, searchParams) {
 }
 
 let languageDefaults = { at: 0, byLanguage: new Map() };
+
+// The provider default for Yorùbá, aderonke, renders the final high of
+// "Ẹ káàsán" too low for the tone checker. Folake keeps a measurable rise on
+// the phrases used to verify the assessment engine.
+const LANGUAGE_VOICE_OVERRIDES = Object.freeze({ yo: 'folake' });
 
 /**
  * The voice Plotweaver recommends for a language. Speech without a voice_id is
@@ -305,7 +498,147 @@ async function defaultVoiceIdFor(language, apiKey) {
       return '';
     }
   }
-  return languageDefaults.byLanguage.get(language) || '';
+  return LANGUAGE_VOICE_OVERRIDES[language]
+    || languageDefaults.byLanguage.get(language)
+    || '';
+}
+
+let voiceCatalog = { at: 0, byLanguage: new Map() };
+const REFERENCE_VOICE_PREFERENCE = ['ayomide', 'folake', 'aderonke', 'abiola'];
+
+/** Built-in voices that actually speak a tonal language, best first. */
+async function nativeVoiceIdsFor(language, apiKey) {
+  if (!language || !apiKey) return [];
+  if (Date.now() - voiceCatalog.at > 10 * 60 * 1000) {
+    voiceCatalog = { at: Date.now(), byLanguage: new Map() };
+  }
+  if (voiceCatalog.byLanguage.has(language)) return voiceCatalog.byLanguage.get(language);
+  try {
+    const url = new URL(`${PLOTWEAVER_BASE_URL}/voices`);
+    url.searchParams.set('language', language);
+    url.searchParams.set('type', 'builtin');
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json', 'X-API-Key': apiKey },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return [];
+    const list = await response.json();
+    if (!Array.isArray(list)) return [];
+    const ids = list
+      .filter((voice) => typeof voice?.voice_id === 'string' && voice.voice_id)
+      .filter((voice) => {
+        if (voice.is_native === false) return false;
+        const native = Array.isArray(voice.native_languages) ? voice.native_languages : [];
+        if (native.length) return native.includes(language);
+        return Array.isArray(voice.languages) && voice.languages.includes(language);
+      })
+      .map((voice) => voice.voice_id);
+    ids.sort((a, b) => {
+      const first = REFERENCE_VOICE_PREFERENCE.indexOf(a);
+      const second = REFERENCE_VOICE_PREFERENCE.indexOf(b);
+      return (first < 0 ? 99 : first) - (second < 0 ? 99 : second);
+    });
+    voiceCatalog.byLanguage.set(language, ids);
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What the studio's own recogniser hears in a short reference clip. It is the
+ * same recogniser the learner is graded with, so a dropped consonant is caught
+ * before the clip reaches a lesson.
+ */
+async function transcribeReferenceAudio({ audio, language, apiKey }) {
+  if (!Buffer.isBuffer(audio) || !audio.length || !apiKey) return '';
+  const form = new FormData();
+  form.append('file', new File([audio], 'reference.wav', { type: 'audio/wav' }), 'reference.wav');
+  form.append('language', language);
+  const result = await callUpstream({
+    path: 'transcriptions',
+    method: 'POST',
+    apiKey,
+    body: form,
+    contentType: '',
+    searchParams: new URLSearchParams(),
+  });
+  rememberStudioCall(apiKey, result);
+  return result.ok ? transcriptionTextFrom(result.json) : '';
+}
+
+function isShortReference(text) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  return words.length <= 2 && String(text).length <= 24;
+}
+
+export async function improveToneReference({ upstream, apiKey, language, text, body }) {
+  if (!isTonalLanguage(language) || !text || text.length > 80) return null;
+  const checkWords = isShortReference(text);
+  const grade = async (result) => {
+    const transcript = checkWords
+      ? await transcribeReferenceAudio({ audio: result.audio, language, apiKey })
+      : text;
+    const scored = scoreReference({
+      audio: result.audio,
+      text,
+      language,
+      recognised: transcript || '',
+    });
+    return scored ? { ...scored, wordAccuracy: checkWords ? scored.wordAccuracy : 100 } : null;
+  };
+  const combined = (score) => (Number.isFinite(score?.score) ? score.score : 0) * 0.6
+    + (Number.isFinite(score?.wordAccuracy) ? score.wordAccuracy : 0) * 0.4;
+
+  const current = await grade(upstream);
+  const currentVoice = upstream.headers?.get?.('x-voice') || '';
+  if (current?.score >= REFERENCE_TONE_MIN && current.wordAccuracy >= REFERENCE_WORD_MIN) {
+    rememberReferenceVoice(language, text, currentVoice);
+    return null;
+  }
+
+  // A clip with no readable contour still deserves a different voice: another
+  // voice may produce a trace the checker can score. The same is true when the
+  // clip has the right contour but the word itself was dropped by the voice.
+  let best = { result: upstream, score: current, voice: currentVoice };
+  const candidates = await nativeVoiceIdsFor(language, apiKey);
+  for (const voiceId of candidates.filter((id) => id !== currentVoice).slice(0, 2)) {
+    let attemptBody;
+    try {
+      attemptBody = JSON.stringify({ ...JSON.parse(body), voice_id: voiceId });
+    } catch {
+      break;
+    }
+    const attempt = await callUpstream({
+      path: 'speech',
+      method: 'POST',
+      apiKey,
+      body: attemptBody,
+      contentType: 'application/json',
+      searchParams: new URLSearchParams(),
+    });
+    if (!attempt.ok || !attempt.audio) continue;
+    const scored = await grade(attempt);
+    if (!scored) continue;
+    if (combined(scored) > combined(best.score)) best = { result: attempt, score: scored, voice: voiceId };
+    if (scored.score >= REFERENCE_TONE_MIN && scored.wordAccuracy >= REFERENCE_WORD_MIN) break;
+  }
+
+  if (best.result === upstream) {
+    // Keep the best available voice even when it is imperfect. Otherwise every
+    // Listen for that phrase repeats two transcriptions and two extra voices.
+    if (best.score) rememberReferenceVoice(language, text, currentVoice);
+    return null;
+  }
+  rememberReferenceVoice(language, text, best.voice);
+  console.info('[plotweaver] Chose a tone-consistent reference voice.', {
+    language,
+    from: currentVoice,
+    to: best.voice,
+    score: best.score?.score ?? null,
+    words: best.score?.wordAccuracy ?? null,
+  });
+  return best.result;
 }
 
 function jsonField(body, field) {
@@ -784,7 +1117,8 @@ export default async function handler(req, res) {
     || path === 'speech'
     || path === 'speech/clone'
     || path === 'transcriptions'
-    || path === 'translations';
+    || path === 'translations'
+    || path === 'assess';
   if (!supportedRoute) return sendJson(res, 404, { error: 'Idilewa voice service resource not found.' });
 
   const allowedMethods = path === 'languages' || path === 'status' || path === 'diagnostics'
@@ -799,7 +1133,7 @@ export default async function handler(req, res) {
 
   // Listening to a voice and transcribing a child's speech are voice practice,
   // so they draw on the daily credits. Listing languages and voices is free.
-  if (path === 'speech' || path === 'transcriptions' || path === 'translations') {
+  if (path === 'speech' || path === 'transcriptions' || path === 'translations' || path === 'assess') {
     if (await chargeAndRespond(req, res, 'voice', sendJson)) return undefined;
   }
 
@@ -835,7 +1169,7 @@ export default async function handler(req, res) {
 
   // Speech and transcription still work on the fallback key alone, so only the
   // studio-only routes insist on Plotweaver credentials here.
-  const requiresKey = !['languages', 'status', 'speech', 'transcriptions'].includes(path);
+  const requiresKey = !['languages', 'status', 'speech', 'transcriptions', 'assess'].includes(path);
   const apiKey = getApiKey();
   if (requiresKey && !apiKey) {
     return sendJson(res, 503, { error: 'Idilewa voice service is not configured on this deployment.' });
@@ -847,7 +1181,7 @@ export default async function handler(req, res) {
     const read = await readRequestBody(req);
     if (read.error) return sendJson(res, read.error.status, { error: read.error.message });
 
-    if (path === 'transcriptions' || path === 'voices' || path === 'speech/clone') {
+    if (path === 'transcriptions' || path === 'voices' || path === 'speech/clone' || path === 'assess') {
       const parsed = await parseMultipart(read.body, contentType, path);
       if (parsed.error) return sendJson(res, parsed.error.status, { error: parsed.error.message });
       body = parsed.formData;
@@ -875,6 +1209,26 @@ export default async function handler(req, res) {
     }
   }
 
+  if (req.method === 'POST' && path === 'assess') {
+    try {
+      return await serveAssessment({ req, body, apiKey, searchParams, res });
+    } catch (error) {
+      const status = Number.isInteger(error?.statusCode) ? error.statusCode : 503;
+      console.error('[assess] Pronunciation check failed.', {
+        url: typeof error?.url === 'string' ? error.url : '',
+        errorType: error instanceof Error ? error.name : 'UnknownError',
+      });
+      return sendJson(res, status, {
+        error: error?.code === 'AI_PROVIDER_NOT_CONFIGURED'
+          ? 'The pronunciation check is not configured on this deployment. Add PLOTWEAVER_API_KEY or GEMINI_API_KEY.'
+          : error instanceof Error
+            ? error.message
+            : 'The pronunciation check could not complete this recording.',
+        ...(typeof error?.url === 'string' && error.url ? { url: error.url } : {}),
+      });
+    }
+  }
+
   // The paid Plotweaver studio answers first: studio voices, voice cloning and
   // STORM transcription are what the subscription buys. The Ìdíléwa voice service
   // on the chat key takes over only when Plotweaver cannot answer.
@@ -882,15 +1236,20 @@ export default async function handler(req, res) {
     // A voice the caller named is a promise about whose voice the learner
     // hears, so it is never swapped for another provider behind their back.
     const callerVoice = path === 'speech' ? requestedVoiceId(body) : '';
+    const speechLanguage = path === 'speech' ? jsonField(body, 'language') : '';
+    const speechText = path === 'speech' ? jsonField(body, 'text') : '';
     let upstreamBody = body;
+    let cachedVoice = '';
     if (path === 'speech' && !callerVoice) {
-      const language = jsonField(body, 'language');
-      upstreamBody = withVoiceForLanguage(body, await defaultVoiceIdFor(language, apiKey));
+      cachedVoice = cachedReferenceVoice(speechLanguage, speechText)
+        || referenceVoiceOverride(speechLanguage, speechText);
+      const selectedVoice = cachedVoice || await defaultVoiceIdFor(speechLanguage, apiKey);
+      upstreamBody = withVoiceForLanguage(body, selectedVoice);
     }
 
     let upstreamFailure = null;
     if (apiKey) {
-      const upstream = await callUpstream({
+      let upstream = await callUpstream({
         path,
         method: req.method,
         apiKey,
@@ -899,6 +1258,15 @@ export default async function handler(req, res) {
         searchParams,
       });
       rememberStudioCall(apiKey, upstream);
+      if (upstream.ok && path === 'speech' && !callerVoice) {
+        upstream = await improveToneReference({
+          upstream,
+          apiKey,
+          language: speechLanguage,
+          text: speechText,
+          body: upstreamBody,
+        }) || upstream;
+      }
       if (upstream.ok) return sendUpstreamResult(upstream, res, 'plotweaver');
       upstreamFailure = upstream;
     }

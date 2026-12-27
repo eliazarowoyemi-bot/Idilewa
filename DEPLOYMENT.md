@@ -3,6 +3,12 @@
 Reference state as of the last deployment. Keep this file in sync when DNS or the
 Vercel project changes.
 
+**Last production deploy: 2026-12-27** (`main` at `a45147c`). The live build serves
+`/assets/index-B-sxigOS.js`, `/assets/index-xNKCRcti.css` and
+`/assets/styles-B4En8yrc.css`; the live `lesson-room` asset is
+`/assets/lesson-room-DoXQ9ZM7.js`. Local builds can print different JavaScript
+hashes than the Vercel build; trust the live page links.
+
 ## Hosting facts
 
 | Item | Value |
@@ -205,6 +211,57 @@ curl.exe -s -H "Authorization: Bearer <token>" "https://idilewa.com/api/dashboar
 Expected: `"isHost":false` without a token, `"isHost":true` for the tutor who
 created that meeting, and no `educator_id` in either reply.
 
+## Flashcard pronunciation check (live 2026-12-27)
+
+The stage flashcard **Record** button no longer marks a card correct on its own.
+It records a short clip and sends it to `POST /api/plotweaver/transcriptions`
+through `src/voiceClient.js` (`transcribeSpeech`), then compares the transcript
+with the lesson word before the card can be passed.
+
+- **Matching:** `src/pronunciationCheck.js` (`normalizeSpokenText`,
+  `spokenMatchesTarget`) strips case, punctuation, tone marks, underdots and
+  Hausa hooked letters, requires every expected word in order, and allows at most
+  two extra heard words. An empty or wrong transcript fails.
+- **Pass:** the card shows "Correct! You said …" and enables **Got It · Check**;
+  XP is given only on pass.
+- **Fail:** wrong or rubbish speech uses the existing wrong-answer flow (heart
+  loss, wrong drawer, **Try again**) and says "Not quite. You said …".
+- **Service error or no audio:** asks the child to record again. It never says
+  correct and never passes the card.
+- **Limit:** the check compares the words the speech model heard, not exact tone
+  or pitch.
+
+Verified live on 2026-12-27: the production bundle
+`/assets/index-BBVEflwH.js` contains the pronunciation check and the
+"Not quite. You said …" retry copy, `/assets/index-BkPjxmhp.css` contains the
+`is-pass` and `is-fail` status colours, `/api/plotweaver/status` reports
+`transcription: true`, and the diagnostics probe verdict is `"code":"ok"`. A
+real microphone recording and a live Plotweaver transcript were not tested, and
+no one viewed the updated card in a browser.
+
+## Tutor marketplace and child dashboard (live 2026-12-27)
+
+- **Tutor marketplace** (`5e79360`): the two blue tick explanation paragraphs
+  near the verification badge are removed. The line "Are You A Tutor? See How To
+  Become A Verified Tutor." and its link stay. `tests/liveTutors.test.js`
+  asserts that the removed text is absent and the link is present.
+- **Child dashboard mobile layout** (`1a2ea75`): a block at the end of
+  `styles.css`, scoped to `body[data-page="profile"] .child-workspace`, overrides
+  the `dashboardSkin.css` topbar grid so the header stays on one row (menu,
+  brand, bell and avatar). Stat cards run icon, label and number in one
+  horizontal card up to 980px. The page heading stacks and the "Find a tutor"
+  button goes full width below 760px. Small-screen tweaks apply at 380px.
+- The same deploy merges `main` up to `8ff211d` (pronunciation assessment
+  engine and speech XP ledger).
+
+Verified on 2026-12-27 after the deploy: the live `/profile.html` links
+`/assets/styles-B4En8yrc.css`, which contains the child dashboard overrides,
+and the live `/tutors` page has the removed blue tick text gone with the
+"See How To Become A Verified Tutor" link still in place. The child dashboard
+layout was checked earlier only with a local mock page at 320, 390 and 768px
+(no sideways scroll, header 65px tall, 76px stat cards). A real signed-in child
+session was not viewed in a browser.
+
 ## Verify
 
 ```powershell
@@ -386,20 +443,22 @@ new production build is required before the API sees them.
 ## Voice studio — Plotweaver
 
 `PLOTWEAVER_API_KEY` carries the native African-language voices (Adérónkẹ́ for
-Yorùbá, `storm-v1`). The key is correct and the public lookups answer, but a
-**POST** returns `403 access_expired`: Plotweaver ended the account's access
-period. Their trial is 100 minutes over 7 days, one trial per company; plans
-start at US$49/month, and their dashboard states the access period is "set by
+Yorùbá, `storm-v1`). Plotweaver briefly returned `403 access_expired` on every
+**POST** while the account's access period had ended. That is resolved: the key
+now answers live on speech and translation (see the verified check below).
+Their trial is 100 minutes over 7 days, one trial per company; plans start at
+US$49/month, and their dashboard states the access period is "set by
 PlotWeaver", so renewal is a conversation with them, not a toggle.
 
-What that means in the product: lesson audio silently becomes the Gemini backup
-voice, whose Yorùbá tones are an approximation. Two guards exist so nobody
-mistakes it for the studio voice:
+The fallback stays in place. If Plotweaver refuses again (no key, expired
+access, outage), lesson audio becomes the Gemini backup voice, whose Yorùbá
+tones are an approximation. Two guards exist so nobody mistakes the backup for
+the studio voice:
 
 - every playing status line names the voice and, for Yorùbá, says the tones are
   approximate (`voiceProviderNote`);
-- `GET /api/plotweaver/diagnostics?probe=1` returns a `verdict` that says
-  `access_expired` in one sentence, with `renewUrl`.
+- `GET /api/plotweaver/diagnostics?probe=1` returns a `verdict` that names the
+  reason in one sentence (for example `access_expired`, with `renewUrl`).
 
 Check the whole voice chain in one command. It exits 0 only when the studio
 voice answered, so it works as a gate before telling parents the native voice is
@@ -411,10 +470,10 @@ npm run voice:check
 
 ```console
 OK    status             studio key: true
-DOWN  diagnostics        probe: speech 403 — {"detail":{"code":"access_expired",...
+OK    diagnostics        verdict: ok — Plotweaver answered every studio call.
 OK    voices (yo)        aderonke, abiola, ayomide, folake
-DOWN  speech (yo)        idilewa, 125370 bytes of audio/wav
-OK    translate (en→yo)  by Gemini — Ẹ kú àárọ̀
+OK    speech (yo)        plotweaver, audio/wav
+OK    translate (en→yo)  plotweaver — Ẹ kú àárọ̀
 ```
 
 Or ask the diagnostics endpoint directly (it refuses other origins):
@@ -423,10 +482,10 @@ Or ask the diagnostics endpoint directly (it refuses other origins):
 curl.exe -s "https://idilewa.com/api/plotweaver/diagnostics?probe=1"
 ```
 
-Expected today: `"verdict":{"code":"access_expired"}`.
+Expected today: `"verdict":{"code":"ok"}`.
 
-After Plotweaver restores access (or issues a new key), update the value and
-redeploy — no code change is needed:
+If Plotweaver refuses again or issues a new key, update the value and redeploy —
+no code change is needed:
 
 ```powershell
 vercel env rm PLOTWEAVER_API_KEY production
@@ -435,13 +494,12 @@ vercel --prod
 curl.exe -s "https://idilewa.com/api/plotweaver/diagnostics?probe=1"
 ```
 
-Expected after renewal: `"verdict":{"code":"ok"}` and
-`POST /api/plotweaver/speech` answering `audio/wav` with
-`x-idilewa-provider: plotweaver`.
+Expected: `"verdict":{"code":"ok"}` and `POST /api/plotweaver/speech`
+answering `audio/wav` with `x-voice-provider: plotweaver`.
 
-Until then: do not promise parents a native voice on a page that plays the
-backup voice, and do not remove the backup — a silent lesson is worse than an
-approximate one.
+Do not remove the backup — a silent lesson is worse than an approximate one. If
+the backup answers while Plotweaver is refused, do not promise parents a native
+voice on that page.
 
 ## AI provider — Gemini
 
@@ -488,17 +546,17 @@ function.
 live traffic; until then the endpoint keeps returning the *not configured* /
 *rejected this deployment's credentials* `503`.
 
-**Outstanding (re-checked 2026-12-26, after a new paid key was added):** the Vercel production `PLOTWEAVER_API_KEY` was replaced at 07:48 UTC and a fresh deployment promoted at 08:22 UTC, yet `GET /api/plotweaver/diagnostics?probe=1` still reports `verdict.code = access_expired` (key length 50, fingerprint `83e6588cb1`). Plotweaver answers `403 {"detail":{"code":"access_expired","message":"Your access period has ended. Contact PlotWeaver to continue."}}` for `POST /v1/speech` and `POST /v1/translations`, while the public `GET /v1/languages` and `GET /v1/voices` answer `200`. The code is already Plotweaver-first on every route; the remaining fault is the key's account access period in Plotweaver, not the wiring. Replace the value with a key whose account is current and redeploy.
+**Resolved (verified 2026-12-26):** the Vercel production `PLOTWEAVER_API_KEY` (length 50, fingerprint `83e6588cb1`, read through `GET /api/plotweaver/diagnostics?probe=1`) now answers live. The diagnostics verdict is `"code":"ok"`: `GET /v1/languages`, `GET /v1/voices`, `POST /v1/translations` and `POST /v1/speech` all answer `200`. A real live call to `POST https://idilewa.com/api/plotweaver/speech` returned `HTTP 200` with `x-voice-provider: plotweaver` (audio/wav), and translation answered `Ẹ kú àárọ̀` from `storm-mt-2.0`. The earlier `403 access_expired` refusal came from the account's ended access period in Plotweaver, not from the wiring; Plotweaver has now activated the access period, so no new key and no redeploy were needed.
 
-**Earlier note (checked 2026-12-16):** the stored `PLOTWEAVER_API_KEY` is valid —
+**Earlier note (checked 2026-12-16, since resolved):** the stored `PLOTWEAVER_API_KEY` is valid —
 `GET /api/plotweaver/languages` and `GET /api/plotweaver/voices` answer `200` —
 but `POST /speech`, `/translations` and `/transcriptions` answer `403` with
 `{"detail":{"code":"access_expired","message":"Your access period has ended.
 Contact PlotWeaver to continue."}}`. A request with no key answers
 `401 Not authenticated` and a wrong key answers `401 Invalid API key`, so the
-key itself is fine: **the paid access period on that Plotweaver account has
-ended**. Renew it, or upload the key of an account whose access is current.
-Voice cloning has no free substitute, so it stays blocked until then.
+key itself is fine: **the paid access period on that Plotweaver account had
+ended**. Plotweaver has since activated the access period, so the studio answers
+again (see the verified note above).
 
 The backup voice does not depend on Plotweaver. Its speech models were also
 stale: `gemini-2.5-flash-preview-tts` and `gemini-2.0-flash-preview-tts` now

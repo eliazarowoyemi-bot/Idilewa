@@ -209,17 +209,34 @@ export function describeCheckoutStripeError(error) {
   return new GuardianConsentError(502, 'Stripe could not prepare the payment form. Please try again.');
 }
 
+function requirementNames(value) {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 20) : [];
+}
+
+export function summarizeStripeAccount(account = {}) {
+  const requirements = account.requirements || {};
+  return {
+    stripeAccountId: typeof account.id === 'string' ? account.id : null,
+    stripeAccountCountry: typeof account.country === 'string' ? account.country : null,
+    stripeAccountType: typeof account.type === 'string' ? account.type : null,
+    stripeChargesEnabled: Boolean(account.charges_enabled),
+    stripePayoutsEnabled: Boolean(account.payouts_enabled),
+    stripeDetailsSubmitted: Boolean(account.details_submitted),
+    stripeAccountStatus: account.charges_enabled ? 'ready' : 'account-not-active',
+    stripeDisabledReason: typeof requirements.disabled_reason === 'string' ? requirements.disabled_reason : null,
+    stripeRequirementsDue: requirementNames(requirements.currently_due),
+    stripeRequirementsPastDue: requirementNames(requirements.past_due),
+    stripeRequirementsPending: requirementNames(requirements.pending_verification),
+  };
+}
+
 async function stripeAccountDiagnostic(secretKey) {
   if (secretKey.status !== 'ready') return { stripeAccountStatus: 'secret-key-not-usable' };
   try {
     const stripe = createStripeClient();
     const account = await stripe.accounts.retrieve();
     const live = readStripeSecretKey().startsWith('sk_live_') || readStripeSecretKey().startsWith('rk_live_');
-    return {
-      stripeKeyMode: live ? 'live' : 'test',
-      stripeChargesEnabled: Boolean(account?.charges_enabled),
-      stripeAccountStatus: account?.charges_enabled ? 'ready' : 'account-not-active',
-    };
+    return { stripeKeyMode: live ? 'live' : 'test', ...summarizeStripeAccount(account) };
   } catch (error) {
     console.error('[payments/config] Stripe account check failed.', stripeErrorLog(error));
     if (error?.statusCode === 401 || error?.type === 'StripeAuthenticationError') {

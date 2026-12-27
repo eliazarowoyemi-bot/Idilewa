@@ -1,4 +1,5 @@
 import './styles/site-footer.css';
+import './styles/speech-scorecard.css';
 import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterMarkup.js';
 import './src/authDialogLoader.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
@@ -39,6 +40,13 @@ import { loadAiChatConversation, sendAiChatMessage } from './src/aiChatClient.js
 import {
   synthesizeSpeech, transcribeSpeech, translateWithService, voiceProviderLabel, voiceProviderNote,
 } from './src/voiceClient.js';
+import {
+  assessSpeech,
+  createAcousticCapture,
+  speechAudioConstraints,
+  speechRecorderOptions,
+} from './src/voiceAssessment.js';
+import { renderSpeechScorecard } from './src/speechScorecard.js';
 import {
   getVoicePracticeCompletionKey,
   hasVoicePracticeCompletion,
@@ -1741,7 +1749,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: speechAudioConstraints() });
     } catch (error) {
       if (status) status.textContent = error instanceof Error
         ? `Microphone access failed: ${error.message}`
@@ -3181,7 +3189,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       if (!activeUnlocked) {
         const audioParams = new URLSearchParams({ lang: selectedLanguage, level: lessonLevel });
         if (gradePath) audioParams.set('grade', gradePath.id);
-        content = `<section class="voice-practice-locked" role="status"><span class="voice-practice-locked-icon">${icon('lock', 24)}</span><h1>This lesson is locked for now.</h1><p>Finish the previous lesson by recording your phrase and receiving a transcript. Then this lesson will open.</p><a class="voice-practice-nav-button" href="#/voice-audio?${audioParams}" data-route="voice-audio" data-lang="${selectedLanguage}" data-level="${lessonLevel}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}>${icon('book', 15)} All Lessons</a></section>`;
+        content = `<section class="voice-practice-locked" role="status"><span class="voice-practice-locked-icon">${icon('lock', 24)}</span><h1>This lesson is locked for now.</h1><p>Finish the previous lesson by recording your phrase and passing the pronunciation check. Then this lesson will open.</p><a class="voice-practice-nav-button" href="#/voice-audio?${audioParams}" data-route="voice-audio" data-lang="${selectedLanguage}" data-level="${lessonLevel}"${gradePath ? ` data-grade="${gradePath.id}"` : ''}>${icon('book', 15)} All Lessons</a></section>`;
       } else {
       const lessonContext = {
         language: selectedLanguage,
@@ -3195,6 +3203,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const transcription = voiceTranscriptionResult?.completionKey === completionKey
         ? voiceTranscriptionResult.text
         : '';
+      const assessment = voiceAssessmentResult?.completionKey === completionKey
+        ? voiceAssessmentResult.result
+        : null;
       const isRecording = Boolean(state.trainer.isRecording && voicePracticeSession?.completionKey === completionKey);
       const isStarting = Boolean(voicePracticeStarting && voicePracticeSession?.completionKey === completionKey);
       const isProcessing = voicePracticeProcessingKey === completionKey;
@@ -3219,14 +3230,16 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         : isRecording
           ? 'Recording your voice. Speak clearly, then choose Stop.'
           : isProcessing
-            ? 'Listening closely and preparing your transcript…'
+            ? 'Checking your words, tones and clarity…'
             : voicePracticeError?.completionKey === completionKey
               ? voicePracticeError.message
-              : transcription
-                ? `Your transcription: ${transcription}`
+              : assessment
+                ? assessment.status === 'passed'
+                  ? 'Nicely done. Your pronunciation passed.'
+                  : 'Listen to the phrase once more and record again.'
                 : practiceCompleted
                   ? 'Lovely practice. Your next lesson is ready.'
-                  : 'Press Start Recording, say the phrase, then stop to check your transcript.';
+                  : 'Press Start Recording, say the phrase, then stop to check your words and tones.';
       const nextLesson = practiceLessons[activeIndex + 1] || null;
       const nextLessonRoute = nextLesson
         ? lessonRouteFor(nextLesson)
@@ -3273,10 +3286,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
               <button type="button" class="voice-practice-stop" data-action="trainer-stop-record" data-lesson-id="${activeLesson.id}" data-completion-key="${completionKey}" ${isRecording ? '' : 'disabled'}>${icon('stop', 17)}<span>Stop</span></button>
             </div>
             <p class="voice-practice-status" role="status" aria-live="polite">${esc(voiceStatus)}</p>
+            ${assessment ? renderSpeechScorecard(assessment, { escape: esc }) : ''}
           </article>
         </div>
         <section class="voice-practice-bottom" aria-label="Recording status and next lesson">
-          <div class="voice-practice-feedback"><div class="voice-practice-mic" aria-hidden="true">${icon('mic', 22)}</div><span>${esc(isRecording ? 'Listening…' : practiceCompleted ? 'Practice completed!' : transcription ? 'Practice captured' : 'Your voice will appear here')}</span></div>
+          <div class="voice-practice-feedback"><div class="voice-practice-mic" aria-hidden="true">${icon('mic', 22)}</div><span>${esc(isRecording ? 'Listening…' : practiceCompleted ? 'Practice passed!' : assessment ? (assessment.status === 'passed' ? 'Pronunciation passed' : 'Ready to try again') : 'Your voice will appear here')}</span></div>
           <div class="voice-practice-waveform-panel" data-recording-state="${isRecording ? 'recording' : isProcessing ? 'processing' : 'idle'}" role="img" aria-label="${isRecording ? 'Live microphone waveform' : 'Microphone waveform idle'}">
             <canvas id="waveformCanvas" class="voice-practice-waveform" width="640" height="90" aria-hidden="true"></canvas>
           </div>
@@ -3889,7 +3903,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return `<a href="${childDashboardHref(item.section)}" data-route="profile" data-section="${item.section}" class="${className}${isActive ? ' is-active' : ''}"${isActive ? ' aria-current="page"' : ''}>${icon(item.icon, size)}<span>${item.label}</span></a>`;
     };
     const links = CHILD_DASHBOARD_NAV.map((item) => navLink(item, 17, 'family-sidebar-link')).join('');
-    const drawerLinks = CHILD_DASHBOARD_NAV.map((item) => navLink(item, 18, 'family-drawer-link')).join('');
+    const drawerLinks = [
+      `<a href="/?visit=home" class="family-drawer-link">${icon('home', 18)}<span>Home</span></a>`,
+      ...CHILD_DASHBOARD_NAV.map((item) => navLink(item, 18, 'family-drawer-link'))
+    ].join('');
     const currentTitle = CHILD_DASHBOARD_NAV.find((item) => item.section === section)?.label || 'Overview';
     const topbarTitle = section === 'overview'
       ? `<div class="family-dashboard-welcome"><span class="family-welcome-line"><span class="family-welcome-greet">Welcome back,</span><strong>${esc(name.trim().split(/\s+/)[0] || 'Learner')}</strong><a class="family-welcome-toggle" href="${childDashboardHref('profile')}" data-route="profile" data-section="profile" aria-label="Open your profile">${icon('chevronDown', 16)}</a></span><small>Your learning, in one place.</small></div>`
@@ -5066,7 +5083,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: speechAudioConstraints() });
       if (!aiChatPageActive || languageRevision !== aiChatLanguageRevision) {
         stream.getTracks().forEach((track) => track.stop());
         return;
@@ -7061,6 +7078,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     let voicePracticeProcessingKey = '';
     let voicePracticeError = null;
     let voicePracticeTranslation = { completionKey: '', status: 'idle', text: '' };
+    let voicePracticeAcoustic = null;
+    let voiceAssessmentResult = { completionKey: '', result: null };
     let voiceDictationRecorder = null;
     let voiceTranscriptionResult = null;
     let activePlotweaverAudio = null;
@@ -7116,6 +7135,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
     function trainerLanguageCode(lang = state.trainer.lang) {
       return { yoruba: 'yo', igbo: 'ig', hausa: 'ha', swahili: 'sw', zulu: 'zu', twi: 'ak' }[lang] || 'yo';
+    }
+
+    function trainerLessonFor(lessonId, language = trainerLanguageCode()) {
+      const languageKey = { yo: 'yoruba', ig: 'igbo', ha: 'hausa', sw: 'swahili' }[language]
+        || state.trainer.lang
+        || 'yoruba';
+      const langData = TRAINER_CURRICULUM[languageKey] || TRAINER_CURRICULUM.yoruba;
+      const tier = langData[state.trainer.level] || langData.beginner;
+      return tier.find((lesson) => lesson.id === Number(lessonId)) || tier[0] || null;
     }
 
     function voicePracticeRouteKey(location = parseLocation()) {
@@ -7204,6 +7232,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       voicePracticePendingStop = Boolean(recorder && recorder.state !== 'inactive');
       voicePracticeDiscardRecording = voicePracticePendingStop;
       state.trainer.isRecording = false;
+      voicePracticeAcoustic?.stop();
+      voicePracticeAcoustic = null;
       stopVoicePracticeVisualization();
       if (recorder && recorder.state !== 'inactive') {
         try {
@@ -7323,10 +7353,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       voicePracticeStarting = true;
       voicePracticeError = null;
       voiceTranscriptionResult = null;
+      voiceAssessmentResult = { completionKey, result: null };
       render();
       let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: speechAudioConstraints() });
       } catch (error) {
         if (operation !== voicePracticeOperation) return;
         const message = error instanceof Error ? `Microphone access failed: ${error.message}` : 'Microphone access failed.';
@@ -7344,12 +7375,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       }
       voicePracticeStream = stream;
       voicePracticeChunks = [];
+      voicePracticeAcoustic = createAcousticCapture(stream);
       let recorder;
       try {
-        recorder = new MediaRecorder(stream);
+        try {
+          recorder = new MediaRecorder(stream, speechRecorderOptions());
+        } catch {
+          recorder = new MediaRecorder(stream);
+        }
         voicePracticeRecorder = recorder;
       } catch (error) {
         stream.getTracks().forEach((track) => track.stop());
+        voicePracticeAcoustic?.stop();
+        voicePracticeAcoustic = null;
         voicePracticeStream = null;
         voicePracticeStarting = false;
         voicePracticeSession = null;
@@ -7371,6 +7409,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         const recording = new Blob(voicePracticeChunks, {
           type: voicePracticeChunks[0]?.type || recorder.mimeType || 'audio/webm',
         });
+        const acoustic = voicePracticeAcoustic?.stop() || null;
+        voicePracticeAcoustic = null;
         voicePracticeRecorder = null;
         voicePracticeChunks = [];
         voicePracticeStream?.getTracks().forEach((track) => track.stop());
@@ -7393,38 +7433,64 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           showToast(message, 'error');
           return;
         }
-        showToast('Sending your recording to Idilewa for transcription.');
+        showToast('Checking your words and tones.');
         try {
-          const result = await transcribeSpeech(recording, language);
+          const lesson = trainerLessonFor(lessonId, language);
+          const expected = lesson?.phrase || '';
+          if (!expected) throw new Error('This lesson has no phrase to compare against.');
+          const accessToken = await getOptionalSessionAccessToken().catch(() => '');
+          const result = await assessSpeech({
+            recording,
+            expected,
+            language,
+            lessonId,
+            lessonKey: `${language}:${state.trainer.level}:${lessonId}`,
+            translation: lesson?.translation || '',
+            acoustic,
+            accessToken,
+          });
           if (operation !== voicePracticeOperation
             || completionKey && voicePracticeRouteKey() !== completionKey) return;
-          const transcript = typeof result?.text === 'string' ? result.text.trim() : '';
-          if (!transcript) throw new Error('No words were recognised. Try speaking a little more clearly, then record again.');
-          voiceTranscriptionResult = { completionKey, lessonId, language, text: transcript };
-          if (context) {
+          voiceAssessmentResult = { completionKey, result };
+          voiceTranscriptionResult = {
+            completionKey,
+            lessonId,
+            language,
+            text: result.recognised,
+            assessment: result,
+          };
+          // Only a passing check unlocks the next lesson and earns XP.
+          if (context && result.status === 'passed') {
             state.trainer.completed = recordVoicePracticeCompletion(
               state.trainer.completed || {},
               context,
-              transcript,
+              result.recognised,
+              undefined,
+              result,
             );
             saveState();
           }
           const user = getCurrentUser();
-          if (user?.id) {
+          if (user?.id && result.status === 'passed') {
             void saveVoiceRecord({
               userId: user.id,
-              text: transcript,
+              text: result.recognised,
               targetLang: language,
-              audioScore: null,
-              pitchHz: null,
+              audioScore: Number.isFinite(result.overall) ? result.overall : null,
+              pitchHz: Number.isFinite(result.registerHz) ? result.registerHz : null,
               lessonId: String(lessonId),
             }).catch((error) => console.warn('[voice] Lesson completed locally; account sync failed.', error));
           }
           voicePracticeError = null;
-          showToast(context ? 'Your transcript is ready. The next lesson is unlocked.' : 'Your transcription is ready.', 'success');
+          showToast(
+            result.status === 'passed'
+              ? `Nicely done! Words ${result.wordAccuracy}%${Number.isFinite(result.toneAccuracy) ? `, tones ${result.toneAccuracy}%` : ''}.`
+              : result.guidance,
+            result.status === 'passed' ? 'success' : 'error',
+          );
         } catch (error) {
           if (operation !== voicePracticeOperation) return;
-          const message = error instanceof Error ? error.message : 'Your recording could not be transcribed.';
+          const message = error instanceof Error ? error.message : 'Your recording could not be checked.';
           if (completionKey) voicePracticeError = { completionKey, message };
           showToast(message, 'error');
         } finally {

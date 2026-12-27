@@ -24,9 +24,19 @@ export function hasVoicePracticeCompletion(completed, context) {
     && Boolean(legacyRecord.transcript.trim());
 }
 
-export function recordVoicePracticeCompletion(completed, context, transcript, completedAt = new Date().toISOString()) {
+export function recordVoicePracticeCompletion(completed, context, transcript, completedAt = new Date().toISOString(), assessment = null) {
   const text = typeof transcript === 'string' ? transcript.trim().slice(0, 500) : '';
   if (!text) return completed;
+
+  const scores = assessment && typeof assessment === 'object'
+    ? {
+      wordAccuracy: Number.isFinite(assessment.wordAccuracy) ? assessment.wordAccuracy : null,
+      toneAccuracy: Number.isFinite(assessment.toneAccuracy) ? assessment.toneAccuracy : null,
+      clarity: Number.isFinite(assessment.clarity) ? assessment.clarity : null,
+      overall: Number.isFinite(assessment.overall) ? assessment.overall : null,
+      status: typeof assessment.status === 'string' ? assessment.status : '',
+    }
+    : null;
 
   return {
     ...completed,
@@ -35,6 +45,7 @@ export function recordVoicePracticeCompletion(completed, context, transcript, co
       language: LANGUAGE_CODES[context.language],
       transcript: text,
       method: 'transcription',
+      ...(scores ? { assessment: scores } : {}),
     },
   };
 }

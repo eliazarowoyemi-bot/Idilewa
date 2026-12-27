@@ -12,6 +12,33 @@
 import { reportCreditExhaustion } from './creditsClient.js';
 import { synthesizePlotweaverSpeech, transcribeWithPlotweaver } from './plotweaverClient.js';
 
+const VOICE_CACHE_MS = 30 * 60 * 1000;
+const SPEECH_CACHE_LIMIT = 30;
+const TRANSLATION_CACHE_LIMIT = 60;
+const speechCache = new Map();
+const translationCache = new Map();
+
+function readCache(cache, key) {
+  const entry = cache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > VOICE_CACHE_MS) {
+    cache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeCache(cache, key, value, limit) {
+  if (cache.size >= limit) cache.delete(cache.keys().next().value);
+  cache.set(key, { at: Date.now(), value });
+}
+
+/** Test hook: one conversation should start with fresh caches. */
+export function clearVoiceCaches() {
+  speechCache.clear();
+  translationCache.clear();
+}
+
 /**
  * A parent-friendly name for whoever answered a voice call, so a page can say
  * whose voice the learner is hearing.
@@ -40,12 +67,18 @@ export function voiceProviderNote(provider, language = '') {
 }
 
 /**
- * Speak `text`. Resolves to an audio Blob carrying `.provider`.
+ * Speak `text`. Resolves to an audio Blob carrying `.provider`. A repeated
+ * phrase uses the in-memory copy, because a learner taps Listen many times.
  */
 export async function synthesizeSpeech({ text, language = 'en', voiceId, signal } = {}) {
   const phrase = String(text ?? '').trim();
   if (!phrase) throw new Error('Add a phrase before playing audio.');
-  return synthesizePlotweaverSpeech({ text: phrase, language, voiceId, signal });
+  const key = [phrase, language, voiceId || ''].join('\u0001');
+  const cached = readCache(speechCache, key);
+  if (cached) return cached;
+  const blob = await synthesizePlotweaverSpeech({ text: phrase, language, voiceId, signal });
+  writeCache(speechCache, key, blob, SPEECH_CACHE_LIMIT);
+  return blob;
 }
 
 /**
@@ -66,6 +99,9 @@ export async function translateWithService({
 } = {}) {
   const phrase = String(text ?? '').trim();
   if (!phrase) throw new Error('Add text to translate.');
+  const cacheKey = [phrase, sourceLanguage, targetLanguage].join('\u0001');
+  const cached = readCache(translationCache, cacheKey);
+  if (cached) return cached;
 
   const response = await fetch('/api/translate', {
     method: 'POST',
@@ -96,11 +132,13 @@ export async function translateWithService({
   const translated = typeof result?.translated === 'string' ? result.translated.trim() : '';
   if (!translated) throw new Error('The translation service returned no text.');
 
-  return {
+  const output = {
     translated_text: translated,
     translated,
     source_language: sourceLanguage,
     target_language: targetLanguage,
     provider: typeof result?.provider === 'string' ? result.provider : 'Idilewa',
   };
+  writeCache(translationCache, cacheKey, output, TRANSLATION_CACHE_LIMIT);
+  return output;
 }

@@ -141,3 +141,11 @@ test('no server secret is baked into the browser bundle', () => {
   walk(dist);
   assert.deepEqual(offenders, [], 'server credentials must never reach the browser bundle');
 });
+
+test('the speech XP ledger cannot be called with the public anon key', () => {
+  const sql = read('supabase/migrations/20261227090000_speech_xp_awards.sql');
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.award_speech_xp\([^)]*\)\s+FROM PUBLIC, anon, authenticated;/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.award_speech_xp\([^)]*\)\s+TO service_role;/);
+  assert.match(sql, /auth\.role\(\) IS DISTINCT FROM 'service_role'/);
+  assert.match(sql, /REVOKE ALL ON TABLE public\.speech_xp_awards FROM anon, authenticated;/);
+});

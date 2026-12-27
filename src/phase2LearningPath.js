@@ -21,6 +21,9 @@ import { V5_ASSETS, V5_UNITS } from './v5Assets.js';
 import { playCelebrateFanfare, playCorrectChime, playTapPop, playWrongThud } from './uiSoundEffects.js';
 import { getPronunciationGuide } from './legacyLearningEngine.js';
 import { speakPhrase as speakPhraseAudio } from './phraseSpeech.js';
+import { assessSpeech, startSpeechRecording } from './voiceAssessment.js';
+import { renderSpeechScorecard } from './speechScorecard.js';
+import { getOptionalSessionAccessToken } from './supabaseClient.js';
 
 const STAGES = [
   'Welcome & greetings',
@@ -566,6 +569,8 @@ export function initPhase2Learning(ctx = {}) {
   let recordedChunks = [];
   let recordedAudioUrl = null;
   let recordingActive = false;
+  let runnerRecordingUrl = null;
+  let runnerRecordingAudio = null;
 
   // Runner state
   const runnerState = {
@@ -583,7 +588,13 @@ export function initPhase2Learning(ctx = {}) {
     selectedChoice: -1,
     cardFlipped: false,
     cardReviewed: false,
+    speechStatus: 'idle',
+    speechResult: null,
+    speechError: '',
   };
+
+  let runnerSpeechSession = null;
+  let runnerSpeechOperation = 0;
 
   /* ------------------------------------------------------------------ */
   /* Persistent DOM Containers (Path, Toast, Modals, Full-Screen Runner)*/
@@ -892,7 +903,36 @@ export function initPhase2Learning(ctx = {}) {
   /* Audio Recording Helper (MediaRecorder + Local Playback)             */
   /* ------------------------------------------------------------------ */
 
+  function stopRunnerPlayback() {
+    if (runnerRecordingAudio) {
+      try {
+        runnerRecordingAudio.pause();
+      } catch {
+        /* The element may already be detached. */
+      }
+      runnerRecordingAudio = null;
+    }
+    if (runnerRecordingUrl) {
+      URL.revokeObjectURL(runnerRecordingUrl);
+      runnerRecordingUrl = null;
+    }
+  }
+
+  function playRunnerRecording() {
+    if (!runnerRecordingAudio) return;
+    try {
+      runnerRecordingAudio.currentTime = 0;
+      runnerRecordingAudio.play().catch(() => {});
+    } catch {
+      /* Autoplay can be blocked; the button stays available. */
+    }
+  }
+
   function stopActiveRecording() {
+    runnerSpeechOperation += 1;
+    runnerSpeechSession?.cancel();
+    runnerSpeechSession = null;
+    stopRunnerPlayback();
     if (activeRecorder && recordingActive) {
       try {
         activeRecorder.stop();
@@ -957,6 +997,82 @@ export function initPhase2Learning(ctx = {}) {
   /* Full-Screen 100dvh Interactive Lesson Runner                        */
   /* ------------------------------------------------------------------ */
 
+  /**
+   * The speaking flashcard cannot be passed by tapping a button. The learner
+   * records the phrase, the server transcribes it and compares word and tone
+   * accuracy, and only a `passed` result enables the check.
+   */
+  async function toggleFlashcardAssessment() {
+    const ex = currentExercise();
+    if (!ex || ex.type !== 'flashcard') return;
+
+    if (runnerSpeechSession) {
+      const session = runnerSpeechSession;
+      const operation = ++runnerSpeechOperation;
+      runnerSpeechSession = null;
+      runnerState.speechStatus = 'checking';
+      runnerState.speechError = '';
+      renderRunner();
+      try {
+        const { blob, acoustic } = await session.stop();
+        if (operation !== runnerSpeechOperation || !runnerState.open) return;
+        stopRunnerPlayback();
+        runnerRecordingUrl = URL.createObjectURL(blob);
+        runnerRecordingAudio = new Audio(runnerRecordingUrl);
+        playRunnerRecording();
+        renderRunner();
+        const accessToken = await getOptionalSessionAccessToken().catch(() => '');
+        const result = await assessSpeech({
+          recording: blob,
+          expected: ex.native,
+          language: runnerState.lang,
+          lessonId: runnerState.stageIndex + 1,
+          lessonKey: `${runnerState.lang}:${runnerState.stageIndex + 1}`,
+          translation: ex.english,
+          acoustic,
+          accessToken,
+        });
+        if (operation !== runnerSpeechOperation || !runnerState.open) return;
+        runnerState.speechResult = result;
+        runnerState.speechStatus = result.status === 'passed' ? 'passed' : 'retry';
+        if (result.status === 'passed') playCorrectChime();
+      } catch (error) {
+        if (operation !== runnerSpeechOperation || !runnerState.open) return;
+        runnerState.speechResult = null;
+        runnerState.speechStatus = 'error';
+        runnerState.speechError = error instanceof Error ? error.message : 'The recording could not be checked.';
+      }
+      renderRunner();
+      return;
+    }
+
+    const operation = ++runnerSpeechOperation;
+    stopRunnerPlayback();
+    runnerState.speechStatus = 'starting';
+    runnerState.speechError = '';
+    renderRunner();
+    try {
+      const session = await startSpeechRecording({ maxMs: 10_000 });
+      if (operation !== runnerSpeechOperation || !runnerState.open) {
+        session.cancel();
+        return;
+      }
+      runnerSpeechSession = session;
+      runnerState.speechStatus = 'recording';
+      renderRunner();
+      setTimeout(() => {
+        if (runnerSpeechSession === session && runnerState.speechStatus === 'recording') {
+          void toggleFlashcardAssessment();
+        }
+      }, 10_000);
+    } catch (error) {
+      if (operation !== runnerSpeechOperation || !runnerState.open) return;
+      runnerState.speechStatus = 'error';
+      runnerState.speechError = error instanceof Error ? error.message : 'This browser cannot record audio.';
+      renderRunner();
+    }
+  }
+
   function openRunner(stageIndex) {
     const lang = getLang();
     runnerState.open = true;
@@ -973,6 +1089,9 @@ export function initPhase2Learning(ctx = {}) {
     runnerState.selectedChoice = -1;
     runnerState.cardFlipped = false;
     runnerState.cardReviewed = false;
+    runnerState.speechStatus = 'idle';
+    runnerState.speechResult = null;
+    runnerState.speechError = '';
 
     document.body.classList.add('p2-runner-open');
     runnerEl.classList.add('is-open');
@@ -1000,7 +1119,7 @@ export function initPhase2Learning(ctx = {}) {
     const ex = currentExercise();
     if (!ex) return false;
     if (ex.type === 'wordbank') return runnerState.placedIds.length > 0;
-    if (ex.type === 'flashcard') return true;
+    if (ex.type === 'flashcard') return runnerState.speechResult?.status === 'passed';
     if (ex.type === 'mcq') return runnerState.selectedChoice >= 0;
     return false;
   }
@@ -1087,6 +1206,28 @@ export function initPhase2Learning(ctx = {}) {
         </div>`;
     } else if (ex.type === 'flashcard') {
       const saved = isPhraseSaved(lang, ex.native);
+      const speechStatus = runnerState.speechStatus;
+      const recordLabel = speechStatus === 'recording'
+        ? '⏹ Stop'
+        : speechStatus === 'checking'
+          ? 'Checking…'
+          : speechStatus === 'starting'
+            ? 'Connecting…'
+            : '🎙 Record';
+      const recordDisabled = runnerState.checked || speechStatus === 'checking' || speechStatus === 'starting';
+      const speechStatusText = speechStatus === 'starting'
+        ? 'Requesting microphone permission…'
+        : speechStatus === 'recording'
+          ? 'Listening… say the phrase once, then tap Stop.'
+          : speechStatus === 'checking'
+            ? 'Checking your words, tones and clarity…'
+            : speechStatus === 'error'
+              ? runnerState.speechError
+              : speechStatus === 'retry'
+                ? 'Not passed yet. Tap Play recording to hear yourself, then try again.'
+                : speechStatus === 'passed'
+                  ? 'Pronunciation passed. Tap Check to continue.'
+                  : 'Listen, then tap Record and say the phrase. Tap Stop to hear it back and check your words and tones.';
       bodyMarkup = `
         <div class="p2-flip-stage">
           <button type="button" class="p2-flip-card${runnerState.cardFlipped ? ' is-flipped' : ''}" id="p2FlipCard" aria-label="Tap to flip flashcard">
@@ -1107,10 +1248,12 @@ export function initPhase2Learning(ctx = {}) {
         <div class="p2-flip-controls">
           <button type="button" class="p2-audio-chip" data-p2-speak="normal">🔊 Listen</button>
           <button type="button" class="p2-audio-chip p2-audio-chip--slow" data-p2-speak="slow">🐢 Slow</button>
-          <button type="button" class="p2-audio-chip p2-audio-chip--record" id="p2RecordBtn">🎙 Record</button>
+          <button type="button" class="p2-audio-chip p2-audio-chip--record${speechStatus === 'recording' ? ' is-recording' : ''}" id="p2RecordBtn"${recordDisabled ? ' disabled' : ''}>${recordLabel}</button>
+          ${runnerRecordingUrl ? '<button type="button" class="p2-audio-chip p2-audio-chip--playback" id="p2PlayRecording">▶ Play recording</button>' : ''}
           <button type="button" class="p2-audio-chip p2-audio-chip--save${saved ? ' is-saved' : ''}" id="p2SaveBtn">${saved ? '★ Saved' : '☆ Save'}</button>
         </div>
-        <p class="p2-record-status" id="p2RecordStatus">Flip the card to reveal the English meaning, then tap Got It to continue.</p>`;
+        <p class="p2-record-status" id="p2RecordStatus" aria-live="polite">${escapeHtml(speechStatusText)}</p>
+        ${runnerState.speechResult ? renderSpeechScorecard(runnerState.speechResult, { escape: escapeHtml }) : ''}`;
     } else if (ex.type === 'mcq') {
       bodyMarkup = `
         <div class="p2-mascot-row">
@@ -1164,11 +1307,18 @@ export function initPhase2Learning(ctx = {}) {
     if (!ex) return '';
 
     if (!runnerState.checked) {
-      const label = ex.type === 'flashcard' ? 'GOT IT · CHECK' : 'CHECK';
+      const label = ex.type === 'flashcard' ? 'CHECK MY PRONUNCIATION' : 'CHECK';
+      const detail = ex.type === 'mcq'
+        ? 'Tip: press keys 1–4 to pick, Enter to check.'
+        : ex.type === 'flashcard'
+          ? (runnerState.speechResult?.status === 'passed'
+            ? 'Your words and tones passed. Tap to finish this step.'
+            : 'Record the phrase and pass the pronunciation check to unlock this step.')
+          : 'Tap words in order to match the meaning.';
       return `
         <footer class="p2-drawer">
           <div class="p2-drawer__inner">
-            <span class="p2-drawer__detail">${ex.type === 'mcq' ? 'Tip: press keys 1–4 to pick, Enter to check.' : ex.type === 'flashcard' ? 'Listen closely to the tones and save tricky words.' : 'Tap words in order to match the meaning.'}</span>
+            <span class="p2-drawer__detail">${detail}</span>
             <button type="button" class="p1-btn p1-btn--primary p2-drawer__cta" id="p2CheckBtn"${canCheckCurrent() ? '' : ' disabled'}>${label}</button>
           </div>
         </footer>`;
@@ -1247,7 +1397,7 @@ export function initPhase2Learning(ctx = {}) {
       const target = ex.targetTokens.join(' ').trim().toLowerCase();
       isCorrect = built === target;
     } else if (ex.type === 'flashcard') {
-      isCorrect = true;
+      isCorrect = runnerState.speechResult?.status === 'passed';
     } else if (ex.type === 'mcq') {
       isCorrect = Boolean(ex.options[runnerState.selectedChoice]?.correct);
     }
@@ -1303,6 +1453,9 @@ export function initPhase2Learning(ctx = {}) {
       runnerState.placedIds = [];
       runnerState.selectedChoice = -1;
       runnerState.cardFlipped = false;
+      runnerState.speechStatus = 'idle';
+      runnerState.speechResult = null;
+      runnerState.speechError = '';
       renderRunner();
       return;
     }
@@ -1739,7 +1892,11 @@ export function initPhase2Learning(ctx = {}) {
       return;
     }
     if (target.closest('#p2RecordBtn')) {
-      toggleMicRecording(byId('p2RecordStatus'), byId('p2RecordBtn'));
+      void toggleFlashcardAssessment();
+      return;
+    }
+    if (target.closest('#p2PlayRecording')) {
+      playRunnerRecording();
       return;
     }
     if (target.closest('#p2SaveBtn')) {
