@@ -79,6 +79,7 @@ These are load-bearing. Do not remove them to make a change easier.
 - **Never call `guardian_rate_limit` outside guardian flows.** It whitelists five guardian action names and answers `false` for anything else, which throttles every caller. Use `consume_ai_conversation_rate_limit` with a 64-hex bucket hash that already contains the scope.
 - **Client code is public.** No secret, service key or server token may reach `dist/`. `tests/securityHardening.test.js` scans the bundle and fails the build.
 - **RLS is the data boundary.** `scripts/audit-public-data.mjs` probes every table with the public anon key; it must print PASS before any deploy that touches the schema.
+- **The speech XP ledger is server-only.** Supabase grants EXECUTE on new functions to `anon` and `authenticated` by default, so `REVOKE ALL ... FROM PUBLIC` alone is not enough. `20261227090000_speech_xp_awards.sql` revokes from `PUBLIC, anon, authenticated`, grants only `service_role`, and the function refuses any `auth.role()` other than `service_role`. A public anon call must answer 401/403 and never reach the insert.
 - **`vercel.json` owns the headers.** `/(.*)` carries HSTS, a full CSP, `frame-ancestors 'self'`, `nosniff`, CORP and the permissions policy. A new third-party script or API origin must be added to the CSP or it will be blocked.
 - **Browser deterrents must never navigate.** `src/devtoolsGuard.js` only swallows shortcut keys and the context menu. Window-size heuristics misfire on sidebars, zoom and tablets.
 

@@ -38,6 +38,13 @@ DECLARE
   v_inserted BOOLEAN := FALSE;
   v_total INTEGER;
 BEGIN
+  -- Supabase grants EXECUTE to anon and authenticated by default, so the
+  -- REVOKE below is not enough on its own. Refuse any caller that is not the
+  -- service role even if a future grant is added by mistake.
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'award_speech_xp is server-only' USING ERRCODE = '42501';
+  END IF;
+
   IF p_user_id IS NULL OR p_lesson_id IS NULL OR btrim(p_lesson_id) = '' THEN
     RETURN jsonb_build_object('awarded', 0, 'points', NULL, 'duplicate', FALSE);
   END IF;
@@ -68,5 +75,10 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.award_speech_xp(UUID, TEXT, INTEGER, INTEGER, TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.award_speech_xp(UUID, TEXT, INTEGER, INTEGER, TEXT) TO service_role;
+REVOKE ALL ON FUNCTION public.award_speech_xp(UUID, TEXT, INTEGER, INTEGER, TEXT)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.award_speech_xp(UUID, TEXT, INTEGER, INTEGER, TEXT)
+  TO service_role;
+
+REVOKE ALL ON TABLE public.speech_xp_awards FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.speech_xp_awards TO service_role;
