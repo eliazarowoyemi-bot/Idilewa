@@ -46,9 +46,29 @@ const STAGES = [
   'Translation',
   'Speaking challenge',
   'Final review',
+  'Proverbs & wisdom',
+  'Àlọ́ & folktales',
+  'Vocabulary construction',
+  'Grammatical structure',
+  'Present tense',
+  'Past tense',
+  'Future tense',
+  'Plurals & counting',
+  'Possessives & ownership',
+  'Negatives & commands',
+  'Questions advanced',
+  'Storytelling',
+  'Market & trade',
+  'Travel & directions',
+  'Health & wellbeing',
+  'Education & school',
+  'Work & professions',
+  'Emotions & feelings',
+  'Weather & seasons',
+  'Clothing & appearance',
 ];
 
-const STAGE_ICONS = ['🤝', '🎧', '👋', '👨‍👩‍👧', '🔢', '🎨', '🥘', '🏡', '🐘', '❤️', '🏃', '⏰', '🗺️', '❓', '📖', '✍️', '🔊', '🔁', '🎤', '🏆'];
+const STAGE_ICONS = ['🤝', '🎧', '👋', '👨‍👩‍👧', '🔢', '🎨', '🥘', '🏡', '🐘', '❤️', '🏃', '⏰', '🗺️', '❓', '📖', '✍️', '🔊', '🔁', '🎤', '🏆', '📜', '🐢', '🧩', '🏗️', '▶️', '⏮️', '⏭️', '👶', '📘', '🚫', '❔', '📖', '🛍️', '🚉', '🤕', '🎓', '👨‍🏫', '😊', '🌧️', '👗'];
 
 // Every stage awards a badge, climbing from Bronze to Diamond. Stages are
 // unlimited, so the ladder repeats after Diamond and every Diamond win also
@@ -103,6 +123,26 @@ const CURRICULUM = {
     ['Ó dàbọ̀', 'Goodbye', '👋'],
     ['Ẹ jọ̀ọ́', 'Please', '🎙️'],
     ['Ẹ kú àbọ̀', 'Welcome back', '🏆'],
+    ['Òwe: sùúrù l\'ògún ìyà', 'Proverb: patience is the cure', '📜'],
+    ['Àlọ́: Ìjàpá àti ẹyẹ', 'Folktale: the tortoise and the bird', '🐢'],
+    ['Àpò + ọ̀rọ̀', 'Word building: prefix + root', '🧩'],
+    ['Orúkọ + ìṣe', 'Noun + verb structure', '🏗️'],
+    ['Mo ń rìn', 'I am walking', '🚶'],
+    ['Mo rìn lánàá', 'I walked yesterday', '⏮️'],
+    ['Èmi yóò rìn', 'I will walk', '⏭️'],
+    ['Àwọn ọmọ', 'Children (plural)', '👶'],
+    ['Ìwé mi', 'My book', '📘'],
+    ['N kò mọ̀', 'I do not know', '🚫'],
+    ['Níbo ló ń lọ?', 'Where are you going?', '❓'],
+    ['Ní ìgbà kan rí', 'Once upon a time', '📖'],
+    ['Èló ni èyí?', 'How much is this?', '🛍️'],
+    ['Níbo ni dádúró̀?', 'Where is the station?', '🚉'],
+    ['Orí fún mi', 'I have a headache', '🤕'],
+    ['Mo ń kọ́ ẹ̀kọ́', 'I am learning', '🎓'],
+    ['Olùkọ́ ni mi', 'I am a teacher', '👨‍🏫'],
+    ['Inú mi dùn', 'I am happy', '😊'],
+    ['Òjò ń rọ̀', 'It is raining', '🌧️'],
+    ['Aṣọ ìró ni m wọ̀', 'I wear a cloth', '👗'],
   ],
   'Igbo': [
     ['Ụtụtụ ọma', 'Good morning', '☀️'],
@@ -125,6 +165,26 @@ const CURRICULUM = {
     ['Ka ọ dị', 'Goodbye', '👋'],
     ['Biko', 'Please', '🎙️'],
     ['Nnọọ', 'Welcome', '🏆'],
+    ['Ilu: nwayọ nwayọ', 'Proverb: slowly one eats the soup', '📜'],
+    ['Akụkọ: Mbe na ụmụ nnụnụ', 'Folktale: the tortoise and birds', '🐢'],
+    ['Mkpụrụ okwu', 'Word building', '🧩'],
+    ['Aha + ngwaa', 'Noun + verb structure', '🏗️'],
+    ['A na m aga', 'I am walking', '🚶'],
+    ['Agara m ụnyaahụ', 'I walked yesterday', '⏮️'],
+    ['M ga aga', 'I will walk', '⏭️'],
+    ['Ụmụaka', 'Children', '👶'],
+    ['Akwụkwọ m', 'My book', '📘'],
+    ['Amaghị m', 'I do not know', '🚫'],
+    ['Ebee ka ị na-aga?', 'Where are you going?', '❓'],
+    ['Otu mgbe', 'Once upon a time', '📖'],
+    ['Ego ole?', 'How much is this?', '🛍️'],
+    ['Ebee ka ụgbọ ala dị?', 'Where is the station?', '🚉'],
+    ['Isi na-egbu m', 'I have a headache', '🤕'],
+    ['A na m amụta', 'I am learning', '🎓'],
+    ['Onye nkụzi ka m bụ', 'I am a teacher', '👨‍🏫'],
+    ['Obi ụtọ na-eme m', 'I am happy', '😊'],
+    ['Mmiri na-ezo', 'It is raining', '🌧️'],
+    ['M na-eyi uwe', 'I wear clothes', '👗'],
   ],
   'Hausa': [
     ['Ina kwana', 'Good morning', '☀️'],
@@ -147,6 +207,26 @@ const CURRICULUM = {
     ['Sai an jima', 'See you later', '👋'],
     ['Don Allah', 'Please', '🎙️'],
     ['Barka da zuwa', 'Welcome', '🏆'],
+    ['Karazawa: hakuri maganin...', 'Proverb: patience is the cure', '📜'],
+    ['Tatsuniya: kunkuru da tsuntsaye', 'Folktale: the tortoise and birds', '🐢'],
+    ['Gina kalma', 'Word building', '🧩'],
+    ['Suna + aikatau', 'Noun + verb structure', '🏗️'],
+    ['Ina tafiya', 'I am walking', '🚶'],
+    ['Na yi tafiya jiya', 'I walked yesterday', '⏮️'],
+    ['Zan yi tafiya', 'I will walk', '⏭️'],
+    ['Yara', 'Children', '👶'],
+    ['Littafina', 'My book', '📘'],
+    ['Ban sani ba', 'I do not know', '🚫'],
+    ['Ina za ka je?', 'Where are you going?', '❓'],
+    ['Wani lokaci', 'Once upon a time', '📖'],
+    ['Nawa ne?', 'How much is this?', '🛍️'],
+    ['Ina tasha take?', 'Where is the station?', '🚉'],
+    ['Kai na ciwo', 'I have a headache', '🤕'],
+    ['Ina koyo', 'I am learning', '🎓'],
+    ['Malam ne ni', 'I am a teacher', '👨‍🏫'],
+    ['Ina farin ciki', 'I am happy', '😊'],
+    ['Ruwa yana fadowa', 'It is raining', '🌧️'],
+    ['Ina sanya tufafi', 'I wear clothes', '👗'],
   ],
   'Swahili': [
     ['Habari za asubuhi', 'Good morning', '☀️'],
@@ -169,6 +249,26 @@ const CURRICULUM = {
     ['Kwaheri', 'Goodbye', '👋'],
     ['Tafadhali', 'Please', '🎙️'],
     ['Karibu', 'Welcome', '🏆'],
+    ['Msemo: subira ni ufunguo', 'Proverb: patience is key', '📜'],
+    ['Hadithi: kobe na ndege', 'Folktale: the tortoise and birds', '🐢'],
+    ['Kujenga neno', 'Word building', '🧩'],
+    ['Jina + kitenzi', 'Noun + verb structure', '🏗️'],
+    ['Ninatembea', 'I am walking', '🚶'],
+    ['Nilitembea jana', 'I walked yesterday', '⏮️'],
+    ['Nitatembea', 'I will walk', '⏭️'],
+    ['Watoto', 'Children', '👶'],
+    ['Kitabu changu', 'My book', '📘'],
+    ['Sijui', 'I do not know', '🚫'],
+    ['Unaenda wapi?', 'Where are you going?', '❓'],
+    ['Hapo zamani', 'Once upon a time', '📖'],
+    ['Ni bei gani?', 'How much is this?', '🛍️'],
+    ['Iko wapi stesheni?', 'Where is the station?', '🚉'],
+    ['Nina maumivu ya kichwa', 'I have a headache', '🤕'],
+    ['Ninajifunza', 'I am learning', '🎓'],
+    ['Mimi ni mwalimu', 'I am a teacher', '👨‍🏫'],
+    ['Nina furaha', 'I am happy', '😊'],
+    ['Inanyesha', 'It is raining', '🌧️'],
+    ['Navalia nguo', 'I wear clothes', '👗'],
   ],
 };
 
@@ -384,12 +484,12 @@ function splitWords(text) {
 
 function buildWordBankExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const baseIndex = ((stageIndex % 20) + 20) % 20;
+  const baseIndex = ((stageIndex % 40) + 40) % 40;
   const current = entries[baseIndex];
   const targetTokens = splitWords(current[1]);
   const distractorPool = [];
   for (const offset of [3, 6, 9, 13, 17]) {
-    const words = splitWords(entries[(baseIndex + offset) % 20][1]);
+    const words = splitWords(entries[(baseIndex + offset) % 40][1]);
     for (const w of words) {
       if (!targetTokens.some((t) => t.toLowerCase() === w.toLowerCase()) && !distractorPool.includes(w)) {
         distractorPool.push(w);
@@ -415,7 +515,7 @@ function buildWordBankExercise(lang, stageIndex) {
 
 function buildFlashcardExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const baseIndex = ((stageIndex % 20) + 20) % 20;
+  const baseIndex = ((stageIndex % 40) + 40) % 40;
   const current = entries[baseIndex];
   return {
     type: 'flashcard',
@@ -429,13 +529,13 @@ function buildFlashcardExercise(lang, stageIndex) {
 
 function buildMcqExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const baseIndex = ((stageIndex % 20) + 20) % 20;
+  const baseIndex = ((stageIndex % 40) + 40) % 40;
   const current = entries[baseIndex];
   const options = [
     { text: current[1], correct: true },
-    { text: entries[(baseIndex + 4) % 20][1], correct: false },
-    { text: entries[(baseIndex + 9) % 20][1], correct: false },
-    { text: entries[(baseIndex + 14) % 20][1], correct: false },
+    { text: entries[(baseIndex + 4) % 40][1], correct: false },
+    { text: entries[(baseIndex + 9) % 40][1], correct: false },
+    { text: entries[(baseIndex + 14) % 40][1], correct: false },
   ];
   // Deduplicate defensively
   const seen = new Set();
@@ -704,7 +804,7 @@ export function initPhase2Learning(ctx = {}) {
     const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
     const items = [];
     for (let i = unit.start; i < unit.end; i += 1) {
-      const entry = entries[((i % 20) + 20) % 20];
+      const entry = entries[((i % 40) + 40) % 40];
       items.push({ index: i, entry });
     }
     const grammar = GRAMMAR_TIPS[lang]?.[unit.baseId] || GRAMMAR_TIPS['Yorùbá'][1];
@@ -1558,7 +1658,7 @@ export function initPhase2Learning(ctx = {}) {
       const backHint = byId('p2StudioBackHint');
       const saveBtn = byId('p2StudioSave');
       const fill = byId('p2StudioFill');
-      const idxHuman = ((studioDeckIndex % 20) + 20) % 20 + 1;
+      const idxHuman = ((studioDeckIndex % 40) + 40) % 40 + 1;
 
       if (meta) meta.textContent = `${studioSwapDirection ? `English → ${displayLang(lang)}` : `${displayLang(lang)} → English`} · Card ${idxHuman} / 20`;
       if (front) front.textContent = frontText;
@@ -1587,7 +1687,7 @@ export function initPhase2Learning(ctx = {}) {
     const flipBtn = byId('p2StudioFlipBtn');
     const stepDeck = (delta) => {
       playTapPop();
-      studioDeckIndex = (studioDeckIndex + delta + 20) % 20;
+      studioDeckIndex = (studioDeckIndex + delta + 40) % 40;
       flipBtn?.classList.remove('is-flipped');
       syncStudioCard(false);
     };
