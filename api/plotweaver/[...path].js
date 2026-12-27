@@ -69,6 +69,9 @@ function applyCors(req, res) {
 
 function getRoute(req) {
   const url = new URL(req.url || '/', 'https://idilewa.local');
+  if (url.pathname === '/api/assess-speech') {
+    return { path: 'assess', searchParams: url.searchParams };
+  }
   const prefix = '/api/plotweaver';
   const path = url.pathname.startsWith(prefix)
     ? url.pathname.slice(prefix.length).replace(/^\/+|\/+$/g, '')
