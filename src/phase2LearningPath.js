@@ -50,6 +50,36 @@ const STAGES = [
 
 const STAGE_ICONS = ['🤝', '🎧', '👋', '👨‍👩‍👧', '🔢', '🎨', '🥘', '🏡', '🐘', '❤️', '🏃', '⏰', '🗺️', '❓', '📖', '✍️', '🔊', '🔁', '🎤', '🏆'];
 
+// Every stage awards a badge, climbing from Bronze to Diamond. Stages are
+// unlimited, so the ladder repeats after Diamond and every Diamond win also
+// awards a cup.
+const BADGE_TIERS = [
+  { id: 'bronze', name: 'Bronze badge', icon: '🥉', cup: '' },
+  { id: 'silver', name: 'Silver badge', icon: '🥈', cup: '' },
+  { id: 'gold', name: 'Gold badge', icon: '🥇', cup: '' },
+  { id: 'platinum', name: 'Platinum badge', icon: '🏅', cup: '' },
+  { id: 'diamond', name: 'Diamond badge', icon: '💎', cup: '🏆' },
+];
+
+const STREAK_POPS = [
+  'You are doing well!',
+  'Unmatched intelligence!',
+  '👏 Keep going!',
+  'Unstoppable!',
+  'Brilliant work!',
+  'Superb pronunciation!',
+  'You are on fire!',
+  'Amazing focus!',
+];
+
+function stageName(stageIndex) {
+  return STAGES[((stageIndex % STAGES.length) + STAGES.length) % STAGES.length];
+}
+
+function badgeForStage(stageIndex) {
+  return BADGE_TIERS[((stageIndex % BADGE_TIERS.length) + BADGE_TIERS.length) % BADGE_TIERS.length];
+}
+
 // Exact curated phrases matching Idilewa's curriculum in index.html
 const CURRICULUM = {
   'Yorùbá': [
@@ -148,6 +178,28 @@ const UNITS = [
   { id: 3, kicker: 'Unit 3', title: 'Movement & Conversation', desc: 'Actions, time, places, questions, and short stories.', start: 10, end: 15, vignetteLabel: 'Keep talking', vignetteSide: 'right', vignetteAt: 12 },
   { id: 4, kicker: 'Unit 4', title: 'Mastery & Cultural Voice', desc: 'Writing, listening, translation, speaking, and review.', start: 15, end: 20, vignetteLabel: 'Final stretch', vignetteSide: 'left', vignetteAt: 17 },
 ];
+
+function buildUnits(stageCount) {
+  const total = Math.max(20, Math.ceil(stageCount / 5) * 5);
+  const units = [];
+  for (let n = 0; n * 5 < total; n += 1) {
+    const base = UNITS[n % UNITS.length];
+    const start = n * 5;
+    units.push({
+      id: n + 1,
+      baseId: (n % UNITS.length) + 1,
+      kicker: `Unit ${n + 1}`,
+      title: base.title,
+      desc: base.desc,
+      start,
+      end: start + 5,
+      vignetteLabel: base.vignetteLabel,
+      vignetteSide: n % 2 === 0 ? base.vignetteSide : (base.vignetteSide === 'right' ? 'left' : 'right'),
+      vignetteAt: start + (base.vignetteAt % 5),
+    });
+  }
+  return units;
+}
 
 const GRAMMAR_TIPS = {
   'Yorùbá': {
@@ -253,7 +305,7 @@ function getCompletedSet(lang) {
   const direct = map[activeKey];
   if (Array.isArray(direct)) {
     direct.forEach((n) => {
-      if (Number.isInteger(n) && n >= 0 && n < 20) completed.add(n);
+      if (Number.isInteger(n) && n >= 0) completed.add(n);
     });
   }
   return completed;
@@ -332,11 +384,12 @@ function splitWords(text) {
 
 function buildWordBankExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const current = entries[stageIndex];
+  const baseIndex = ((stageIndex % 20) + 20) % 20;
+  const current = entries[baseIndex];
   const targetTokens = splitWords(current[1]);
   const distractorPool = [];
   for (const offset of [3, 6, 9, 13, 17]) {
-    const words = splitWords(entries[(stageIndex + offset) % 20][1]);
+    const words = splitWords(entries[(baseIndex + offset) % 20][1]);
     for (const w of words) {
       if (!targetTokens.some((t) => t.toLowerCase() === w.toLowerCase()) && !distractorPool.includes(w)) {
         distractorPool.push(w);
@@ -362,7 +415,8 @@ function buildWordBankExercise(lang, stageIndex) {
 
 function buildFlashcardExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const current = entries[stageIndex];
+  const baseIndex = ((stageIndex % 20) + 20) % 20;
+  const current = entries[baseIndex];
   return {
     type: 'flashcard',
     promptTitle: 'Translate & Listen',
@@ -375,12 +429,13 @@ function buildFlashcardExercise(lang, stageIndex) {
 
 function buildMcqExercise(lang, stageIndex) {
   const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const current = entries[stageIndex];
+  const baseIndex = ((stageIndex % 20) + 20) % 20;
+  const current = entries[baseIndex];
   const options = [
     { text: current[1], correct: true },
-    { text: entries[(stageIndex + 4) % 20][1], correct: false },
-    { text: entries[(stageIndex + 9) % 20][1], correct: false },
-    { text: entries[(stageIndex + 14) % 20][1], correct: false },
+    { text: entries[(baseIndex + 4) % 20][1], correct: false },
+    { text: entries[(baseIndex + 9) % 20][1], correct: false },
+    { text: entries[(baseIndex + 14) % 20][1], correct: false },
   ];
   // Deduplicate defensively
   const seen = new Set();
@@ -495,7 +550,11 @@ export function initPhase2Learning(ctx = {}) {
   const getPoints = () => Number(ctx.getPoints?.() ?? 0);
   const loseHeart = () => {
     if (typeof ctx.loseHeart === 'function') return ctx.loseHeart();
-    return Math.max(0, getHearts() - 1);
+    return Math.max(0, getHearts() - 2);
+  };
+  const addHearts = (amount = 2) => {
+    if (typeof ctx.addHearts === 'function') return ctx.addHearts(amount);
+    return getHearts();
   };
   const addBonusXp = (xp) => {
     if (typeof ctx.addBonusXp === 'function') ctx.addBonusXp(xp);
@@ -583,6 +642,13 @@ export function initPhase2Learning(ctx = {}) {
     </div>`;
   document.body.append(quitModal);
 
+  const streakPopEl = document.createElement('div');
+  streakPopEl.id = 'p2StreakPop';
+  streakPopEl.className = 'p2-streak-pop';
+  streakPopEl.setAttribute('role', 'status');
+  streakPopEl.setAttribute('aria-live', 'polite');
+  document.body.append(streakPopEl);
+
   const lifeLostModal = document.createElement('div');
   lifeLostModal.id = 'p2LifeLostModal';
   lifeLostModal.className = 'p2-modal';
@@ -612,17 +678,36 @@ export function initPhase2Learning(ctx = {}) {
     toastTimer = window.setTimeout(() => toastEl.classList.remove('is-visible'), 2400);
   }
 
+  let streakPopIndex = 0;
+  let streakPopTimer = 0;
+  function showStreakPop(message) {
+    const text = message || STREAK_POPS[streakPopIndex % STREAK_POPS.length];
+    if (!message) streakPopIndex += 1;
+    streakPopEl.textContent = text;
+    streakPopEl.classList.remove('is-visible');
+    void streakPopEl.offsetWidth;
+    streakPopEl.classList.add('is-visible');
+    window.clearTimeout(streakPopTimer);
+    streakPopTimer = window.setTimeout(() => streakPopEl.classList.remove('is-visible'), 1900);
+  }
+
   function setModalOpen(el, open) {
     el.classList.toggle('is-open', open);
     el.setAttribute('aria-hidden', open ? 'false' : 'true');
   }
 
   function openGuidebook(unitId) {
-    const unit = UNITS.find((u) => u.id === unitId) || UNITS[0];
     const lang = getLang();
+    const completed = getCompletedSet(lang);
+    const units = buildUnits(firstUnlockedStage(completed) + 6);
+    const unit = units.find((u) => u.id === unitId) || units[0];
     const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-    const items = entries.slice(unit.start, unit.end);
-    const grammar = GRAMMAR_TIPS[lang]?.[unit.id] || GRAMMAR_TIPS['Yorùbá'][1];
+    const items = [];
+    for (let i = unit.start; i < unit.end; i += 1) {
+      const entry = entries[((i % 20) + 20) % 20];
+      items.push({ index: i, entry });
+    }
+    const grammar = GRAMMAR_TIPS[lang]?.[unit.baseId] || GRAMMAR_TIPS['Yorùbá'][1];
 
     guidebookModal.innerHTML = `
       <div class="p2-modal__card" data-p1-root="true">
@@ -642,17 +727,16 @@ export function initPhase2Learning(ctx = {}) {
           <p>${escapeHtml(grammar.tip)}</p>
         </div>
         <div class="p2-guide-list">
-          ${items.map((item, offset) => {
-            const idx = unit.start + offset;
-            const guide = getPronunciationGuide(item[0], lang);
+          ${items.map(({ index, entry }) => {
+            const guide = getPronunciationGuide(entry[0], lang);
             return `
               <div class="p2-guide-item">
                 <div class="p2-guide-item__text">
-                  <span class="p2-guide-item__native">${escapeHtml(item[2])} ${escapeHtml(item[0])}</span>
-                  <span class="p2-guide-item__en">${escapeHtml(item[1])} · Stage ${idx + 1}</span>
+                  <span class="p2-guide-item__native">${escapeHtml(entry[2])} ${escapeHtml(entry[0])}</span>
+                  <span class="p2-guide-item__en">${escapeHtml(entry[1])} · Stage ${index + 1} · ${escapeHtml(badgeForStage(index).name)}</span>
                   <span class="p2-guide-item__tone">${escapeHtml(guide)}</span>
                 </div>
-                <button type="button" class="p2-audio-chip" data-p2-guide-speak="${escapeHtml(item[0])}" aria-label="Listen to ${escapeHtml(item[0])}">🔊 Listen</button>
+                <button type="button" class="p2-audio-chip" data-p2-guide-speak="${escapeHtml(entry[0])}" aria-label="Listen to ${escapeHtml(entry[0])}">🔊 Listen</button>
               </div>`;
           }).join('')}
         </div>
@@ -669,11 +753,11 @@ export function initPhase2Learning(ctx = {}) {
       <div class="p2-modal__card" data-p1-root="true">
         <div class="p2-modal__head">
           <div>
-            <span class="p2-path-eyebrow">${outOfLives ? 'Out of hearts' : `${remainingHearts} of 5 hearts left`}</span>
+            <span class="p2-path-eyebrow">${outOfLives ? 'Out of hearts' : `${remainingHearts} ${remainingHearts === 1 ? 'heart' : 'hearts'} left`}</span>
             <h2 class="p2-modal__title">💔 Life lost! · Language Challenge</h2>
             <p class="p2-modal__sub">${outOfLives
-              ? 'You ran out of hearts! Play a quick Language Challenge to win back a heart and keep learning.'
-              : 'Keep the tone marks sharp! Take a quick Language Challenge to win back a heart, or keep going.'}</p>
+              ? 'You ran out of hearts! Answer the next one correctly to win back 2 hearts and keep learning.'
+              : 'Every wrong answer costs 2 hearts. Every correct answer wins 2 hearts back.'}</p>
           </div>
           <button type="button" class="p2-close-btn" data-p2-close-life aria-label="Close modal">×</button>
         </div>
@@ -694,10 +778,9 @@ export function initPhase2Learning(ctx = {}) {
   /* ------------------------------------------------------------------ */
 
   function firstUnlockedStage(completedSet) {
-    for (let i = 0; i < 20; i += 1) {
-      if (!completedSet.has(i)) return i;
-    }
-    return 19;
+    let i = 0;
+    while (completedSet.has(i)) i += 1;
+    return i;
   }
 
   function renderPath() {
@@ -705,9 +788,10 @@ export function initPhase2Learning(ctx = {}) {
     const completed = getCompletedSet(lang);
     const activeIndex = firstUnlockedStage(completed);
     const doneCount = completed.size;
-    const pct = Math.round((doneCount / 20) * 100);
+    const pct = Math.round(((activeIndex % 5) / 5) * 100);
+    const units = buildUnits(activeIndex + 6);
 
-    const unitsMarkup = UNITS.map((unit) => {
+    const unitsMarkup = units.map((unit) => {
       const unitRows = [];
       for (let i = unit.start; i < unit.end; i += 1) {
         const localIdx = i - unit.start;
@@ -721,7 +805,9 @@ export function initPhase2Learning(ctx = {}) {
             ? `<span class="p2-node__icon" aria-hidden="true">${STAGE_ICONS[i]}</span>`
             : getSvgIcon('lock');
 
-        const unitArt = V5_UNITS[unit.id] || V5_ASSETS.journey;
+        const name = stageName(i);
+        const badge = badgeForStage(i);
+        const unitArt = V5_UNITS[unit.baseId] || V5_ASSETS.journey;
         const unitCompleted = Array.from({ length: unit.end - unit.start }, (_, offset) => completed.has(unit.start + offset)).every(Boolean);
         const unitActive = activeIndex >= unit.start && activeIndex < unit.end;
         const mascotMood = unitCompleted ? 'celebrate' : unitActive ? 'idle' : 'walk';
@@ -735,7 +821,7 @@ export function initPhase2Learning(ctx = {}) {
           : '';
 
         const activeDecor = isCurrent
-          ? '<span class="p2-start-tip" aria-hidden="true">START</span><span class="p2-node-ring" aria-hidden="true"></span>'
+          ? '<span class="p2-start-tip" aria-hidden="true">Start</span><span class="p2-node-ring" aria-hidden="true"></span>'
           : '';
         const completedShine = isCompleted
           ? '<span class="p2-node__shine" aria-hidden="true"></span>'
@@ -751,20 +837,21 @@ export function initPhase2Learning(ctx = {}) {
                 class="p2-node p2-node--${status}"
                 data-p2-stage="${i}"
                 data-p2-status="${status}"
-                aria-label="Stage ${i + 1}: ${escapeHtml(STAGES[i])} (${status})"
+                aria-label="Stage ${i + 1}: ${escapeHtml(name)} (${status}${isCompleted ? `, ${escapeHtml(badge.name)}` : ''})"
               >
                 ${completedShine}
                 ${badgeIcon}
                 <span class="p2-node__num">${i + 1}</span>
               </button>
-              <span class="p2-node-caption${status === 'locked' ? ' p2-node-caption--locked' : ''}">${escapeHtml(STAGES[i])}</span>
+              <span class="p2-node-caption${status === 'locked' ? ' p2-node-caption--locked' : ''}">${escapeHtml(name)}</span>
+              ${isCompleted ? `<span class="p2-node__badge p2-node__badge--${badge.id}">${badge.icon} ${escapeHtml(badge.name)}</span>` : ''}
             </div>
           </div>`);
       }
 
-      const bannerArt = V5_UNITS[unit.id] || V5_ASSETS.journey;
+      const bannerArt = V5_UNITS[unit.baseId] || V5_ASSETS.journey;
       return `
-        <section class="p2-unit p2-unit--${unit.id}" aria-label="${escapeHtml(unit.kicker)}: ${escapeHtml(unit.title)}">
+        <section class="p2-unit p2-unit--${unit.baseId}" aria-label="${escapeHtml(unit.kicker)}: ${escapeHtml(unit.title)}">
           <header class="p2-unit-banner">
             <div class="p2-unit-art" aria-hidden="true">
               <img src="${bannerArt.sm}" srcset="${bannerArt.srcset}" sizes="(max-width: 640px) 80px, 112px" alt="" loading="lazy" decoding="async" />
@@ -792,9 +879,9 @@ export function initPhase2Learning(ctx = {}) {
     pathMount.innerHTML = `
       <div class="p2-path-topbar" data-p1-root="true">
         <div class="p2-path-meta">
-          <span class="p2-path-eyebrow">Language Academy · 20 Stages</span>
+          <span class="p2-path-eyebrow">Language Academy · Unlimited Stages</span>
           <h1 class="p2-path-title">${escapeHtml(displayLang(lang))} Path</h1>
-          <span class="p2-path-sub">Stage ${activeIndex + 1} unlocked · ${doneCount} of 20 completed</span>
+          <span class="p2-path-sub">Stage ${activeIndex + 1} unlocked · ${doneCount} ${doneCount === 1 ? 'stage' : 'stages'} won · ${escapeHtml(badgeForStage(activeIndex).name)} next</span>
         </div>
         <div class="p2-path-summary">
           <span class="p2-path-pct">${pct}%</span>
@@ -990,7 +1077,7 @@ export function initPhase2Learning(ctx = {}) {
     const lang = getLang();
     runnerState.open = true;
     runnerState.lang = lang;
-    runnerState.stageIndex = Math.max(0, Math.min(19, stageIndex));
+    runnerState.stageIndex = Math.max(0, Math.floor(Number(stageIndex) || 0));
     runnerState.exercises = buildStageExercises(lang, runnerState.stageIndex);
     runnerState.step = 0;
     runnerState.checked = false;
@@ -1039,7 +1126,8 @@ export function initPhase2Learning(ctx = {}) {
 
   function renderRunnerBody() {
     if (runnerState.completed) {
-      const stageName = STAGES[runnerState.stageIndex];
+      const wonName = stageName(runnerState.stageIndex);
+      const badge = badgeForStage(runnerState.stageIndex);
       return `
         <div class="p2-complete-card">
           ${createAnimatedMascotMarkup({
@@ -1050,7 +1138,13 @@ export function initPhase2Learning(ctx = {}) {
             layout: 'stack',
             message: `Stage ${runnerState.stageIndex + 1} complete!`,
           })}
-          <h2 class="p2-prompt-heading">${escapeHtml(stageName)}</h2>
+          <h2 class="p2-prompt-heading">${escapeHtml(wonName)}</h2>
+          <div class="p2-complete-badge p2-complete-badge--${badge.id}">
+            <span class="p2-complete-badge__icon" aria-hidden="true">${badge.icon}</span>
+            <strong>${escapeHtml(badge.name)} earned</strong>
+            <span>Stage ${runnerState.stageIndex + 1} won</span>
+          </div>
+          ${badge.cup ? `<p class="p2-complete-cup"><span aria-hidden="true">${badge.cup}</span> Cup won! Keep going for the next one.</p>` : ''}
           <div class="p2-complete-stats">
             <div class="p2-stat-tile">
               <span class="p2-stat-tile__label">Earned</span>
@@ -1062,13 +1156,11 @@ export function initPhase2Learning(ctx = {}) {
             </div>
             <div class="p2-stat-tile">
               <span class="p2-stat-tile__label">Stage</span>
-              <span class="p2-stat-tile__val">${runnerState.stageIndex + 1}/20</span>
+              <span class="p2-stat-tile__val">${runnerState.stageIndex + 1}</span>
             </div>
           </div>
           <div class="p2-modal__actions" style="width:100%">
-            ${runnerState.stageIndex < 19
-              ? `<button type="button" class="p1-btn p1-btn--primary" id="p2NextStageBtn">START STAGE ${runnerState.stageIndex + 2}</button>`
-              : ''}
+            <button type="button" class="p1-btn p1-btn--primary" id="p2NextStageBtn">START STAGE ${runnerState.stageIndex + 2}</button>
             <button type="button" class="p1-btn p1-btn--secondary" id="p2BackToPathBtn">BACK TO PATH</button>
           </div>
         </div>`;
@@ -1202,7 +1294,7 @@ export function initPhase2Learning(ctx = {}) {
 
     return `
       <div class="p2-step-kicker">
-        <span>Stage ${runnerState.stageIndex + 1} of 20 · ${escapeHtml(STAGES[runnerState.stageIndex])}</span>
+        <span>Stage ${runnerState.stageIndex + 1} · ${escapeHtml(stageName(runnerState.stageIndex))} · ${escapeHtml(badgeForStage(runnerState.stageIndex).name)}</span>
         <span>${runnerState.step + 1} / ${runnerState.exercises.length}</span>
       </div>
       <h2 class="p2-prompt-heading">${escapeHtml(ex.promptTitle)}</h2>
@@ -1240,7 +1332,7 @@ export function initPhase2Learning(ctx = {}) {
             <div class="p2-drawer__feedback">
               <span class="p2-drawer__badge" aria-hidden="true">✓</span>
               <div class="p2-drawer__copy">
-                <div class="p2-drawer__title">Nicely done!<span class="p2-drawer__xp">+10 XP</span></div>
+                <div class="p2-drawer__title">Nicely done!<span class="p2-drawer__xp">+10 XP · +2 ❤️</span></div>
                 <div class="p2-drawer__detail">${escapeHtml(ex.native)} — ${escapeHtml(ex.english)}</div>
               </div>
             </div>
@@ -1316,7 +1408,9 @@ export function initPhase2Learning(ctx = {}) {
     if (isCorrect) {
       runnerState.xpEarned += 10;
       addBonusXp(10);
+      addHearts(2);
       playCorrectChime();
+      showStreakPop();
       renderRunner();
       const mascotEl = runnerEl.querySelector('#p2RunnerMascot');
       setAnimatedMascotState(mascotEl, 'jump');
@@ -1367,9 +1461,13 @@ export function initPhase2Learning(ctx = {}) {
     }
 
     // Completed all 3 steps in stage!
+    const wonBadge = badgeForStage(runnerState.stageIndex);
     markStageComplete(runnerState.lang, runnerState.stageIndex);
     runnerState.completed = true;
     playCelebrateFanfare();
+    showStreakPop(wonBadge.cup
+      ? `${wonBadge.icon} ${wonBadge.name} and a cup!`
+      : `${wonBadge.icon} ${wonBadge.name} earned!`);
     renderRunner();
     renderPath();
     syncShellStats();
@@ -1606,13 +1704,14 @@ export function initPhase2Learning(ctx = {}) {
     const points = getPoints();
     const hearts = getHearts();
 
+    const cupsWon = Math.floor(done / BADGE_TIERS.length);
     const milestones = [
       { id: 'first', icon: '🌱', title: 'First Greeting', desc: 'Complete Stage 1', done: done >= 1, progress: Math.min(1, done / 1) },
       { id: 'unit1', icon: '🔥', title: 'Unit 1 Finisher', desc: 'Complete 5 stages', done: done >= 5, progress: Math.min(1, done / 5) },
       { id: 'half', icon: '⭐', title: 'Halfway Hero', desc: 'Complete 10 stages', done: done >= 10, progress: Math.min(1, done / 10) },
       { id: 'vocab', icon: '☆', title: 'Word Collector', desc: 'Save 3 flashcards', done: saved.length >= 3, progress: Math.min(1, saved.length / 3) },
       { id: 'xp', icon: '⚡', title: 'XP Spark', desc: 'Earn 100 XP total', done: points >= 100, progress: Math.min(1, points / 100) },
-      { id: 'champ', icon: '🏆', title: 'Academy Champion', desc: 'Complete all 20 stages', done: done >= 20, progress: Math.min(1, done / 20) },
+      { id: 'champ', icon: '🏆', title: 'Cup Champion', desc: 'Win 5 Diamond badges', done: cupsWon >= 5, progress: Math.min(1, cupsWon / 5) },
     ];
 
     const savedMarkup = saved.length
@@ -1643,12 +1742,12 @@ export function initPhase2Learning(ctx = {}) {
         </article>
         <article class="p2-prog-stat p2-prog-stat--stages">
           <span class="p2-prog-stat__icon" aria-hidden="true">🗺️</span>
-          <strong>${done}/20</strong>
-          <span>${escapeHtml(displayLang(lang))}</span>
+          <strong>${done}</strong>
+          <span>${escapeHtml(displayLang(lang))} stages</span>
         </article>
         <article class="p2-prog-stat p2-prog-stat--hearts">
           <span class="p2-prog-stat__icon" aria-hidden="true">❤️</span>
-          <strong>${hearts}/5</strong>
+          <strong>${hearts}</strong>
           <span>Hearts</span>
         </article>
       </div>
@@ -1657,11 +1756,14 @@ export function initPhase2Learning(ctx = {}) {
         <div class="p2-prog-card__head">
           <div>
             <h2>${escapeHtml(displayLang(lang))} Academy Progress</h2>
-            <p>${done === 20 ? 'Every stage complete! Review anytime to stay sharp.' : `${20 - done} stages left to finish the path.`}</p>
+            <p>${done} ${done === 1 ? 'stage' : 'stages'} won and ${cupsWon} ${cupsWon === 1 ? 'cup' : 'cups'} collected on the unlimited path.</p>
           </div>
           <button type="button" class="p1-btn p1-btn--primary" data-p2-resume-path>Continue Path</button>
         </div>
-        <div class="p2-deck-track"><span class="p2-deck-fill" style="--p2-deck-pct:${Math.max(0.04, done / 20)}"></span></div>
+        <div class="p2-deck-track"><span class="p2-deck-fill" style="--p2-deck-pct:${Math.max(0.04, (done % 5) / 5)}"></span></div>
+        <div class="p2-badge-strip" aria-label="Stage badges">
+          ${BADGE_TIERS.map((tier) => `<span class="p2-badge-chip p2-badge-chip--${tier.id}${done > 0 && done % BADGE_TIERS.length > BADGE_TIERS.indexOf(tier) || (done > 0 && done % BADGE_TIERS.length === 0) ? ' is-earned' : ''}">${tier.icon} ${escapeHtml(tier.name)}</span>`).join('')}
+        </div>
       </section>
 
       <section class="p2-prog-card">
@@ -1713,7 +1815,7 @@ export function initPhase2Learning(ctx = {}) {
       stageBtn.classList.remove('is-shaking');
       void stageBtn.offsetWidth;
       stageBtn.classList.add('is-shaking');
-      showToast(`Complete Stage ${idx} to unlock "${STAGES[idx]}"!`);
+      showToast(`Complete Stage ${idx} to unlock "${stageName(idx)}"!`);
       return;
     }
     openRunner(idx);
@@ -1773,7 +1875,7 @@ export function initPhase2Learning(ctx = {}) {
       return;
     }
     if (target.closest('#p2NextStageBtn')) {
-      openRunner(Math.min(19, runnerState.stageIndex + 1));
+      openRunner(runnerState.stageIndex + 1);
       return;
     }
     const speakBtn = target.closest('[data-p2-speak]');
