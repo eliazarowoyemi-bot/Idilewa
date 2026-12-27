@@ -3,10 +3,11 @@
 Reference state as of the last deployment. Keep this file in sync when DNS or the
 Vercel project changes.
 
-**Last production deploy: 2026-12-27** (`main` at `51532b1`). The live build serves
-`/assets/index-lzD55yAL.js`, `/assets/index-xNKCRcti.css` and
+**Last production deploy: 2026-12-27** (`main` at `a45147c`). The live build serves
+`/assets/index-B-sxigOS.js`, `/assets/index-xNKCRcti.css` and
 `/assets/styles-B4En8yrc.css`; the live `lesson-room` asset is
-`/assets/lesson-room-CuD8DvjL.js`.
+`/assets/lesson-room-DoXQ9ZM7.js`. Local builds can print different JavaScript
+hashes than the Vercel build; trust the live page links.
 
 ## Hosting facts
 
@@ -255,7 +256,8 @@ no one viewed the updated card in a browser.
 
 Verified on 2026-12-27 after the deploy: the live `/profile.html` links
 `/assets/styles-B4En8yrc.css`, which contains the child dashboard overrides,
-and the live `/tutors.html` has the removed blue tick text. The child dashboard
+and the live `/tutors` page has the removed blue tick text gone with the
+"See How To Become A Verified Tutor" link still in place. The child dashboard
 layout was checked earlier only with a local mock page at 320, 390 and 768px
 (no sideways scroll, header 65px tall, 76px stat cards). A real signed-in child
 session was not viewed in a browser.
