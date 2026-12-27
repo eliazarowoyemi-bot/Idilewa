@@ -101,9 +101,30 @@ test('voice activity lifts a truncated transcript over the pass line', () => {
   assert.equal(result.wordAccuracy >= 70, true);
 });
 
+test('a transcriber that splits one Yorùbá word still matches it', () => {
+  const result = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: 'ẹ ká san',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 2, 0, 2]),
+  });
+  assert.equal(result.wordAccuracy, 100);
+  assert.equal(result.words[1].correct, true);
+  assert.equal(result.words[1].recognised, 'kasan');
+  const missing = assessPronunciation({
+    expected: 'Ẹ káàsán',
+    recognised: 'ẹ ká',
+    language: 'yo',
+    acoustic: toneAcoustic([1, 2, 0, 2]),
+  });
+  assert.ok(missing.wordAccuracy < 80);
+});
+
 test('sound accuracy catches a dropped syllable and flow follows pace and voice', () => {
   assert.deepEqual(speechSoundUnits('Ẹ káàsán'), ['e', 'kaa', 'sa', 'n']);
+  assert.deepEqual(speechSoundUnits('ẹ káa sán'), ['e', 'kaa', 'sa', 'n']);
   assert.equal(soundAccuracyFor('Ẹ káàsán', 'Ẹ káàsán'), 100);
+  assert.equal(soundAccuracyFor('Ẹ káàsán', 'ẹ káa sán'), 100);
   assert.ok(soundAccuracyFor('Ẹ káàsán', 'káàsán') < 100);
   assert.ok(soundAccuracyFor('Ẹ káàsán', 'Báwo ni') < 50);
   const steady = fluencyFromAcoustic({ durationMs: 900, voicedRatio: 0.8 }, 4);

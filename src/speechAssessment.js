@@ -239,46 +239,47 @@ function compareToneMarks(expectedSyllables, recognisedSyllables, recognisedText
   return { accuracy, verified: compared > 0, compared, feedback: '' };
 }
 
+function alignmentThreshold(length) {
+  if (length <= 2) return 1;
+  if (length <= 4) return 0.9;
+  return 0.8;
+}
+
+/**
+ * A transcriber often splits one written word ("káàsán" becomes "ká san") or
+ * joins two. Compare each expected word with a short window of the heard text
+ * instead of demanding identical token boundaries, while still refusing a
+ * different word. The cursor keeps the expected order.
+ */
 function alignWords(expectedWords, recognisedWords) {
-  const expected = expectedWords.map((word) => word.folded);
-  const recognised = recognisedWords.map((word) => word.folded);
-  const rows = expected.length + 1;
-  const columns = recognised.length + 1;
-  const table = Array.from({ length: rows }, () => new Array(columns).fill(0));
-  for (let i = 1; i < rows; i += 1) {
-    for (let j = 1; j < columns; j += 1) {
-      table[i][j] = expected[i - 1] === recognised[j - 1]
-        ? table[i - 1][j - 1] + 1
-        : Math.max(table[i - 1][j], table[i][j - 1]);
+  const heard = recognisedWords.map((word) => word.folded).join('');
+  let cursor = 0;
+  const words = expectedWords.map((word) => {
+    const target = word.folded;
+    if (!target) return { expected: word.display, recognised: '', correct: false };
+    const threshold = alignmentThreshold(target.length);
+    const shortest = Math.max(1, target.length - 2);
+    const longest = Math.min(heard.length - cursor, target.length + 2);
+    let best = null;
+    for (let start = cursor; start <= heard.length - shortest; start += 1) {
+      for (let length = shortest; length <= longest; length += 1) {
+        const end = start + length;
+        if (end > heard.length) break;
+        const candidate = heard.slice(start, end);
+        const distance = levenshteinDistance(target, candidate);
+        const similarity = 1 - distance / Math.max(target.length, candidate.length);
+        if (similarity < threshold) continue;
+        const score = similarity * 100 - Math.abs(candidate.length - target.length);
+        if (!best || score > best.score || score === best.score && start < best.start) {
+          best = { start, end, text: candidate, score };
+        }
+      }
     }
-  }
-
-  const matchedPairs = [];
-  let i = expected.length;
-  let j = recognised.length;
-  while (i > 0 && j > 0) {
-    if (expected[i - 1] === recognised[j - 1]) {
-      matchedPairs.push([i - 1, j - 1]);
-      i -= 1;
-      j -= 1;
-    } else if (table[i - 1][j] >= table[i][j - 1]) {
-      i -= 1;
-    } else {
-      j -= 1;
-    }
-  }
-  matchedPairs.reverse();
-  const matchedExpected = new Map(matchedPairs);
-
-  const words = expectedWords.map((word, index) => {
-    const pair = matchedExpected.get(index);
-    return {
-      expected: word.display,
-      recognised: pair === undefined ? '' : recognisedWords[pair].display,
-      correct: pair !== undefined,
-    };
+    if (!best) return { expected: word.display, recognised: '', correct: false };
+    cursor = best.end;
+    return { expected: word.display, recognised: best.text, correct: true };
   });
-  return { matched: matchedPairs.length, words };
+  return { matched: words.filter((word) => word.correct).length, words };
 }
 
 function wordAccuracyFor(expectedWords, recognisedWords) {
@@ -330,23 +331,23 @@ function levenshteinDistance(first, second) {
  * but it catches a missed syllable that word matching alone would forgive.
  */
 export function speechSoundUnits(text) {
-  const folded = foldSpeechText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const words = folded.split(/\s+/).filter(Boolean);
+  const folded = foldSpeechText(text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '');
+  if (!folded) return [];
   const units = [];
-  for (const word of words) {
-    const matches = [...word.matchAll(/([^aeiouɛɔ]*)([aeiouɛɔ]+)/gi)];
-    if (!matches.length) {
-      units.push(...Array.from(word).filter((letter) => /[a-zɓɗƙƴ]/i.test(letter)));
-      continue;
-    }
-    let consumed = 0;
-    for (const match of matches) {
-      units.push(match[0]);
-      consumed = match.index + match[0].length;
-    }
-    const rest = word.slice(consumed).replace(/[^a-zɓɗƙƴ]/gi, '');
-    if (rest) units.push(...Array.from(rest));
+  const matches = [...folded.matchAll(/([^aeiouɛɔ]*)([aeiouɛɔ]+)/gi)];
+  if (!matches.length) {
+    return Array.from(folded).filter((letter) => /[a-zɓɗƙƴ]/i.test(letter));
   }
+  let consumed = 0;
+  for (const match of matches) {
+    units.push(match[0]);
+    consumed = match.index + match[0].length;
+  }
+  const rest = folded.slice(consumed).replace(/[^a-zɓɗƙƴ]/gi, '');
+  if (rest) units.push(...Array.from(rest));
   return units;
 }
 
