@@ -1131,6 +1131,14 @@ body.p2-runner-open {
   line-height: 1.4;
 }
 
+.p2-record-status.is-pass {
+  color: var(--p1-primary);
+}
+
+.p2-record-status.is-fail {
+  color: var(--p1-danger);
+}
+
 /* Exercise 3 — Numbered (1–4) Multiple-Choice Cards */
 .p2-choices {
   display: grid;

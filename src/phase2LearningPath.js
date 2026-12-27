@@ -21,6 +21,8 @@ import { V5_ASSETS, V5_UNITS } from './v5Assets.js';
 import { playCelebrateFanfare, playCorrectChime, playTapPop, playWrongThud } from './uiSoundEffects.js';
 import { getPronunciationGuide } from './legacyLearningEngine.js';
 import { speakPhrase as speakPhraseAudio } from './phraseSpeech.js';
+import { spokenMatchesTarget } from './pronunciationCheck.js';
+import { transcribeSpeech } from './voiceClient.js';
 
 const STAGES = [
   'Welcome & greetings',
@@ -178,6 +180,13 @@ const VOICE_CODES = {
   'Igbo': 'ig-NG',
   'Hausa': 'ha-NG',
   'Swahili': 'sw-KE',
+};
+
+const TRANSCRIPTION_CODES = {
+  'Yorùbá': 'yo',
+  'Igbo': 'ig',
+  'Hausa': 'ha',
+  'Swahili': 'sw',
 };
 
 const SAVED_CARDS_KEY = 'idilewa-saved-cards';
@@ -507,6 +516,7 @@ export function initPhase2Learning(ctx = {}) {
   let recordedChunks = [];
   let recordedAudioUrl = null;
   let recordingActive = false;
+  let runnerRecordingToken = 0;
 
   // Runner state
   const runnerState = {
@@ -524,6 +534,7 @@ export function initPhase2Learning(ctx = {}) {
     selectedChoice: -1,
     cardFlipped: false,
     cardReviewed: false,
+    pronunciation: { status: 'idle', transcript: '' },
   };
 
   /* ------------------------------------------------------------------ */
@@ -816,6 +827,142 @@ export function initPhase2Learning(ctx = {}) {
     recordingActive = false;
   }
 
+  function resetPronunciation() {
+    runnerRecordingToken += 1;
+    runnerState.pronunciation = { status: 'idle', transcript: '' };
+  }
+
+  function pronunciationStatus(ex) {
+    const state = runnerState.pronunciation;
+    if (state.status === 'pass') {
+      return {
+        className: 'p2-record-status is-pass',
+        text: `Correct! You said “${state.transcript}”. Tap Got It · Check to continue.`,
+      };
+    }
+    if (state.status === 'fail') {
+      return {
+        className: 'p2-record-status is-fail',
+        text: state.transcript
+          ? `Not quite. You said “${state.transcript}”. Tap Try again, then Record and say “${ex.native}”.`
+          : `We did not hear “${ex.native}”. Tap Try again, then Record.`,
+      };
+    }
+    if (state.status === 'checking') {
+      return { className: 'p2-record-status is-checking', text: 'Checking your pronunciation with the Idilewa voice model…' };
+    }
+    if (state.status === 'recording') {
+      return { className: 'p2-record-status is-checking', text: `Recording your voice… say “${ex.native}”. Tap Stop when done.` };
+    }
+    return {
+      className: 'p2-record-status',
+      text: 'Tap Record and say the word aloud. We check it before you continue.',
+    };
+  }
+
+  async function toggleRunnerRecording(statusNode, buttonNode) {
+    if (recordingActive) {
+      stopActiveRecording();
+      return;
+    }
+    const ex = currentExercise();
+    if (!ex || ex.type !== 'flashcard' || runnerState.checked) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof window.MediaRecorder === 'undefined') {
+      if (statusNode) statusNode.textContent = 'Recording is not available in this browser. Tap Listen and repeat aloud.';
+      return;
+    }
+    const token = ++runnerRecordingToken;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      if (token === runnerRecordingToken && statusNode) {
+        statusNode.textContent = 'Microphone permission denied. Allow the microphone and tap Record again.';
+      }
+      return;
+    }
+    if (token !== runnerRecordingToken || !runnerState.open || currentExercise() !== ex || runnerState.checked) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    const chunks = [];
+    let recorder;
+    try {
+      recorder = new window.MediaRecorder(stream);
+    } catch {
+      stream.getTracks().forEach((t) => t.stop());
+      if (statusNode) statusNode.textContent = 'Recording could not start in this browser. Tap Listen and repeat aloud.';
+      return;
+    }
+    activeRecorder = recorder;
+    recordingActive = true;
+    recordedChunks = chunks;
+    runnerState.pronunciation = { status: 'recording', transcript: '' };
+    buttonNode?.classList.add('is-recording');
+    if (buttonNode) buttonNode.textContent = '⏹ Stop';
+    if (statusNode) {
+      statusNode.className = 'p2-record-status is-checking';
+      statusNode.textContent = `Recording your voice… say “${ex.native}”. Tap Stop when done.`;
+    }
+
+    recorder.addEventListener('dataavailable', (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    });
+    recorder.addEventListener('stop', async () => {
+      recordingActive = false;
+      stream.getTracks().forEach((t) => t.stop());
+      buttonNode?.classList.remove('is-recording');
+      if (buttonNode) buttonNode.textContent = '🎙 Record';
+      if (token !== runnerRecordingToken || !runnerState.open || currentExercise() !== ex || runnerState.checked) return;
+      if (!chunks.length) {
+        runnerState.pronunciation = { status: 'idle', transcript: '' };
+        if (statusNode) {
+          statusNode.className = 'p2-record-status';
+          statusNode.textContent = 'No audio was captured. Tap Record and try again.';
+        }
+        return;
+      }
+      const blob = new Blob(chunks, { type: chunks[0].type || 'audio/webm' });
+      runnerState.pronunciation = { status: 'checking', transcript: '' };
+      if (statusNode) {
+        statusNode.className = 'p2-record-status is-checking';
+        statusNode.textContent = 'Checking your pronunciation with the Idilewa voice model…';
+      }
+      let transcript = '';
+      try {
+        const result = await transcribeSpeech(blob, TRANSCRIPTION_CODES[runnerState.lang] || 'yo');
+        transcript = typeof result?.text === 'string' ? result.text.trim() : '';
+      } catch {
+        if (token !== runnerRecordingToken || !runnerState.open || runnerState.checked) return;
+        runnerState.pronunciation = { status: 'idle', transcript: '' };
+        if (statusNode) {
+          statusNode.className = 'p2-record-status is-fail';
+          statusNode.textContent = 'We could not check your recording just now. Tap Record and try again.';
+        }
+        return;
+      }
+      if (token !== runnerRecordingToken || !runnerState.open || currentExercise() !== ex || runnerState.checked) return;
+      const matched = spokenMatchesTarget(transcript, ex.native);
+      runnerState.pronunciation = { status: matched ? 'pass' : 'fail', transcript };
+      if (matched) {
+        renderRunner();
+        return;
+      }
+      evaluateCurrentExercise();
+    });
+
+    try {
+      recorder.start();
+    } catch {
+      recordingActive = false;
+      stream.getTracks().forEach((t) => t.stop());
+      buttonNode?.classList.remove('is-recording');
+      if (buttonNode) buttonNode.textContent = '🎙 Record';
+      runnerState.pronunciation = { status: 'idle', transcript: '' };
+      if (statusNode) statusNode.textContent = 'Recording could not start. Tap Record and try again.';
+    }
+  }
+
   async function toggleMicRecording(statusNode, buttonNode) {
     if (recordingActive) {
       stopActiveRecording();
@@ -886,6 +1033,7 @@ export function initPhase2Learning(ctx = {}) {
     runnerState.selectedChoice = -1;
     runnerState.cardFlipped = false;
     runnerState.cardReviewed = false;
+    resetPronunciation();
 
     document.body.classList.add('p2-runner-open');
     runnerEl.classList.add('is-open');
@@ -913,7 +1061,7 @@ export function initPhase2Learning(ctx = {}) {
     const ex = currentExercise();
     if (!ex) return false;
     if (ex.type === 'wordbank') return runnerState.placedIds.length > 0;
-    if (ex.type === 'flashcard') return true;
+    if (ex.type === 'flashcard') return ['pass', 'fail'].includes(runnerState.pronunciation.status);
     if (ex.type === 'mcq') return runnerState.selectedChoice >= 0;
     return false;
   }
@@ -995,6 +1143,7 @@ export function initPhase2Learning(ctx = {}) {
         </div>`;
     } else if (ex.type === 'flashcard') {
       const saved = isPhraseSaved(lang, ex.native);
+      const recordStatus = pronunciationStatus(ex);
       bodyMarkup = `
         <div class="p2-flip-stage">
           <button type="button" class="p2-flip-card${runnerState.cardFlipped ? ' is-flipped' : ''}" id="p2FlipCard" aria-label="Tap to flip flashcard">
@@ -1018,7 +1167,7 @@ export function initPhase2Learning(ctx = {}) {
           <button type="button" class="p2-audio-chip p2-audio-chip--record" id="p2RecordBtn">🎙 Record</button>
           <button type="button" class="p2-audio-chip p2-audio-chip--save${saved ? ' is-saved' : ''}" id="p2SaveBtn">${saved ? '★ Saved' : '☆ Save'}</button>
         </div>
-        <p class="p2-record-status" id="p2RecordStatus">Flip the card to reveal the English meaning, then tap Got It to continue.</p>`;
+        <p class="${recordStatus.className}" id="p2RecordStatus" aria-live="polite">${escapeHtml(recordStatus.text)}</p>`;
     } else if (ex.type === 'mcq') {
       bodyMarkup = `
         <div class="p2-mascot-row">
@@ -1083,6 +1232,22 @@ export function initPhase2Learning(ctx = {}) {
     }
 
     const correctTone = getPronunciationGuide(ex.native, runnerState.lang);
+    if (ex.type === 'flashcard' && !runnerState.correct) {
+      const said = runnerState.pronunciation.transcript;
+      return `
+        <footer class="p2-drawer is-wrong">
+          <div class="p2-drawer__inner">
+            <div class="p2-drawer__feedback">
+              <span class="p2-drawer__badge" aria-hidden="true">✕</span>
+              <div class="p2-drawer__copy">
+                <div class="p2-drawer__title">Not quite! Try again</div>
+                <div class="p2-drawer__detail">${said ? `You said “${escapeHtml(said)}”. ` : ''}The word is <strong>${escapeHtml(ex.native)}</strong> (${escapeHtml(ex.english)}). Listen and say it again.</div>
+              </div>
+            </div>
+            <button type="button" class="p1-btn p1-btn--primary p2-drawer__cta" id="p2ContinueBtn">TRY AGAIN</button>
+          </div>
+        </footer>`;
+    }
     if (runnerState.correct) {
       return `
         <footer class="p2-drawer is-correct">
@@ -1155,7 +1320,7 @@ export function initPhase2Learning(ctx = {}) {
       const target = ex.targetTokens.join(' ').trim().toLowerCase();
       isCorrect = built === target;
     } else if (ex.type === 'flashcard') {
-      isCorrect = true;
+      isCorrect = runnerState.pronunciation.status === 'pass';
     } else if (ex.type === 'mcq') {
       isCorrect = Boolean(ex.options[runnerState.selectedChoice]?.correct);
     }
@@ -1198,6 +1363,7 @@ export function initPhase2Learning(ctx = {}) {
       runnerState.checked = false;
       runnerState.placedIds = [];
       runnerState.selectedChoice = -1;
+      resetPronunciation();
       renderRunner();
       return;
     }
@@ -1209,6 +1375,7 @@ export function initPhase2Learning(ctx = {}) {
       runnerState.placedIds = [];
       runnerState.selectedChoice = -1;
       runnerState.cardFlipped = false;
+      resetPronunciation();
       renderRunner();
       return;
     }
@@ -1637,7 +1804,7 @@ export function initPhase2Learning(ctx = {}) {
       return;
     }
     if (target.closest('#p2RecordBtn')) {
-      toggleMicRecording(byId('p2RecordStatus'), byId('p2RecordBtn'));
+      toggleRunnerRecording(byId('p2RecordStatus'), byId('p2RecordBtn'));
       return;
     }
     if (target.closest('#p2SaveBtn')) {
