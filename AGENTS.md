@@ -56,7 +56,14 @@ All future changes must follow these rules. The design system lives in `design-s
 - Every visible word starts with a capital and continues in lower case, header to footer: headings, body copy, buttons, nav, badges, labels, table headers, alt text and aria labels.
 - Write the casing into the copy. Never rely on `text-transform: uppercase` or `lowercase`; both are removed from `styles/typography.css` and `src/dashboardSkin.css`.
 - Keep proper nouns, brand (`Ìdíléwa`) and acronyms that only work in caps (AI, API, PNG, WEBM, SVG, USD) in their natural form.
-- The "Why Ìdíléwa" splash states the curriculum as "Unlimited Stages". In-app progress counters still track the 20 real stages, so do not relabel them until the path model changes.
+- The "Why Ìdíléwa" splash states the curriculum as "Unlimited Stages". The path now renders from the stage syllabus, so in-app counters follow the same unlimited model and never cap at 20.
+
+## Stage Syllabus
+
+- `src/stageSyllabus.js` owns the expanding path. Forty themed worlds (greetings, family, numbers, market, proverbs, àlọ́, poetry, oríkì, governance, science, and more) rotate through sixteen grammar focuses and six text forms. Every stage changes theme, grammar, form, level, and reading content, so the first thousand stages are unique in every language.
+- `stageContent`, `stageMeta`, `stageName`, `buildStageExercises`, and `buildUnits` are the only public entry points. Pages must not re-declare a parallel stage list or a second curated phrase table.
+- `buildStageExercises` always returns four steps: word bank, pronunciation flashcard, grammar question, and reading question. Keep the word-bank, grammar, and reading answer keys obvious and unique; `tests/stageSyllabus.test.js` checks them.
+- The guidebook and the Translate & Listen deck both read the syllabus, so new themes reach every surface without a second edit.
 
 ## UI System (Phase A, live)
 

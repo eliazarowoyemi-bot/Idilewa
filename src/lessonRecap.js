@@ -425,7 +425,7 @@ function readLessonInfo() {
     stage: 0,
     word: '',
     meaning: '',
-    stageCount: 20,
+    stageCount: Number.POSITIVE_INFINITY,
   };
   try {
     if (typeof lang === 'string' && lang) info.langName = LANG_NAMES[lang] || lang;
@@ -617,18 +617,12 @@ function openRecap(trigger, info) {
     readProgressCount(info.langName, info.level, info.age),
     info.stage + 1,
   );
-  const isFinal = info.stage >= info.stageCount - 1;
   const banner = layer.querySelector('#idRecapBanner');
   const nextBtn = layer.querySelector('[data-recap-next]');
-  if (isFinal) {
-    banner.innerHTML = 'Pathway complete! <strong>20 stages</strong> of ' + info.langName + ' done!';
-    nextBtn.textContent = 'See my progress';
-  } else {
-    const catchUp = ((Math.floor((completedStages - 1) / 5) + 1) * 5) - completedStages;
-    const till = Math.max(1, catchUp === 0 ? 5 : catchUp);
-    banner.innerHTML = `Keep going! <strong>${till} ${till === 1 ? 'stage' : 'stages'}</strong> till reward!`;
-    nextBtn.textContent = 'Next stage';
-  }
+  const catchUp = ((Math.floor((completedStages - 1) / 5) + 1) * 5) - completedStages;
+  const till = Math.max(1, catchUp === 0 ? 5 : catchUp);
+  banner.innerHTML = `Keep going! <strong>${till} ${till === 1 ? 'stage' : 'stages'}</strong> till reward!`;
+  nextBtn.textContent = 'Next stage';
   const dots = layer.querySelector('#idRecapDots');
   dots.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < (completedStages % 5 === 0 ? 5 : completedStages % 5) ? 'is-done' : ''}"></i>`).join('');
 
@@ -722,7 +716,7 @@ function boot() {
         stage: 0,
         word: '',
         meaning: '',
-        stageCount: 20,
+        stageCount: Number.POSITIVE_INFINITY,
       };
       openRecap(appBtn, info);
     }

@@ -315,7 +315,7 @@ function initContinueWidget() {
       <div class="id-continue__stats">
         <span class="id-continue__stat"><i aria-hidden="true">🔥</i><b data-stat="streak">0</b><em>Streak</em></span>
         <span class="id-continue__stat"><i aria-hidden="true">⭐</i><b data-stat="points">0</b><em>Points</em></span>
-        <span class="id-continue__stat"><i aria-hidden="true">📖</i><b data-stat="stage">0</b><em>/ 20 Stage</em></span>
+        <span class="id-continue__stat"><i aria-hidden="true">📖</i><b data-stat="stage">0</b><em>Stage</em></span>
       </div>
     </div>
     <button type="button" class="id-continue__cta">Resume Stage →</button>`;
