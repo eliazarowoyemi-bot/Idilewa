@@ -13,6 +13,7 @@ import { isMuted, onMuteChange, playTapPop, toggleMute } from './uiSoundEffects.
 import { initPhase2Learning } from './phase2LearningPath.js';
 import { initPhase3Experience } from './phase3Experience.js';
 import { initPhase2FunnelAndInfo } from './phase2InfoAndFunnel.js';
+import { AUTH_STATE_CHANGED_EVENT, getCachedAuthUser } from './authState.js';
 /*
  * Homepage app shell: a Duolingo-style, mobile-first 3-zone layout.
  *
@@ -119,12 +120,28 @@ const AI_TO_NAME = { 'Yorùbá': 'Yorùbá', 'Igbo': 'Igbo', 'Hausa': 'Hausa', '
 
 const STATS_KEY = 'idilewa-app-stats';
 const LANG_KEY = 'idilewa-app-language';
+const LEARNER_ROLES = new Set(['child', 'adult']);
+
+function signedInLearner() {
+  try {
+    const user = getCachedAuthUser();
+    return user && user.id && LEARNER_ROLES.has(String(user.role || '').toLowerCase()) ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+function learnerScopedKey(key) {
+  const learner = signedInLearner();
+  return learner?.id ? `${key}:${learner.id}` : `${key}:guest`;
+}
 
 // Tell route wrappers (standaloneAppRoutes) that in-page tabs own navigation.
 window.__idAppShell = true;
 document.body?.classList.add('id-app');
 
 let currentTab = 'learn';
+let currentView = 'home';
 let activeGameId = null;
 let languageGuard = false;
 let quizWasOpen = false;
@@ -158,10 +175,9 @@ function yesterdayStamp() {
 }
 
 function getProgressData() {
-  const live = window.__idAppBridge?.getProgress?.();
-  if (live && typeof live === 'object') return live;
+  if (!signedInLearner()) return {};
   try {
-    return JSON.parse(localStorage.getItem('idilewa-progress') || '{}') || {};
+    return JSON.parse(localStorage.getItem(learnerScopedKey('idilewa-progress')) || '{}') || {};
   } catch {
     return {};
   }
@@ -177,7 +193,7 @@ function completedStageCount() {
 function loadStats() {
   let saved = {};
   try {
-    saved = JSON.parse(localStorage.getItem(STATS_KEY) || '{}') || {};
+    saved = JSON.parse(localStorage.getItem(learnerScopedKey(STATS_KEY)) || '{}') || {};
   } catch {
     saved = {};
   }
@@ -193,7 +209,7 @@ function loadStats() {
     bonusPoints: Number.isFinite(Number(saved.bonusPoints)) ? Math.max(0, Math.round(Number(saved.bonusPoints))) : 0,
   };
   try {
-    localStorage.setItem(STATS_KEY, JSON.stringify(next));
+    localStorage.setItem(learnerScopedKey(STATS_KEY), JSON.stringify(next));
   } catch {
     /* storage can be unavailable in private mode */
   }
@@ -202,7 +218,7 @@ function loadStats() {
 
 function saveStats() {
   try {
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    localStorage.setItem(learnerScopedKey(STATS_KEY), JSON.stringify(stats));
   } catch {
     /* ignore */
   }
@@ -507,6 +523,41 @@ function buildProfilePanel() {
   progress.append(panel);
 }
 
+function buildLearnerGate() {
+  if (byId('appLearnerGate')) return;
+  const main = byId('main');
+  if (!main) return;
+  const gate = document.createElement('section');
+  gate.id = 'appLearnerGate';
+  gate.className = 'app-learner-gate hidden';
+  gate.setAttribute('aria-labelledby', 'appLearnerGateTitle');
+  gate.innerHTML = `
+    <div class="app-learner-gate__card">
+      <p class="app-learner-gate__eyebrow">Private learner progress</p>
+      <h1 id="appLearnerGateTitle">Sign in to see your progress</h1>
+      <p>Your stages, streak, XP and saved words appear only after a child learner signs in.</p>
+      <div class="app-learner-gate__actions">
+        <a class="app-btn app-btn--primary" href="/learner-login.html">Sign in as a learner</a>
+        <a class="app-btn app-btn--ghost" href="/journey?role=child&amp;mode=signin">Create an account</a>
+      </div>
+      <p class="app-learner-gate__note">Parents and tutors can open their own dashboard from the account menu.</p>
+    </div>`;
+  main.prepend(gate);
+}
+
+function applyLearnerGate() {
+  const locked = !signedInLearner();
+  document.body.classList.toggle('app-learner-locked', locked);
+  const gate = byId('appLearnerGate');
+  if (!gate) return;
+  const show = locked && (currentView === 'learning' || currentView === 'progress');
+  gate.classList.toggle('hidden', !show);
+  if (show) {
+    byId('learning')?.classList.add('hidden');
+    byId('progress')?.classList.add('hidden');
+  }
+}
+
 function buildLessonChrome() {
   if (byId('lessonFocusBar')) return;
   const learning = byId('learning');
@@ -587,6 +638,7 @@ function syncLanguageFromState() {
 
 function syncShell(id) {
   const normalized = id === 'discoveryGames' ? 'codeLab' : id;
+  currentView = normalized;
   const tab = SECTION_TAB[normalized] || currentTab || 'learn';
   currentTab = tab;
   document.body.dataset.tab = tab;
@@ -608,6 +660,7 @@ function syncShell(id) {
   refreshSideProgress();
   renderStats();
   markRevealed(id === 'discoveryGames' ? 'codeLab' : id);
+  applyLearnerGate();
   if (normalized === 'learning') {
     phase2Api?.refreshPath?.();
     scheduleLessonFocus();
@@ -1068,6 +1121,7 @@ function initAppShell() {
   buildSidebar();
   buildSubnav();
   buildProfilePanel();
+  buildLearnerGate();
   buildLessonChrome();
   buildGameChrome();
   const tabletStats = buildTabletStats();
@@ -1192,6 +1246,13 @@ function initAppShell() {
       funnelApi.openFunnel('landing');
     }
   }
+  let lastLearnerId = signedInLearner()?.id || '';
+  window.addEventListener(AUTH_STATE_CHANGED_EVENT, () => {
+    const nextLearnerId = signedInLearner()?.id || '';
+    if (nextLearnerId === lastLearnerId) return;
+    lastLearnerId = nextLearnerId;
+    window.location.reload();
+  });
   syncGameMode();
   document.body.classList.add('app-ready');
 

@@ -25,6 +25,7 @@ import { assessSpeech, startSpeechRecording } from './voiceAssessment.js';
 import { renderSpeechScorecard } from './speechScorecard.js';
 import { getOptionalSessionAccessToken } from './supabaseClient.js';
 import { buildStageExercises, buildUnits, stageContent, stageMeta, stageName, SYLLABUS } from './stageSyllabus.js';
+import { getCachedAuthUser } from './authState.js';
 
 // Every stage awards a badge, climbing from Bronze to Diamond. Stages are
 // unlimited, so the ladder repeats after Diamond and every Diamond win also
@@ -63,6 +64,19 @@ const VOICE_CODES = {
 
 const SAVED_CARDS_KEY = 'idilewa-saved-cards';
 const PROGRESS_KEY = 'idilewa-progress';
+const LEARNER_ROLES = new Set(['child', 'adult']);
+
+function learnerScopedKey(key) {
+  try {
+    const user = getCachedAuthUser();
+    if (user && LEARNER_ROLES.has(String(user.role || '').toLowerCase()) && user.id) {
+      return `${key}:${user.id}`;
+    }
+  } catch {
+    /* storage can be unavailable */
+  }
+  return `${key}:guest`;
+}
 const SINE_AMPLITUDE_PX = 68;
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -88,10 +102,8 @@ function displayLang(lang) {
 }
 
 function readProgressMap() {
-  const live = window.__idAppBridge?.getProgress?.();
-  if (live && typeof live === 'object') return live;
   try {
-    return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}') || {};
+    return JSON.parse(localStorage.getItem(learnerScopedKey(PROGRESS_KEY)) || '{}') || {};
   } catch {
     return {};
   }
@@ -99,7 +111,7 @@ function readProgressMap() {
 
 function writeProgressMap(map) {
   try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(map));
+    localStorage.setItem(learnerScopedKey(PROGRESS_KEY), JSON.stringify(map));
   } catch {
     /* ignore storage errors */
   }
@@ -115,7 +127,7 @@ function getActiveProgressKey(lang) {
   const existing = Object.keys(map).find((k) => k.startsWith(`${lang}|`));
   if (existing) return existing;
   try {
-    const prefs = JSON.parse(localStorage.getItem('idilewa-onboarding-preferences') || '{}') || {};
+    const prefs = JSON.parse(localStorage.getItem(learnerScopedKey('idilewa-onboarding-preferences')) || '{}') || {};
     const level = prefs.proficiency || 'Elementary';
     const age = prefs.ageGroup || '6–8';
     return `${lang}|${level}|${age}`;
@@ -153,7 +165,7 @@ function markStageComplete(lang, stageIndex) {
 
 function readSavedCards() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(SAVED_CARDS_KEY) || '[]');
+    const parsed = JSON.parse(localStorage.getItem(learnerScopedKey(SAVED_CARDS_KEY)) || '[]');
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -175,8 +187,8 @@ function toggleSavePhrase(lang, nativeText, englishText) {
     saved = true;
   }
   try {
-    localStorage.setItem(SAVED_CARDS_KEY, JSON.stringify(cards.slice(0, 60)));
-    if (saved) localStorage.setItem(`idilewa-saved-${lang}`, `${nativeText} → ${englishText}`);
+    localStorage.setItem(learnerScopedKey(SAVED_CARDS_KEY), JSON.stringify(cards.slice(0, 60)));
+    if (saved) localStorage.setItem(learnerScopedKey(`idilewa-saved-${lang}`), `${nativeText} → ${englishText}`);
   } catch {
     /* ignore */
   }
