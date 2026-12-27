@@ -709,11 +709,16 @@
   animation: p2-ring-soft 900ms ease-in-out infinite;
 }
 
+.p2-audio-chip--playback,
 .p2-audio-chip--save {
   background: var(--p1-surface);
   color: var(--p1-ink);
   border-color: var(--p1-border-strong);
   box-shadow: 0 4px 0 var(--p1-ledge-neutral);
+}
+
+.p2-audio-chip--playback {
+  color: var(--p1-primary);
 }
 
 .p2-audio-chip--save.is-saved {

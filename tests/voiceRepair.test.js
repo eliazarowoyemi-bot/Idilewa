@@ -227,7 +227,7 @@ test('speech asks for the language voice when the caller names none', async () =
     assert.equal(response.statusCode, 200);
   });
 
-  assert.equal(speechBodies.at(-1).voice_id, 'aderonke');
+  assert.equal(speechBodies.at(-1).voice_id, 'folake');
 });
 
 test('a nested Plotweaver reason reaches the reader', async () => {

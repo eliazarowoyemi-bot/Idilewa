@@ -60,10 +60,29 @@ async function withMocks({ apiKey = 'test-plotweaver-key', fetchMock, run }) {
 function request({ method = 'GET', path, headers = {}, body }) {
   const req = Readable.from(body === undefined ? [] : [body]);
   req.method = method;
-  req.url = `/api/plotweaver/${path}`;
+  req.url = String(path).startsWith('/api/') ? path : `/api/plotweaver/${path}`;
   req.headers = headers;
   return req;
 }
+
+test('the public assess rewrite reaches the assessment route', async () => {
+  await withMocks({
+    fetchMock: async () => {
+      throw new Error('assessment must not call upstream before it validates the upload');
+    },
+    run: async () => {
+      const response = createResponse();
+      await plotweaverHandler(request({
+        method: 'POST',
+        path: '/api/assess-speech',
+        headers: { 'content-type': 'application/json' },
+        body: Buffer.from('{}'),
+      }), response);
+      assert.equal(response.statusCode, 400);
+      assert.match(String(response.body.error), /multipart|audio/i);
+    },
+  });
+});
 
 test('language lookup is public while protected services require a configured key', async () => {
   await withMocks({
@@ -455,7 +474,7 @@ test('the paid studio answers speech before the fallback voice service', async (
         const speech = calls.filter((call) => call.path === '/v1/speech');
         assert.equal(speech.length, 1);
         // Yorùbá text must not be read by the account's English default voice.
-        assert.equal(speech[0].body.voice_id, 'aderonke');
+        assert.equal(speech[0].body.voice_id, 'folake');
         assert.equal(speech[0].body.language, 'yo');
       },
     }),

@@ -68,6 +68,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/assess-speech",
+      "destination": "/api/plotweaver/assess"
+    },
+    {
       "source": "/api/marketplace/tutors",
       "destination": "/api/dashboard/marketplace"
     },
