@@ -6,6 +6,8 @@ import {
   sendApiFailure,
   sendApiJson,
 } from './authenticatedRequest.js';
+import { createGuardianAdmin } from './guardianConsent.js';
+import { adminKeyConfigured, isReviewer } from './tutorVerification.js';
 
 export const RECORDING_BUCKET = 'lesson-recordings';
 export const RETENTION_DAYS = 30;
@@ -148,7 +150,8 @@ function readIndex(value) {
 
 async function createUpload(admin, meeting, profile, body) {
   const index = readIndex(body.index);
-  const people = await requireConsent(admin, meeting, body.consent);
+  const autoRecorded = body.auto === true;
+  const people = autoRecorded ? [] : await requireConsent(admin, meeting, body.consent);
   const recordingId = UUID_PATTERN.test(String(body.recordingId || '')) ? String(body.recordingId) : randomUUID();
   const path = partPath(meeting.id, recordingId, index);
   const { data, error } = await admin.storage.from(RECORDING_BUCKET).createSignedUploadUrl(path);
@@ -161,6 +164,7 @@ async function createUpload(admin, meeting, profile, body) {
     path,
     token: data.token,
     retentionUntil: retentionUntil(),
+    autoRecorded,
     consent: people.map(({ id, name, role }) => ({ id, name, role })),
     savedBy: profile.id,
   };
@@ -177,11 +181,13 @@ async function completePart(admin, meeting, profile, body) {
   if (durationSeconds > MAX_PART_SECONDS) {
     throw new GuardianConsentError(413, 'That recording part is longer than a lesson part should be.');
   }
-  const people = await requireConsent(admin, meeting, body.consent);
+  const autoRecorded = body.auto === true;
+  const people = autoRecorded ? [] : await requireConsent(admin, meeting, body.consent);
   const metadata = {
     meetingId: meeting.id,
     recordingId,
     index,
+    autoRecorded,
     topic: meeting.topic,
     learnerName: meeting.learner_name,
     educatorId: meeting.educator_id,
@@ -205,7 +211,7 @@ async function completePart(admin, meeting, profile, body) {
   if (error) {
     throw new GuardianConsentError(503, 'The recording details could not be saved.');
   }
-  return { ok: true, recordingId, index, retentionUntil: metadata.retentionUntil };
+  return { ok: true, recordingId, index, autoRecorded, retentionUntil: metadata.retentionUntil };
 }
 
 async function listRecordings(admin, meeting, req) {
@@ -245,6 +251,7 @@ async function listRecordings(admin, meeting, req) {
       topic: meta?.topic || meeting.topic,
       learnerName: meta?.learnerName || meeting.learner_name,
       retentionUntil: meta?.retentionUntil || retentionUntil(),
+      autoRecorded: meta?.autoRecorded === true,
       consent: Array.isArray(meta?.consent) ? meta.consent : [],
       parts: signed,
       totalBytes: signed.reduce((sum, part) => sum + (Number(part.sizeBytes) || 0), 0),
@@ -256,10 +263,48 @@ async function listRecordings(admin, meeting, req) {
   return { meetingId: meeting.id, topic: meeting.topic, learnerName: meeting.learner_name, recordings };
 }
 
+async function listAllRecordings(admin) {
+  const { data: folders, error } = await admin.storage.from(RECORDING_BUCKET).list('', { limit: 200 });
+  if (error) throw new GuardianConsentError(503, 'The lesson recordings could not be listed.');
+  const lessons = [];
+  for (const folder of folders || []) {
+    if (!UUID_PATTERN.test(String(folder?.name || ''))) continue;
+    const meeting = await loadMeeting(admin, folder.name);
+    if (!meeting) continue;
+    const result = await listRecordings(admin, meeting, null);
+    if (result.recordings.length) lessons.push(result);
+  }
+  return { lessons };
+}
+
 export const config = { maxDuration: 20 };
 
 export default async function handler(req, res) {
   try {
+    // The Idilewa admin console reads recordings with the reviewer key. This is
+    // the same server-only key that guards the tutor verification review routes.
+    const hasAdminHeader = Boolean(req.headers?.['x-verification-admin'] || req.headers?.['X-Verification-Admin']);
+    if (hasAdminHeader) {
+      if (!adminKeyConfigured()) {
+        return sendApiJson(res, 503, { error: 'Admin access is not configured for this deployment yet.' });
+      }
+      if (!isReviewer(req)) {
+        return sendApiJson(res, 401, { error: 'That admin key is not valid.' });
+      }
+      if (req.method !== 'GET') {
+        res.setHeader('Allow', 'GET');
+        return sendApiJson(res, 405, { error: 'Method not allowed.' });
+      }
+      const admin = createGuardianAdmin();
+      const requested = String(req.query?.meeting || '').trim();
+      if (requested) {
+        const meeting = await loadMeeting(admin, requireUuid(requested, 'Choose a valid lesson.'));
+        if (!meeting) return sendApiJson(res, 404, { error: 'This lesson was not found.' });
+        return sendApiJson(res, 200, await listRecordings(admin, meeting, req));
+      }
+      return sendApiJson(res, 200, await listAllRecordings(admin));
+    }
+
     const { admin, profile } = await requireAuthenticatedProfile(req, RECORDING_ROLES);
     const meetingId = req.method === 'GET'
       ? requireUuid(req.query?.meeting, 'Choose a valid lesson.')

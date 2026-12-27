@@ -75,6 +75,7 @@ const state = {
     ask: null,
     votes: [],
     active: false,
+    auto: false,
     by: '',
     recordingId: '',
     startedAt: 0,
@@ -1256,7 +1257,11 @@ function peerConnection(id) {
   entry.videoSender = videoTrack
     ? pc.addTrack(videoTrack, state.me.stream)
     : pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
-  if (state.screenTrack) void entry.videoSender.replaceTrack(state.screenTrack);
+  if (state.screenTrack) {
+    void entry.videoSender.replaceTrack(state.screenTrack)
+      .then(() => tuneScreenSender(entry.videoSender))
+      .catch(() => {});
+  }
 
   pc.onicecandidate = (event) => {
     if (!event.candidate) return;
@@ -1421,9 +1426,10 @@ async function handleSignal(message) {
     sendSignal({ type: 'media', ...liveMediaState(), to: from });
     syncStage();
     if (shouldInitiate(state.me.id, from)) void offerTo(from);
-    if (state.record.active && state.record.by === state.me.id) {
+    if (state.record.active && state.record.by === state.me.id && !state.record.auto) {
       stopRecording(true, 'Someone joined, so recording stopped. Everyone needs to agree again.');
     }
+    maybeAutoRecord();
     return;
   }
   if (message.type === 'offer') {
@@ -1500,6 +1506,7 @@ async function connectChannel() {
       if (!present[id]) dropPeer(id);
     }
     syncStage();
+    maybeAutoRecord();
   });
   channel.on('broadcast', { event: 'signal' }, ({ payload }) => { void handleSignal(payload); });
 
@@ -1564,6 +1571,7 @@ async function join() {
     state.joinedAt = Date.now();
     renderRoom();
     startTimer();
+    maybeAutoRecord();
     if (state.me.error) toast(state.me.error);
   } catch (error) {
     state.phase = 'prejoin';
@@ -1657,6 +1665,37 @@ async function stopScreen({ announce = true } = {}) {
   }
 }
 
+async function tuneScreenTrack(track) {
+  // Text has to stay readable for a learner reading along.
+  try { track.contentHint = 'detail'; } catch (_) { /* older browsers ignore it */ }
+  // Whole-screen capture can be 4K or larger. Without a cap the far side gets a
+  // picture it cannot decode smoothly, so the room looks blank. A single window
+  // is already smaller and is barely touched.
+  try {
+    await track.applyConstraints({
+      width: { max: 1920 },
+      height: { max: 1080 },
+      frameRate: { max: 20 },
+    });
+  } catch (_) { /* some browsers ignore constraints on screen tracks */ }
+}
+
+async function tuneScreenSender(sender) {
+  if (!sender) return;
+  try {
+    const params = sender.getParameters();
+    if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+    params.encodings[0].maxBitrate = 2_500_000;
+    params.encodings[0].maxFramerate = 20;
+    await sender.setParameters(params);
+  } catch (_) { /* the default sender settings still work */ }
+  // A fresh keyframe lets the other side paint the new source at once, including
+  // when the whole screen replaced a single window mid-share.
+  try {
+    if (typeof sender.generateKeyFrame === 'function') await sender.generateKeyFrame();
+  } catch (_) { /* optional browser helper */ }
+}
+
 async function toggleScreen() {
   if (state.me.screen) {
     void stopScreen();
@@ -1674,7 +1713,9 @@ async function toggleScreen() {
   if (mode === 'screen') {
     try {
       display = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: 15, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        // Only ask for a frame rate. Hard size hints on the picker are what made
+        // "Entire Screen" fail to show; the size is capped on the track instead.
+        video: { frameRate: { ideal: 15, max: 30 } },
         audio: false,
       });
     } catch (error) {
@@ -1711,8 +1752,7 @@ async function toggleScreen() {
     toast('No screen was chosen, so nothing is shared yet.');
     return;
   }
-  // Text has to stay readable for a learner reading along.
-  try { track.contentHint = 'detail'; } catch (_) { /* older browsers ignore it */ }
+  await tuneScreenTrack(track);
   state.screenStream = display;
   state.screenTrack = track;
   state.shareSource = source;
@@ -1723,6 +1763,7 @@ async function toggleScreen() {
     if (!peer.videoSender) continue;
     try {
       await peer.videoSender.replaceTrack(track);
+      await tuneScreenSender(peer.videoSender);
     } catch (_) {
       /* a peer that left mid-swap needs nothing */
     }
@@ -1928,6 +1969,7 @@ function maybeStartRecording() {
   state.record.consent = state.record.votes
     .filter((vote) => vote.agree && vote.userId)
     .map((vote) => ({ id: vote.userId, name: vote.name || '', agreedAt: vote.at || new Date().toISOString() }));
+  state.record.auto = false;
   state.record.ask = null;
   void startRecording();
 }
@@ -1979,14 +2021,17 @@ async function startRecording() {
     refreshRecordingUi();
     return;
   }
-  sendSignal({ type: 'record-start', recordingId: state.record.recordingId });
+  sendSignal({ type: 'record-start', recordingId: state.record.recordingId, auto: state.record.auto === true });
   refreshRecordingUi();
-  toast('Recording started. Everyone in the lesson agreed.');
+  toast(state.record.auto
+    ? 'Recording started. This lesson is being recorded for safeguarding.'
+    : 'Recording started. Everyone in the lesson agreed.');
 }
 
 function stopRecording(announce = true, message = 'Recording stopped. Saved parts are kept privately for 30 days.') {
   const wasActive = state.record.active;
   state.record.active = false;
+  state.record.auto = false;
   state.record.ask = null;
   state.record.votes = [];
   if (recorder) {
@@ -2025,6 +2070,7 @@ async function saveSegment(part) {
     recordingId: state.record.recordingId,
     index: part.index,
     consent: state.record.consent,
+    auto: true,
     mimeType: part.mimeType,
     sizeBytes: part.blob.size,
   };
@@ -2058,10 +2104,6 @@ async function onRecordClick() {
     stopRecording(true);
     return;
   }
-  if (state.record.ask) {
-    cancelAsk('Recording request cancelled.');
-    return;
-  }
   const token = await sessionAccessToken();
   if (!token) {
     toast('Sign in as the tutor or learner to record this lesson.');
@@ -2075,7 +2117,30 @@ async function onRecordClick() {
     toast('Wait for the other person to join before recording.');
     return;
   }
-  askToRecord();
+  // The room records the lesson itself as soon as both sides are present, with
+  // no consent prompt. The old ask helpers stay available for manual runs.
+  state.record.auto = true;
+  state.record.consent = [];
+  state.record.ask = null;
+  state.record.votes = [];
+  void startRecording();
+}
+
+function autoRecordReady() {
+  if (state.phase !== 'live') return false;
+  if (!state.record.supported) return false;
+  if (state.record.active) return false;
+  if (!state.isHost && !state.isTutor) return false;
+  if (!state.peers.size) return false;
+  return true;
+}
+
+/** Start the safeguarding recording as soon as the tutor and learner are both here. */
+function maybeAutoRecord() {
+  if (!autoRecordReady()) return;
+  state.record.auto = true;
+  state.record.consent = [];
+  void startRecording();
 }
 
 function onAction(action) {
