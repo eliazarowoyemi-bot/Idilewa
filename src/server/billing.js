@@ -192,6 +192,7 @@ export function describeCheckoutStripeError(error) {
   const failure = (statusCode, publicMessage) => {
     const result = new GuardianConsentError(statusCode, publicMessage);
     result.stripeCode = [error.code, error.type].filter(Boolean).join(':').slice(0, 80);
+    result.stripeDetail = redactStripeSecrets(error.message).slice(0, 300);
     return result;
   };
   if (error.statusCode === 401 || error.type === 'StripeAuthenticationError') {
