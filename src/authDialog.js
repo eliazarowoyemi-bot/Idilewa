@@ -844,6 +844,10 @@ function handleDialogClick(event) {
 }
 
 function continueToDashboard(route) {
+  // Footer and page content can otherwise flash while the next document
+  // loads; the account is signed in, so the public footer is not useful here.
+  document.documentElement.classList.add('auth-redirecting');
+  document.body.classList.add('auth-redirecting');
   dialog.close('continue');
   window.location.assign(route === 'tutor-profile'
     ? '/educator-portal.html#/tutor-profile'

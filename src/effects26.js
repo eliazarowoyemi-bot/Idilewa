@@ -277,7 +277,7 @@ function setupReveal() {
     while (heading.firstChild) inner.appendChild(heading.firstChild);
     wrap.appendChild(inner);
     heading.appendChild(wrap);
-    if (reduce) {
+    if (reduce || heading.getBoundingClientRect().top < window.innerHeight * 0.92) {
       heading.classList.add('fx-revealed');
       return;
     }
@@ -1212,7 +1212,8 @@ function initEffects26() {
   run(mountSoundToggles);
   run(setupGlobalPointerFx);
   run(setupLanguageAccent);
-  run(setupParallax);
+  // The homepage shell owns parallax; a second transform writer on the same
+  // hero image makes it jitter while scrolling.
   run(setupReveal);
   run(setupStepsEffects);
   run(setupTestimonials);

@@ -363,12 +363,6 @@ html body.id-app.app-ready main#main > section {
   padding: 0;
   background: transparent;
   border: 0;
-  animation: appViewIn 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes appViewIn {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 html body.id-app.app-ready .id-reveal {
