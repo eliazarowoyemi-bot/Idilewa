@@ -569,16 +569,16 @@ function decorateGameCards() {
   const cards = $$('.game-directory-card');
   cards.forEach((card) => {
     const title = (card.querySelector('h3')?.textContent || '').trim();
-    if (/orbit breaker/i.test(title) && !card.classList.contains('fx-orbit-card')) {
+    if (!card.classList.contains('fx-orbit-card')) {
       card.classList.add('fx-orbit-card');
-      const icon = card.firstElementChild;
-      if (icon && !icon.classList.contains('fx-orbit-icon')) {
-        icon.classList.add('fx-orbit-icon');
-        const dot = document.createElement('span');
-        dot.className = 'fx-orbit-dot';
-        dot.setAttribute('aria-hidden', 'true');
-        icon.appendChild(dot);
-      }
+    }
+    const icon = card.firstElementChild;
+    if (icon && !icon.classList.contains('fx-orbit-icon')) {
+      icon.classList.add('fx-orbit-icon');
+      const dot = document.createElement('span');
+      dot.className = 'fx-orbit-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      icon.appendChild(dot);
     }
     if (/super adventure/i.test(title)) {
       card.classList.add('fx-super-card');
