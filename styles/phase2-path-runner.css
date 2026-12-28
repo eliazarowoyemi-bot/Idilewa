@@ -988,6 +988,35 @@ body.p2-runner-open {
   line-height: 1.4;
 }
 
+.p2-word-clear {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--p1-border-strong);
+  background: var(--p1-surface);
+  color: var(--p1-ink-muted);
+  font-family: var(--p1-font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--p1-ledge-neutral);
+  transition: transform var(--p1-press-timing), box-shadow var(--p1-press-timing), background-color 140ms ease;
+}
+
+.p2-word-clear:hover {
+  background: var(--p1-surface-muted);
+}
+
+.p2-word-clear:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--p1-ledge-neutral);
+}
+
 .p2-word-bank {
   display: flex;
   flex-wrap: wrap;

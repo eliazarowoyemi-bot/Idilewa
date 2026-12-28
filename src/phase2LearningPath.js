@@ -932,7 +932,7 @@ export function initPhase2Learning(ctx = {}) {
         </div>
         <div class="p2-answer-slots${placedTokens.length ? ' has-tokens' : ''}" id="p2AnswerSlots" aria-label="Selected words">
           ${placedTokens.length
-            ? placedTokens.map((t) => `<button type="button" class="p2-word-pill p2-word-pill--selected" data-p2-unplace="${escapeHtml(t.id)}"${runnerState.checked ? ' disabled' : ''}>${escapeHtml(t.text)}</button>`).join('')
+            ? `${placedTokens.map((t) => `<button type="button" class="p2-word-pill p2-word-pill--selected" data-p2-unplace="${escapeHtml(t.id)}"${runnerState.checked ? ' disabled' : ''}>${escapeHtml(t.text)}</button>`).join('')}${runnerState.checked ? '' : '<button type="button" class="p2-word-clear" data-p2-clear aria-label="Clear selected words">Clear</button>'}`
             : '<span class="p2-slot-placeholder">Tap word tiles below to build the meaning…</span>'}
         </div>
         <div class="p2-word-bank" aria-label="Word bank">
@@ -1680,6 +1680,12 @@ export function initPhase2Learning(ctx = {}) {
           runnerState.placedIds.push(id);
         });
       }
+      return;
+    }
+    if (target.closest('[data-p2-clear]') && !runnerState.checked) {
+      playTapPop();
+      runnerState.placedIds = [];
+      renderRunner();
       return;
     }
     const unplaceBtn = target.closest('[data-p2-unplace]');
