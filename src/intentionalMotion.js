@@ -63,14 +63,17 @@ function initReveal() {
   document.documentElement.classList.add('id-motion');
   singles.forEach((element) => {
     element.setAttribute('data-motion-reveal', '');
-    observe.observe(element);
+    // Never hide a heading that is already on screen waiting for an observer.
+    if (element.getBoundingClientRect().top < window.innerHeight * 0.92) element.classList.add('is-in');
+    else observe.observe(element);
   });
 
   containers.forEach((container) => {
     [...container.children].forEach((child, index) => {
       child.setAttribute('data-motion-reveal', '');
       child.style.setProperty('--reveal-delay', `${staggerDelay(index)}ms`);
-      observe.observe(child);
+      if (child.getBoundingClientRect().top < window.innerHeight * 0.92) child.classList.add('is-in');
+      else observe.observe(child);
     });
   });
 

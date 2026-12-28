@@ -15,20 +15,6 @@ const routes = [
 ];
 
 const input = Object.fromEntries(routes.map((route) => [route, resolve(__dirname, `${route}.html`)]));
-const appSharedModules = new Set([
-  'aiChatClient.js',
-  'aiConversationLanguages.js',
-  'communityProverbs.js',
-  'heritageLibrary.js',
-  'heritageLibraryData.js',
-  'plotweaverClient.js',
-  'siteFooterMarkup.js',
-  'threeScene.js',
-  'translationEngine.js',
-  'voiceGradeCurriculum.js',
-  'vowelsConsonantsData.js',
-  'yorubaCodeEngine.js',
-]);
 
 function googleFontsPlugin() {
   const tags = [
@@ -124,9 +110,6 @@ export default defineConfig({
             if (normalizedId.includes('/node_modules/three/')) return 'three-vendor';
             if (normalizedId.includes('/node_modules/@supabase/')) return 'supabase-vendor';
             return 'vendor';
-          }
-          if (normalizedId.includes('/src/') && appSharedModules.has(normalizedId.split('/').pop())) {
-            return 'app-shared';
           }
           return undefined;
         },

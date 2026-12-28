@@ -875,3 +875,29 @@
   #id-auth-dialog .id-auth-fields { grid-template-columns: minmax(0, 1fr); }
   #id-auth-dialog .id-auth-submit { min-height: 52px; }
 }
+
+/* --------------------------------------------------------------------------
+   Sign-in hand-off
+   -------------------------------------------------------------------------- */
+/* The footer belongs to the public page. Once an account is signed in the
+   browser is already leaving for its dashboard, so hide the page and its
+   footer instead of flashing them under the success state. */
+html.auth-redirecting body::after {
+  content: 'Opening your dashboard…';
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #FAFAF9;
+  color: #0F172A;
+  font: 700 18px/1.4 'Nunito', sans-serif;
+  text-align: center;
+}
+
+html.auth-redirecting .idilewa-site-footer,
+html.auth-redirecting footer.site-footer,
+html.auth-redirecting #about-footer {
+  display: none !important;
+}

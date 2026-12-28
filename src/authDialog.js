@@ -400,7 +400,10 @@ function mfaPanel() {
 function finishAccount(role, user, message, dashboard) {
   state.mfa = null;
   state.pendingAccount = null;
-  setAccountReady(role, user, message);
+  // The dashboard is the destination; do not paint a second success screen
+  // while the browser is already leaving this page.
+  state.screen = 'success';
+  state.result = { role, accountRole: user?.role || role, title: '', message };
   continueToDashboard(dashboard);
 }
 
@@ -843,6 +846,10 @@ function handleDialogClick(event) {
 }
 
 function continueToDashboard(route) {
+  // Footer and page content can otherwise flash while the next document
+  // loads; the account is signed in, so the public footer is not useful here.
+  document.documentElement.classList.add('auth-redirecting');
+  document.body.classList.add('auth-redirecting');
   dialog.close('continue');
   window.location.assign(route === 'tutor-profile'
     ? '/educator-portal.html#/tutor-profile'

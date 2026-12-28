@@ -1,6 +1,4 @@
 import { CURRENCIES, formatMoney, getCurrency, getPlanQuote } from './billingCatalog.js';
-import './authDialogLoader.js';
-import { getCurrentUser, getSessionAccessToken, restoreAuthSession } from './supabaseClient.js';
 import { isStripeCheckoutConfigured, loadPaymentConfig, mountStripeCheckout } from './stripeCheckout.js';
 
 const initialParams = new URLSearchParams(window.location.search);
@@ -59,6 +57,35 @@ let stripeMounted = false;
 let initializationAttempt = 0;
 let paymentSessionId = '';
 let unmountStripeCheckout;
+let supabaseModulePromise;
+const quoteCache = new Map();
+
+/**
+ * Auth is only needed to read a session and start checkout. Keeping Supabase
+ * out of the first module graph stops the payment page loading the 900 KB
+ * shared account chunk before its own price and method selector can paint.
+ */
+function loadSupabase() {
+  supabaseModulePromise ||= import('./supabaseClient.js');
+  return supabaseModulePromise;
+}
+
+function currentUser() {
+  try {
+    const raw = window.localStorage.getItem('idilewa_auth_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function hasStoredSession() {
+  try {
+    return Object.keys(window.localStorage).some((key) => key.startsWith('sb-') && key.endsWith('-auth-token'));
+  } catch {
+    return false;
+  }
+}
 
 if (currencySelect) {
   currencySelect.replaceChildren(...CURRENCIES.map((item) => {
@@ -102,25 +129,7 @@ async function readJson(response) {
   }
 }
 
-async function loadQuote() {
-  if (!['premium', 'family'].includes(plan) || !['monthly', 'yearly'].includes(billingPeriod)) {
-    throw new Error('Choose A Valid Paid Plan And Billing Cycle From The Pricing Page.');
-  }
-  if (!getCurrency(currency)) currency = 'USD';
-  const response = await fetch(`/api/payments/quote?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}&currency=${encodeURIComponent(currency)}`, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-  });
-  const result = await readJson(response);
-  if (!response.ok) throw new Error(result?.error || 'The selected plan could not be confirmed.');
-  if (result?.planId !== plan || result?.billingPeriod !== billingPeriod
-    || !Number.isSafeInteger(result?.amountMinorUnits) || result.amountMinorUnits <= 0
-    || !getCurrency(result.currency)
-    || !getCurrency(result.chargeCurrency)
-    || !Number.isSafeInteger(result?.chargeAmountMinorUnits) || result.chargeAmountMinorUnits <= 0) {
-    throw new Error('The Server Returned An Invalid Subscription Quote.');
-  }
-
+function applyQuote(result) {
   quote = result;
   currency = result.currency;
   planSelect.value = plan;
@@ -147,6 +156,35 @@ async function loadQuote() {
       ? ''
       : `Stripe charges your card in ${result.chargeCurrency}: ${chargedAmount}. Naira payments are converted at checkout.`;
   }
+}
+
+async function loadQuote() {
+  if (!['premium', 'family'].includes(plan) || !['monthly', 'yearly'].includes(billingPeriod)) {
+    throw new Error('Choose A Valid Paid Plan And Billing Cycle From The Pricing Page.');
+  }
+  if (!getCurrency(currency)) currency = 'USD';
+  const cacheKey = `${plan}:${billingPeriod}:${currency}`;
+  const cached = quoteCache.get(cacheKey);
+  if (cached) {
+    applyQuote(cached);
+    return;
+  }
+  const response = await fetch(`/api/payments/quote?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}&currency=${encodeURIComponent(currency)}`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const result = await readJson(response);
+  if (!response.ok) throw new Error(result?.error || 'The selected plan could not be confirmed.');
+  if (result?.planId !== plan || result?.billingPeriod !== billingPeriod
+    || !Number.isSafeInteger(result?.amountMinorUnits) || result.amountMinorUnits <= 0
+    || !getCurrency(result.currency)
+    || !getCurrency(result.chargeCurrency)
+    || !Number.isSafeInteger(result?.chargeAmountMinorUnits) || result.chargeAmountMinorUnits <= 0) {
+    throw new Error('The Server Returned An Invalid Subscription Quote.');
+  }
+
+  quoteCache.set(cacheKey, result);
+  applyQuote(result);
 }
 
 function updateCheckoutUrl() {
@@ -176,7 +214,7 @@ function bankTransferAmount() {
 }
 
 function bankTransferReference() {
-  const id = signedInUser?.id || getCurrentUser()?.id || 'PARENT';
+  const id = signedInUser?.id || currentUser()?.id || 'PARENT';
   const planCode = plan === 'family' ? 'FAM' : 'PRM';
   const periodCode = billingPeriod === 'yearly' ? 'YR' : 'MO';
   const accountCode = String(id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase() || 'PARENT';
@@ -366,7 +404,10 @@ function selectPaymentMethod(method) {
   if (method === paymentMethod && (checkoutCreated || stripeMounted)) return;
   paymentMethod = method;
   showStatus('');
-  clearStripeForm();
+
+  // Card and Link share one Stripe Elements form. Keep it mounted so a tap on
+  // either method changes the heading instantly instead of creating a second
+  // Checkout Session and reloading Stripe.
   applyPaymentMethod();
   if (paymentMethod === 'bank') {
     const notice = currentMethodNotice();
@@ -377,17 +418,22 @@ function selectPaymentMethod(method) {
     setCardNotice(GUEST_MESSAGE);
     return;
   }
+  if (checkoutCreated || stripeMounted) {
+    setCardNotice(currentMethodNotice());
+    return;
+  }
   const notice = currentMethodNotice();
   if (notice) {
     setCardNotice(notice);
     showStatus(notice, 'error');
     return;
   }
-  if (paymentMethod !== 'card' || !stripeMounted) void startCheckout();
+  void startCheckout();
 }
 
 async function verifyReturn(sessionId) {
   showStatus('Verifying your payment with Stripe…');
+  const { getSessionAccessToken } = await loadSupabase();
   const token = await getSessionAccessToken();
   const response = await fetch('/api/payments/verify', {
     method: 'POST',
@@ -427,7 +473,7 @@ async function verifyReturn(sessionId) {
 
 async function startCheckout() {
   if (submitting || checkoutComplete || !quote) return;
-  if (getCurrentUser()?.role !== 'parent') return;
+  if ((signedInUser || currentUser())?.role !== 'parent') return;
   const requestedMethod = paymentMethod;
   if (requestedMethod === 'bank') return;
 
@@ -436,6 +482,7 @@ async function startCheckout() {
   setCardNotice('Preparing secure payment form…');
   showStatus('');
   try {
+    const { getSessionAccessToken } = await loadSupabase();
     const token = await getSessionAccessToken();
     const response = await fetch('/api/payments/checkout', {
       method: 'POST',
@@ -510,7 +557,16 @@ async function initialize() {
   applyPaymentMethod();
 
   try {
-    const config = await loadPaymentConfig();
+    // Config, the server quote and the saved session are independent. Request
+    // them together so the page is not held behind three sequential round trips.
+    const restoreUser = currentUser() || hasStoredSession()
+      ? loadSupabase().then(({ restoreAuthSession }) => restoreAuthSession())
+      : Promise.resolve(null);
+    const [config, restoredUser] = await Promise.all([
+      loadPaymentConfig(),
+      restoreUser,
+      loadQuote(),
+    ]);
     bankTransfer = {
       available: config?.bankTransfer?.available === true,
       bankName: config?.bankTransfer?.bankName || '',
@@ -527,10 +583,8 @@ async function initialize() {
     if (!(await isStripeCheckoutConfigured()) && !(checkoutState === 'success' && sessionId)) {
       throw new Error('Secure Payment Is Not Ready Yet. Please Try Again In A Moment Or Contact Support.');
     }
-    await loadQuote();
-    const restoredUser = await restoreAuthSession();
     if (attempt !== initializationAttempt) return;
-    const user = restoredUser || getCurrentUser();
+    const user = restoredUser || currentUser();
     signedInUser = user || null;
     const isParent = user?.role === 'parent';
     parentReady = isParent;

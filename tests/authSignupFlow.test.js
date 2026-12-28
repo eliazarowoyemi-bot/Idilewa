@@ -69,11 +69,16 @@ test('auth dialog is dynamically loaded only for auth links and direct auth rout
   assert.match(authDialogLoaderSource, /import\('\.\/authDialog\.js'\)/);
   assert.match(authDialogLoaderSource, /if \(intentFromLocation\(\)\) void loadAuthDialog\(\)/);
   assert.match(authDialogLoaderSource, /document\.addEventListener\('click', handleAuthTrigger, true\)/);
-  for (const file of ['siteFooter.js', 'pricingPage.js', 'paymentPage.js']) {
+  for (const file of ['siteFooter.js', 'pricingPage.js']) {
     const source = await readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
     assert.match(source, /import '\.\/authDialogLoader\.js'/);
     assert.doesNotMatch(source, /import ['"]\.\/authDialog\.js['"]/);
   }
+  // Payment is a standalone checkout: it is not allowed to pull the shared
+  // account chunk just to open a modal. Its sign-in links go to the family page.
+  const paymentSource = await readFile(new URL('../src/paymentPage.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(paymentSource, /authDialogLoader\.js/);
+  assert.doesNotMatch(paymentSource, /import ['"]\.\/authDialog\.js['"]/);
 });
 
 test('signup handles both immediate sessions and confirmation-required accounts', async () => {
