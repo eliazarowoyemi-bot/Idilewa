@@ -8381,6 +8381,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   let revealInitializedPage = '';
+  let routeEnterTimer = 0;
 
   function init3DScrollObserver() {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -8434,7 +8435,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       el.classList.add('scroll-3d-reveal');
       
       if (rect.top < window.innerHeight && rect.bottom > 0) {
-        setTimeout(() => el.classList.add('is-visible'), 40);
+        el.classList.add('is-visible');
       } else {
         observer.observe(el);
       }
@@ -8594,6 +8595,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (routeChanged && !page.startsWith('parent') && !page.startsWith('tutor')) {
       void mainElement.offsetWidth;
       mainElement.classList.add('route-enter');
+    }
+    // The entrance belongs to the route change only. Leaving the class on
+    // #main replays the animation on every later redraw and shakes the page.
+    if (mainElement.classList.contains('route-enter')) {
+      window.clearTimeout(routeEnterTimer);
+      routeEnterTimer = window.setTimeout(() => mainElement.classList.remove('route-enter'), 480);
     }
     // #main carries a perspective transform, which would trap a fixed drawer inside it.
     document.querySelectorAll('body > #parent-drawer').forEach((node) => node.remove());

@@ -400,10 +400,8 @@ function mfaPanel() {
 function finishAccount(role, user, message, dashboard) {
   state.mfa = null;
   state.pendingAccount = null;
-  // The dashboard is the destination; do not paint a second success screen
-  // while the browser is already leaving this page.
-  state.screen = 'success';
-  state.result = { role, accountRole: user?.role || role, title: '', message };
+  // Go straight to the account's page. Do not flash a welcome panel first.
+  state.result = null;
   continueToDashboard(dashboard);
 }
 

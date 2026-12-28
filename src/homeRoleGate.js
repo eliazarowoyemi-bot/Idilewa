@@ -162,6 +162,12 @@ export function installHomeRoleGate({
       clearBar();
       return;
     }
+    // A visitor finishing sign-in is being taken to their page; never flash the
+    // corner card underneath the open account dialog.
+    if (documentObject.getElementById?.('id-auth-dialog')?.open) {
+      clearBar();
+      return;
+    }
     let user = null;
     try {
       user = getUser();
