@@ -6,7 +6,9 @@ import '../styles/speech-scorecard.css';
 import '../styles/phase3-playground-stories.css';
 import '../styles/v5-media-motion.css';
 import '../styles/phase2-funnel-info.css';
+import '../styles/stat-popovers.css';
 import { createSiteBrandMarkup } from './siteFooterMarkup.js';
+import { initStatPopovers } from './statPopovers.js';
 import { createAnimatedMascotMarkup, createLanguageEmblemSvg } from './mascotCompanion.js';
 import { V5_ASSETS, v5Img } from './v5Assets.js';
 import { isMuted, onMuteChange, playTapPop, toggleMute } from './uiSoundEffects.js';
@@ -149,7 +151,8 @@ let languageGuard = false;
 let quizWasOpen = false;
 const MAX_HEARTS = 99;
 const HEART_STEP = 2;
-let stats = { streak: 1, lastDay: '', hearts: 5, bonusPoints: 0 };
+let stats = { streak: 1, lastDay: '', hearts: 5, bonusPoints: 0, activeDays: [], bestStreak: 1, heartsEarned: 5 };
+const MAX_ACTIVE_DAYS = 120;
 let focusFrame = 0;
 let phase2Api = null;
 let phase3Api = null;
@@ -174,6 +177,25 @@ function yesterdayStamp() {
   const date = new Date();
   date.setDate(date.getDate() - 1);
   return dayStamp(date);
+}
+
+function cleanActiveDays(value, today) {
+  const list = Array.isArray(value)
+    ? value.filter((item) => typeof item === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item))
+    : [];
+  list.push(today);
+  return [...new Set(list)].sort().slice(-MAX_ACTIVE_DAYS);
+}
+
+function weekStartDate(date = new Date()) {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const offset = (start.getDay() + 6) % 7;
+  start.setDate(start.getDate() - offset);
+  return start;
+}
+
+function monthStamp(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
 function getProgressData() {
@@ -204,11 +226,20 @@ function loadStats() {
   if (saved.lastDay && saved.lastDay !== today) {
     streak = saved.lastDay === yesterdayStamp() ? streak + 1 : 1;
   }
+  const hearts = Number.isFinite(Number(saved.hearts)) ? Math.min(MAX_HEARTS, Math.max(0, Math.round(Number(saved.hearts)))) : 5;
   const next = {
     streak,
     lastDay: today,
-    hearts: Number.isFinite(Number(saved.hearts)) ? Math.min(MAX_HEARTS, Math.max(0, Math.round(Number(saved.hearts)))) : 5,
+    hearts,
     bonusPoints: Number.isFinite(Number(saved.bonusPoints)) ? Math.max(0, Math.round(Number(saved.bonusPoints))) : 0,
+    activeDays: cleanActiveDays(saved.activeDays, today),
+    bestStreak: Math.max(
+      Number.isFinite(Number(saved.bestStreak)) ? Math.round(Number(saved.bestStreak)) : 0,
+      streak,
+    ),
+    heartsEarned: Number.isFinite(Number(saved.heartsEarned))
+      ? Math.max(0, Math.round(Number(saved.heartsEarned)))
+      : hearts,
   };
   try {
     localStorage.setItem(learnerScopedKey(STATS_KEY), JSON.stringify(next));
@@ -230,6 +261,185 @@ function totalPoints() {
   return completedStageCount() * 10 + stats.bonusPoints;
 }
 
+function activeDayList() {
+  const list = Array.isArray(stats.activeDays) ? stats.activeDays.slice() : [];
+  const today = dayStamp();
+  if (!list.includes(today)) list.push(today);
+  return list;
+}
+
+function daysActiveThisWeek(activeDays) {
+  const set = new Set(activeDays);
+  const start = weekStartDate();
+  let count = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const day = new Date(start);
+    day.setDate(start.getDate() + i);
+    if (set.has(dayStamp(day))) count += 1;
+  }
+  return count;
+}
+
+function weeklyStreakCount(activeDays) {
+  const set = new Set(activeDays);
+  const cursor = weekStartDate();
+  let weeks = 0;
+  while (weeks < 60) {
+    let found = false;
+    for (let i = 0; i < 7; i += 1) {
+      const day = new Date(cursor);
+      day.setDate(cursor.getDate() + i);
+      if (set.has(dayStamp(day))) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) break;
+    weeks += 1;
+    cursor.setDate(cursor.getDate() - 7);
+  }
+  return weeks;
+}
+
+function monthlyStreakCount(activeDays) {
+  const months = new Set(activeDays.map((stamp) => stamp.slice(0, 7)));
+  const cursor = new Date();
+  cursor.setDate(1);
+  let count = 0;
+  while (count < 60) {
+    if (!months.has(monthStamp(cursor))) break;
+    count += 1;
+    cursor.setMonth(cursor.getMonth() - 1);
+  }
+  return count;
+}
+
+function stageCountsByLanguage() {
+  const data = getProgressData();
+  const counts = {};
+  Object.entries(data).forEach(([key, list]) => {
+    if (!Array.isArray(list)) return;
+    const count = list.filter((value) => Number.isInteger(value) && value >= 0).length;
+    if (!count) return;
+    const lang = String(key).split('|')[0].trim() || 'Yorùbá';
+    counts[lang] = (counts[lang] || 0) + count;
+  });
+  return counts;
+}
+
+function buildStatPanel(kind) {
+  const plural = (count, word) => `${count} ${count === 1 ? word : `${word}s`}`;
+  if (kind === 'streak') {
+    const streak = Math.max(1, Number(stats.streak) || 1);
+    const activeDays = activeDayList();
+    const weekDays = daysActiveThisWeek(activeDays);
+    const weekStreak = Math.max(1, weeklyStreakCount(activeDays));
+    const monthStreak = Math.max(1, monthlyStreakCount(activeDays));
+    const best = Math.max(streak, Number(stats.bestStreak) || 0);
+    const blurb = streak >= 7
+      ? 'A full week on fire! You are unstoppable. 🔥'
+      : streak >= 3
+        ? 'You are on a roll. Keep the flame alive!'
+        : 'One day at a time. Come back tomorrow to grow your flame.';
+    return {
+      tone: 'streak',
+      emoji: '🔥',
+      title: 'Day streak',
+      value: String(streak),
+      unit: streak === 1 ? 'day in a row' : 'days in a row',
+      blurb,
+      rows: [
+        { emoji: '🔥', label: 'Daily streak', value: plural(streak, 'day') },
+        { emoji: '📅', label: 'Weekly streak', value: plural(weekStreak, 'week') },
+        { emoji: '🗓️', label: 'Monthly streak', value: plural(monthStreak, 'month') },
+        { emoji: '🏆', label: 'Best streak', value: plural(best, 'day') },
+      ],
+      meter: { label: 'This week', value: weekDays, max: 7, note: `${weekDays} of 7 days` },
+    };
+  }
+  if (kind === 'xp') {
+    const points = totalPoints();
+    const stages = completedStageCount();
+    const stageXp = stages * 10;
+    const bonusXp = Math.max(0, Number(stats.bonusPoints) || 0);
+    const nextMilestone = (Math.floor(points / 100) + 1) * 100;
+    const insideMilestone = points % 100;
+    const toNext = Math.max(1, nextMilestone - points);
+    const blurb = points <= 0
+      ? 'Finish one stage to light up your XP star. ⭐'
+      : `You are ${toNext} XP from ${nextMilestone} XP. Keep the star shining!`;
+    return {
+      tone: 'xp',
+      emoji: '⭐',
+      title: 'Total XP',
+      value: String(points),
+      unit: 'XP earned',
+      blurb,
+      rows: [
+        { emoji: '🗺️', label: 'From stages', value: `${stageXp} XP` },
+        { emoji: '🎁', label: 'Bonus XP', value: `${bonusXp} XP` },
+        { emoji: '✅', label: 'Stages finished', value: String(stages) },
+      ],
+      meter: { label: 'Next badge', value: insideMilestone, max: 100, note: `${insideMilestone} / 100 XP` },
+    };
+  }
+  if (kind === 'stages') {
+    const lang = window.__idAppBridge?.getLang?.() || byId('appLanguage')?.value || 'Yorùbá';
+    const langName = lang === 'Swahili' ? 'Kiswahili' : lang;
+    const counts = stageCountsByLanguage();
+    const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+    const current = counts[lang] || 0;
+    const breakdown = Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, count]) => ({
+        emoji: '🗺️',
+        label: name === 'Swahili' ? 'Kiswahili' : name,
+        value: plural(count, 'stage'),
+      }));
+    if (Object.keys(counts).length > 1) {
+      breakdown.push({ emoji: '🌍', label: 'All languages', value: plural(total, 'stage') });
+    }
+    const cupProgress = current > 0 && current % 5 === 0 ? 5 : current % 5;
+    return {
+      tone: 'stages',
+      emoji: '🗺️',
+      title: `${langName} stages`,
+      value: String(current),
+      unit: current === 1 ? 'stage done' : 'stages done',
+      blurb: current > 0
+        ? `You have opened ${plural(current, 'stage')} on the ${langName} path. The road never ends!`
+        : `Start Stage 1 on the ${langName} path. Every stage is a new world.`,
+      rows: breakdown,
+      meter: { label: 'Next cup', value: cupProgress, max: 5, note: `${cupProgress} of 5 stages` },
+    };
+  }
+  if (kind === 'hearts') {
+    const hearts = Math.max(0, Math.min(MAX_HEARTS, Number(stats.hearts) || 0));
+    const earned = Math.max(hearts, Number(stats.heartsEarned) || 0);
+    const room = Math.max(0, MAX_HEARTS - hearts);
+    const blurb = hearts <= 2
+      ? 'Hearts are low. A correct quiz answer gives 2 hearts back.'
+      : 'Your hearts look healthy. Try a quiz and keep them full!';
+    return {
+      tone: 'hearts',
+      emoji: hearts > 0 ? '❤️' : '💔',
+      title: 'Hearts',
+      value: String(hearts),
+      unit: hearts === 1 ? 'heart left' : 'hearts left',
+      blurb,
+      rows: [
+        { emoji: '💖', label: 'Hearts earned', value: String(earned) },
+        { emoji: '🔋', label: 'Heart space left', value: room > 0 ? plural(room, 'heart') : 'Full tank' },
+        { emoji: '🎯', label: 'Quiz reward', value: '+2 hearts' },
+      ],
+      meter: { label: 'Heart tank', value: hearts, max: MAX_HEARTS, note: `${hearts} / ${MAX_HEARTS}` },
+      cta: { label: 'Play a quiz for hearts', action: 'hearts-quiz' },
+    };
+  }
+  return null;
+}
+
 function renderStats() {
   const values = { streak: stats.streak, points: totalPoints(), hearts: stats.hearts };
   document.querySelectorAll('[data-mirror]').forEach((element) => {
@@ -237,7 +447,7 @@ function renderStats() {
     if (key in values) element.textContent = String(values[key]);
   });
   const heartsButton = byId('appHeartsBtn');
-  if (heartsButton) heartsButton.setAttribute('aria-label', `Hearts: ${stats.hearts}. Open the language challenge`);
+  if (heartsButton) heartsButton.setAttribute('aria-label', `Hearts: ${stats.hearts}. Show heart details`);
   refreshDailyQuest();
   phase3Api?.refreshArena?.();
 }
@@ -273,9 +483,9 @@ function refreshSideProgress() {
 
 function statMirrorMarkup() {
   return `
-    <span class="app-stat" aria-label="Day streak"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></span>
-    <span class="app-stat" aria-label="Points"><span class="app-stat__emoji" aria-hidden="true">⭐</span><span class="app-stat__value" data-mirror="points">0</span></span>
-    <button type="button" class="app-stat app-stat--heart" id="appHeartsBtn" aria-label="Hearts"><span class="app-stat__emoji" aria-hidden="true">❤️</span><span class="app-stat__value" data-mirror="hearts">5</span></button>
+    <button type="button" class="app-stat" data-stat-pop="streak" aria-label="Day streak" aria-haspopup="dialog" aria-expanded="false"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></button>
+    <button type="button" class="app-stat" data-stat-pop="xp" aria-label="Total XP" aria-haspopup="dialog" aria-expanded="false"><span class="app-stat__emoji" aria-hidden="true">⭐</span><span class="app-stat__value" data-mirror="points">0</span></button>
+    <button type="button" class="app-stat app-stat--heart" id="appHeartsBtn" data-stat-pop="hearts" aria-label="Hearts" aria-haspopup="dialog" aria-expanded="false"><span class="app-stat__emoji" aria-hidden="true">❤️</span><span class="app-stat__value" data-mirror="hearts">5</span></button>
   `;
 }
 
@@ -427,9 +637,9 @@ function buildSidebar() {
   sidebar.innerHTML = `
     <section class="app-side-card app-side-stats-bar" aria-label="Your stats">
       <span class="app-lang__flag" id="p1SideFlag" aria-hidden="true">${createLanguageEmblemSvg('yo')}</span>
-      <span class="app-stat" aria-label="Day streak"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></span>
-      <span class="app-stat" aria-label="Points"><span class="app-stat__emoji" aria-hidden="true">⭐</span><span class="app-stat__value" data-mirror="points">0</span></span>
-      <span class="app-stat app-stat--heart" aria-label="Hearts"><span class="app-stat__emoji" aria-hidden="true">❤️</span><span class="app-stat__value" data-mirror="hearts">5</span></span>
+      <button type="button" class="app-stat" data-stat-pop="streak" aria-label="Day streak" aria-haspopup="dialog" aria-expanded="false"><span class="app-stat__emoji" aria-hidden="true">🔥</span><span class="app-stat__value" data-mirror="streak">1</span></button>
+      <button type="button" class="app-stat" data-stat-pop="xp" aria-label="Total XP" aria-haspopup="dialog" aria-expanded="false"><span class="app-stat__emoji" aria-hidden="true">⭐</span><span class="app-stat__value" data-mirror="points">0</span></button>
+      <button type="button" class="app-stat app-stat--heart" data-stat-pop="hearts" aria-label="Hearts" aria-haspopup="dialog" aria-expanded="false"><span class="app-stat__emoji" aria-hidden="true">❤️</span><span class="app-stat__value" data-mirror="hearts">5</span></button>
       ${sfxButtonMarkup()}
     </section>
     <section class="app-side-card" aria-label="Daily XP Quest">
@@ -476,11 +686,20 @@ function buildTabletStats() {
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', 'Your learning stats');
   bar.innerHTML = statMirrorMarkup();
-  bar.querySelectorAll('.app-stat--heart').forEach((button) => {
-    // Only the top bar owns the interactive heart button.
+  bar.querySelectorAll('button.app-stat').forEach((button) => {
+    // Only the top bar owns the interactive buttons; tablets keep the same
+    // popover triggers as keyboard-accessible spans.
     const span = document.createElement('span');
-    span.className = 'app-stat app-stat--heart';
+    span.className = button.className;
     span.innerHTML = button.innerHTML;
+    span.setAttribute('role', 'button');
+    span.setAttribute('tabindex', '0');
+    span.setAttribute('aria-haspopup', 'dialog');
+    span.setAttribute('aria-expanded', 'false');
+    const kind = button.getAttribute('data-stat-pop');
+    if (kind) span.setAttribute('data-stat-pop', kind);
+    const label = button.getAttribute('aria-label');
+    if (label) span.setAttribute('aria-label', label);
     button.replaceWith(span);
   });
   bar.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
@@ -897,18 +1116,15 @@ function bindStatsAndQuiz() {
     byId('sharedContinue')?.addEventListener('click', () => {
       const feedback = byId('sharedFeedback')?.textContent || '';
       if (quizWasOpen && /Correct!/.test(feedback)) {
+        const before = stats.hearts;
         stats.hearts = Math.min(MAX_HEARTS, stats.hearts + HEART_STEP);
+        stats.heartsEarned = (stats.heartsEarned || 0) + (stats.hearts - before);
         stats.bonusPoints += 5;
         saveStats();
         renderStats();
       }
     });
   }
-  byId('appHeartsBtn')?.addEventListener('click', () => {
-    if (typeof window.idilewaOpenLanguageChallenge === 'function') {
-      window.idilewaOpenLanguageChallenge('fruit');
-    }
-  });
   window.addEventListener('message', (event) => {
     const data = event.data;
     if (!data || data.type !== 'idilewa-game-complete') return;
@@ -1150,6 +1366,15 @@ function initAppShell() {
   renderStats();
   refreshSideProgress();
 
+  initStatPopovers({
+    buildPanel: buildStatPanel,
+    onAction: (action) => {
+      if (action === 'hearts-quiz' && typeof window.idilewaOpenLanguageChallenge === 'function') {
+        window.idilewaOpenLanguageChallenge('fruit');
+      }
+    },
+  });
+
   phase2Api = initPhase2Learning({
     getLang: () => window.__idAppBridge?.getLang?.() || byId('appLanguage')?.value || 'Yorùbá',
     getHearts: () => stats.hearts,
@@ -1164,7 +1389,9 @@ function initAppShell() {
     addHearts: (amount = HEART_STEP) => {
       const step = Number(amount);
       if (!Number.isFinite(step) || step <= 0) return stats.hearts;
+      const before = stats.hearts;
       stats.hearts = Math.min(MAX_HEARTS, stats.hearts + Math.round(step));
+      stats.heartsEarned = (stats.heartsEarned || 0) + (stats.hearts - before);
       saveStats();
       renderStats();
       return stats.hearts;

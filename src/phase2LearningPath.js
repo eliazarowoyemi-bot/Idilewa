@@ -1467,25 +1467,29 @@ export function initPhase2Learning(ctx = {}) {
 
     mount.innerHTML = `
       <div class="p2-prog-stats">
-        <article class="p2-prog-stat p2-prog-stat--streak">
+        <article class="p2-prog-stat p2-prog-stat--streak" data-stat-pop="streak" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">
           <span class="p2-prog-stat__icon" aria-hidden="true">🔥</span>
           <strong>${streak}</strong>
           <span>Day streak</span>
+          <span class="p2-prog-stat__more" aria-hidden="true">Tap for more</span>
         </article>
-        <article class="p2-prog-stat p2-prog-stat--xp">
+        <article class="p2-prog-stat p2-prog-stat--xp" data-stat-pop="xp" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">
           <span class="p2-prog-stat__icon" aria-hidden="true">⭐</span>
           <strong>${points}</strong>
           <span>Total XP</span>
+          <span class="p2-prog-stat__more" aria-hidden="true">Tap for more</span>
         </article>
-        <article class="p2-prog-stat p2-prog-stat--stages">
+        <article class="p2-prog-stat p2-prog-stat--stages" data-stat-pop="stages" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">
           <span class="p2-prog-stat__icon" aria-hidden="true">🗺️</span>
           <strong>${done}</strong>
           <span>${escapeHtml(displayLang(lang))} stages</span>
+          <span class="p2-prog-stat__more" aria-hidden="true">Tap for more</span>
         </article>
-        <article class="p2-prog-stat p2-prog-stat--hearts">
+        <article class="p2-prog-stat p2-prog-stat--hearts" data-stat-pop="hearts" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">
           <span class="p2-prog-stat__icon" aria-hidden="true">❤️</span>
           <strong>${hearts}</strong>
           <span>Hearts</span>
+          <span class="p2-prog-stat__more" aria-hidden="true">Tap for more</span>
         </article>
       </div>
 
