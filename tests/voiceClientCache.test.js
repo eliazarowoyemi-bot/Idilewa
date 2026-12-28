@@ -36,3 +36,31 @@ test('repeated speech and translation calls use the local cache', async () => {
     clearVoiceCaches();
   }
 });
+
+test('overlapping speech requests share one network call', async () => {
+  clearVoiceCaches();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  globalThis.fetch = async () => {
+    calls += 1;
+    await gate;
+    return new Response(new Blob(['audio bytes'], { type: 'audio/wav' }), {
+      status: 200,
+      headers: { 'x-voice-provider': 'plotweaver' },
+    });
+  };
+  try {
+    const first = synthesizeSpeech({ text: 'Ẹ káàárọ̀', language: 'yo' });
+    const second = synthesizeSpeech({ text: 'Ẹ káàárọ̀', language: 'yo' });
+    assert.equal(calls, 1);
+    release();
+    const [a, b] = await Promise.all([first, second]);
+    assert.equal(a, b);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearVoiceCaches();
+  }
+});

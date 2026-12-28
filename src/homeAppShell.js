@@ -139,6 +139,8 @@ function learnerScopedKey(key) {
 // Tell route wrappers (standaloneAppRoutes) that in-page tabs own navigation.
 window.__idAppShell = true;
 document.body?.classList.add('id-app');
+// Progress starts locked until the cached session proves a child or adult learner.
+document.body?.classList.add('app-learner-locked');
 
 let currentTab = 'learn';
 let currentView = 'home';

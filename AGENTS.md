@@ -38,6 +38,7 @@ All future changes must follow these rules. The design system lives in `design-s
 ## Motion
 
 - Easing `cubic-bezier(0.22, 1, 0.36, 1)`. Spring for popovers. Respect `prefers-reduced-motion`.
+- The `route-enter` reveal belongs to a route change only. `app.js` compares `outgoingPage` with `page` before adding it, so a dashboard refresh, a live meeting poll or a loading-state redraw never replays the entrance and shakes the page.
 
 ## Mobile
 
@@ -102,6 +103,8 @@ These are load-bearing. Do not remove them to make a change easier.
 - **Voice service:** `api/plotweaver/[...path].js` serves translation, speech, transcription, voice discovery and voice cloning, and every one of those routes uses Plotweaver (`PLOTWEAVER_API_KEY`, or the legacy `Idilewa` name) first. `src/server/voiceService.js` runs on the same `GEMINI_API_KEY` the chat uses (models `GEMINI_TTS_MODEL`, `GEMINI_AUDIO_MODEL`, each with a model fallback chain) and is the backup only when Plotweaver cannot answer (no key, `access_expired`, credits, rate limit or outage). `/api/translate` keeps the same order. Only the server holds keys; the browser calls `/api/plotweaver/*` and `/api/translate` through `src/voiceClient.js` and `src/plotweaverClient.js`.
 - **Function budget:** Vercel Hobby allows twelve serverless functions and a test enforces it. Add capability to an existing route instead of creating a new function file.
 - **Client degradation:** `src/languageLab.js` and `app.js` post chat to `/api/ai/conversation` and go through `src/voiceClient.js` (`synthesizeSpeech`, `transcribeSpeech`, `translateWithService`) for everything spoken or translated. The phrasebook `translateText` is offline and separate; do not reuse the name for the network call. Every path falls back to the curated lesson engine or the device voice, so a provider outage never leaves a learner with an empty screen.
+- **Pronunciation playback is preloaded, not delayed.** `app.js` warms the visible Listen phrase after paint, on `pointerdown` and on focus, and `src/voiceClient.js` deduplicates an in-flight speech request so a prefetch and a click share one network call. Normal `POST /api/plotweaver/speech` playback does not run the extra tone-reference transcription; an operator can request it with `?tone=1` when checking a phrase. Keep the fast path fast; the learner assessment endpoint still grades words, tones and clarity.
+- **Voice progress is learner-only.** `app.js` shows the Language Academy progress summary and `#/voice-progress` only to a signed-in `child` or `adult`; guests get the sign-in gate, matching the homepage shell's `app-learner-locked` rule.
 
 ## Plan Entitlements (single source of truth)
 

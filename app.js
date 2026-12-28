@@ -3326,8 +3326,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `<div class="academy-reference-page academy-voice-home">${renderVoiceLessonsDashboard()}</div>`;
   }
 
+  function signedInLearner() {
+    const user = getCurrentUser();
+    return user && ['child', 'adult'].includes(String(user.role || '').toLowerCase()) ? user : null;
+  }
+
   function renderVoiceLessonsDashboard() {
     const completedCount = Object.keys(state.trainer.completed || {}).length;
+    const learner = signedInLearner();
     const tools = [
       { route: 'voice-translation', title: 'Translate & Listen', description: 'Translate a phrase and hear the result.', icon: 'translate' },
       { route: 'voice-text-to-speech', title: 'Text to Speech', description: 'Hear text in a supported language.', icon: 'volume' },
@@ -3347,10 +3353,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <p>Start with the language you want to hear and speak.</p>
         ${renderAcademyLanguageChoices()}
       </section>
-      <section class="academy-progress-summary" aria-label="Voice lesson progress">
+      ${learner ? `<section class="academy-progress-summary" aria-label="Voice lesson progress">
         <div><strong>My progress</strong><span>${completedCount} ${completedCount === 1 ? 'lesson' : 'lessons'} completed</span><small>Saved on this device</small></div>
         ${routeLink('voice-progress', `View progress ${icon('arrow', 15)}`, 'text-link')}
-      </section>
+      </section>` : ''}
       <section class="academy-tools-section" aria-labelledby="academy-tools-title">
         <h2 id="academy-tools-title">Speak, listen &amp; translate</h2>
         <nav class="academy-tools-grid" aria-label="Voice and translation tools">${tools.map((tool) => routeLink(tool.route, `<span class="academy-tool-icon">${icon(tool.icon, 21)}</span><span><strong>${tool.title}</strong><small>${tool.description}</small></span>${icon('arrow', 15)}`, 'academy-tool-card')).join('')}</nav>
@@ -3360,6 +3366,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderVoiceProgress() {
+    if (!signedInLearner()) {
+      return `<div class="academy-reference-page academy-progress-page"><section class="academy-progress-content" aria-labelledby="academy-progress-title">
+        <h1 id="academy-progress-title">Sign in to see your progress</h1>
+        <p>Your lesson progress, streak and practice points are private to a signed-in learner.</p>
+        <p class="academy-progress-note">Parents and tutors can open their own dashboard from the account menu.</p>
+        <div class="academy-progress-actions"><a class="button button-primary" href="/learner-login.html">Sign in ${icon('arrow', 15)}</a>${routeLink('voice_lessons', 'Back to Language Academy', 'button button-outline')}</div>
+      </section></div>`;
+    }
     const completedCount = Object.keys(state.trainer.completed || {}).length;
     return `<div class="academy-reference-page academy-progress-page"><section class="academy-progress-content" aria-labelledby="academy-progress-title">
       <h1 id="academy-progress-title">My progress</h1>
@@ -6277,7 +6291,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     childZoomMeetingsLoading = true;
     childDashboardLoading = true;
     childDashboardError = '';
-    if (parseLocation().page === 'profile') render();
     try {
       const data = await getRoleDashboard('/api/dashboard/child');
       if (getCurrentUser()?.id !== user.id) return;
@@ -7263,7 +7276,23 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         || state.trainer.voiceId
         || undefined;
       try {
-        const blob = await synthesizeSpeech({ text, language, voiceId });
+        const controller = new AbortController();
+        let timeoutId;
+        const timeout = new Promise((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            controller.abort();
+            reject(new DOMException('The voice service took too long.', 'AbortError'));
+          }, 8_000);
+        });
+        let blob;
+        try {
+          blob = await Promise.race([
+            synthesizeSpeech({ text, language, voiceId, signal: controller.signal }),
+            timeout,
+          ]);
+        } finally {
+          window.clearTimeout(timeoutId);
+        }
         const objectUrl = URL.createObjectURL(blob);
         activePlotweaverObjectUrl = objectUrl;
         activePlotweaverAudio = new Audio(objectUrl);
@@ -7290,6 +7319,50 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           const deviceMessage = deviceError instanceof Error ? deviceError.message : 'Device speech is unavailable.';
           throw new Error(`${serviceMessage} ${deviceMessage}`);
         }
+      }
+    }
+
+    const speechPreloadActions = new Set([
+      'voice-practice-play-speech',
+      'speak-voice-lesson',
+      'speak-yoruba-vowel-sequence',
+      'play-audio',
+      'trainer-play-native',
+    ]);
+
+    function speechRequestForElement(element) {
+      const text = element?.dataset?.phrase || element?.dataset?.text || '';
+      if (!text || text.length > 1_000) return null;
+      return {
+        text,
+        language: element.dataset.language || 'yo',
+      };
+    }
+
+    function prefetchSpeechElement(element) {
+      const request = speechRequestForElement(element);
+      if (!request) return;
+      const voiceId = document.getElementById('plotweaver-voice-select')?.value
+        || state.trainer.voiceId
+        || undefined;
+      void synthesizeSpeech({ ...request, voiceId }).catch(() => {
+        // A failed prefetch is silent; the visible Listen action still reports its own error.
+      });
+    }
+
+    function prefetchVisibleSpeech(limit = 4) {
+      const seen = new Set();
+      const elements = Array.from(document.querySelectorAll(
+        '[data-action="voice-practice-play-speech"], [data-action="speak-voice-lesson"], [data-action="speak-yoruba-vowel-sequence"], [data-action="play-audio"], [data-action="trainer-play-native"]',
+      ));
+      for (const element of elements) {
+        const request = speechRequestForElement(element);
+        if (!request) continue;
+        const key = `${request.text}\u0001${request.language}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        prefetchSpeechElement(element);
+        if (seen.size >= limit) break;
       }
     }
 
@@ -7588,7 +7661,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
                       </svg>
                       <div class="tonal-chart-legend"><span><i></i> Pitch reference</span><span><i></i> Pitch glide</span><span>${icon('activity', 13)} Personal analysis is not available</span></div>
                     </figure>
-                    <section class="tonal-record-panel" aria-label="Record a phrase from your selected lesson"><div class="tonal-record-options"><span>${icon('mic', 14)} Listen, then repeat</span><button type="button" data-action="trainer-play-native" data-lesson-id="${activeLesson.id}">${icon('volume', 15)} Hear lesson phrase</button></div><div class="tonal-record-wrap"><button type="button" class="tonal-record-button ${state.trainer.isRecording ? 'is-recording' : ''}" data-action="${state.trainer.isRecording ? 'trainer-stop-record' : 'trainer-start-record'}" data-lesson-id="${activeLesson.id}" aria-pressed="${Boolean(state.trainer.isRecording)}">${icon(state.trainer.isRecording ? 'square' : 'mic', 24)}<strong>${state.trainer.isRecording ? 'STOP' : 'RECORD'}</strong></button></div><strong>Practice: ${esc(activeLesson.phrase)}</strong><p>Listen to your selected lesson phrase, then repeat it while noticing the pitch changes.</p><span class="tonal-record-status" aria-live="polite">${state.trainer.isRecording ? 'Recording… speak clearly, then stop.' : 'Recording is sent for transcription only; no voice score is produced.'}</span></section>
+                    <section class="tonal-record-panel" aria-label="Record a phrase from your selected lesson"><div class="tonal-record-options"><span>${icon('mic', 14)} Listen, then repeat</span><button type="button" data-action="trainer-play-native" data-lesson-id="${activeLesson.id}" data-phrase="${esc(activeLesson.phrase)}" data-language="${trainerLanguageCode(activeLang)}">${icon('volume', 15)} Hear lesson phrase</button>
+</div><div class="tonal-record-wrap"><button type="button" class="tonal-record-button ${state.trainer.isRecording ? 'is-recording' : ''}" data-action="${state.trainer.isRecording ? 'trainer-stop-record' : 'trainer-start-record'}" data-lesson-id="${activeLesson.id}" aria-pressed="${Boolean(state.trainer.isRecording)}">${icon(state.trainer.isRecording ? 'square' : 'mic', 24)}<strong>${state.trainer.isRecording ? 'STOP' : 'RECORD'}</strong></button></div><strong>Practice: ${esc(activeLesson.phrase)}</strong><p>Listen to your selected lesson phrase, then repeat it while noticing the pitch changes.</p><span class="tonal-record-status" aria-live="polite">${state.trainer.isRecording ? 'Recording… speak clearly, then stop.' : 'Recording is sent for transcription only; no voice score is produced.'}</span></section>
                     <section class="tonal-mechanics"><span class="tonal-mechanics-icon">${icon('lightbulb', 18)}</span><div><span class="section-kicker">Linguistic rule</span><h2>Tonogenesis &amp; glide mechanics</h2><p>Open vowel sound “O” and a natural shift in pitch can distinguish meaning. Listen closely, then repeat at a comfortable pace.</p><ul><li>${icon('check', 14)} Keep vowels open and clear; avoid adding English stress.</li><li>${icon('check', 14)} Allow the pitch to glide while keeping the breath steady.</li></ul></div></section>
                   </section>
                   <section class="voice-foundations" aria-labelledby="voice-foundations-title">
@@ -7779,7 +7853,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
             <div class="studio-controls-panel">
               <div class="studio-buttons-row">
-                <button type="button" class="btn-studio btn-play-native" data-action="trainer-play-native" data-lesson-id="${activeLesson.id}">
+                <button type="button" class="btn-studio btn-play-native" data-action="trainer-play-native" data-lesson-id="${activeLesson.id}" data-phrase="${esc(activeLesson.phrase)}" data-language="${trainerLanguageCode(activeLang)}">
                   ${icon("volume", 20)}
                   <span>Listen to Idilewa voice</span>
                 </button>
@@ -8306,8 +8380,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     </section>`;
   }
 
+  let revealInitializedPage = '';
+
   function init3DScrollObserver() {
     if (typeof IntersectionObserver === 'undefined') return;
+    const pageKey = document.body.dataset.page || '';
+    if (revealInitializedPage === pageKey) return;
+    revealInitializedPage = pageKey;
 
     const targetSelectors = [
       'section',
@@ -8511,7 +8590,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     const mainElement = document.getElementById('main');
     mainElement.classList.remove('route-enter');
-    if (!page.startsWith('parent') && !page.startsWith('tutor')) {
+    const routeChanged = outgoingPage !== page;
+    if (routeChanged && !page.startsWith('parent') && !page.startsWith('tutor')) {
       void mainElement.offsetWidth;
       mainElement.classList.add('route-enter');
     }
@@ -8553,6 +8633,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       void loadChildrenZoomMeetings();
     }
     startHomePreviewMotion();
+    if (page === 'index' || page.startsWith('voice-')) {
+      window.setTimeout(() => prefetchVisibleSpeech(page === 'index' ? 2 : 4), 150);
+    }
     if (page === 'voice-practice') initializeVoicePracticeTranslation();
     if (page === 'voice_lessons') {
       const audioCanvas = document.getElementById('waveformCanvas');
@@ -10139,6 +10222,20 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     // The drawer only exists below the desktop breakpoint; drop it when the sidebar returns.
     if (parentDrawerIsOpen() && window.innerWidth > 959) closeParentDrawer();
   });
+
+  document.addEventListener('pointerdown', (event) => {
+    const trigger = event.target instanceof Element
+      ? event.target.closest('[data-action]')
+      : null;
+    if (trigger && speechPreloadActions.has(trigger.dataset.action)) prefetchSpeechElement(trigger);
+  }, { passive: true, capture: true });
+
+  document.addEventListener('focusin', (event) => {
+    const trigger = event.target instanceof Element
+      ? event.target.closest('[data-action]')
+      : null;
+    if (trigger && speechPreloadActions.has(trigger.dataset.action)) prefetchSpeechElement(trigger);
+  }, { passive: true });
 
   document.addEventListener('click', (event) => {
     const tutorMenu = document.getElementById('id-tutor-navigation');

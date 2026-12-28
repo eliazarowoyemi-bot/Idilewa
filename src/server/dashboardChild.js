@@ -729,76 +729,76 @@ export default async function handler(req, res) {
       throw new GuardianConsentError(503, 'Your learning dashboard could not be loaded.');
     }
 
-    let bookingRows = [];
-    let bookingAvailable = true;
-    {
-      const { data, error } = await admin
+    const [bookingResult, feedbackResult, messageResult, metadata] = await Promise.all([
+      admin
         .from('lesson_bookings')
         .select('id,educator_id,subject,objective,starts_at,duration_minutes,status,decided_at,created_at,meeting_id')
         .eq('learner_id', profile.id)
         .in('status', VISIBLE_STATUSES)
         .order('starts_at', { ascending: false })
-        .limit(50);
-      if (error) {
-        if (!isMissingTable(error)) throw new GuardianConsentError(503, 'Your bookings could not be loaded.');
-        bookingAvailable = false;
-      } else {
-        bookingRows = data || [];
-      }
-    }
-
-    let feedbackRows = [];
-    let feedbackAvailable = true;
-    {
-      const { data, error } = await admin
+        .limit(50),
+      admin
         .from('lesson_feedback')
         .select('id,meeting_id,educator_id,attendance,summary,next_steps,homework_title,homework_body,homework_due,created_at')
         .eq('learner_id', profile.id)
         .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) {
-        if (!isMissingTable(error)) throw new GuardianConsentError(503, 'Your lesson feedback could not be loaded.');
-        feedbackAvailable = false;
-      } else {
-        feedbackRows = data || [];
-      }
-    }
-
-    let messageRows = [];
-    let messagesAvailable = true;
-    {
-      const { data, error } = await admin
+        .limit(50),
+      admin
         .from('tutor_messages')
         .select('id,educator_id,topic,body,status,created_at')
         .eq('learner_id', profile.id)
         .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) {
-        if (!isMissingTable(error)) throw new GuardianConsentError(503, 'Your messages could not be loaded.');
-        messagesAvailable = false;
-      } else {
-        messageRows = data || [];
-      }
+        .limit(50),
+      readLearnerMetadata(admin, profile.id),
+    ]);
+
+    let bookingRows = [];
+    let bookingAvailable = true;
+    if (bookingResult.error) {
+      if (!isMissingTable(bookingResult.error)) throw new GuardianConsentError(503, 'Your bookings could not be loaded.');
+      bookingAvailable = false;
+    } else {
+      bookingRows = bookingResult.data || [];
+    }
+
+    let feedbackRows = [];
+    let feedbackAvailable = true;
+    if (feedbackResult.error) {
+      if (!isMissingTable(feedbackResult.error)) throw new GuardianConsentError(503, 'Your lesson feedback could not be loaded.');
+      feedbackAvailable = false;
+    } else {
+      feedbackRows = feedbackResult.data || [];
+    }
+
+    let messageRows = [];
+    let messagesAvailable = true;
+    if (messageResult.error) {
+      if (!isMissingTable(messageResult.error)) throw new GuardianConsentError(503, 'Your messages could not be loaded.');
+      messagesAvailable = false;
+    } else {
+      messageRows = messageResult.data || [];
     }
 
     const connections = connectionRows || [];
     const educatorIds = [...new Set(connections.map((row) => row.educator_id).filter(Boolean))];
-    let educators = [];
-    if (educatorIds.length) {
-      const { data, error } = await admin
-        .from('profiles')
-        .select('id,name,bio,teaching_focus,teaching_language,profile_avatar_path,avatar_url,role')
-        .in('id', educatorIds);
-      if (error) throw new GuardianConsentError(503, 'Your tutors could not be loaded.');
-      educators = (data || []).filter((educator) => TUTOR_ROLES.has(educator.role));
-    }
-
     const guardianManaged = Boolean(guardianRow?.parent_email);
     const guardianEmail = guardianManaged ? normalizeEmail(guardianRow.parent_email || '') : '';
-    const parentProfile = await findParentProfile(admin, guardianEmail);
-    const familyChat = await readFamilyChat(admin, profile, parentProfile);
-
-    const signedAvatars = await signProfileAvatars(admin, [...educators, ...(directoryRows || []), ...(parentProfile ? [parentProfile] : [])]);
+    const [educatorResult, parentProfile] = await Promise.all([
+      educatorIds.length
+        ? admin
+          .from('profiles')
+          .select('id,name,bio,teaching_focus,teaching_language,profile_avatar_path,avatar_url,role')
+          .in('id', educatorIds)
+        : Promise.resolve({ data: [], error: null }),
+      findParentProfile(admin, guardianEmail),
+    ]);
+    if (educatorResult.error) throw new GuardianConsentError(503, 'Your tutors could not be loaded.');
+    const educators = (educatorResult.data || []).filter((educator) => TUTOR_ROLES.has(educator.role));
+    const [familyChat, signedAvatars, verification] = await Promise.all([
+      readFamilyChat(admin, profile, parentProfile),
+      signProfileAvatars(admin, [...educators, ...(directoryRows || []), ...(parentProfile ? [parentProfile] : [])]),
+      verificationStatusMap(admin, [...educators, ...(directoryRows || [])].map((tutor) => tutor.id)),
+    ]);
     const educatorById = new Map(educators.map((educator) => [educator.id, educator]));
     const bookings = bookingRows.map((row) => mapBooking(row, educatorById));
     const messages = messageRows.map((row) => mapMessage(row, educatorById));
@@ -853,10 +853,6 @@ export default async function handler(req, res) {
         avatarUrl: avatarUrlFor(tutor, signedAvatars),
       }));
 
-    const verification = await verificationStatusMap(
-      admin,
-      [...tutors, ...directory].map((tutor) => tutor.id),
-    );
     const withBadge = (tutor) => ({
       ...tutor,
       registered: true,
@@ -871,7 +867,6 @@ export default async function handler(req, res) {
 
 
     const category = categoryForRole(profile.role) || 'child';
-    const metadata = await readLearnerMetadata(admin, profile.id);
     const learnerProfile = describeProfile(metadata.learnerProfile);
 
     const analytics = buildLearnerAnalytics({

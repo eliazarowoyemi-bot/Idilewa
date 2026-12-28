@@ -1238,6 +1238,7 @@ export default async function handler(req, res) {
     const callerVoice = path === 'speech' ? requestedVoiceId(body) : '';
     const speechLanguage = path === 'speech' ? jsonField(body, 'language') : '';
     const speechText = path === 'speech' ? jsonField(body, 'text') : '';
+    const verifyTone = path === 'speech' && searchParams.get('tone') === '1';
     let upstreamBody = body;
     let cachedVoice = '';
     if (path === 'speech' && !callerVoice) {
@@ -1258,7 +1259,7 @@ export default async function handler(req, res) {
         searchParams,
       });
       rememberStudioCall(apiKey, upstream);
-      if (upstream.ok && path === 'speech' && !callerVoice) {
+      if (upstream.ok && path === 'speech' && !callerVoice && verifyTone && !cachedVoice) {
         upstream = await improveToneReference({
           upstream,
           apiKey,

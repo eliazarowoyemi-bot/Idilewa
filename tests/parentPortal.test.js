@@ -274,7 +274,8 @@ test('Family portal is responsive and reuses existing project imagery', async ()
 });
 
 test('Parent and tutor portal rerenders stay visually stable', () => {
-  assert.match(appSource, /mainElement\.classList\.remove\('route-enter'\);\s*if \(!page\.startsWith\('parent'\) && !page\.startsWith\('tutor'\)\) \{\s*void mainElement\.offsetWidth;\s*mainElement\.classList\.add\('route-enter'\);\s*\}/);
+  assert.match(appSource, /const routeChanged = outgoingPage !== page;/);
+  assert.match(appSource, /if \(routeChanged && !page\.startsWith\('parent'\) && !page\.startsWith\('tutor'\)\) \{\s*void mainElement\.offsetWidth;\s*mainElement\.classList\.add\('route-enter'\);\s*\}/);
   assert.match(styleSource, /html \{[^}]*scrollbar-gutter:\s*stable;/);
 });
 

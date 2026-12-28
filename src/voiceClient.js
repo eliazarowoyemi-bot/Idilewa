@@ -16,6 +16,7 @@ const VOICE_CACHE_MS = 30 * 60 * 1000;
 const SPEECH_CACHE_LIMIT = 30;
 const TRANSLATION_CACHE_LIMIT = 60;
 const speechCache = new Map();
+const speechInflight = new Map();
 const translationCache = new Map();
 
 function readCache(cache, key) {
@@ -36,6 +37,7 @@ function writeCache(cache, key, value, limit) {
 /** Test hook: one conversation should start with fresh caches. */
 export function clearVoiceCaches() {
   speechCache.clear();
+  speechInflight.clear();
   translationCache.clear();
 }
 
@@ -76,9 +78,18 @@ export async function synthesizeSpeech({ text, language = 'en', voiceId, signal 
   const key = [phrase, language, voiceId || ''].join('\u0001');
   const cached = readCache(speechCache, key);
   if (cached) return cached;
-  const blob = await synthesizePlotweaverSpeech({ text: phrase, language, voiceId, signal });
-  writeCache(speechCache, key, blob, SPEECH_CACHE_LIMIT);
-  return blob;
+  const pending = speechInflight.get(key);
+  if (pending) return pending;
+  const request = synthesizePlotweaverSpeech({ text: phrase, language, voiceId, signal })
+    .then((blob) => {
+      writeCache(speechCache, key, blob, SPEECH_CACHE_LIMIT);
+      return blob;
+    })
+    .finally(() => {
+      speechInflight.delete(key);
+    });
+  speechInflight.set(key, request);
+  return request;
 }
 
 /**
