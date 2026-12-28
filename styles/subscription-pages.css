@@ -1328,6 +1328,10 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
   transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+.payment-method > * {
+  pointer-events: none;
+}
+
 .payment-method svg {
   width: 22px;
   height: 22px;

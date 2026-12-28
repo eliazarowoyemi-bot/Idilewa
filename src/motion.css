@@ -70,6 +70,14 @@
     backdrop-filter: blur(12px) saturate(140%);
   }
 
+  /* The payment page header is a two-row checkout card. As sticky chrome it
+     floats over the payment method tabs and takes clicks meant for them. */
+  html.id-motion body.payment-page .site-header {
+    position: static;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   html.id-motion :where(.site-primary-nav, .id-nav__links, .premium-links) {
     transition: opacity var(--motion-dur-control) var(--motion-ease-control);
   }

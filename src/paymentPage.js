@@ -342,7 +342,7 @@ function applyPaymentMethod() {
     const selected = tab.dataset.paymentMethod === paymentMethod;
     tab.classList.toggle('is-selected', selected);
     tab.setAttribute('aria-checked', String(selected));
-    tab.disabled = submitting || checkoutComplete;
+    tab.disabled = checkoutComplete;
   }
   if (stripeCheckout) stripeCheckout.hidden = checkoutComplete || !usesStripe;
   if (bankTransferPanel) bankTransferPanel.hidden = checkoutComplete || usesStripe;
@@ -543,9 +543,13 @@ async function startCheckout() {
   applyPaymentMethod();
   setCardNotice('Preparing secure payment form…');
   showStatus('');
+  let superseded = false;
   try {
     const session = await requestCheckoutSession(requestedMethod);
-    if (requestedMethod !== paymentMethod || requestKey !== checkoutSessionKey(requestedMethod)) return;
+    if (requestedMethod !== paymentMethod || requestKey !== checkoutSessionKey(requestedMethod)) {
+      superseded = true;
+      return;
+    }
 
     checkoutCreated = true;
     paymentSessionId = session.sessionId;
@@ -562,6 +566,16 @@ async function startCheckout() {
       onComplete: () => verifyReturn(session.sessionId),
       onError: (message) => showStatus(message, 'error', 'verify'),
     });
+    if (requestedMethod !== paymentMethod || requestKey !== checkoutSessionKey(requestedMethod)) {
+      // The parent picked another method while the form was mounting. Drop this
+      // form and start again for the method they now want.
+      unmountStripeCheckout?.();
+      unmountStripeCheckout = undefined;
+      checkoutCreated = false;
+      stripeMounted = false;
+      superseded = true;
+      return;
+    }
     stripeMounted = true;
   } catch (error) {
     checkoutCreated = false;
@@ -571,6 +585,9 @@ async function startCheckout() {
   } finally {
     submitting = false;
     applyPaymentMethod();
+    if (superseded && parentReady && !checkoutComplete && paymentMethod !== 'bank') {
+      void startCheckout();
+    }
   }
 }
 
