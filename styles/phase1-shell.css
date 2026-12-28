@@ -725,3 +725,88 @@ html body.id-app.app-ready .p1-tutor-card .p1-mascot__bubble {
 html body.id-app.app-ready .app-focus-progress span {
   background: var(--p1-primary-bright);
 }
+
+/* My Progress is private to a signed-in learner. Guests and staff accounts
+   see the sign-in gate instead of another learner's stages and XP. */
+html body.id-app.app-ready.app-learner-locked :is(
+  .app-stats,
+  .app-tablet-stats,
+  .app-side-progress-card,
+  [data-app-nav="progress"],
+  [data-app-goto="progress"]
+) {
+  display: none;
+}
+
+html body.id-app.app-ready .app-learner-gate {
+  max-width: 680px;
+  margin: 28px auto;
+  padding: 0 16px;
+}
+
+html body.id-app.app-ready .app-learner-gate__card {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  padding: clamp(24px, 5vw, 42px);
+  border: 2px solid var(--p1-border);
+  border-radius: var(--p1-radius-lg);
+  background: var(--p1-surface);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--p1-ink) 8%, transparent);
+}
+
+html body.id-app.app-ready .app-learner-gate__eyebrow {
+  margin: 0;
+  color: var(--p1-primary);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+html body.id-app.app-ready .app-learner-gate h1 {
+  margin: 0;
+  font-size: clamp(25px, 5vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+html body.id-app.app-ready .app-learner-gate p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--p1-ink-subtle);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+html body.id-app.app-ready .app-learner-gate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+html body.id-app.app-ready .app-learner-gate__note {
+  font-size: 13px;
+}
+
+html body.id-app.app-ready .app-learner-gate[hidden] {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  html body.id-app.app-ready .app-learner-gate {
+    margin: 18px auto;
+    padding: 0 10px;
+  }
+
+  html body.id-app.app-ready .app-learner-gate__actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  html body.id-app.app-ready .app-learner-gate__actions .app-btn {
+    width: 100%;
+  }
+}

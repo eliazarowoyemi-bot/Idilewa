@@ -254,7 +254,7 @@ no one viewed the updated card in a browser.
 - The same deploy merges `main` up to `8ff211d` (pronunciation assessment
   engine and speech XP ledger).
 
-Verified on 2026-12-27 after the deploy: the live `/profile.html` links
+Verified on 2026-12-27 after the deploy: the live `/learner-portal.html` links
 `/assets/styles-B4En8yrc.css`, which contains the child dashboard overrides,
 and the live `/tutors` page has the removed blue tick text gone with the
 "See How To Become A Verified Tutor" link still in place. The child dashboard

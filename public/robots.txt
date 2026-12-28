@@ -9,7 +9,7 @@ Disallow: /api/
 Disallow: /auth-callback
 Disallow: /educator-portal
 Disallow: /login
-Disallow: /profile
+Disallow: /learner-portal.html
 Disallow: /lesson
 Disallow: /owe_add
 Disallow: /owe_detail

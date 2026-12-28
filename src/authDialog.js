@@ -849,10 +849,10 @@ function continueToDashboard(route) {
     : route === 'tutor-dashboard'
     ? '/educator-portal.html#/tutor-dashboard'
     : route === 'child-dashboard'
-      ? '/profile.html'
+      ? '/learner-portal.html'
       : route === 'parent-dashboard'
         ? '/parents.html#/parent-dashboard'
-        : '/profile.html');
+        : '/learner-portal.html');
 }
 
 async function handleForgotPassword(button) {

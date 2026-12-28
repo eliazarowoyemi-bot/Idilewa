@@ -249,8 +249,10 @@ function renderSignedOut() {
       <a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a>
     </div>`;
   el('status-row').innerHTML = '<span class="status-pill is-waiting">Sign in to see your status</span>';
-  el('pay-fee').disabled = true;
-  el('submit-application').disabled = true;
+  for (const id of ['pay-fee', 'submit-application']) {
+    const control = el(id);
+    if (control) control.disabled = true;
+  }
 }
 
 function renderNotTutor() {

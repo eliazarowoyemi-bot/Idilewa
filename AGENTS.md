@@ -56,7 +56,14 @@ All future changes must follow these rules. The design system lives in `design-s
 - Every visible word starts with a capital and continues in lower case, header to footer: headings, body copy, buttons, nav, badges, labels, table headers, alt text and aria labels.
 - Write the casing into the copy. Never rely on `text-transform: uppercase` or `lowercase`; both are removed from `styles/typography.css` and `src/dashboardSkin.css`.
 - Keep proper nouns, brand (`Ìdíléwa`) and acronyms that only work in caps (AI, API, PNG, WEBM, SVG, USD) in their natural form.
-- The "Why Ìdíléwa" splash states the curriculum as "Unlimited Stages". In-app progress counters still track the 20 real stages, so do not relabel them until the path model changes.
+- The "Why Ìdíléwa" splash states the curriculum as "Unlimited Stages". The path now renders from the stage syllabus, so in-app counters follow the same unlimited model and never cap at 20.
+
+## Stage Syllabus
+
+- `src/stageSyllabus.js` owns the expanding path. Forty themed worlds (greetings, family, numbers, market, proverbs, àlọ́, poetry, oríkì, governance, science, and more) rotate through sixteen grammar focuses and six text forms. Every stage changes theme, grammar, form, level, and reading content, so the first thousand stages are unique in every language.
+- `stageContent`, `stageMeta`, `stageName`, `buildStageExercises`, and `buildUnits` are the only public entry points. Pages must not re-declare a parallel stage list or a second curated phrase table.
+- `buildStageExercises` always returns four steps: word bank, pronunciation flashcard, grammar question, and reading question. Keep the word-bank, grammar, and reading answer keys obvious and unique; `tests/stageSyllabus.test.js` checks them.
+- The guidebook and the Translate & Listen deck both read the syllabus, so new themes reach every surface without a second edit.
 
 ## UI System (Phase A, live)
 
@@ -78,6 +85,8 @@ These are load-bearing. Do not remove them to make a change easier.
 - **Every endpoint that spends money or touches data runs through `src/server/requestGuard.js`.** It rejects foreign origins, unlisted methods and oversized bodies, and throttles each caller. Add a new endpoint → add a guard call with its own `scope`.
 - **Never call `guardian_rate_limit` outside guardian flows.** It whitelists five guardian action names and answers `false` for anything else, which throttles every caller. Use `consume_ai_conversation_rate_limit` with a 64-hex bucket hash that already contains the scope.
 - **Client code is public.** No secret, service key or server token may reach `dist/`. `tests/securityHardening.test.js` scans the bundle and fails the build.
+- **Learner progress is private.** The homepage app shell shows stages, XP, streak and My Progress only to a signed-in child or adult learner. Guests and parent/tutor accounts get the sign-in gate, the progress sidebar card and progress stats are hidden, and progress/stats storage is keyed by learner id (`learnerScopedKey`) so one learner's local progress cannot appear for another.
+
 - **RLS is the data boundary.** `scripts/audit-public-data.mjs` probes every table with the public anon key; it must print PASS before any deploy that touches the schema.
 - **The speech XP ledger is server-only.** Supabase grants EXECUTE on new functions to `anon` and `authenticated` by default, so `REVOKE ALL ... FROM PUBLIC` alone is not enough. `20261227090000_speech_xp_awards.sql` revokes from `PUBLIC, anon, authenticated`, grants only `service_role`, and the function refuses any `auth.role()` other than `service_role`. A public anon call must answer 401/403 and never reach the insert.
 - **`vercel.json` owns the headers.** `/(.*)` carries HSTS, a full CSP, `frame-ancestors 'self'`, `nosniff`, CORP and the permissions policy. A new third-party script or API origin must be added to the CSP or it will be blocked.
@@ -207,11 +216,9 @@ Write the casing into the copy. Do not shout it with `text-transform: uppercase`
 
 Three exceptions keep their own form: the Ìdíléwa wordmark stays as drawn, proper nouns keep their diacritics (`Yorùbá`, `Kiswahili`), and a localised sentence in Yorùbá, Igbo, Hausa or Kiswahili keeps native orthography instead of being sentence-cased word by word.
 
-## The Welcome Language Picker
+## Retired Pages
 
-The pill in the welcome header is a custom listbox, not a native `<select>`: a native one drops the operating system's menu, which cannot be styled, so it always looked plain beside the rest of the page. The markup lives in `welcome.html` (`#langPicker`), the glass and motion in `styles/welcome.css`, and the open/close, keyboard and storage behaviour in `src/welcomePage.js`.
-
-Keep the three parts together. The panel is glass — `backdrop-filter` over a translucent sheet — so it needs something behind it to read as glass; do not replace it with a solid dropdown. The app-wide `html body :is(button, ...)` rule sets `text-transform: uppercase`, so the trigger carries an explicit `text-transform: none !important`; the copy is written, not shouted.
+`welcome.html` and `profile.html` are retired. The splash sends visitors to `/journey`, and `/welcome` and `/welcome.html` permanently redirect there. The old learner profile redirects to `/learner-portal.html`; all learner workspace links point at the live portal.
 
 ## The Pricing Page
 

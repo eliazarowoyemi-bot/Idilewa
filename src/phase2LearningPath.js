@@ -1,8 +1,8 @@
 /**
- * Idilewa Phase 2 — 20-Stage Winding S-Curve Learning Path
+ * Idilewa Phase 2 — Endless Winding S-Curve Learning Path
  * & Full-Screen Interactive Lesson Runner (100dvh)
  *
- * Preserves 100% of Idilewa's curated 20-stage curriculum, progress storage
+ * Each stage now draws from the expanding stage syllabus, progress storage
  * (`idilewa-progress`), stats storage (`idilewa-app-stats`), account sync hooks,
  * pronunciation guides, and shared Language Challenge recovery flow.
  *
@@ -24,51 +24,8 @@ import { speakPhrase as speakPhraseAudio } from './phraseSpeech.js';
 import { assessSpeech, startSpeechRecording } from './voiceAssessment.js';
 import { renderSpeechScorecard } from './speechScorecard.js';
 import { getOptionalSessionAccessToken } from './supabaseClient.js';
-
-const STAGES = [
-  'Welcome & greetings',
-  'Sounds & pronunciation',
-  'Introducing yourself',
-  'Family & relationships',
-  'Numbers',
-  'Colours & descriptions',
-  'Food & meals',
-  'Home & everyday objects',
-  'Animals & nature',
-  'Body & wellbeing',
-  'Actions & verbs',
-  'Time & routines',
-  'Places & directions',
-  'Questions & answers',
-  'Reading comprehension',
-  'Writing practice',
-  'Listening comprehension',
-  'Translation',
-  'Speaking challenge',
-  'Final review',
-  'Proverbs & wisdom',
-  'Àlọ́ & folktales',
-  'Vocabulary construction',
-  'Grammatical structure',
-  'Present tense',
-  'Past tense',
-  'Future tense',
-  'Plurals & counting',
-  'Possessives & ownership',
-  'Negatives & commands',
-  'Questions advanced',
-  'Storytelling',
-  'Market & trade',
-  'Travel & directions',
-  'Health & wellbeing',
-  'Education & school',
-  'Work & professions',
-  'Emotions & feelings',
-  'Weather & seasons',
-  'Clothing & appearance',
-];
-
-const STAGE_ICONS = ['🤝', '🎧', '👋', '👨‍👩‍👧', '🔢', '🎨', '🥘', '🏡', '🐘', '❤️', '🏃', '⏰', '🗺️', '❓', '📖', '✍️', '🔊', '🔁', '🎤', '🏆', '📜', '🐢', '🧩', '🏗️', '▶️', '⏮️', '⏭️', '👶', '📘', '🚫', '❔', '📖', '🛍️', '🚉', '🤕', '🎓', '👨‍🏫', '😊', '🌧️', '👗'];
+import { buildStageExercises, buildUnits, stageContent, stageMeta, stageName, SYLLABUS } from './stageSyllabus.js';
+import { getCachedAuthUser } from './authState.js';
 
 // Every stage awards a badge, climbing from Bronze to Diamond. Stages are
 // unlimited, so the ladder repeats after Diamond and every Diamond win also
@@ -92,251 +49,11 @@ const STREAK_POPS = [
   'Amazing focus!',
 ];
 
-function stageName(stageIndex) {
-  const base = STAGES[((stageIndex % STAGES.length) + STAGES.length) % STAGES.length];
-  const band = Math.floor(stageIndex / STAGES.length);
-  return band === 0 ? base : `${base} · Level ${band + 1}`;
-}
-
-function curriculumEntry(entries, stageIndex) {
-  const baseIndex = ((stageIndex % entries.length) + entries.length) % entries.length;
-  const band = Math.floor(stageIndex / entries.length);
-  const base = entries[baseIndex];
-  if (band === 0) return base;
-  return [base[0], `${base[1]} · Level ${band + 1}`, base[2]];
-}
-
 function badgeForStage(stageIndex) {
   return BADGE_TIERS[((stageIndex % BADGE_TIERS.length) + BADGE_TIERS.length) % BADGE_TIERS.length];
 }
 
-// Exact curated phrases matching Idilewa's curriculum in index.html
-const CURRICULUM = {
-  'Yorùbá': [
-    ['Ẹ káàárọ̀', 'Good morning', '☀️'],
-    ['Ẹ káàsán', 'Good afternoon', '🌤️'],
-    ['Orúkọ mi ni Adé', 'My name is Ade', '🙋🏿'],
-    ['Ìyá', 'Mother', '👩🏿'],
-    ['Ọ̀kan', 'One', '1️⃣'],
-    ['Pupa', 'Red', '🔴'],
-    ['Omi', 'Water', '💧'],
-    ['Ilé', 'House', '🏠'],
-    ['Ajá', 'Dog', '🐕'],
-    ['Ojú', 'Eye', '👁️'],
-    ['Rìn', 'Walk', '🚶🏿'],
-    ['Òní', 'Today', '📅'],
-    ['Ọjà', 'Market', '🛍️'],
-    ['Báwo ni?', 'How are you?', '💬'],
-    ['Ìtàn', 'Story', '📖'],
-    ['Mo fẹ́ kọ́ èdè Yorùbá', 'I want to learn Yoruba', '✍️'],
-    ['Ẹ ṣé', 'Thank you', '🙏'],
-    ['Ó dàbọ̀', 'Goodbye', '👋'],
-    ['Ẹ jọ̀ọ́', 'Please', '🎙️'],
-    ['Ẹ kú àbọ̀', 'Welcome back', '🏆'],
-    ['Òwe: sùúrù l\'ògún ìyà', 'Proverb: patience is the cure', '📜'],
-    ['Àlọ́: Ìjàpá àti ẹyẹ', 'Folktale: the tortoise and the bird', '🐢'],
-    ['Àpò + ọ̀rọ̀', 'Word building: prefix + root', '🧩'],
-    ['Orúkọ + ìṣe', 'Noun + verb structure', '🏗️'],
-    ['Mo ń rìn', 'I am walking', '🚶'],
-    ['Mo rìn lánàá', 'I walked yesterday', '⏮️'],
-    ['Èmi yóò rìn', 'I will walk', '⏭️'],
-    ['Àwọn ọmọ', 'Children (plural)', '👶'],
-    ['Ìwé mi', 'My book', '📘'],
-    ['N kò mọ̀', 'I do not know', '🚫'],
-    ['Níbo ló ń lọ?', 'Where are you going?', '❓'],
-    ['Ní ìgbà kan rí', 'Once upon a time', '📖'],
-    ['Èló ni èyí?', 'How much is this?', '🛍️'],
-    ['Níbo ni dádúró̀?', 'Where is the station?', '🚉'],
-    ['Orí fún mi', 'I have a headache', '🤕'],
-    ['Mo ń kọ́ ẹ̀kọ́', 'I am learning', '🎓'],
-    ['Olùkọ́ ni mi', 'I am a teacher', '👨‍🏫'],
-    ['Inú mi dùn', 'I am happy', '😊'],
-    ['Òjò ń rọ̀', 'It is raining', '🌧️'],
-    ['Aṣọ ìró ni m wọ̀', 'I wear a cloth', '👗'],
-  ],
-  'Igbo': [
-    ['Ụtụtụ ọma', 'Good morning', '☀️'],
-    ['Ehihie ọma', 'Good afternoon', '🌤️'],
-    ['Aha m bụ Ada', 'My name is Ada', '🙋🏿'],
-    ['Nne', 'Mother', '👩🏿'],
-    ['Otu', 'One', '1️⃣'],
-    ['Uhie', 'Red', '🔴'],
-    ['Mmiri', 'Water', '💧'],
-    ['Ụlọ', 'House', '🏠'],
-    ['Nkịta', 'Dog', '🐕'],
-    ['Anya', 'Eye', '👁️'],
-    ['Ije', 'Journey', '🚶🏿'],
-    ['Taa', 'Today', '📅'],
-    ['Ahịa', 'Market', '🛍️'],
-    ['Kedu ka ị mere?', 'How are you?', '💬'],
-    ['Akụkọ', 'Story', '📖'],
-    ['Achọrọ m ịmụ Igbo', 'I want to learn Igbo', '✍️'],
-    ['Daalụ', 'Thank you', '🙏'],
-    ['Ka ọ dị', 'Goodbye', '👋'],
-    ['Biko', 'Please', '🎙️'],
-    ['Nnọọ', 'Welcome', '🏆'],
-    ['Ilu: nwayọ nwayọ', 'Proverb: slowly one eats the soup', '📜'],
-    ['Akụkọ: Mbe na ụmụ nnụnụ', 'Folktale: the tortoise and birds', '🐢'],
-    ['Mkpụrụ okwu', 'Word building', '🧩'],
-    ['Aha + ngwaa', 'Noun + verb structure', '🏗️'],
-    ['A na m aga', 'I am walking', '🚶'],
-    ['Agara m ụnyaahụ', 'I walked yesterday', '⏮️'],
-    ['M ga aga', 'I will walk', '⏭️'],
-    ['Ụmụaka', 'Children', '👶'],
-    ['Akwụkwọ m', 'My book', '📘'],
-    ['Amaghị m', 'I do not know', '🚫'],
-    ['Ebee ka ị na-aga?', 'Where are you going?', '❓'],
-    ['Otu mgbe', 'Once upon a time', '📖'],
-    ['Ego ole?', 'How much is this?', '🛍️'],
-    ['Ebee ka ụgbọ ala dị?', 'Where is the station?', '🚉'],
-    ['Isi na-egbu m', 'I have a headache', '🤕'],
-    ['A na m amụta', 'I am learning', '🎓'],
-    ['Onye nkụzi ka m bụ', 'I am a teacher', '👨‍🏫'],
-    ['Obi ụtọ na-eme m', 'I am happy', '😊'],
-    ['Mmiri na-ezo', 'It is raining', '🌧️'],
-    ['M na-eyi uwe', 'I wear clothes', '👗'],
-  ],
-  'Hausa': [
-    ['Ina kwana', 'Good morning', '☀️'],
-    ['Barka da rana', 'Good afternoon', '🌤️'],
-    ['Sunana Amina', 'My name is Amina', '🙋🏿'],
-    ['Uwa', 'Mother', '👩🏿'],
-    ['Ɗaya', 'One', '1️⃣'],
-    ['Ja', 'Red', '🔴'],
-    ['Ruwa', 'Water', '💧'],
-    ['Gida', 'House', '🏠'],
-    ['Kare', 'Dog', '🐕'],
-    ['Ido', 'Eye', '👁️'],
-    ['Tafiya', 'Journey', '🚶🏿'],
-    ['Yau', 'Today', '📅'],
-    ['Kasuwa', 'Market', '🛍️'],
-    ['Yaya kake?', 'How are you? (to a male)', '💬'],
-    ['Labari', 'Story', '📖'],
-    ['Ina son koyon Hausa', 'I want to learn Hausa', '✍️'],
-    ['Na gode', 'Thank you', '🙏'],
-    ['Sai an jima', 'See you later', '👋'],
-    ['Don Allah', 'Please', '🎙️'],
-    ['Barka da zuwa', 'Welcome', '🏆'],
-    ['Karazawa: hakuri maganin...', 'Proverb: patience is the cure', '📜'],
-    ['Tatsuniya: kunkuru da tsuntsaye', 'Folktale: the tortoise and birds', '🐢'],
-    ['Gina kalma', 'Word building', '🧩'],
-    ['Suna + aikatau', 'Noun + verb structure', '🏗️'],
-    ['Ina tafiya', 'I am walking', '🚶'],
-    ['Na yi tafiya jiya', 'I walked yesterday', '⏮️'],
-    ['Zan yi tafiya', 'I will walk', '⏭️'],
-    ['Yara', 'Children', '👶'],
-    ['Littafina', 'My book', '📘'],
-    ['Ban sani ba', 'I do not know', '🚫'],
-    ['Ina za ka je?', 'Where are you going?', '❓'],
-    ['Wani lokaci', 'Once upon a time', '📖'],
-    ['Nawa ne?', 'How much is this?', '🛍️'],
-    ['Ina tasha take?', 'Where is the station?', '🚉'],
-    ['Kai na ciwo', 'I have a headache', '🤕'],
-    ['Ina koyo', 'I am learning', '🎓'],
-    ['Malam ne ni', 'I am a teacher', '👨‍🏫'],
-    ['Ina farin ciki', 'I am happy', '😊'],
-    ['Ruwa yana fadowa', 'It is raining', '🌧️'],
-    ['Ina sanya tufafi', 'I wear clothes', '👗'],
-  ],
-  'Swahili': [
-    ['Habari za asubuhi', 'Good morning', '☀️'],
-    ['Habari za mchana', 'Good afternoon', '🌤️'],
-    ['Jina langu ni Asha', 'My name is Asha', '🙋🏿'],
-    ['Mama', 'Mother', '👩🏿'],
-    ['Moja', 'One', '1️⃣'],
-    ['Nyekundu', 'Red', '🔴'],
-    ['Maji', 'Water', '💧'],
-    ['Nyumba', 'House', '🏠'],
-    ['Mbwa', 'Dog', '🐕'],
-    ['Jicho', 'Eye', '👁️'],
-    ['Kutembea', 'To walk', '🚶🏿'],
-    ['Leo', 'Today', '📅'],
-    ['Soko', 'Market', '🛍️'],
-    ['Habari yako?', 'How are you?', '💬'],
-    ['Hadithi', 'Story', '📖'],
-    ['Ninataka kujifunza Kiswahili', 'I want to learn Swahili', '✍️'],
-    ['Asante', 'Thank you', '🙏'],
-    ['Kwaheri', 'Goodbye', '👋'],
-    ['Tafadhali', 'Please', '🎙️'],
-    ['Karibu', 'Welcome', '🏆'],
-    ['Msemo: subira ni ufunguo', 'Proverb: patience is key', '📜'],
-    ['Hadithi: kobe na ndege', 'Folktale: the tortoise and birds', '🐢'],
-    ['Kujenga neno', 'Word building', '🧩'],
-    ['Jina + kitenzi', 'Noun + verb structure', '🏗️'],
-    ['Ninatembea', 'I am walking', '🚶'],
-    ['Nilitembea jana', 'I walked yesterday', '⏮️'],
-    ['Nitatembea', 'I will walk', '⏭️'],
-    ['Watoto', 'Children', '👶'],
-    ['Kitabu changu', 'My book', '📘'],
-    ['Sijui', 'I do not know', '🚫'],
-    ['Unaenda wapi?', 'Where are you going?', '❓'],
-    ['Hapo zamani', 'Once upon a time', '📖'],
-    ['Ni bei gani?', 'How much is this?', '🛍️'],
-    ['Iko wapi stesheni?', 'Where is the station?', '🚉'],
-    ['Nina maumivu ya kichwa', 'I have a headache', '🤕'],
-    ['Ninajifunza', 'I am learning', '🎓'],
-    ['Mimi ni mwalimu', 'I am a teacher', '👨‍🏫'],
-    ['Nina furaha', 'I am happy', '😊'],
-    ['Inanyesha', 'It is raining', '🌧️'],
-    ['Navalia nguo', 'I wear clothes', '👗'],
-  ],
-};
-
-const UNITS = [
-  { id: 1, kicker: 'Unit 1', title: 'Greetings & First Sounds', desc: 'Warm welcomes, tone marks, names, and numbers.', start: 0, end: 5, vignetteLabel: 'Warm hello', vignetteSide: 'right', vignetteAt: 2 },
-  { id: 2, kicker: 'Unit 2', title: 'Everyday Life & Home', desc: 'Colours, food, home objects, nature, and wellbeing.', start: 5, end: 10, vignetteLabel: 'Home words', vignetteSide: 'left', vignetteAt: 7 },
-  { id: 3, kicker: 'Unit 3', title: 'Movement & Conversation', desc: 'Actions, time, places, questions, and short stories.', start: 10, end: 15, vignetteLabel: 'Keep talking', vignetteSide: 'right', vignetteAt: 12 },
-  { id: 4, kicker: 'Unit 4', title: 'Mastery & Cultural Voice', desc: 'Writing, listening, translation, speaking, and review.', start: 15, end: 20, vignetteLabel: 'Final stretch', vignetteSide: 'left', vignetteAt: 17 },
-];
-
-function buildUnits(stageCount) {
-  const total = Math.max(20, Math.ceil(stageCount / 5) * 5);
-  const units = [];
-  for (let n = 0; n * 5 < total; n += 1) {
-    const base = UNITS[n % UNITS.length];
-    const start = n * 5;
-    units.push({
-      id: n + 1,
-      baseId: (n % UNITS.length) + 1,
-      kicker: `Unit ${n + 1}`,
-      title: base.title,
-      desc: base.desc,
-      start,
-      end: start + 5,
-      vignetteLabel: base.vignetteLabel,
-      vignetteSide: n % 2 === 0 ? base.vignetteSide : (base.vignetteSide === 'right' ? 'left' : 'right'),
-      vignetteAt: start + (base.vignetteAt % 5),
-    });
-  }
-  return units;
-}
-
-const GRAMMAR_TIPS = {
-  'Yorùbá': {
-    1: { marks: 'à (low) · a (mid) · á (high) · ẹ · ọ · ṣ', tip: 'Add "Ẹ" before greetings to show warmth and respect to elders or groups. Every tone mark changes word meaning!' },
-    2: { marks: 'ọ̀ (low underdot) · ẹ́ (high underdot)', tip: 'Underdots (ẹ, ọ) open the vowel sound like "eh" and "aw". Keep them clear when reading or typing.' },
-    3: { marks: 'ni (focus marker) · ? (question)', tip: 'Start questions with "Báwo ni?" (How is it?) and answer using subject + verb order.' },
-    4: { marks: 'Mo fẹ́… (I want…) · Ẹ ṣé (Thank you)', tip: 'Pair polite phrases like "Ẹ jọ̀ọ́" (Please) and "Ẹ ṣé" (Thank you) with clear rising/falling pitch.' },
-  },
-  'Igbo': {
-    1: { marks: 'ị · ọ · ụ · ṅ', tip: 'Dotted vowels (ị, ọ, ụ) are light/open sounds distinct from undotted (i, o, u). Greetings often pair a time word with "ọma" (good).' },
-    2: { marks: 'ọma (good) · ụlọ (house)', tip: 'Adjectives usually follow the noun they describe, like "Ụtụtụ ọma" (Morning good).' },
-    3: { marks: 'Kedu…? (How/What…?)', tip: 'Use "Kedu ka ị mere?" for friendly check-ins and "Aha m bụ…" to introduce yourself.' },
-    4: { marks: 'Achọrọ m… (I want…)', tip: 'Build full sentences smoothly by pairing "Achọrọ m" with an action verb starting with "ị-" or "i-".' },
-  },
-  'Hausa': {
-    1: { marks: 'ɓ · ɗ · ƙ · ƴ', tip: 'Hooked letters like "ɗ" in "Ɗaya" (one) are crisp implosive consonants. Time greetings start with "Ina" or "Barka da".' },
-    2: { marks: 'Noun gender: masculine / feminine', tip: 'Pay attention to word endings — many feminine nouns end in "-a", which guides pronouns and "how are you?".' },
-    3: { marks: 'Yaya kake? (m) / Yaya kike? (f)', tip: 'Adjust the pronoun ending for who you are greeting: "kake" for males, "kike" for females.' },
-    4: { marks: 'Ina son… (I like/want…)', tip: 'Follow "Ina son" with a verbal noun like "koyon Hausa" (learning Hausa) to express goals naturally.' },
-  },
-  'Swahili': {
-    1: { marks: 'Clear syllable stress on the 2nd-to-last beat', tip: 'Kiswahili vowels (a, e, i, o, u) are always pure and crisp — pronounce every syllable evenly.' },
-    2: { marks: 'Noun classes shape prefixes', tip: 'Words like "Habari za…" use "za" to agree with the noun "Habari" (news), making phrases flow rhythmically.' },
-    3: { marks: 'ku- marks infinitive verbs', tip: 'Notice "kutembea" (to walk) and "kujifunza" (to learn) — the prefix "ku-" turns roots into action verbs.' },
-    4: { marks: 'Ni-na-taka (I + present + want)', tip: 'Kiswahili glues subject + tense + verb together cleanly: "ni-" (I) + "-na-" (now) + "-taka" (want).' },
-  },
-};
+const STUDIO_DECK_SIZE = SYLLABUS.themes.length;
 
 const VOICE_CODES = {
   'Yorùbá': 'yo-NG',
@@ -347,6 +64,19 @@ const VOICE_CODES = {
 
 const SAVED_CARDS_KEY = 'idilewa-saved-cards';
 const PROGRESS_KEY = 'idilewa-progress';
+const LEARNER_ROLES = new Set(['child', 'adult']);
+
+function learnerScopedKey(key) {
+  try {
+    const user = getCachedAuthUser();
+    if (user && LEARNER_ROLES.has(String(user.role || '').toLowerCase()) && user.id) {
+      return `${key}:${user.id}`;
+    }
+  } catch {
+    /* storage can be unavailable */
+  }
+  return `${key}:guest`;
+}
 const SINE_AMPLITUDE_PX = 68;
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -372,10 +102,8 @@ function displayLang(lang) {
 }
 
 function readProgressMap() {
-  const live = window.__idAppBridge?.getProgress?.();
-  if (live && typeof live === 'object') return live;
   try {
-    return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}') || {};
+    return JSON.parse(localStorage.getItem(learnerScopedKey(PROGRESS_KEY)) || '{}') || {};
   } catch {
     return {};
   }
@@ -383,7 +111,7 @@ function readProgressMap() {
 
 function writeProgressMap(map) {
   try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(map));
+    localStorage.setItem(learnerScopedKey(PROGRESS_KEY), JSON.stringify(map));
   } catch {
     /* ignore storage errors */
   }
@@ -399,7 +127,7 @@ function getActiveProgressKey(lang) {
   const existing = Object.keys(map).find((k) => k.startsWith(`${lang}|`));
   if (existing) return existing;
   try {
-    const prefs = JSON.parse(localStorage.getItem('idilewa-onboarding-preferences') || '{}') || {};
+    const prefs = JSON.parse(localStorage.getItem(learnerScopedKey('idilewa-onboarding-preferences')) || '{}') || {};
     const level = prefs.proficiency || 'Elementary';
     const age = prefs.ageGroup || '6–8';
     return `${lang}|${level}|${age}`;
@@ -437,7 +165,7 @@ function markStageComplete(lang, stageIndex) {
 
 function readSavedCards() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(SAVED_CARDS_KEY) || '[]');
+    const parsed = JSON.parse(localStorage.getItem(learnerScopedKey(SAVED_CARDS_KEY)) || '[]');
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -459,8 +187,8 @@ function toggleSavePhrase(lang, nativeText, englishText) {
     saved = true;
   }
   try {
-    localStorage.setItem(SAVED_CARDS_KEY, JSON.stringify(cards.slice(0, 60)));
-    if (saved) localStorage.setItem(`idilewa-saved-${lang}`, `${nativeText} → ${englishText}`);
+    localStorage.setItem(learnerScopedKey(SAVED_CARDS_KEY), JSON.stringify(cards.slice(0, 60)));
+    if (saved) localStorage.setItem(learnerScopedKey(`idilewa-saved-${lang}`), `${nativeText} → ${englishText}`);
   } catch {
     /* ignore */
   }
@@ -471,106 +199,6 @@ function speakPhrase(text, lang, rate = 0.95) {
   const clean = String(text || '').trim();
   if (!clean) return;
   void speakPhraseAudio(clean, VOICE_CODES[lang] || lang, { rate });
-}
-
-function shuffleDeterministic(list, seed) {
-  const out = list.slice();
-  let s = (seed + 1) * 9301 + 49297;
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    s = (s * 9301 + 49297) % 233280;
-    const j = Math.floor((s / 233280) * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-function splitWords(text) {
-  return String(text || '')
-    .trim()
-    .split(/\s+/)
-    .map((w) => w.replace(/^[“"]+|[”"]+$/g, ''))
-    .filter(Boolean);
-}
-
-function buildWordBankExercise(lang, stageIndex) {
-  const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const baseIndex = ((stageIndex % 40) + 40) % 40;
-  const current = curriculumEntry(entries, stageIndex);
-  const targetTokens = splitWords(current[1]);
-  const distractorPool = [];
-  for (const offset of [3, 6, 9, 13, 17]) {
-    const words = splitWords(entries[(baseIndex + offset) % 40][1]);
-    for (const w of words) {
-      if (!targetTokens.some((t) => t.toLowerCase() === w.toLowerCase()) && !distractorPool.includes(w)) {
-        distractorPool.push(w);
-      }
-      if (distractorPool.length >= (targetTokens.length === 1 ? 4 : 3)) break;
-    }
-    if (distractorPool.length >= (targetTokens.length === 1 ? 4 : 3)) break;
-  }
-  const combined = [
-    ...targetTokens.map((text, idx) => ({ id: `t-${idx}`, text })),
-    ...distractorPool.map((text, idx) => ({ id: `d-${idx}`, text })),
-  ];
-  return {
-    type: 'wordbank',
-    promptTitle: 'Build the English meaning',
-    native: current[0],
-    english: current[1],
-    emoji: current[2],
-    targetTokens,
-    bank: shuffleDeterministic(combined, stageIndex * 7 + lang.length),
-  };
-}
-
-function buildFlashcardExercise(lang, stageIndex) {
-  const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const baseIndex = ((stageIndex % 40) + 40) % 40;
-  const current = curriculumEntry(entries, stageIndex);
-  return {
-    type: 'flashcard',
-    promptTitle: 'Translate & Listen',
-    native: current[0],
-    english: current[1],
-    emoji: current[2],
-    toneGuide: getPronunciationGuide(current[0], lang),
-  };
-}
-
-function buildMcqExercise(lang, stageIndex) {
-  const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-  const baseIndex = ((stageIndex % 40) + 40) % 40;
-  const current = curriculumEntry(entries, stageIndex);
-  const options = [
-    { text: current[1], correct: true },
-    { text: entries[(baseIndex + 4) % 40][1], correct: false },
-    { text: entries[(baseIndex + 9) % 40][1], correct: false },
-    { text: entries[(baseIndex + 14) % 40][1], correct: false },
-  ];
-  // Deduplicate defensively
-  const seen = new Set();
-  const unique = options.filter((o) => {
-    const k = o.text.toLowerCase();
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-  return {
-    type: 'mcq',
-    promptTitle: 'Choose the correct meaning',
-    native: current[0],
-    english: current[1],
-    emoji: current[2],
-    options: shuffleDeterministic(unique, stageIndex * 13 + lang.length),
-  };
-}
-
-function buildStageExercises(lang, stageIndex) {
-  return [
-    buildWordBankExercise(lang, stageIndex),
-    buildFlashcardExercise(lang, stageIndex),
-    buildMcqExercise(lang, stageIndex),
-  ];
 }
 
 function getSvgIcon(kind) {
@@ -742,7 +370,7 @@ export function initPhase2Learning(ctx = {}) {
       <div class="p2-modal__head">
         <div>
           <h2 class="p2-modal__title">Leave this lesson?</h2>
-          <p class="p2-modal__sub">Your progress on this stage won't be saved until you finish all 3 steps.</p>
+          <p class="p2-modal__sub">Your progress on this stage won't be saved until you finish all 4 steps.</p>
         </div>
       </div>
       <div class="p2-modal__actions">
@@ -811,13 +439,11 @@ export function initPhase2Learning(ctx = {}) {
     const completed = getCompletedSet(lang);
     const units = buildUnits(firstUnlockedStage(completed) + 6);
     const unit = units.find((u) => u.id === unitId) || units[0];
-    const entries = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
     const items = [];
     for (let i = unit.start; i < unit.end; i += 1) {
-      const entry = curriculumEntry(entries, i);
-      items.push({ index: i, entry });
+      items.push({ index: i, content: stageContent(lang, i) });
     }
-    const grammar = GRAMMAR_TIPS[lang]?.[unit.baseId] || GRAMMAR_TIPS['Yorùbá'][1];
+    const focus = items[0]?.content;
 
     guidebookModal.innerHTML = `
       <div class="p2-modal__card" data-p1-root="true">
@@ -831,24 +457,23 @@ export function initPhase2Learning(ctx = {}) {
         </div>
         <div class="p2-guide-tip">
           <div class="p2-guide-tip__head">
-            <strong>Tone Marks &amp; Grammar Tip</strong>
-            <span class="p2-guide-tip__marks">${escapeHtml(grammar.marks)}</span>
+            <strong>Grammar Focus</strong>
+            <span class="p2-guide-tip__marks">${escapeHtml(focus ? focus.grammar.label : '')}</span>
           </div>
-          <p>${escapeHtml(grammar.tip)}</p>
+          <p>${escapeHtml(focus ? focus.grammarExample.tip : '')}</p>
         </div>
         <div class="p2-guide-list">
-          ${items.map(({ index, entry }) => {
-            const guide = getPronunciationGuide(entry[0], lang);
-            return `
+          ${items.map(({ index, content }) => `
               <div class="p2-guide-item">
                 <div class="p2-guide-item__text">
-                  <span class="p2-guide-item__native">${escapeHtml(entry[2])} ${escapeHtml(entry[0])}</span>
-                  <span class="p2-guide-item__en">${escapeHtml(entry[1])} · Stage ${index + 1} · ${escapeHtml(badgeForStage(index).name)}</span>
-                  <span class="p2-guide-item__tone">${escapeHtml(guide)}</span>
+                  <span class="p2-guide-item__native">${escapeHtml(content.anchor.emoji)} ${escapeHtml(content.anchor.native)}</span>
+                  <span class="p2-guide-item__en">${escapeHtml(content.anchor.english)} · Stage ${index + 1} · ${escapeHtml(content.title)} · ${escapeHtml(badgeForStage(index).name)}</span>
+                  <span class="p2-guide-item__tone">${escapeHtml(content.grammar.label)}: ${escapeHtml(content.grammarExample.native)} — ${escapeHtml(content.grammarExample.english)}</span>
+                  <span class="p2-guide-item__tone">${escapeHtml(content.reading.label)}: ${escapeHtml(content.reading.native)}</span>
+                  <span class="p2-guide-item__tone">${escapeHtml(content.toneGuide)}</span>
                 </div>
-                <button type="button" class="p2-audio-chip" data-p2-guide-speak="${escapeHtml(entry[0])}" aria-label="Listen to ${escapeHtml(entry[0])}">🔊 Listen</button>
-              </div>`;
-          }).join('')}
+                <button type="button" class="p2-audio-chip" data-p2-guide-speak="${escapeHtml(content.anchor.native)}" aria-label="Listen to ${escapeHtml(content.anchor.native)}">🔊 Listen</button>
+              </div>`).join('')}
         </div>
         <div class="p2-modal__actions">
           <button type="button" class="p1-btn p1-btn--primary" data-p2-close-guide>GOT IT</button>
@@ -884,7 +509,7 @@ export function initPhase2Learning(ctx = {}) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Winding 20-Stage S-Curve Path Rendering                             */
+  /* Endless Winding S-Curve Path Rendering                              */
   /* ------------------------------------------------------------------ */
 
   function firstUnlockedStage(completedSet) {
@@ -900,6 +525,8 @@ export function initPhase2Learning(ctx = {}) {
     const doneCount = completed.size;
     const pct = Math.round(((activeIndex % 5) / 5) * 100);
     const units = buildUnits(activeIndex + 6);
+    const legacyCounter = byId('stageCounter');
+    if (legacyCounter) legacyCounter.textContent = `Stage ${activeIndex + 1} · ${stageName(activeIndex)} · Endless`;
 
     const unitsMarkup = units.map((unit) => {
       const unitRows = [];
@@ -912,7 +539,7 @@ export function initPhase2Learning(ctx = {}) {
         const badgeIcon = isCompleted
           ? getSvgIcon('check')
           : isCurrent
-            ? `<span class="p2-node__icon" aria-hidden="true">${STAGE_ICONS[i]}</span>`
+            ? `<span class="p2-node__icon" aria-hidden="true">${stageMeta(i).icon}</span>`
             : getSvgIcon('lock');
 
         const name = stageName(i);
@@ -1404,7 +1031,7 @@ export function initPhase2Learning(ctx = {}) {
 
     return `
       <div class="p2-step-kicker">
-        <span>Stage ${runnerState.stageIndex + 1} · ${escapeHtml(stageName(runnerState.stageIndex))} · ${escapeHtml(badgeForStage(runnerState.stageIndex).name)}</span>
+        <span>Stage ${runnerState.stageIndex + 1} · ${escapeHtml(stageMeta(runnerState.stageIndex).theme.title)} · ${escapeHtml(stageMeta(runnerState.stageIndex).grammar.label)}</span>
         <span>${runnerState.step + 1} / ${runnerState.exercises.length}</span>
       </div>
       <h2 class="p2-prompt-heading">${escapeHtml(ex.promptTitle)}</h2>
@@ -1443,7 +1070,7 @@ export function initPhase2Learning(ctx = {}) {
               <span class="p2-drawer__badge" aria-hidden="true">✓</span>
               <div class="p2-drawer__copy">
                 <div class="p2-drawer__title">Nicely done!<span class="p2-drawer__xp">+10 XP · +2 ❤️</span></div>
-                <div class="p2-drawer__detail">${escapeHtml(ex.native)} — ${escapeHtml(ex.english)}</div>
+                <div class="p2-drawer__detail">${escapeHtml(ex.native)} — ${escapeHtml(ex.english)}${ex.explanation ? ` · ${escapeHtml(ex.explanation)}` : ''}</div>
               </div>
             </div>
             <button type="button" class="p1-btn p1-btn--primary p2-drawer__cta" id="p2ContinueBtn">CONTINUE</button>
@@ -1458,7 +1085,7 @@ export function initPhase2Learning(ctx = {}) {
             <span class="p2-drawer__badge" aria-hidden="true">✕</span>
             <div class="p2-drawer__copy">
               <div class="p2-drawer__title">💔 Life lost! Check the tone marks</div>
-              <div class="p2-drawer__detail"><strong>${escapeHtml(ex.native)}</strong> → ${escapeHtml(ex.english)} (${escapeHtml(correctTone)})</div>
+              <div class="p2-drawer__detail"><strong>${escapeHtml(ex.native)}</strong> → ${escapeHtml(ex.english)} (${escapeHtml(correctTone)})${ex.explanation ? ` · ${escapeHtml(ex.explanation)}` : ''}</div>
             </div>
           </div>
           <button type="button" class="p1-btn p2-btn-danger p2-drawer__cta" id="p2ContinueBtn">GOT IT</button>
@@ -1570,7 +1197,7 @@ export function initPhase2Learning(ctx = {}) {
       return;
     }
 
-    // Completed all 3 steps in stage!
+    // Completed all 4 steps in stage!
     const wonBadge = badgeForStage(runnerState.stageIndex);
     markStageComplete(runnerState.lang, runnerState.stageIndex);
     runnerState.completed = true;
@@ -1605,7 +1232,7 @@ export function initPhase2Learning(ctx = {}) {
     mount.innerHTML = `
       <div class="p2-studio-card-head">
         <div>
-          <span class="p2-path-eyebrow" id="p2StudioDeckMeta">Yorùbá → English · Card 1 / 20</span>
+          <span class="p2-path-eyebrow" id="p2StudioDeckMeta">Yorùbá → English · Card 1 / ${STUDIO_DECK_SIZE}</span>
           <h3 class="p2-studio-card-title">Translate &amp; Listen Deck</h3>
         </div>
         <button type="button" class="p2-audio-chip p2-audio-chip--slow" id="p2StudioSwap">⇄ Swap direction</button>
@@ -1641,8 +1268,8 @@ export function initPhase2Learning(ctx = {}) {
     panel.before(mount);
 
     const activeEntry = (lang) => {
-      const list = CURRICULUM[lang] || CURRICULUM['Yorùbá'];
-      return curriculumEntry(list, studioDeckIndex);
+      const content = stageContent(lang, studioDeckIndex);
+      return [content.anchor.native, content.anchor.english, content.anchor.emoji];
     };
 
     const syncStudioCard = (preferTextarea = false) => {
@@ -1668,9 +1295,9 @@ export function initPhase2Learning(ctx = {}) {
       const backHint = byId('p2StudioBackHint');
       const saveBtn = byId('p2StudioSave');
       const fill = byId('p2StudioFill');
-      const idxHuman = ((studioDeckIndex % 40) + 40) % 40 + 1;
+      const idxHuman = ((studioDeckIndex % STUDIO_DECK_SIZE) + STUDIO_DECK_SIZE) % STUDIO_DECK_SIZE + 1;
 
-      if (meta) meta.textContent = `${studioSwapDirection ? `English → ${displayLang(lang)}` : `${displayLang(lang)} → English`} · Card ${idxHuman} / 20`;
+      if (meta) meta.textContent = `${studioSwapDirection ? `English → ${displayLang(lang)}` : `${displayLang(lang)} → English`} · Card ${idxHuman} / ${STUDIO_DECK_SIZE}`;
       if (front) front.textContent = frontText;
       if (back) back.textContent = backText;
       if (fKick) fKick.textContent = frontKicker;
@@ -1679,7 +1306,7 @@ export function initPhase2Learning(ctx = {}) {
       if (bEmoji) bEmoji.textContent = emoji;
       if (toneEl) toneEl.textContent = studioSwapDirection ? 'Think of the phrase before flipping' : tone;
       if (backHint) backHint.textContent = studioSwapDirection ? tone : nativeText;
-      if (fill) fill.style.setProperty('--p2-deck-pct', String(idxHuman / 20));
+      if (fill) fill.style.setProperty('--p2-deck-pct', String(idxHuman / STUDIO_DECK_SIZE));
       if (saveBtn) {
         const saved = isPhraseSaved(lang, nativeText);
         saveBtn.classList.toggle('is-saved', saved);
@@ -1697,7 +1324,7 @@ export function initPhase2Learning(ctx = {}) {
     const flipBtn = byId('p2StudioFlipBtn');
     const stepDeck = (delta) => {
       playTapPop();
-      studioDeckIndex = (studioDeckIndex + delta + 40) % 40;
+      studioDeckIndex = (studioDeckIndex + delta + STUDIO_DECK_SIZE) % STUDIO_DECK_SIZE;
       flipBtn?.classList.remove('is-flipped');
       syncStudioCard(false);
     };

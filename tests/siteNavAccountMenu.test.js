@@ -9,16 +9,16 @@ const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 test('account navigation exposes role-specific destinations and local sign-out', () => {
   assert.match(navigationSource, /href: '\/parents\.html#\/parent-dashboard', label: 'Parent dashboard'/);
   assert.match(navigationSource, /href: '\/educator-portal\.html#\/tutor-profile', label: 'My tutor profile'/);
-  assert.match(navigationSource, /href: '\/profile\.html', label: 'Child profile'/);
+  assert.match(navigationSource, /href: '\/learner-portal\.html', label: 'Learning workspace'/);
   assert.match(navigationSource, /href: '\/kids\.html', label: 'Start learning'/);
   assert.match(navigationSource, /data-id-account-sign-out/);
   assert.match(navigationSource, /signOutAccount\(\)/);
   assert.match(navigationSource, /id-account__mobile-sign-out/);
 });
 
-test('drawer hides My Progress for guests and refreshes it with account state', () => {
+test('drawer hides My Learning for guests and refreshes it with account state', () => {
   assert.match(navigationSource, /function renderNavigationLinks\(drawer, user = null\)/);
-  assert.match(navigationSource, /user \? links : links\.filter\(\(\[href\]\) => href !== '\/profile\.html'\)/);
+  assert.match(navigationSource, /user \? links : links\.filter\(\(\[href\]\) => href !== '\/learner-portal\.html'\)/);
   assert.match(navigationSource, /renderNavigationLinks\(drawer, user\)/);
 });
 

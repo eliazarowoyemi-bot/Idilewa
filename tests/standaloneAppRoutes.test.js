@@ -103,7 +103,7 @@ test('homepage drawer keeps unique destinations without repeating the primary na
   assert.match(homepageMarkup, /class="id-drawer__foot"><a[^>]*>Sign In<\/a><sakuga-button[^>]*>Get Started<\/sakuga-button><\/div>/);
   assert.match(transformEntry('index.html', homepageMarkup), /class="id-drawer__foot"><a[^>]*>Sign In<\/a><a class="id-btn id-btn--primary id-nav__cta" href="\/parents\.html#\/parent-signup">Get Started<\/a><\/div>/);
   for (const destination of [
-    "['/profile.html', 'My Progress']",
+    "['/learner-portal.html', 'My Learning']",
     "['/heritage-library', 'Heritage Library']",
     "['/ai-conversation.html', 'AI Conversation']",
     "['/milestone-achievement.html', 'Moral Champions']",
@@ -370,7 +370,6 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'journey.html',
     'login.html',
     'parents.html',
-    'profile.html',
     'kids-signup.html',
     'guardian-connection.html',
     'learner-login.html',
@@ -390,7 +389,6 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'trainer.html',
     'voice_lessons.html',
     'voices.html',
-    'welcome.html',
   ]);
 
   assert.ok(pages.length > 0);

@@ -4,6 +4,26 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/profile",
+      "destination": "/learner-portal.html",
+      "permanent": true
+    },
+    {
+      "source": "/profile.html",
+      "destination": "/learner-portal.html",
+      "permanent": true
+    },
+    {
+      "source": "/welcome",
+      "destination": "/journey",
+      "permanent": true
+    },
+    {
+      "source": "/welcome.html",
+      "destination": "/journey",
+      "permanent": true
+    },
+    {
       "source": "/learner.html",
       "destination": "/learner-portal.html",
       "permanent": true

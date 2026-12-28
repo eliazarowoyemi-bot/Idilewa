@@ -16150,7 +16150,7 @@ html body #parent-drawer :is(button, a) { text-transform: none; letter-spacing: 
 
 /* ==========================================================================
    Child dashboard mobile polish
-   The child profile renders on /profile with the family workspace shell.
+   The child profile renders on /learner-portal.html with the family workspace shell.
    These rules keep the topbar in one clean row and tighten the cards.
    ========================================================================== */
 @media (max-width: 959px) {

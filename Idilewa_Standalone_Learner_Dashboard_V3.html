@@ -371,4 +371,4 @@ let lastEntrySignature='';
 setInterval(()=>{if(page==='Onboarding')return;let sig=invitationBookings().map(b=>b.id+':'+mayJoin(b)).join('|');if(sig!==lastEntrySignature){let previous=lastEntrySignature;lastEntrySignature=sig;if(previous&&(page==='Overview'||page==='Live Classroom'||page==='My Lessons'||page==='Lesson Details'))render()}},15000);
 persist();render();
 
-</script></body></html>
+</script><script type="module" src="/src/motion.js"></script></body></html>

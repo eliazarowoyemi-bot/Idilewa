@@ -16,7 +16,7 @@ test('the homepage never bounces a visitor into a dashboard or into onboarding',
   assert.doesNotMatch(homepageProgressSource, /windowObject\.location\.replace\('\/onboarding\.html#\/onboarding\/splash'\)/);
   assert.doesNotMatch(homepageProgressSource, /\/parents\.html#\/parent-dashboard/);
   assert.doesNotMatch(homepageProgressSource, /\/educator-portal\.html#\/tutor-dashboard/);
-  assert.doesNotMatch(homepageProgressSource, /location\.replace\('\/profile\.html'\)/);
+  assert.doesNotMatch(homepageProgressSource, /location\.replace\('\/learner-portal\.html'\)/);
   assert.match(appSource, /await restoreAuthSession\(\)/);
   assert.match(onboardingSource, /setTimeout\(\(\) => \{[\s\S]*?\}, 2600\)/);
   assert.match(onboardingSource, /gsap\.fromTo\(/);

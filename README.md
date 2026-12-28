@@ -105,7 +105,6 @@ The HTML entries declared in the active `vite.config.js` are supported:
 | | `/learner-portal.html` | Live learner workspace for child accounts: approved tutors, connection requests, lessons, live classroom, and learning progress, all backed by Supabase. Sign-in is at `/learner-login.html`. |
 | | `/guardian-connection.html` | Guardian decision page for a tutor request a learner started. The emailed link opens this page, and approving releases the request to the tutor. |
 | | `/educator-portal.html` | Existing educator portal with invitation sign-in, guardian-approved learner connections, lessons, messages, profile, availability, and settings. |
-| | `#/profile` (`profile.html`) | Learner progress dashboard with supported signed-in lesson and game completion sync; guest progress stays in browser storage. |
 | | `#/parent-login` (`parents.html`) | Family authentication for parents and guardians; `#/parent-signup` creates a parent account. `#/login` and `login.html` now redirect here. |
 | | `/parent-dashboard.html` (`#/parent-dashboard`) | Parent dashboard demo with sample data stored in browser-local storage; it is not connected to family accounts. |
 | | `/family-tasks` | Authenticated family tasks, rewards, scheduled reminders, notifications, and offline read-only recovery. |

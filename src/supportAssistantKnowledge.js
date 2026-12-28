@@ -186,7 +186,7 @@ export const supportPageKnowledge = Object.freeze([
   {
     title: 'Profile and learning progress',
     label: 'Profile and Progress',
-    url: '/profile',
+    url: '/learner-portal.html',
     keywords: 'profile progress points streak badges account save sync',
     content: 'Learner progress pages can show points, streaks, badges, and learning activity. Guests keep supported progress in browser-local state; supported signed-in flows can sync progress to the account. Not every activity currently saves to a remote account.',
   },
