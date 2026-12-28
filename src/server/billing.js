@@ -446,7 +446,9 @@ export async function bookingOptionsHandler(req, res) {
 }
 
 const PAYMENT_METHOD_TYPES = {
-  card: ['card'],
+  // Card and Link share the same embedded Elements form. Allowing both on the
+  // card session lets the page switch tabs without creating another session.
+  card: ['card', 'link'],
   // Stripe requires card in the list whenever Link is allowed.
   link: ['card', 'link'],
   bank: ['us_bank_account'],

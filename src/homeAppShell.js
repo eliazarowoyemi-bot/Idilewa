@@ -1250,6 +1250,11 @@ function initAppShell() {
   }
   let lastLearnerId = signedInLearner()?.id || '';
   window.addEventListener(AUTH_STATE_CHANGED_EVENT, () => {
+    // The sign-in dialog sends a successful account to its dashboard itself.
+    // Reloading the homepage here re-painted the public footer for a moment
+    // before that navigation won the race.
+    if (document.querySelector('dialog.id-auth-dialog[open]')
+      || document.documentElement.classList.contains('auth-redirecting')) return;
     const nextLearnerId = signedInLearner()?.id || '';
     if (nextLearnerId === lastLearnerId) return;
     lastLearnerId = nextLearnerId;

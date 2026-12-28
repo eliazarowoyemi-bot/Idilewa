@@ -1,6 +1,4 @@
 import { CURRENCIES, formatMoney, getCurrency, getPlanQuote } from './billingCatalog.js';
-import './authDialogLoader.js';
-import { getCurrentUser, getSessionAccessToken, restoreAuthSession } from './supabaseClient.js';
 import { isStripeCheckoutConfigured, loadPaymentConfig, mountStripeCheckout, preloadStripe } from './stripeCheckout.js';
 
 const initialParams = new URLSearchParams(window.location.search);
@@ -61,6 +59,30 @@ let paymentSessionId = '';
 let unmountStripeCheckout;
 const checkoutSessions = new Map();
 const pendingCheckoutSessions = new Map();
+const quoteCache = new Map();
+let supabaseModulePromise;
+
+function loadSupabase() {
+  supabaseModulePromise ||= import('./supabaseClient.js');
+  return supabaseModulePromise;
+}
+
+function currentUser() {
+  try {
+    const raw = window.localStorage.getItem('idilewa_auth_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function hasStoredSession() {
+  try {
+    return Object.keys(window.localStorage).some((key) => key.startsWith('sb-') && key.endsWith('-auth-token'));
+  } catch {
+    return false;
+  }
+}
 
 function checkoutSessionKey(method) {
   return `${plan}|${billingPeriod}|${currency}|${method}`;
@@ -146,6 +168,12 @@ async function loadQuote() {
     throw new Error('Choose A Valid Paid Plan And Billing Cycle From The Pricing Page.');
   }
   if (!getCurrency(currency)) currency = 'USD';
+  const cacheKey = `${plan}:${billingPeriod}:${currency}`;
+  const cached = quoteCache.get(cacheKey);
+  if (cached) {
+    applyQuote(cached);
+    return;
+  }
   const response = await fetch(`/api/payments/quote?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}&currency=${encodeURIComponent(currency)}`, {
     headers: { Accept: 'application/json' },
     cache: 'no-store',
@@ -160,6 +188,7 @@ async function loadQuote() {
     throw new Error('The Server Returned An Invalid Subscription Quote.');
   }
 
+  quoteCache.set(cacheKey, result);
   applyQuote(result);
 }
 
@@ -190,7 +219,7 @@ function bankTransferAmount() {
 }
 
 function bankTransferReference() {
-  const id = signedInUser?.id || getCurrentUser()?.id || 'PARENT';
+  const id = signedInUser?.id || currentUser()?.id || 'PARENT';
   const planCode = plan === 'family' ? 'FAM' : 'PRM';
   const periodCode = billingPeriod === 'yearly' ? 'YR' : 'MO';
   const accountCode = String(id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase() || 'PARENT';
@@ -390,7 +419,6 @@ function selectPaymentMethod(method) {
   if (method === paymentMethod && (checkoutCreated || stripeMounted)) return;
   paymentMethod = method;
   showStatus('');
-  clearStripeForm();
   applyPaymentMethod();
   if (paymentMethod === 'bank') {
     const notice = currentMethodNotice();
@@ -407,11 +435,18 @@ function selectPaymentMethod(method) {
     showStatus(notice, 'error');
     return;
   }
-  if (paymentMethod !== 'card' || !stripeMounted) void startCheckout();
+  // Card and Link share one Stripe Elements form; keep it mounted so changing
+  // tabs does not create another session or reload Stripe.
+  if (checkoutCreated || stripeMounted) {
+    setCardNotice(currentMethodNotice());
+    return;
+  }
+  void startCheckout();
 }
 
 async function verifyReturn(sessionId) {
   showStatus('Verifying your payment with Stripe…');
+  const { getSessionAccessToken } = await loadSupabase();
   const token = await getSessionAccessToken();
   const response = await fetch('/api/payments/verify', {
     method: 'POST',
@@ -456,6 +491,7 @@ function requestCheckoutSession(method) {
   const pending = pendingCheckoutSessions.get(key);
   if (pending) return pending;
   const request = (async () => {
+    const { getSessionAccessToken } = await loadSupabase();
     const token = await getSessionAccessToken();
     const response = await fetch('/api/payments/checkout', {
       method: 'POST',
@@ -490,7 +526,7 @@ function requestCheckoutSession(method) {
 function primeCheckoutSession(method) {
   if (!method || method === 'bank' || !PAYMENT_METHODS[method]) return;
   if (!parentReady || !quote || checkoutComplete || submitting) return;
-  if (getCurrentUser()?.role !== 'parent') return;
+  if ((signedInUser || currentUser())?.role !== 'parent') return;
   if (currency !== quote.currency) return;
   // Warm the next payment option while the pointer or focus moves to it.
   void requestCheckoutSession(method).catch(() => {});
@@ -498,7 +534,7 @@ function primeCheckoutSession(method) {
 
 async function startCheckout() {
   if (submitting || checkoutComplete || !quote) return;
-  if (getCurrentUser()?.role !== 'parent') return;
+  if ((signedInUser || currentUser())?.role !== 'parent') return;
   const requestedMethod = paymentMethod;
   if (requestedMethod === 'bank') return;
   const requestKey = checkoutSessionKey(requestedMethod);
@@ -577,12 +613,14 @@ async function initialize() {
   setCardNotice('Checking your sign-in…');
 
   const configPromise = loadPaymentConfig();
-  void preloadStripe();
-  const authPromise = restoreAuthSession().catch(() => null);
+  if (currentUser()?.role === 'parent') void preloadStripe();
+  const restoreUser = currentUser() || hasStoredSession()
+    ? loadSupabase().then(({ restoreAuthSession }) => restoreAuthSession()).catch(() => null)
+    : Promise.resolve(null);
   const quotePromise = loadQuote();
 
   try {
-    const [config, restoredUser] = await Promise.all([configPromise, authPromise, quotePromise]);
+    const [config, restoredUser] = await Promise.all([configPromise, restoreUser, quotePromise]);
     bankTransfer = {
       available: config?.bankTransfer?.available === true,
       bankName: config?.bankTransfer?.bankName || '',
@@ -600,9 +638,10 @@ async function initialize() {
       throw new Error('Secure Payment Is Not Ready Yet. Please Try Again In A Moment Or Contact Support.');
     }
     if (attempt !== initializationAttempt) return;
-    const user = restoredUser || getCurrentUser();
+    const user = restoredUser || currentUser();
     signedInUser = user || null;
     const isParent = user?.role === 'parent';
+    if (isParent) void preloadStripe();
     parentReady = isParent;
     headerAuthLinks.hidden = isParent;
 

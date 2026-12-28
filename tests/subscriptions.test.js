@@ -208,7 +208,7 @@ test('the payment page picks one Stripe method per parent choice', () => {
     paymentMethod,
   });
 
-  assert.deepEqual(build('card').allowed_payment_method_types, ['card']);
+  assert.deepEqual(build('card').allowed_payment_method_types, ['card', 'link']);
   assert.equal(build('card').metadata.payment_method, 'card');
   assert.deepEqual(build('link').allowed_payment_method_types, ['card', 'link']);
   assert.deepEqual(build('bank').allowed_payment_method_types, ['us_bank_account']);
@@ -295,7 +295,7 @@ test('a subscription checkout without a session omits the zoom session metadata'
   });
 
   assert.equal(Object.hasOwn(params.metadata, 'zoom_session_id'), false);
-  assert.deepEqual(params.allowed_payment_method_types, ['card']);
+  assert.deepEqual(params.allowed_payment_method_types, ['card', 'link']);
 });
 
 test('parents can pay without a phone number, and profile details fill in the rest', () => {
