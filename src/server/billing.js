@@ -189,24 +189,29 @@ function stripeErrorLog(error) {
 export function describeCheckoutStripeError(error) {
   if (!error || typeof error !== 'object' || !String(error.type || '').startsWith('Stripe')) return null;
   const message = String(error.message || '');
+  const failure = (statusCode, publicMessage) => {
+    const result = new GuardianConsentError(statusCode, publicMessage);
+    result.stripeCode = [error.code, error.type].filter(Boolean).join(':').slice(0, 80);
+    return result;
+  };
   if (error.statusCode === 401 || error.type === 'StripeAuthenticationError') {
-    return new GuardianConsentError(503, 'Stripe did not accept the live secret key. Check that the Stripe key in Vercel is the live secret key for this Stripe account.');
+    return failure(503, 'Stripe did not accept the live secret key. Check that the Stripe key in Vercel is the live secret key for this Stripe account.');
   }
   if (error.statusCode === 403 || error.type === 'StripePermissionError') {
-    return new GuardianConsentError(503, 'The Stripe key does not have permission to start checkout. Use the live secret key, or allow Checkout Sessions and Customers access.');
+    return failure(503, 'The Stripe key does not have permission to start checkout. Use the live secret key, or allow Checkout Sessions and Customers access.');
   }
   if (error.code === 'testmode_charges_only'
     || error.code === 'account_inactive'
     || /live charges|test charges|activate your account|account.*(disabled|review|inactive|not.*active)|charges_enabled|not.*activated/i.test(message)) {
-    return new GuardianConsentError(503, 'Stripe has not activated live payments for this account yet. Finish Stripe account activation in your Stripe Dashboard, then try again.');
+    return failure(503, 'Stripe has not activated live payments for this account yet. Finish Stripe account activation in your Stripe Dashboard, then try again.');
   }
   if (/\blink\b/i.test(message) && /\bcard\b/i.test(message)) {
-    return new GuardianConsentError(503, 'Stripe Link needs card payments enabled. Enable Link in your Stripe payment method settings, then try again.');
+    return failure(503, 'Stripe Link needs card payments enabled. Enable Link in your Stripe payment method settings, then try again.');
   }
   if (error.type === 'StripeRateLimitError') {
-    return new GuardianConsentError(503, 'Stripe is busy right now. Wait a moment and try again.');
+    return failure(503, 'Stripe is busy right now. Wait a moment and try again.');
   }
-  return new GuardianConsentError(502, 'Stripe could not prepare the payment form. Please try again.');
+  return failure(502, 'Stripe could not prepare the payment form. Please try again.');
 }
 
 function requirementNames(value) {

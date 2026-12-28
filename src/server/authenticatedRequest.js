@@ -73,7 +73,10 @@ export function sendApiJson(res, statusCode, body) {
 
 export function sendApiFailure(res, error, label) {
   if (error instanceof GuardianConsentError) {
-    return sendApiJson(res, error.statusCode, { error: error.message });
+    return sendApiJson(res, error.statusCode, {
+      error: error.message,
+      ...(error.stripeCode ? { code: error.stripeCode } : {}),
+    });
   }
   const message = typeof error?.message === 'string'
     ? error.message.replace(/(sk|rk)_(live|test)_[A-Za-z0-9_]+/g, '[redacted]').replace(/whsec_[A-Za-z0-9_]+/g, '[redacted]').slice(0, 500)
