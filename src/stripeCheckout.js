@@ -57,6 +57,16 @@ async function getStripe() {
   return stripePromise;
 }
 
+/** Starts the Stripe.js download while the page finishes preparing, so the
+ *  first payment option opens without waiting for the script. */
+export async function preloadStripe() {
+  try {
+    return await getStripe();
+  } catch {
+    return null;
+  }
+}
+
 function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
   const checkoutState = useCheckoutElements();
   const [submitting, setSubmitting] = useState(false);

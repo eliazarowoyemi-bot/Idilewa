@@ -1,7 +1,7 @@
 import { CURRENCIES, formatMoney, getCurrency, getPlanQuote } from './billingCatalog.js';
 import './authDialogLoader.js';
 import { getCurrentUser, getSessionAccessToken, restoreAuthSession } from './supabaseClient.js';
-import { isStripeCheckoutConfigured, loadPaymentConfig, mountStripeCheckout } from './stripeCheckout.js';
+import { isStripeCheckoutConfigured, loadPaymentConfig, mountStripeCheckout, preloadStripe } from './stripeCheckout.js';
 
 const initialParams = new URLSearchParams(window.location.search);
 const CURRENCY_STORAGE_KEY = 'idilewa-currency';
@@ -59,6 +59,16 @@ let stripeMounted = false;
 let initializationAttempt = 0;
 let paymentSessionId = '';
 let unmountStripeCheckout;
+const checkoutSessions = new Map();
+const pendingCheckoutSessions = new Map();
+
+function checkoutSessionKey(method) {
+  return `${plan}|${billingPeriod}|${currency}|${method}`;
+}
+
+function localQuoteFor(nextPlan, nextBilling, nextCurrency) {
+  return getPlanQuote(nextPlan, nextBilling, nextCurrency);
+}
 
 if (currencySelect) {
   currencySelect.replaceChildren(...CURRENCIES.map((item) => {
@@ -102,25 +112,7 @@ async function readJson(response) {
   }
 }
 
-async function loadQuote() {
-  if (!['premium', 'family'].includes(plan) || !['monthly', 'yearly'].includes(billingPeriod)) {
-    throw new Error('Choose A Valid Paid Plan And Billing Cycle From The Pricing Page.');
-  }
-  if (!getCurrency(currency)) currency = 'USD';
-  const response = await fetch(`/api/payments/quote?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}&currency=${encodeURIComponent(currency)}`, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-  });
-  const result = await readJson(response);
-  if (!response.ok) throw new Error(result?.error || 'The selected plan could not be confirmed.');
-  if (result?.planId !== plan || result?.billingPeriod !== billingPeriod
-    || !Number.isSafeInteger(result?.amountMinorUnits) || result.amountMinorUnits <= 0
-    || !getCurrency(result.currency)
-    || !getCurrency(result.chargeCurrency)
-    || !Number.isSafeInteger(result?.chargeAmountMinorUnits) || result.chargeAmountMinorUnits <= 0) {
-    throw new Error('The Server Returned An Invalid Subscription Quote.');
-  }
-
+function applyQuote(result) {
   quote = result;
   currency = result.currency;
   planSelect.value = plan;
@@ -147,6 +139,28 @@ async function loadQuote() {
       ? ''
       : `Stripe charges your card in ${result.chargeCurrency}: ${chargedAmount}. Naira payments are converted at checkout.`;
   }
+}
+
+async function loadQuote() {
+  if (!['premium', 'family'].includes(plan) || !['monthly', 'yearly'].includes(billingPeriod)) {
+    throw new Error('Choose A Valid Paid Plan And Billing Cycle From The Pricing Page.');
+  }
+  if (!getCurrency(currency)) currency = 'USD';
+  const response = await fetch(`/api/payments/quote?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}&currency=${encodeURIComponent(currency)}`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const result = await readJson(response);
+  if (!response.ok) throw new Error(result?.error || 'The selected plan could not be confirmed.');
+  if (result?.planId !== plan || result?.billingPeriod !== billingPeriod
+    || !Number.isSafeInteger(result?.amountMinorUnits) || result.amountMinorUnits <= 0
+    || !getCurrency(result.currency)
+    || !getCurrency(result.chargeCurrency)
+    || !Number.isSafeInteger(result?.chargeAmountMinorUnits) || result.chargeAmountMinorUnits <= 0) {
+    throw new Error('The Server Returned An Invalid Subscription Quote.');
+  }
+
+  applyQuote(result);
 }
 
 function updateCheckoutUrl() {
@@ -317,9 +331,17 @@ async function refreshQuote() {
   const previousPlan = plan;
   const previousBillingPeriod = billingPeriod;
   const previousCurrency = currency;
+  const previousQuote = quote;
   plan = planSelect.value;
   billingPeriod = billingSelect.value;
   if (currencySelect) currency = currencySelect.value;
+  // Prices come from the shared catalogue, so the new total shows at once and
+  // the server quote confirms it underneath.
+  const optimistic = localQuoteFor(plan, billingPeriod, currency);
+  if (optimistic) {
+    applyQuote(optimistic);
+    updateCheckoutUrl();
+  }
   planSelect.disabled = true;
   billingSelect.disabled = true;
   if (currencySelect) currencySelect.disabled = true;
@@ -352,6 +374,8 @@ async function refreshQuote() {
     planSelect.value = previousPlan;
     billingSelect.value = previousBillingPeriod;
     if (currencySelect) currencySelect.value = previousCurrency;
+    if (previousQuote) applyQuote(previousQuote);
+    updateCheckoutUrl();
     showStatus(error instanceof Error ? error.message : 'The selected price could not be refreshed.', 'error');
   } finally {
     planSelect.disabled = checkoutComplete;
@@ -425,17 +449,13 @@ async function verifyReturn(sessionId) {
   return 'pending';
 }
 
-async function startCheckout() {
-  if (submitting || checkoutComplete || !quote) return;
-  if (getCurrentUser()?.role !== 'parent') return;
-  const requestedMethod = paymentMethod;
-  if (requestedMethod === 'bank') return;
-
-  submitting = true;
-  applyPaymentMethod();
-  setCardNotice('Preparing secure payment form…');
-  showStatus('');
-  try {
+function requestCheckoutSession(method) {
+  const key = checkoutSessionKey(method);
+  const cached = checkoutSessions.get(key);
+  if (cached) return Promise.resolve(cached);
+  const pending = pendingCheckoutSessions.get(key);
+  if (pending) return pending;
+  const request = (async () => {
     const token = await getSessionAccessToken();
     const response = await fetch('/api/payments/checkout', {
       method: 'POST',
@@ -448,7 +468,7 @@ async function startCheckout() {
         plan,
         billingPeriod,
         currency,
-        paymentMethod: requestedMethod,
+        paymentMethod: method,
       }),
       cache: 'no-store',
     });
@@ -457,21 +477,53 @@ async function startCheckout() {
     if (typeof result.clientSecret !== 'string' || typeof result.sessionId !== 'string') {
       throw new Error('The Secure Payment Form Could Not Be Prepared. Please Try Again.');
     }
-    if (requestedMethod !== paymentMethod) return;
+    const session = { clientSecret: result.clientSecret, sessionId: result.sessionId };
+    checkoutSessions.set(key, session);
+    return session;
+  })().finally(() => {
+    pendingCheckoutSessions.delete(key);
+  });
+  pendingCheckoutSessions.set(key, request);
+  return request;
+}
+
+function primeCheckoutSession(method) {
+  if (!method || method === 'bank' || !PAYMENT_METHODS[method]) return;
+  if (!parentReady || !quote || checkoutComplete || submitting) return;
+  if (getCurrentUser()?.role !== 'parent') return;
+  if (currency !== quote.currency) return;
+  // Warm the next payment option while the pointer or focus moves to it.
+  void requestCheckoutSession(method).catch(() => {});
+}
+
+async function startCheckout() {
+  if (submitting || checkoutComplete || !quote) return;
+  if (getCurrentUser()?.role !== 'parent') return;
+  const requestedMethod = paymentMethod;
+  if (requestedMethod === 'bank') return;
+  const requestKey = checkoutSessionKey(requestedMethod);
+
+  submitting = true;
+  applyPaymentMethod();
+  setCardNotice('Preparing secure payment form…');
+  showStatus('');
+  try {
+    const session = await requestCheckoutSession(requestedMethod);
+    if (requestedMethod !== paymentMethod || requestKey !== checkoutSessionKey(requestedMethod)) return;
 
     checkoutCreated = true;
-    paymentSessionId = result.sessionId;
+    paymentSessionId = session.sessionId;
     stripeCheckout.hidden = false;
     unmountStripeCheckout?.();
     unmountStripeCheckout = undefined;
     stripeMounted = false;
     setCardNotice('');
     unmountStripeCheckout = await mountStripeCheckout(stripePaymentMount, {
-      clientSecret: result.clientSecret,
-      sessionId: result.sessionId,
+      clientSecret: session.clientSecret,
+      sessionId: session.sessionId,
       method: requestedMethod,
       amount: formatMoney(quote.chargeAmountMinorUnits, quote.chargeCurrency),
-      onComplete: () => verifyReturn(result.sessionId),
+      onComplete: () => verifyReturn(session.sessionId),
       onError: (message) => showStatus(message, 'error', 'verify'),
     });
     stripeMounted = true;
@@ -509,8 +561,28 @@ async function initialize() {
   paymentSessionId = sessionId || '';
   applyPaymentMethod();
 
+  const local = localQuoteFor(plan, billingPeriod, currency);
+  if (!local) {
+    showPreparationError(new Error('Choose A Valid Paid Plan And Billing Cycle From The Pricing Page.'));
+    return;
+  }
+  quote = local;
+  applyQuote(local);
+  updateCheckoutUrl();
+  // Show the order and the payment options at once. The secure services load
+  // underneath instead of holding the whole page back.
+  checkoutLoading.hidden = true;
+  checkoutContent.hidden = false;
+  paymentMethodPanel.hidden = false;
+  setCardNotice('Checking your sign-in…');
+
+  const configPromise = loadPaymentConfig();
+  void preloadStripe();
+  const authPromise = restoreAuthSession().catch(() => null);
+  const quotePromise = loadQuote();
+
   try {
-    const config = await loadPaymentConfig();
+    const [config, restoredUser] = await Promise.all([configPromise, authPromise, quotePromise]);
     bankTransfer = {
       available: config?.bankTransfer?.available === true,
       bankName: config?.bankTransfer?.bankName || '',
@@ -527,8 +599,6 @@ async function initialize() {
     if (!(await isStripeCheckoutConfigured()) && !(checkoutState === 'success' && sessionId)) {
       throw new Error('Secure Payment Is Not Ready Yet. Please Try Again In A Moment Or Contact Support.');
     }
-    await loadQuote();
-    const restoredUser = await restoreAuthSession();
     if (attempt !== initializationAttempt) return;
     const user = restoredUser || getCurrentUser();
     signedInUser = user || null;
@@ -603,5 +673,13 @@ paymentMethodTabs?.addEventListener('click', (event) => {
   if (!tab || tab.disabled) return;
   selectPaymentMethod(tab.dataset.paymentMethod);
 });
+
+function primeMethodFromEvent(event) {
+  const tab = event.target instanceof Element ? event.target.closest('[data-payment-method]') : null;
+  if (tab) primeCheckoutSession(tab.dataset.paymentMethod);
+}
+paymentMethodTabs?.addEventListener('pointerover', primeMethodFromEvent);
+paymentMethodTabs?.addEventListener('focusin', primeMethodFromEvent);
+paymentMethodTabs?.addEventListener('touchstart', primeMethodFromEvent, { passive: true });
 
 void initialize();

@@ -38,6 +38,8 @@ function init() {
     return TIERS[planSelect.value] ? planSelect.value : 'premium';
   }
 
+  let renderedTier = '';
+
   function renderCard(tier) {
     const meta = TIERS[tier];
     if (cardName) cardName.textContent = meta.name;
@@ -47,7 +49,12 @@ function init() {
       const period = billingText?.textContent?.trim() || '';
       cardPrice.textContent = price ? `${price} ${period}`.trim() : '';
     }
-    benefitsList.replaceChildren(...meta.benefits.map((item) => el('li', '', item)));
+    // Rebuild the benefit rows only when the tier changes, so a price update
+    // never replaces the list and makes the card jump.
+    if (renderedTier !== tier) {
+      renderedTier = tier;
+      benefitsList.replaceChildren(...meta.benefits.map((item) => el('li', '', item)));
+    }
   }
 
   function animateChange(tier) {

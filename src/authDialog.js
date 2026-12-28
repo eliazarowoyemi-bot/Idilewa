@@ -400,7 +400,8 @@ function mfaPanel() {
 function finishAccount(role, user, message, dashboard) {
   state.mfa = null;
   state.pendingAccount = null;
-  setAccountReady(role, user, message);
+  // Go straight to the account's page. Do not flash a welcome panel first.
+  state.result = null;
   continueToDashboard(dashboard);
 }
 
