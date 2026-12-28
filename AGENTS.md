@@ -241,6 +241,10 @@ Plans and checkout exist only as standalone pages. The app shell redirects `#/pr
 - Bank details saved in Vercel do not activate Stripe. Card and Link still use Stripe, and they only charge when the Stripe account reports `charges_enabled: true`. Check it with `GET /api/payments/config?diagnose=1`; the account's bank and payout details belong in the Stripe Dashboard, not Vercel.
 - The payment tables accept ngn and usd by default. Apply `supabase/migrations/20261226140000_checkout_currencies.sql` before selling in GBP, EUR, JPY, CAD or AUD by card; without it the payment row fails its currency constraint.
 
+## Stripe Checkout
+
+- The live Stripe account has Managed Payments enabled by default. Stripe rejects `allowed_payment_method_types` with an invalid-request error while that mode is on, so `buildStripeCheckoutSessionParams` sets `managed_payments: { enabled: false }` on every Checkout Session. Keep that flag with the payment-method filter; without it the card form cannot start and every checkout attempt returns 502.
+
 ## Family Task Delivery
 
 A task is written to `family_tasks` first and delivered second, in `deliverAssignment` (`src/server/familyTasksHandler.js`). The dashboard notification is the fallback that always works; email is the extra.
