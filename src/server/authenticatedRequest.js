@@ -76,7 +76,6 @@ export function sendApiFailure(res, error, label) {
     return sendApiJson(res, error.statusCode, {
       error: error.message,
       ...(error.stripeCode ? { code: error.stripeCode } : {}),
-      ...(error.stripeDetail ? { detail: error.stripeDetail } : {}),
     });
   }
   const message = typeof error?.message === 'string'

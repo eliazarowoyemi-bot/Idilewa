@@ -192,7 +192,6 @@ export function describeCheckoutStripeError(error) {
   const failure = (statusCode, publicMessage) => {
     const result = new GuardianConsentError(statusCode, publicMessage);
     result.stripeCode = [error.code, error.type].filter(Boolean).join(':').slice(0, 80);
-    result.stripeDetail = redactStripeSecrets(error.message).slice(0, 300);
     return result;
   };
   if (error.statusCode === 401 || error.type === 'StripeAuthenticationError') {
@@ -482,6 +481,10 @@ export function buildStripeCheckoutSessionParams({ attempt, quote, origin, strip
     ui_mode: 'elements',
     mode: 'subscription',
     allowed_payment_method_types: PAYMENT_METHOD_TYPES[method],
+    // This Stripe account has Managed Payments enabled by default. Stripe rejects
+    // allowed_payment_method_types when that merchant-of-record mode is on, so
+    // disable it and keep the payment-method filter the page asks for.
+    managed_payments: { enabled: false },
     line_items: [{
       quantity: 1,
       price_data: {

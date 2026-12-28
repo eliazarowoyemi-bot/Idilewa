@@ -186,6 +186,7 @@ test('embedded subscription checkout uses USD and allows card, US bank account, 
   assert.equal(params.mode, 'subscription');
   assert.equal(params.customer, 'cus_test_customer');
   assert.deepEqual(params.allowed_payment_method_types, ['card', 'us_bank_account', 'link']);
+  assert.equal(params.managed_payments.enabled, false, 'Managed Payments must be disabled for the method filter to work');
   assert.equal(params.metadata.payment_method, 'other');
   assert.equal(params.line_items[0].price_data.currency, 'usd');
   assert.equal(params.line_items[0].price_data.unit_amount, 1_299);
