@@ -844,8 +844,14 @@ function handleDialogClick(event) {
 function continueToDashboard(route) {
   // Footer and page content can otherwise flash while the next document
   // loads; the account is signed in, so the public footer is not useful here.
+  window.__idilewaAuthRedirecting = true;
   document.documentElement.classList.add('auth-redirecting');
   document.body.classList.add('auth-redirecting');
+  // Hide every footer right away, before the browser paints the hand-off.
+  document.querySelectorAll('footer').forEach((footer) => {
+    footer.style.display = 'none';
+  });
+  void document.body.offsetHeight;
   dialog.close('continue');
   window.location.assign(route === 'tutor-profile'
     ? '/educator-portal.html#/tutor-profile'

@@ -10759,15 +10759,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const data = await getRoleDashboard('/api/dashboard/child');
       if (getCurrentUser()?.id !== user.id) return;
       const next = Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [];
-      const before = JSON.stringify({ data: childDashboardData, meetings: childZoomMeetings });
+      const meetingsChanged = JSON.stringify(next) !== JSON.stringify(childZoomMeetings);
       childDashboardData = data && typeof data === 'object' ? data : {};
       childDashboardUserId = user.id;
       childDashboardError = '';
-      const changed = JSON.stringify({ data: childDashboardData, meetings: next }) !== before;
       childZoomMeetings = next;
       childZoomMeetingsLoaded = true;
       childZoomMeetingsUserId = user.id;
-      if (changed && parseLocation().page === 'profile') render();
+      if (meetingsChanged && parseLocation().page === 'profile') render();
     } catch (_) { /* keep the last loaded dashboard */ }
   }
 
