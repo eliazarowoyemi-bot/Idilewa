@@ -14,6 +14,8 @@ const completionSource = await readFile(new URL('../src/gameCompletion.js', impo
 const integrationSource = await readFile(new URL('../src/homepageArcadeIntegration.js', import.meta.url), 'utf8');
 const racerHtml = await readFile(new URL('../public/games/turbo-racers.html', import.meta.url), 'utf8');
 const ludoHtml = await readFile(new URL('../public/games/balloon-ludo.html', import.meta.url), 'utf8');
+const phase3Source = await readFile(new URL('../src/phase3Experience.js', import.meta.url), 'utf8');
+const phase3Styles = await readFile(new URL('../styles/phase3-playground-stories.css', import.meta.url), 'utf8');
 const rootDirectory = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const plugin = createStandaloneAppPlugin(rootDirectory);
 
@@ -64,6 +66,15 @@ test('the legacy Kids Arcade route opens the shared Code Playground catalogue', 
 test('the academy merges the game-vocabulary accordion into the coding challenges', () => {
   assert.match(indexHtml, /Game Words &amp; Translations · Àwọn Ọ̀rọ̀ Eré/);
   assert.match(indexHtml, /<details class="id-approved-accordion">/);
+});
+
+test('the game arena has one set of tools and plays words through the studio voice', () => {
+  assert.doesNotMatch(phase3Source, /p3-arena-dock|p3ArenaDock/);
+  assert.doesNotMatch(phase3Styles, /p3-arena-dock/);
+  assert.match(phase3Source, /import \{ synthesizeSpeech \} from '\.\/voiceClient\.js'/);
+  assert.match(phase3Source, /synthesizeSpeech\(\{ text: phrase, language: LANGUAGE_CODES\[lang\] \|\| 'yo'/);
+  assert.match(phase3Source, /'Yorùbá': 'yo'/);
+  assert.match(phase3Source, /data-p3-open-sheet="vocab"/);
 });
 
 test('both supplied game pages parse and report only completed-run progress', () => {

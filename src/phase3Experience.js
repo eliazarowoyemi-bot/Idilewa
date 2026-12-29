@@ -9,6 +9,7 @@
  */
 
 import { createAnimatedMascotMarkup } from './mascotCompanion.js';
+import { synthesizeSpeech } from './voiceClient.js';
 import {
   V5_ASSETS,
   V5_GAMES,
@@ -200,6 +201,16 @@ const VOICE_CODES = {
   'Swahili': 'sw-KE',
 };
 
+const LANGUAGE_CODES = {
+  'Yorùbá': 'yo',
+  'Igbo': 'ig',
+  'Hausa': 'ha',
+  'Swahili': 'sw',
+};
+
+let activeWordAudio = null;
+let activeWordUrl = '';
+
 const byId = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -213,11 +224,54 @@ function normalizeLang(name) {
   return 'Yorùbá';
 }
 
-function speakWord(text, lang) {
-  if (!('speechSynthesis' in window) || !text) return;
+async function speakWord(text, lang) {
+  const phrase = String(text ?? '').trim();
+  if (!phrase) return;
+  if (activeWordAudio) {
+    activeWordAudio.pause();
+    activeWordAudio = null;
+  }
+  if (activeWordUrl) {
+    URL.revokeObjectURL(activeWordUrl);
+    activeWordUrl = '';
+  }
   try {
-    const u = new SpeechSynthesisUtterance(text);
-    const code = VOICE_CODES[lang] || 'en-US';
+    const controller = new AbortController();
+    let timeoutId = 0;
+    const timeout = new Promise((_, reject) => {
+      timeoutId = window.setTimeout(() => {
+        controller.abort();
+        reject(new Error('The voice service took too long.'));
+      }, 8_000);
+    });
+    let blob;
+    try {
+      blob = await Promise.race([
+        synthesizeSpeech({ text: phrase, language: LANGUAGE_CODES[lang] || 'yo', signal: controller.signal }),
+        timeout,
+      ]);
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+    const objectUrl = URL.createObjectURL(blob);
+    activeWordUrl = objectUrl;
+    activeWordAudio = new Audio(objectUrl);
+    activeWordAudio.addEventListener('ended', () => {
+      if (activeWordUrl === objectUrl) {
+        activeWordAudio = null;
+        URL.revokeObjectURL(objectUrl);
+        activeWordUrl = '';
+      }
+    }, { once: true });
+    await activeWordAudio.play();
+    return;
+  } catch {
+    /* Fall back to the device voice when the studio voice is unreachable. */
+  }
+  if (!('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(phrase);
+    const code = VOICE_CODES[lang] || 'yo-NG';
     u.lang = code;
     u.rate = 0.9;
     window.speechSynthesis.cancel();
@@ -451,14 +505,6 @@ export function initPhase3Experience(ctx = {}) {
   vocabDrawer.setAttribute('aria-modal', 'true');
   vocabDrawer.setAttribute('aria-label', 'Game words vocabulary drawer');
   document.body.append(vocabDrawer);
-
-  const arenaDock = document.createElement('div');
-  arenaDock.className = 'p3-arena-dock';
-  arenaDock.id = 'p3ArenaDock';
-  arenaDock.innerHTML = `
-    <button type="button" class="p3-arena-tool-btn" data-p3-open-sheet="how">📖 How to play</button>
-    <button type="button" class="p3-arena-tool-btn" data-p3-open-sheet="vocab">🌍 Game Words</button>`;
-  document.body.append(arenaDock);
 
   const codeLab = byId('codeLab');
   let arenaBar = null;
@@ -716,7 +762,7 @@ export function initPhase3Experience(ctx = {}) {
 
       const speakBtn = target.closest('[data-p3-story-speak]');
       if (speakBtn) {
-        speakWord(speakBtn.getAttribute('data-p3-story-speak') || '', heritageLang);
+        void speakWord(speakBtn.getAttribute('data-p3-story-speak') || '', heritageLang);
         return;
       }
 
@@ -832,7 +878,7 @@ export function initPhase3Experience(ctx = {}) {
 
     const vSpeak = target.closest('[data-p3-vocab-speak]');
     if (vSpeak) {
-      speakWord(
+      void speakWord(
         vSpeak.getAttribute('data-p3-vocab-speak') || '',
         vSpeak.getAttribute('data-p3-vocab-code') || getLang(),
       );

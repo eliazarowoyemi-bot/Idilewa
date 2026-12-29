@@ -479,32 +479,6 @@
   border: 2px solid var(--p1-border) !important;
 }
 
-/* Persistent Bottom Action Strip inside Arena Mode */
-.p3-arena-dock {
-  display: none;
-  position: fixed;
-  left: 50%;
-  bottom: 72px;
-  transform: translateX(-50%);
-  z-index: 900;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--p3-radius-pill);
-  background: var(--p1-surface);
-  border: 2px solid var(--p1-border-strong);
-  box-shadow: var(--p3-shadow-soft);
-}
-
-@media (min-width: 768px) {
-  .p3-arena-dock {
-    bottom: 20px;
-  }
-}
-
-body.app-game-mode .p3-arena-dock {
-  display: inline-flex;
-}
-
 /* Collapsible "How to play" Bottom Sheet */
 .p3-sheet-backdrop {
   position: fixed;

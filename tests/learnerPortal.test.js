@@ -83,6 +83,10 @@ test('the header initials open an account menu and the profile photo opens a hea
   assert.match(portalSource, /id="identityDropdown"/);
   assert.match(portalSource, /data-page="profile">My Profile</);
   assert.match(portalSource, /data-page="profile" data-focus="settings">Settings</);
+  assert.match(portalSource, /role="menuitem" data-action="signout" class="danger">Sign Out</);
+  assert.doesNotMatch(portalSource, /<button type="button" data-action="signout" class="danger">Sign Out<\/button>\s*<\/header>/);
+  const dropdown = portalSource.slice(portalSource.indexOf('identityDropdown'), portalSource.indexOf('</header>'));
+  assert.ok(dropdown.includes('data-action="signout"'), 'sign out sits inside the account menu');
   assert.doesNotMatch(workspaceSource, /id: 'profile', label: 'My Profile'/);
   assert.match(workspaceSource, /case 'toggle-account-menu':/);
   assert.match(workspaceSource, /case 'change-avatar':/);
