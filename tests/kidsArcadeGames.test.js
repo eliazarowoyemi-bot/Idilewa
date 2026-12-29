@@ -77,6 +77,13 @@ test('the game arena has one set of tools and plays words through the studio voi
   assert.match(phase3Source, /data-p3-open-sheet="vocab"/);
 });
 
+test('game word cards play through the Plotweaver studio voice, not the device voice', () => {
+  assert.ok((indexHtml.match(/\/api\/plotweaver\/speech/g) || []).length >= 5);
+  assert.doesNotMatch(indexHtml, /new SpeechSynthesisUtterance\((?:tr|translated)\)/);
+  assert.doesNotMatch(indexHtml, /Device voice availability varies/);
+  assert.match(indexHtml, /Tap a word to hear it in the studio voice\./);
+});
+
 test('both supplied game pages parse and report only completed-run progress', () => {
   assert.match(racerHtml, /<title>Ìdíléwa Turbo Racers<\/title>/);
   assert.match(racerHtml, /game:'turbo-racers',outcome:win\?'won':'finished'/);
