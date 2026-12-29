@@ -359,6 +359,13 @@ The first is used by `vercel dev`; the second is used by `npm run dev`. Keep the
 production Site URL set to `https://idilewa.com` and allow
 `https://idilewa.com/auth-callback.html` as well.
 
+Google's account chooser shows the OAuth consent screen's **App name**, not
+Idilewa's page title. If that field is blank, Google shows the redirect host
+(`jimiykxrjetomvpeoaeu.supabase.co`). Set the app name to `Idilewa` in the
+Google Cloud project that owns the OAuth client; see
+[`docs/google-oauth-branding.md`](docs/google-oauth-branding.md). Verify it with
+`npm run check:google-branding`.
+
 For local Stripe CLI testing, start
 `vercel dev`, then run:
 

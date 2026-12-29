@@ -33,7 +33,6 @@ const NAVIGATION_DESTINATIONS = [
   ]],
   ['Family', [
     ['/parents.html', 'For Families'],
-    ['/tutors', 'Find a Tutor'],
     ['/family-tasks.html', 'Family Tasks'],
     ['/tutor-login.html', 'Tutorship'],
   ]],
@@ -731,8 +730,8 @@ function setupStickyHeader() {
 }
 
 function setupReveal() {
-  // Tutor cards stay visible at all times. A missed reveal left them at
-  // opacity 0, so the homepage looked like the teacher cards were gone.
+  // Reveal cards stay visible at all times. A missed reveal left them at
+  // opacity 0, so the page looked like the cards were gone.
   const items = Array.from(document.querySelectorAll('.featureTile, .id-card'));
   items.forEach((item, index) => {
     item.classList.add('id-reveal');

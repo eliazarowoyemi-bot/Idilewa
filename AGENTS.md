@@ -121,6 +121,7 @@ These are load-bearing. Do not remove them to make a change easier.
 - Signing failures are logged and swallowed. A broken photo must never take a dashboard down; the card shows initials instead.
 - `listRegisteredTutors` returns every tutor whose `tutor_directory_listed` is true (the column defaults to true, so it means "every tutor who joined, minus the ones who opted out"). Never bypass that flag to show a tutor who asked to stay hidden.
 - `/api/dashboard/child` returns `tutors` (approved connections) and `directory` (listed tutors not yet connected); both carry `avatarUrl`. `/api/dashboard/parent` returns `tutors` (approved) and `tutorDirectory`. `/api/dashboard/educator` returns `educator.avatarUrl` plus, for approved connections, `learnerBio`, `learnerAvatarUrl`, `parentName`, `parentBio` and `parentAvatarUrl`.
+- The public tutor directory is no longer rendered. The child and parent dashboards show approved connections only; the `directory` and `tutorDirectory` fields remain in the API for server-side use, but no page lists them.
 - A **pending** connection stays name-only in the tutor dashboard. `src/tutorDashboardMapping.js` copies family detail only when `status === 'approved'`, which is the promise the consent copy makes to parents. Do not widen it.
 - `src/server/familyDirectory.js` builds the reverse view: every parent who signed up, with their learners. `/api/dashboard/educator` returns it as `families`. Only display name, bio, photo and each learner's name, age group and bio leave the server — a guardian email is used to match a claimed learner account and is never returned. Both tutor pages (`educator-portal.html`, `tutor-workspace.html`) render it as the "Registered Families" section.
 
@@ -131,10 +132,10 @@ These are load-bearing. Do not remove them to make a change easier.
 - Only the server reads that bucket. `publicVerification` returns `{ verified, badge, permission, reviewedAt }` and nothing else; document paths, reviewer notes and payment references never leave the API.
 - `/api/marketplace/tutors` returns `verified` first, then `tutors`. Only verified cards carry `badge: 'Verified tutor'`. Unverified tutors get `badge: ''` and `verified: false`, and the page must never render a badge for them.
 - `/api/verification/*` is tutor-only (`educator` or `tutor` role) except `config`. Reviewer routes (`queue`, `review`) require the `x-verification-admin` header to match `VERIFICATION_ADMIN_KEY`; when that variable is unset the routes answer 503 instead of falling open.
-- `tutors.html` is the public marketplace for parents and children; it is linked from the site nav, the parent dashboard tutor panel and the learner "Find a tutor" page. `tutor-verification.html` is the tutor-only requirements page and is linked from the tutor account menu (beside Profile & Availability and Sign out) and the tutor workspace header.
+- The public `tutors.html` marketplace page was removed. `/tutors` and `/tutors.html` permanently redirect to `/journey`, and no nav, dashboard or learner page links to a tutor directory. `tutor-verification.html` remains the tutor-only requirements page and is linked from the tutor account menu (beside Profile & Availability and Sign out) and the tutor workspace header.
 - The journey to keep intact: register → application → admin review → teaching permission → badge → parent approval → booking → classroom. Teaching permission is granted per audience (`child`, `adult`); the badge needs the fee, the documents and the approval together.
 - The Vercel Hobby plan allows **12 serverless functions per deployment**, and `api/` already holds twelve. A new endpoint therefore cannot ship as its own file: add it to an existing router and rewrite the public URL in `vercel.json`. `tests/serverlessFunctionBudget.test.js` fails the suite when the count grows.
-- `/api/marketplace/tutors` and `/api/verification/:action` are rewritten onto `api/dashboard/[...path].js`, which dispatches them before its dashboard routes. The `[...path]` catch-all matches **one** path segment only, so the rewrites collapse the public URL into a single segment and pass the verification action as `?action=`. Keep that dispatch order; the client keeps calling the clean URLs.
+- `/api/marketplace/tutors` and `/api/verification/:action` are rewritten onto `api/dashboard/[...path].js`, which dispatches them before its dashboard routes. The `[...path]` catch-all matches **one** path segment only, so the rewrites collapse the public URL into a single segment and pass the verification action as `?action=`. Keep that dispatch order; the marketplace URL remains available server-side but has no client UI, and verification clients keep calling the clean URL.
 - `nativeAppPages` in `src/standaloneAppRoutes.js` decides which HTML files build as real pages. A route missing from that set is replaced with a redirect stub, so add new pages there as well as in `vite.config.js`.
 
 
@@ -187,6 +188,14 @@ git config --local --add credential.helper '!f() { test "$1" = get || return 0; 
 ```
 
 Re-apply that in a fresh workspace before pushing.
+
+## Google Sign-In Branding
+
+- Google's account chooser shows the **OAuth consent screen app name**, not Idilewa's page title. When that field is blank, Google falls back to the OAuth redirect host (`jimiykxrjetomvpeoaeu.supabase.co`).
+- The live OAuth client is `73191114288-nrrs9l5no0rck0idh15mql9smeib73or.apps.googleusercontent.com` in Google Cloud project `73191114288`. Set **App name** to `Idilewa`; add `idilewa.com` as an authorized domain.
+- Do not try to set the name with an `app_name` query parameter. Google ignores it; the setting is owned by Google Cloud.
+- Runbook: `docs/google-oauth-branding.md`. Verify with `npm run check:google-branding`.
+- A Supabase custom auth domain such as `auth.idilewa.com` removes `*.supabase.co` from the redirect too. Only change `VITE_SUPABASE_URL` after the domain resolves and serves Supabase Auth.
 
 ## Support Messaging
 

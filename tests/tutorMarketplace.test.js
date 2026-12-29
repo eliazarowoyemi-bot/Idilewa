@@ -61,26 +61,6 @@ test('a broken or empty directory produces an empty marketplace', () => {
   assert.deepEqual(buildMarketplace(null, null).total, 0);
 });
 
-test('the marketplace page renders the blue tick only for paid and verified tutors', () => {
-  const page = readFileSync(new URL('../tutors.html', import.meta.url), 'utf8');
-  assert.match(page, /\/api\/marketplace\/tutors/);
-  assert.match(page, /id="tutor-grid"/);
-  assert.match(page, /\$\{tutor\.badged \? ` \$\{tickMarkup\(\)\}` : ''\}/, 'the tick is gated on the paid badge');
-  assert.doesNotMatch(page, /Badged tutor|Verified tutor|Registered tutor/, 'a card carries the tick, never a category label');
-  assert.doesNotMatch(page, /Verified And Badged Tutors|Still Verifying|id="verified-band"/, 'one list, no tier headings');
-  assert.match(page, /const badged = verified\.filter\(\(tutor\) => tutor\?\.badged === true\)/, 'paid tutors lead the list');
-});
-
-test('a family can open a tutor profile from the marketplace and see the tier', () => {
-  const page = readFileSync(new URL('../tutors.html', import.meta.url), 'utf8');
-  assert.match(page, /id="profile-dialog"/, 'the profile has somewhere to open');
-  assert.match(page, /data-profile="\$\{esc\(tutor\.id\)\}"/, 'the card is a trigger');
-  assert.match(page, /function openProfile\(id\)/);
-  assert.match(page, /const statusExplanation = \(tutor\) =>/);
-  assert.match(page, /location\.hash\.startsWith\('#tutor-'\)/, 'a profile can be linked to directly');
-  assert.match(page, /els\.profileDialog\.showModal\(\)/);
-});
-
 test('the parent dashboard card opens the same profile', () => {
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /data-action="family-tutor-profile"/, 'the card must be clickable');
@@ -125,19 +105,29 @@ test('the verification page is linked where the tutor finds settings and sign ou
   assert.ok(workspace.indexOf('href="/tutor-verification"') < workspace.indexOf('data-action="signout"'));
 });
 
-test('parents and children can reach the marketplace', () => {
+test('the public tutor marketplace is not linked from the app', () => {
   const nav = readFileSync(new URL('../src/siteNav.js', import.meta.url), 'utf8');
-  assert.match(nav, /\['\/tutors', 'Find a Tutor'\]/);
+  assert.doesNotMatch(nav, /\['\/tutors', 'Find a Tutor'\]/);
+  assert.doesNotMatch(nav, /\/tutors\b/);
 
   const parent = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  assert.match(parent, /href="\/tutors">Tutor marketplace/);
+  assert.doesNotMatch(parent, /Tutor marketplace|href="\/tutors|Open in the marketplace/);
 
   const learner = readFileSync(new URL('../src/learnerWorkspace.js', import.meta.url), 'utf8');
-  assert.match(learner, /href="\/tutors">Browse the tutor marketplace/);
+  assert.doesNotMatch(learner, /Browse the tutor marketplace|href="\/tutors|directoryPage/);
 
   const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
-  assert.match(vite, /'tutors'/);
+  assert.doesNotMatch(vite, /'tutors'/);
   assert.match(vite, /'tutor-verification'/);
+});
+
+test('the app shell keeps a Tutor card and rail entry without reopening the marketplace', () => {
+  const shell = readFileSync(new URL('../src/homeAppShell.js', import.meta.url), 'utf8');
+  assert.match(shell, /\{ id: 'tutor', label: 'Tutor', icon: 'people', href: '\/tutor-signup' \}/);
+  assert.match(shell, /<h2>Tutor<\/h2>/);
+  assert.match(shell, /<strong>Tutor<\/strong>/);
+  assert.match(shell, /<a class="app-btn app-btn--soft" href="\/tutor-signup">Become a Tutor<\/a>/);
+  assert.doesNotMatch(shell, /data-app-goto="tutors"|href="\/tutors"/);
 });
 
 test('both dashboards carry the verified flag into their tutor cards', () => {

@@ -3678,8 +3678,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   const CHILD_DASHBOARD_NAV = [
     { section: 'overview', label: 'Overview', icon: 'home' },
-    { section: 'tutors', label: 'Find a tutor', icon: 'search' },
-    { section: 'my-tutors', label: 'My tutors', icon: 'people' },
+      { section: 'my-tutors', label: 'My tutors', icon: 'people' },
     { section: 'requests', label: 'Connection requests', icon: 'send' },
     { section: 'lessons', label: 'Lessons', icon: 'video' },
     { section: 'progress', label: 'Progress', icon: 'chart' },
@@ -3699,67 +3698,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     return `#/profile?section=${encodeURIComponent(section)}`;
   }
 
-  function childAllTutors(data) {
-    const tutors = Array.isArray(data?.tutors) ? data.tutors : [];
-    const directory = Array.isArray(data?.directory) ? data.directory : [];
-    const requests = Array.isArray(data?.requests) ? data.requests : [];
-    const connectedIds = new Set(tutors.map((tutor) => tutor.id).filter(Boolean));
-    const openStatusById = new Map();
-    for (const request of requests) {
-      if (request?.tutorId && ['pending', 'pending_guardian', 'approved'].includes(request.status)) {
-        if (!openStatusById.has(request.tutorId) || request.status === 'approved') {
-          openStatusById.set(request.tutorId, request.status);
-        }
-      }
-    }
-    const byId = new Map();
-    for (const tutor of directory) {
-      if (tutor?.id) byId.set(tutor.id, { ...(byId.get(tutor.id) || {}), ...tutor });
-    }
-    for (const tutor of tutors) {
-      if (tutor?.id) byId.set(tutor.id, { ...(byId.get(tutor.id) || {}), ...tutor });
-    }
-    for (const request of requests) {
-      if (request?.tutorId && request.tutor && !byId.has(request.tutorId)) {
-        byId.set(request.tutorId, {
-          id: request.tutorId,
-          name: request.tutor,
-          bio: '',
-          teachingFocus: '',
-          teachingLanguage: '',
-          avatarUrl: '',
-          registered: true,
-          verified: false,
-          badged: false,
-        });
-      }
-    }
-    return [...byId.values()]
-      .map((tutor) => ({
-        ...tutor,
-        connected: connectedIds.has(tutor.id) || openStatusById.get(tutor.id) === 'approved',
-        requestStatus: connectedIds.has(tutor.id)
-          ? 'approved'
-          : (openStatusById.get(tutor.id) || ''),
-      }))
-      .sort((a, b) => Number(Boolean(b.badged)) - Number(Boolean(a.badged))
-        || Number(Boolean(b.verified)) - Number(Boolean(a.verified))
-        || String(a.name || '').localeCompare(String(b.name || '')));
-  }
-
   function renderChildTutorCard(tutor) {
     const name = tutor.name || 'Tutor';
     const focus = [tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ');
-    const connected = tutor.connected === true || tutor.requestStatus === 'approved';
-    const pending = tutor.requestStatus === 'pending' || tutor.requestStatus === 'pending_guardian';
-    let action;
-    if (connected) {
-      action = `<a class="family-button family-button-outline" href="${childDashboardHref('my-tutors')}" data-route="profile" data-section="my-tutors">View my tutors ${icon('arrow', 14)}</a>`;
-    } else if (pending) {
-      action = `<span class="child-tutor-pending">${icon('check', 14)} ${tutor.requestStatus === 'pending_guardian' ? 'Waiting for guardian' : 'Request sent'}</span>`;
-    } else {
-      action = `<button type="button" class="family-button family-button-primary" data-action="child-request-tutor" data-id="${esc(tutor.id)}">Request tutor ${icon('send', 14)}</button>`;
-    }
+    const action = `<a class="family-button family-button-outline" href="${childDashboardHref('my-tutors')}" data-route="profile" data-section="my-tutors">View my tutors ${icon('arrow', 14)}</a>`;
     return `<article class="family-tutor-card child-tutor-card">
       ${renderTutorAvatar(tutor)}
       <div class="family-tutor-copy">
@@ -3772,42 +3714,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     </article>`;
   }
 
-  function renderChildTutorGroup({ eyebrow, title, copy, tutors, emptyCopy }) {
-    return `<section class="family-panel child-tutor-section" aria-label="${esc(title)}">
-      <div class="family-section-heading"><div><span class="family-eyebrow">${esc(eyebrow)}</span><h2>${esc(title)}</h2><p>${esc(copy)}</p></div></div>
-      ${tutors.length ? `<div class="family-tutor-grid">${tutors.map(renderChildTutorCard).join('')}</div>` : `<p class="family-empty-inline">${esc(emptyCopy)}</p>`}
-    </section>`;
-  }
-
   function childEmptyPanel(title, copy, action = '') {
     return `<section class="family-panel child-empty-panel"><div class="family-empty-card"><span>${icon('sparkles', 20)}</span><h2>${esc(title)}</h2><p>${esc(copy)}</p>${action}</div></section>`;
-  }
-
-  function renderChildTutorDirectory(data) {
-    if (childDashboardLoading && !childDashboardData) {
-      return '<section class="family-panel"><p class="family-empty-inline">Loading all tutors…</p></section>';
-    }
-    const allTutors = childAllTutors(data);
-    const badged = allTutors.filter((tutor) => tutor.badged);
-    const registered = allTutors.filter((tutor) => !tutor.badged);
-    const guardianApproval = data?.permissions?.requiresGuardianApproval !== false && data?.category === 'child';
-    return `<header class="family-page-heading"><div><span class="family-eyebrow">Find a tutor</span><h1>All available tutors</h1><p>Badged tutors come first, followed by every registered tutor on Idilewa.</p></div><div class="family-heading-actions"><button type="button" class="family-button family-button-outline" data-action="child-refresh-dashboard">${icon('refresh', 14)} Refresh tutors</button></div></header>
-      ${childDashboardError ? `<div class="family-data-state is-error" role="alert"><span>${esc(childDashboardError)}</span></div>` : ''}
-      ${renderChildTutorGroup({
-        eyebrow: 'Badged tutors',
-        title: 'Badged tutors',
-        copy: 'Every required document is on file and the badge fee is paid.',
-        tutors: badged,
-        emptyCopy: 'No badged tutors are listed right now. Every registered tutor is shown below.',
-      })}
-      ${renderChildTutorGroup({
-        eyebrow: 'Registered on Idilewa',
-        title: 'All registered tutors',
-        copy: 'Every other registered tutor. Badged tutors are listed first above.',
-        tutors: registered,
-        emptyCopy: 'No other registered tutors are listed right now.',
-      })}
-      <p class="family-privacy-note">${icon('lock', 14)} When you send a request, your tutor is emailed at once and gets a notification on their tutor dashboard.${guardianApproval ? ' Your parent or guardian also approves the connection first.' : ''}</p>`;
   }
 
   function renderChildOverview(data, learner) {
@@ -3815,14 +3723,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const requests = Array.isArray(data?.requests) ? data.requests : [];
     const progress = data?.progress || {};
     const pendingRequests = requests.filter((request) => ['pending', 'pending_guardian'].includes(request.status));
-    const allTutors = childAllTutors(data);
     const meetingList = (Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [])
       .filter((meeting) => meeting && !meeting.endedAt)
       .slice(0, 3);
     const requestRows = requests.slice(0, 4).map((request) => `<li class="child-list-row"><span class="family-request-icon">${icon('send', 14)}</span><div><strong>${esc(request.tutor || 'Tutor')}</strong><small>${esc(CHILD_REQUEST_STATUS_COPY[request.status] || request.status)}</small></div></li>`).join('');
-    const tutorPreview = allTutors.slice(0, 4).map((tutor) => `<li class="child-list-row"><span class="family-tutor-avatar">${esc(tutorInitials(tutor.name))}</span><div><strong>${esc(tutor.name || 'Tutor')}</strong><small>${tutor.badged ? 'Badged tutor' : tutor.verified ? 'Verified tutor' : 'Registered tutor'}</small></div></li>`).join('');
+    const tutorPreview = tutors.slice(0, 4).map((tutor) => `<li class="child-list-row"><span class="family-tutor-avatar">${esc(tutorInitials(tutor.name))}</span><div><strong>${esc(tutor.name || 'Tutor')}</strong><small>${tutor.badged ? 'Badged tutor' : tutor.verified ? 'Verified tutor' : 'Registered tutor'}</small></div></li>`).join('');
     const lessonRows = meetingList.map((meeting) => `<li class="child-list-row"><span class="family-activity-dot">${icon('video', 13)}</span><div><strong>${esc(meeting.topic || 'Zoom lesson')}</strong><small>${esc(meetingWhenText(meeting.startAt))} · ${esc(meetingStatusText(meeting))}</small></div></li>`).join('');
-    return `<header class="family-page-heading"><div><span class="family-eyebrow">Child dashboard</span><h1>Welcome back, ${esc(learner.name || 'Learner')}.</h1><p>Find a tutor, follow your requests and keep learning at your own pace.</p></div><div class="family-heading-actions"><a class="family-button family-button-primary" href="${childDashboardHref('tutors')}" data-route="profile" data-section="tutors">Find a tutor ${icon('arrow', 14)}</a></div></header>
+    return `<header class="family-page-heading"><div><span class="family-eyebrow">Child dashboard</span><h1>Welcome back, ${esc(learner.name || 'Learner')}.</h1><p>Follow your requests and keep learning at your own pace.</p></div></header>
       <div class="family-stat-grid child-stat-grid" aria-label="Learning statistics">
         <article class="family-stat-card"><span>${icon('people', 18)}</span><small>My tutors</small><strong>${tutors.length}</strong></article>
         <article class="family-stat-card"><span>${icon('send', 18)}</span><small>Open requests</small><strong>${pendingRequests.length}</strong></article>
@@ -3830,7 +3737,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <article class="family-stat-card"><span>${icon('star', 18)}</span><small>Practice points</small><strong>${Number(learner.points) || 0}</strong></article>
       </div>
       <div class="family-reference-primary-grid child-overview-grid">
-        <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Starting with badged tutors</span><h2>Tutors you can ask</h2></div><a class="family-text-link" href="${childDashboardHref('tutors')}" data-route="profile" data-section="tutors">See all tutors</a></div>${tutorPreview ? `<ul class="child-list">${tutorPreview}</ul>` : '<p class="family-empty-inline">No tutors are listed yet. Check again soon.</p>'}</section>
+        <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Your teaching team</span><h2>Your tutors</h2></div><a class="family-text-link" href="${childDashboardHref('my-tutors')}" data-route="profile" data-section="my-tutors">View my tutors</a></div>${tutorPreview ? `<ul class="child-list">${tutorPreview}</ul>` : '<p class="family-empty-inline">No approved tutors yet.</p>'}</section>
         <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Your requests</span><h2>Connection requests</h2></div><a class="family-text-link" href="${childDashboardHref('requests')}" data-route="profile" data-section="requests">View requests</a></div>${requestRows ? `<ul class="child-list">${requestRows}</ul>` : '<p class="family-empty-inline">You have not sent a tutor request yet.</p>'}</section>
       </div>
       <section class="family-panel"><div class="family-section-heading"><div><span class="family-eyebrow">Zoom lessons</span><h2>Your upcoming lessons</h2></div><a class="family-text-link" href="${childDashboardHref('lessons')}" data-route="profile" data-section="lessons">View lessons</a></div>${lessonRows ? `<ul class="child-list">${lessonRows}</ul>` : '<p class="family-empty-inline">No lessons scheduled yet. When your tutor plans a lesson it appears here.</p>'}</section>`;
@@ -3839,14 +3746,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderChildMyTutors(data) {
     const tutors = Array.isArray(data?.tutors) ? data.tutors : [];
     return `<header class="family-page-heading"><div><span class="family-eyebrow">My tutors</span><h1>Your approved tutors</h1><p>These tutors accepted your connection and can plan lessons with you.</p></div></header>
-      ${tutors.length ? `<div class="family-tutor-grid">${tutors.map((tutor) => renderChildTutorCard({ ...tutor, connected: true, requestStatus: 'approved' })).join('')}</div>` : childEmptyPanel('No approved tutors yet', 'Send a request from Find a tutor. Once your tutor and guardian approve, your tutor appears here.', `<a class="family-button family-button-primary" href="${childDashboardHref('tutors')}" data-route="profile" data-section="tutors">Find a tutor ${icon('arrow', 14)}</a>`)}`;
+      ${tutors.length ? `<div class="family-tutor-grid">${tutors.map((tutor) => renderChildTutorCard({ ...tutor, connected: true, requestStatus: 'approved' })).join('')}</div>` : childEmptyPanel('No approved tutors yet', 'When a tutor connects with you, they appear here.', `<a class="family-button family-button-primary" href="${childDashboardHref('overview')}" data-route="profile" data-section="overview">Back to overview ${icon('arrow', 14)}</a>`)}`;
   }
 
   function renderChildRequests(data) {
     const requests = Array.isArray(data?.requests) ? data.requests : [];
     if (!requests.length) {
       return `<header class="family-page-heading"><div><span class="family-eyebrow">Connection requests</span><h1>Your requests</h1><p>Track every tutor request you have sent.</p></div></header>
-        ${childEmptyPanel('No connection requests yet', 'Choose a tutor from Find a tutor and send your first request.', `<a class="family-button family-button-primary" href="${childDashboardHref('tutors')}" data-route="profile" data-section="tutors">Find a tutor ${icon('arrow', 14)}</a>`)}`;
+        ${childEmptyPanel('No connection requests yet', 'When a tutor invites you or your family connects with one, the request appears here.', `<a class="family-button family-button-primary" href="${childDashboardHref('overview')}" data-route="profile" data-section="overview">Back to overview ${icon('arrow', 14)}</a>`)}`;
     }
     return `<header class="family-page-heading"><div><span class="family-eyebrow">Connection requests</span><h1>Your requests</h1><p>Your tutor is emailed and notified as soon as you send a request.</p></div></header>
       <section class="family-panel"><ul class="child-list">${requests.map((request) => `<li class="child-list-row"><span class="family-request-icon">${icon('send', 14)}</span><div><strong>${esc(request.tutor || 'Tutor')}</strong><small>${esc(CHILD_REQUEST_STATUS_COPY[request.status] || request.status)}${request.requestedAt ? ` · ${esc(meetingWhenText(request.requestedAt))}` : ''}</small>${request.status === 'pending_guardian' ? '<small>Your guardian decides first. Your tutor has been notified.</small>' : ''}${request.message ? `<small>Your note: ${esc(request.message)}</small>` : ''}</div><span class="child-status-pill child-status-${esc(request.status || 'pending')}">${esc(CHILD_REQUEST_STATUS_COPY[request.status] || request.status || 'Pending')}</span></li>`).join('')}</ul></section>`;
@@ -3899,7 +3806,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderChildDashboardSection(section, data, learner) {
-    if (section === 'tutors') return renderChildTutorDirectory(data);
     if (section === 'my-tutors') return renderChildMyTutors(data);
     if (section === 'requests') return renderChildRequests(data);
     if (section === 'lessons') return renderChildLessons(data);
@@ -3974,30 +3880,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         : body;
     }
     return renderChildDashboardWorkspace(section, content, data);
-  }
-
-  function openChildTutorRequestModal(educatorId) {
-    const tutor = childAllTutors(childDashboardData).find((item) => item.id === educatorId);
-    if (!tutor) {
-      showToast('That tutor is no longer available. Refresh the tutor list and try again.', 'error');
-      return;
-    }
-    const guardianApproval = childDashboardData?.permissions?.requiresGuardianApproval !== false && childDashboardData?.category === 'child';
-    const root = document.getElementById('modal-root');
-    if (!root) return;
-    root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal child-request-modal" role="dialog" aria-modal="true" aria-labelledby="childRequestTitle">
-      <button class="modal-close icon-button" data-action="close-modal" aria-label="Close tutor request">${icon('close', 19)}</button>
-      <div class="family-tutor-modal-top">${renderTutorAvatar(tutor)}<div><span class="section-kicker">Tutor request</span><h2 id="childRequestTitle" tabindex="-1">Request ${esc(tutor.name || 'a tutor')}</h2><p>${esc([tutor.teachingFocus, tutor.teachingLanguage].filter(Boolean).join(' · ') || 'Ìdíléwa tutor')}</p></div></div>
-      <p>Your tutor gets an email and a notification on their tutor dashboard as soon as you send this request.${guardianApproval ? ' Your parent or guardian also approves the connection first.' : ''}</p>
-      <form data-form="child-tutor-request" class="child-request-form" data-educator-id="${esc(tutor.id)}">
-        <label for="childTutorRequestMessage">What would you like help with? (optional)</label>
-        <textarea id="childTutorRequestMessage" name="message" rows="3" maxlength="500" placeholder="For example: I want to practise Yorùbá tones."></textarea>
-        <p class="child-request-hint">500 characters at most. Keep it general and do not share private details.</p>
-        <p class="family-auth-error" data-child-request-error role="alert" hidden></p>
-        <div class="family-tutor-modal-actions"><button type="submit" class="family-button family-button-primary">Send request ${icon('send', 14)}</button><button type="button" class="family-button" data-action="close-modal">Cancel</button></div>
-      </form>
-    </section></div>`;
-    document.getElementById('childRequestTitle')?.focus({ preventScroll: true });
   }
 
   function renderProfile(params = {}) {
@@ -5394,7 +5276,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   let childDashboardUserId = '';
   let childDashboardError = '';
   let childDashboardLoading = false;
-  let childTutorRequestSending = false;
   let parentDashboardLoading = false;
   let parentDashboardError = '';
   let parentDashboardRequest = 0;
@@ -5465,10 +5346,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function openTutorProfile(id) {
-    const pool = [
-      ...(Array.isArray(parentDashboardData?.tutors) ? parentDashboardData.tutors : []),
-      ...(Array.isArray(parentDashboardData?.tutorDirectory) ? parentDashboardData.tutorDirectory : []),
-    ];
+    const pool = Array.isArray(parentDashboardData?.tutors) ? parentDashboardData.tutors : [];
     const tutor = pool.find((item) => item.id === id);
     if (!tutor) return;
     const name = tutor.name || 'Tutor';
@@ -5478,29 +5356,21 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       : tutor.verified
         ? '<div class="family-tutor-status"><strong>Verified tutor</strong>Every required document is on file. The £5 badge fee has not been paid yet.</div>'
         : '<div class="family-tutor-status"><strong>Verification in progress</strong>This tutor has not sent all six documents yet. You still approve every connection.</div>';
-    document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal family-tutor-modal" role="dialog" aria-modal="true" aria-labelledby="familyTutorTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close tutor profile">${icon('close', 19)}</button><div class="family-tutor-modal-top">${renderTutorAvatar(tutor)}<div><span class="section-kicker">Tutor profile</span><h2 id="familyTutorTitle">${esc(name)}${tutor.badged ? ` ${TUTOR_TICK}` : ''}</h2><p>${esc(focus || 'Ìdíléwa tutor')}</p></div></div>${status}<p class="family-tutor-modal-bio">${esc(tutor.bio || 'This tutor has not added a short bio yet.')}</p><div class="family-tutor-modal-actions"><a class="family-button family-button-primary" href="/tutors#tutor-${encodeURIComponent(tutor.id)}">Open in the marketplace ${icon('arrow', 14)}</a><button class="family-button" type="button" data-action="close-modal">Close</button></div></section></div>`;
+    document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal-card family-portal-modal family-tutor-modal" role="dialog" aria-modal="true" aria-labelledby="familyTutorTitle"><button class="modal-close icon-button" data-action="close-modal" aria-label="Close tutor profile">${icon('close', 19)}</button><div class="family-tutor-modal-top">${renderTutorAvatar(tutor)}<div><span class="section-kicker">Tutor profile</span><h2 id="familyTutorTitle">${esc(name)}${tutor.badged ? ` ${TUTOR_TICK}` : ''}</h2><p>${esc(focus || 'Ìdíléwa tutor')}</p></div></div>${status}<p class="family-tutor-modal-bio">${esc(tutor.bio || 'This tutor has not added a short bio yet.')}</p><div class="family-tutor-modal-actions"><button class="family-button" type="button" data-action="close-modal">Close</button></div></section></div>`;
     document.getElementById('familyTutorTitle')?.focus();
   }
 
   function renderParentTutors() {
     const tutors = Array.isArray(parentDashboardData?.tutors) ? parentDashboardData.tutors : [];
-    const directory = Array.isArray(parentDashboardData?.tutorDirectory) ? parentDashboardData.tutorDirectory : [];
-    const connectedIds = new Set(tutors.map((tutor) => tutor.id));
-    const available = directory.filter((tutor) => !connectedIds.has(tutor.id));
     if (parentDashboardLoading && !parentDashboardData) {
       return '<p class="family-empty-inline">Loading your tutors…</p>';
     }
     const connectedBlock = tutors.length
       ? `<div class="family-tutor-grid">${tutors.map((tutor) => renderTutorCard(tutor, { connected: true, learner: tutor.learner })).join('')}</div>`
       : '<p class="family-empty-inline">No tutor has been connected with your family yet. Approved tutors appear here with their photo and bio.</p>';
-    const availableBlock = available.length
-      ? `<div class="family-tutor-grid">${available.map((tutor) => renderTutorCard(tutor)).join('')}</div>`
-      : '<p class="family-empty-inline">No other tutors are listed right now.</p>';
     return `<section class="family-panel family-tutor-panel" aria-labelledby="family-tutors-heading">
-      <div class="family-section-heading"><div><span class="family-eyebrow">Your teaching team</span><h2 id="family-tutors-heading">Your tutors</h2></div><a class="family-text-link" href="/tutors">Tutor marketplace</a></div>
+      <div class="family-section-heading"><div><span class="family-eyebrow">Your teaching team</span><h2 id="family-tutors-heading">Your tutors</h2></div></div>
       ${connectedBlock}
-      <div class="family-section-heading family-tutor-directory-heading"><div><span class="family-eyebrow">Registered on Ìdíléwa</span><h2>Tutors you can connect with</h2></div></div>
-      ${availableBlock}
       <p class="family-privacy-note">${icon('lock', 14)} A tutor only sees a child’s learning record after you approve the connection.</p>
     </section>`;
   }
@@ -6309,55 +6179,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       childDashboardLoading = false;
       const page = parseLocation().page;
       if (page === 'profile') render();
-    }
-  }
-
-  async function handleChildTutorRequestSubmit(form) {
-    if (childTutorRequestSending) return;
-    const educatorId = form.dataset.educatorId || '';
-    const message = String(new FormData(form).get('message') || '').trim().slice(0, 500);
-    const submitButton = form.querySelector('button[type="submit"]');
-    const errorElement = form.querySelector('[data-child-request-error]');
-    if (!educatorId) return;
-    childTutorRequestSending = true;
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.textContent = 'Sending request…';
-    }
-    if (errorElement) {
-      errorElement.textContent = '';
-      errorElement.hidden = true;
-    }
-    try {
-      const token = await getOptionalSessionAccessToken();
-      if (!token) throw new Error('Sign in again to send this request.');
-      const response = await fetch('/api/dashboard/child', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({ action: 'request-tutor', educatorId, message }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || 'Your request could not be sent.');
-      closeModal();
-      showToast(result.message || 'Request sent. Your tutor has been emailed and notified in their tutor dashboard.', 'success');
-      await loadChildrenZoomMeetings(true);
-      render();
-    } catch (error) {
-      const note = error instanceof Error ? error.message : 'Your request could not be sent.';
-      if (errorElement) {
-        errorElement.textContent = note;
-        errorElement.hidden = false;
-      } else showToast(note, 'error');
-      if (submitButton?.isConnected) {
-        submitButton.disabled = false;
-        submitButton.textContent = 'Send request';
-      }
-    } finally {
-      childTutorRequestSending = false;
     }
   }
 
@@ -9214,9 +9035,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       return;
     }
     switch (action) {
-      case 'child-request-tutor':
-        openChildTutorRequestModal(el.dataset.id || '');
-        break;
       case 'child-refresh-dashboard':
         void loadChildrenZoomMeetings(true);
         break;
@@ -10515,11 +10333,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       event.preventDefault();
       if (!form.reportValidity()) return;
       void handleTutorZoomLessonSubmit(form);
-      return;
-    }
-    if (form.matches('[data-form="child-tutor-request"]')) {
-      event.preventDefault();
-      void handleChildTutorRequestSubmit(form);
       return;
     }
     const type = form.dataset.form;

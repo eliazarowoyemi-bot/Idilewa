@@ -56,7 +56,6 @@ const nativeAppPages = new Set([
   'tutor-signup',
   'tutor-verification',
   'tutor-workspace',
-  'tutors',
   'voice_lessons',
   'voices',
 ]);
@@ -68,6 +67,8 @@ export const standalonePages = new Set([
   'lesson-room',
   'mathematics-champions',
   'onboarding',
+  'privacy',
+  'terms',
 ]);
 
 const footerYearAssignment = 'document.getElementById("footerYear").textContent=new Date().getFullYear();';

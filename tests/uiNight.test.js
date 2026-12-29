@@ -23,12 +23,13 @@ test('the homepage opts into the skin and its behaviour', () => {
   assert.match(home, /<script type="module" src="\.\/src\/ui-night\.js">/);
 });
 
-test('the mobile tab bar carries five labelled destinations', () => {
+test('the mobile tab bar carries four labelled destinations', () => {
   const tabs = js.match(/\{ label: '/g) || [];
-  assert.equal(tabs.length, 5);
-  for (const label of ['Home', 'Learn', 'Create', 'Code', 'Tutors']) {
+  assert.equal(tabs.length, 4);
+  for (const label of ['Home', 'Learn', 'Create', 'Code']) {
     assert.ok(js.includes(`label: '${label}'`), `${label} tab missing`);
   }
+  assert.doesNotMatch(js, /label: 'Tutors'/, 'the tutor marketplace tab is gone');
   assert.match(css, /\.id-tabbar__item\[aria-current='page'\]/);
 });
 

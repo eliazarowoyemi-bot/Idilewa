@@ -344,6 +344,22 @@ test('the supplied editor route stays intact and the milestone route receives ac
   assertSupportAssistant(transformedMilestone);
 });
 
+test('privacy and terms build as public policy pages, not redirect stubs', async () => {
+  const privacySource = await readFile(resolve(rootDirectory, 'privacy.html'), 'utf8');
+  const termsSource = await readFile(resolve(rootDirectory, 'terms.html'), 'utf8');
+  const privacy = transformEntry('privacy.html', privacySource);
+  const terms = transformEntry('terms.html', termsSource);
+
+  assert.equal(privacy, privacySource);
+  assert.equal(terms, termsSource);
+  assert.doesNotMatch(privacy, /location\.replace\(/);
+  assert.doesNotMatch(terms, /location\.replace\(/);
+  assert.match(privacy, /<h1>Privacy policy<\/h1>/);
+  assert.match(terms, /<h1>Terms of service<\/h1>/);
+  assert.match(privacy, /Last updated:/);
+  assert.match(terms, /Last updated:/);
+});
+
 test('every built HTML entry except the homepage points to the standalone app', async () => {
   const files = await readdir(rootDirectory);
   const pages = files.filter((file) => file.endsWith('.html') && file !== 'index.html');
@@ -360,7 +376,6 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'tutor-signup.html',
     'tutor-verification.html',
     'tutor-workspace.html',
-    'tutors.html',
     'faq.html',
     'family-tasks.html',
     'heritage-library.html',
@@ -376,6 +391,8 @@ test('every built HTML entry except the homepage points to the standalone app', 
     'onboarding.html',
     'payment.html',
     'pricing.html',
+    'privacy.html',
+    'terms.html',
     'oral_genre.html',
     'oriki.html',
     'owe.html',

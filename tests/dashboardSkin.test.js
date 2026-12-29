@@ -94,7 +94,7 @@ test('inline settings links stay sentence case', () => {
 
 test('every page header carries the same brand lockup', () => {
   const pages = ['index.html', 'learner-login.html', 'guardian-connection.html', 'family-tasks.html',
-    'about.html', 'faq.html', 'tutors.html', 'tutor-verification.html', 'educator-portal.html',
+    'about.html', 'faq.html', 'tutor-verification.html', 'educator-portal.html',
     'tutor-workspace.html', 'pricing.html', 'payment.html'];
   for (const page of pages) {
     const html = readFileSync(path.join(root, page), 'utf8');

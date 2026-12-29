@@ -5,7 +5,6 @@ const LOGIN = '/learner-login.html';
 const NAV = [
   { id: 'overview', label: 'Overview', icon: '⌂' },
   { id: 'tutors', label: 'My Tutors', icon: '♧' },
-  { id: 'directory', label: 'Find a Tutor', icon: '⚲' },
   { id: 'requests', label: 'Connection Requests', icon: '◎' },
   { id: 'book', label: 'Book a Lesson', icon: '▣' },
   { id: 'lessons', label: 'My Lessons', icon: '▦' },
@@ -23,7 +22,6 @@ const state = {
   error: '',
   page: 'overview',
   lessonId: null,
-  requestTutorId: null,
   sending: false,
   saving: false,
   avatarSaving: false,
@@ -275,44 +273,6 @@ function tutorsPage() {
     </section>`).join('');
   return `${hero('My tutors', 'My Tutors', 'Each tutor here approved your family connection.')}
     <div class="grid">${cards}</div>`;
-}
-
-function requestFormPage(tutor) {
-  const child = state.data?.permissions?.requiresGuardianApproval !== false;
-  return `${hero('Tutor request', 'Ask to connect', child
-    ? 'Your tutor is emailed and notified in their tutor dashboard right away. Your parent or guardian also approves the connection first.'
-    : 'Your tutor is emailed and notified in their tutor dashboard right away. They accept or decline it, then appear under My Tutors.')}
-    ${card(`Request ${tutor.name}`, `<label class="field"><span>What would you like help with? (optional)</span>
-        <textarea id="tutor-message" maxlength="500" rows="4" placeholder="For example: I want to practise Yoruba tones."></textarea></label>
-      <p class="muted"><small>${child ? 'Your guardian reads this note before deciding.' : 'Your tutor reads this note.'} 500 characters at most.</small></p>
-      <div class="actions">${btn(state.sending ? 'Sending…' : (child ? 'Send to my guardian' : 'Send request'), 'send-request', '', 'primary', ` data-id="${esc(tutor.id)}"${state.sending ? ' disabled' : ''}`)}${btn('Cancel', 'cancel-request')}</div>`)}`;
-}
-
-function directoryPage() {
-  const directory = [...(state.data?.directory || [])].sort((a, b) =>
-    Number(Boolean(b.badged)) - Number(Boolean(a.badged))
-    || Number(Boolean(b.verified)) - Number(Boolean(a.verified))
-    || String(a.name || '').localeCompare(String(b.name || '')));
-  if (state.requestTutorId) {
-    const tutor = directory.find((row) => row.id === state.requestTutorId);
-    if (tutor) return requestFormPage(tutor);
-  }
-  if (!directory.length) {
-    return `${hero('Find a tutor', 'Find a Tutor', 'Tutors appear here as they join Idilewa.')}
-      ${emptyState('No tutors to show right now', 'New tutors are added regularly. Ask your guardian to check again soon.', btn('Back to overview', 'go', 'overview'))}`;
-  }
-  const cards = directory.map((tutor) => `<section class="card">
-      <div class="tutor-card-head">${tutorAvatar(tutor)}<h2>${esc(tutor.name)}</h2>${verifiedBadge(tutor)}</div>
-      <p class="muted">${esc(tutor.teachingFocus || 'Tutor')}${tutor.teachingLanguage ? ` · ${esc(tutor.teachingLanguage)}` : ''}</p>
-      ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : ''}
-      <div class="actions">${btn('Ask to connect', 'request-tutor', '', 'primary', ` data-id="${esc(tutor.id)}"`)}</div>
-    </section>`).join('');
-  const child = state.data?.permissions?.requiresGuardianApproval !== false;
-  return `${hero('Find a tutor', 'Find a Tutor', child
-    ? 'Badged tutors come first, followed by every registered tutor. Your tutor is notified at once, and your parent or guardian approves the connection.'
-    : 'Badged tutors come first, followed by every registered tutor. Request any tutor directly; they are emailed and notified at once.')}
-    <div class="grid">${cards}</div>
-    <div class="actions"><a class="market-link" href="/tutors">Browse the tutor marketplace</a></div>`;
 }
 
 function requestsPage() {
@@ -574,7 +534,7 @@ function bookPage() {
   const child = state.data?.permissions?.requiresGuardianApproval !== false;
   if (!tutors.length) {
     return `${hero('Stage 9 · Book a lesson', 'Book a Lesson', 'You can book once a tutor has accepted your request.')}
-      ${emptyState('No approved tutors yet', 'Find a tutor, send a request, and book a lesson as soon as they accept.', btn('Find a tutor', 'go', 'directory'))}`;
+      ${emptyState('No approved tutors yet', 'Once a tutor accepts your family connection, you can book a lesson here.', btn('Back to overview', 'go', 'overview'))}`;
   }
   return `${hero('Stage 9 · Book a lesson', 'Book a Lesson', child
     ? 'Choose a time that suits you. Your guardian approves the booking before your tutor sees it.'
@@ -653,7 +613,7 @@ function messagesPage() {
   const templates = state.data?.messageTemplates || [];
   if (!tutors.length) {
     return `${hero('Stage 8 · Messaging', 'Messages', 'You can message a tutor once they accept your request.')}
-      ${emptyState('No approved tutors yet', 'Find a tutor and send a request. Messaging opens when they accept.', btn('Find a tutor', 'go', 'directory'))}`;
+      ${emptyState('No approved tutors yet', 'Messaging opens once a tutor accepts your family connection.', btn('Back to overview', 'go', 'overview'))}`;
   }
   const list = messages.length
     ? `<div class="grid">${messages.map((message) => `<section class="card">
@@ -764,9 +724,7 @@ function familyChatMessages() {
 
 function registeredTutors() {
   const seen = new Set();
-  const approved = (state.data?.tutors || []).map((tutor) => ({ ...tutor, connected: true }));
-  const listed = (state.data?.directory || []).map((tutor) => ({ ...tutor, connected: false }));
-  return [...approved, ...listed].filter((tutor) => {
+  return (state.data?.tutors || []).map((tutor) => ({ ...tutor, connected: true })).filter((tutor) => {
     if (!tutor?.id || seen.has(tutor.id)) return false;
     seen.add(tutor.id);
     return true;
@@ -831,9 +789,9 @@ function profilePage() {
         <div class="tutor-card-head">${tutorAvatar(tutor)}<h3>${esc(tutor.name)}</h3>${verifiedBadge(tutor)}</div>
         <p class="muted">${esc(tutor.teachingFocus || 'Tutor')}${tutor.teachingLanguage ? ` · ${esc(tutor.teachingLanguage)}` : ''}</p>
         ${tutor.bio ? `<p class="profile-tutor-bio">${esc(tutor.bio)}</p>` : ''}
-        <div class="profile-tutor-foot">${tutor.connected ? '<span class="pill">Connected</span>' : `<button type="button" class="profile-link-button" data-action="profile-connect-tutor" data-id="${esc(tutor.id)}">Ask to connect</button>`}</div>
+        <div class="profile-tutor-foot"><span class="pill">Connected</span></div>
       </article>`).join('')}</div>`
-    : '<p class="muted">No tutors are listed yet. New tutors appear here as they join.</p>';
+    : '<p class="muted">No approved tutors yet. When a tutor connects with you, they appear here.</p>';
 
   const badgeTiles = badges.map((badge) => `<div class="profile-badge${badge.earned ? ' is-earned' : ''}"><span class="profile-badge-icon">${profileIcon(badge.icon, 18)}</span><strong>${esc(badge.title)}</strong><small>${esc(badge.copy)}</small></div>`).join('');
 
@@ -929,7 +887,7 @@ function profilePage() {
       </section>
     </div>
     <section class="card profile-tutors-card">
-      <div class="profile-card-head"><div><h2>Registered and badged tutors</h2><p class="muted">${tutorsAll.length} registered tutor${tutorsAll.length === 1 ? '' : 's'} · ${verifiedCount} verified and badged by Ìdíléwa.</p></div><button type="button" class="profile-link-button" data-page="directory">Find a tutor</button></div>
+      <div class="profile-card-head"><div><h2>Your tutors</h2><p class="muted">${tutorsAll.length} approved tutor${tutorsAll.length === 1 ? '' : 's'} · ${verifiedCount} verified by Ìdíléwa.</p></div></div>
       ${tutorCards}
     </section>`;
 }
@@ -1114,7 +1072,6 @@ const PAGES = {
   setup: setupPage,
   book: bookPage,
   tutors: tutorsPage,
-  directory: directoryPage,
   requests: requestsPage,
   lessons: lessonsPage,
   classroom: classroomPage,
@@ -1198,40 +1155,6 @@ function openLesson(id) {
   state.lessonId = id;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-async function sendTutorRequest(id) {
-  if (state.sending) return;
-  const message = document.getElementById('tutor-message')?.value?.trim() || '';
-  state.sending = true;
-  render();
-  try {
-    const token = await getSessionAccessToken();
-    if (!token) {
-      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
-      return;
-    }
-    const response = await fetch('/api/dashboard/child', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ action: 'request-tutor', educatorId: id, message }),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (response.status === 401 || response.status === 403) {
-      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
-      return;
-    }
-    if (!response.ok) throw new Error(data.error || 'Your request could not be sent.');
-    state.requestTutorId = null;
-    toast(data.message || 'Request sent to your guardian.');
-    await load();
-    go('requests');
-  } catch (error) {
-    toast(error instanceof Error ? error.message : 'Your request could not be sent.');
-  } finally {
-    state.sending = false;
-    render();
-  }
 }
 
 function join(id) {
@@ -1319,15 +1242,6 @@ document.addEventListener('click', (event) => {
     case 'go': go(target.dataset.page || 'overview'); break;
     case 'open-lesson': openLesson(target.dataset.id); break;
     case 'join': join(target.dataset.id); break;
-    case 'request-tutor':
-      state.requestTutorId = target.dataset.id || null;
-      render();
-      break;
-    case 'cancel-request':
-      state.requestTutorId = null;
-      render();
-      break;
-    case 'send-request': void sendTutorRequest(target.dataset.id || ''); break;
     case 'save-profile': void saveProfile(); break;
     case 'book-lesson': void saveBooking(); break;
     case 'send-message': void saveMessage(); break;
@@ -1335,10 +1249,6 @@ document.addEventListener('click', (event) => {
     case 'send-family-message': void sendFamilyMessage(); break;
     case 'request-account-deletion': void requestAccountDeletion(); break;
     case 'toggle-learner-preference': void savePreference(target.dataset.setting || ''); break;
-    case 'profile-connect-tutor':
-      state.requestTutorId = target.dataset.id || null;
-      go('directory');
-      break;
     case 'refresh': void load(); break;
     case 'toggle-account-menu': toggleAccountMenu(); break;
     case 'change-avatar':

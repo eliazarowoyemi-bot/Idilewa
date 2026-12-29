@@ -36,9 +36,11 @@ test('live classroom join is gated on the tutor starting the lesson', () => {
 });
 
 test('every child dashboard menu tab opens its own screen', () => {
-  for (const id of ['overview', 'tutors', 'directory', 'requests', 'book', 'lessons', 'classroom', 'progress', 'homework', 'assessments', 'messages', 'profile']) {
+  for (const id of ['overview', 'tutors', 'requests', 'book', 'lessons', 'classroom', 'progress', 'homework', 'assessments', 'messages', 'profile']) {
     assert.match(workspaceSource, new RegExp(`\\b${id}: `), `${id} has a screen in PAGES`);
   }
+  assert.doesNotMatch(workspaceSource, /directory: directoryPage/, 'the public tutor directory is gone');
+  assert.doesNotMatch(workspaceSource, /Find a Tutor|Find a tutor|Browse the tutor marketplace/, 'no tutor discovery link remains');
   assert.match(workspaceSource, /function assessmentsPage\(\)/);
   assert.match(workspaceSource, /assessments: assessmentsPage/);
   assert.match(workspaceSource, /Average voice score/);

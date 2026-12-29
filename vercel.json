@@ -44,6 +44,16 @@
       "permanent": true
     },
     {
+      "source": "/tutors",
+      "destination": "/journey",
+      "permanent": true
+    },
+    {
+      "source": "/tutors.html",
+      "destination": "/journey",
+      "permanent": true
+    },
+    {
       "source": "/heritage",
       "destination": "/heritage-library",
       "permanent": true
