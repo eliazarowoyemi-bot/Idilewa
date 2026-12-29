@@ -14,7 +14,6 @@ const NAV = [
   { id: 'homework', label: 'Homework', icon: '✎' },
   { id: 'assessments', label: 'Assessments', icon: '✓' },
   { id: 'messages', label: 'Messages', icon: '✉' },
-  { id: 'profile', label: 'My Profile', icon: '⚙' },
 ];
 
 const state = {
@@ -27,6 +26,7 @@ const state = {
   requestTutorId: null,
   sending: false,
   saving: false,
+  avatarSaving: false,
   chatSending: false,
   chatDraft: '',
   deleting: false,
@@ -64,6 +64,11 @@ function profileIcon(name, size = 18) {
 function profileInitials(name) {
   const parts = String(name || 'Learner').trim().split(/\s+/).slice(0, 2);
   return (parts.map((part) => part.charAt(0)).join('') || 'L').toUpperCase();
+}
+
+function learnerAvatarUrl() {
+  const url = state.data?.learner?.avatarUrl;
+  return typeof url === 'string' && url ? url : '';
 }
 
 const LANGUAGES = [
@@ -836,9 +841,17 @@ function profilePage() {
     ? `<p class="muted">Adult accounts delete from the account deletion page. You will be asked to sign in again.</p><div class="actions"><a class="profile-link-button profile-danger-link" href="/delete-account.html">Go to account deletion</a></div>`
     : `${deletionNote}<p class="muted">A child account is never deleted without a parent or guardian. Send a deletion request and your guardian can delete or pause this profile from the family dashboard.</p><div class="actions"><button type="button" class="primary profile-danger" data-action="request-account-deletion"${state.deleting ? ' disabled' : ''}>${state.deleting ? 'Sending request…' : deletionRequestedAt ? 'Send another request' : 'Request account deletion'}</button></div>`;
 
+  const avatarUrl = learnerAvatarUrl();
+  const avatarFace = avatarUrl
+    ? `<img src="${esc(avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
+    : esc(profileInitials(learner.name));
   return `<section class="profile-banner">
       <div class="profile-banner-main">
-        <span class="profile-avatar-lg" aria-hidden="true">${esc(profileInitials(learner.name))}</span>
+        <button type="button" class="profile-avatar-lg profile-avatar-edit" data-action="change-avatar" aria-label="Add or change your headshot" title="Add or change your headshot"${state.avatarSaving ? ' disabled' : ''}>
+          ${avatarFace}
+          <span class="profile-avatar-plus" aria-hidden="true">+</span>
+        </button>
+        <input type="file" id="profile-avatar-input" class="profile-avatar-input" accept="image/jpeg,image/png,image/webp" hidden />
         <div class="profile-banner-copy">
           <p class="eyebrow">My profile</p>
           <h1>${esc(learner.name || 'My Profile')}</h1>
@@ -848,6 +861,7 @@ function profilePage() {
             ${guardianLinked ? '<span class="profile-tag">Parent linked</span>' : ''}
             ${earnedCount ? `<span class="profile-tag">${earnedCount} badge${earnedCount === 1 ? '' : 's'}</span>` : ''}
           </div>
+          <p class="profile-photo-hint">${state.avatarSaving ? 'Saving your headshot…' : (avatarUrl ? 'Tap your photo to change your headshot.' : 'Tap your photo to add your headshot.')}</p>
         </div>
       </div>
       <div class="profile-stats">
@@ -880,7 +894,7 @@ function profilePage() {
         <h2>Chat with my parent</h2>
         ${chatBody}
       </section>
-      <section class="card">
+      <section class="card" id="profile-settings">
         <h2>Settings</h2>
         <div class="profile-summary">
           <div><span class="eyebrow">Learning profile</span><strong>${esc(profileSummary.subject || 'Not set yet')}</strong><small>${esc(languageLabel)} · ${esc(levelLabel)}${(profileSummary.objectives || []).length ? ` · ${esc((profileSummary.objectives || []).join(', '))}` : ''}</small></div>
@@ -1013,6 +1027,83 @@ async function requestAccountDeletion() {
   }
 }
 
+async function prepareAvatarImage(file) {
+  if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024) {
+    throw new Error('Choose a JPG, PNG or WebP image no larger than 10 MB.');
+  }
+  const imageUrl = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('This image could not be opened. Choose a different picture.'));
+      image.src = imageUrl;
+    });
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error('This image has no usable dimensions.');
+    const side = Math.min(image.naturalWidth, image.naturalHeight);
+    const scale = Math.min(1, 640 / side);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(side * scale));
+    canvas.height = canvas.width;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Your browser could not prepare this image.');
+    const sourceX = Math.round((image.naturalWidth - side) / 2);
+    const sourceY = Math.round((image.naturalHeight - side) * 0.3);
+    context.drawImage(image, sourceX, sourceY, side, side, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.82, 0.68, 0.54]) {
+      let output = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+      if (output?.type !== 'image/webp') {
+        output = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+      }
+      if (output && output.size <= 2 * 1024 * 1024) return output;
+    }
+    throw new Error('This image is still larger than 2 MB after resizing. Choose a simpler image.');
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+
+async function saveLearnerAvatar(file) {
+  if (!file || state.avatarSaving) return;
+  state.avatarSaving = true;
+  render();
+  try {
+    const image = await prepareAvatarImage(file);
+    const token = await getSessionAccessToken();
+    if (!token) {
+      location.replace(`${LOGIN}?next=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    const uploadResponse = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'avatar-upload-url', contentType: image.type, size: image.size }),
+    });
+    const uploadPayload = await uploadResponse.json().catch(() => ({}));
+    if (!uploadResponse.ok) throw new Error(uploadPayload.error || 'Your photo could not be uploaded.');
+    const { error: storageError } = await supabase.storage
+      .from(uploadPayload.bucket || 'tutor-profile-media')
+      .uploadToSignedUrl(uploadPayload.path, uploadPayload.token, image, { contentType: image.type });
+    if (storageError) throw new Error('Your photo could not be uploaded. Try again.');
+    const saveResponse = await fetch('/api/dashboard/child', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'save-avatar', path: uploadPayload.path }),
+    });
+    const savePayload = await saveResponse.json().catch(() => ({}));
+    if (!saveResponse.ok) throw new Error(savePayload.error || 'Your photo could not be saved.');
+    if (!state.data.learner || typeof state.data.learner !== 'object') state.data.learner = {};
+    state.data.learner.avatarUrl = savePayload.avatarUrl || state.data.learner.avatarUrl || '';
+    writeDashboardCache(state.user?.id || state.data?.learner?.id || '', state.data);
+    toast(savePayload.message || 'Your headshot is saved.');
+  } catch (error) {
+    toast(error instanceof Error ? error.message : 'Your photo could not be saved.');
+  } finally {
+    state.avatarSaving = false;
+    render();
+  }
+}
+
 const PAGES = {
   overview: overviewPage,
   setup: setupPage,
@@ -1051,7 +1142,13 @@ function render() {
   const learner = state.data?.learner;
   if (learner) {
     el('identityName').textContent = learner.name || 'Learner';
-    el('identityAvatar').textContent = (learner.name || 'L').slice(0, 2).toUpperCase();
+    const identityAvatar = el('identityAvatar');
+    if (identityAvatar) {
+      const url = learnerAvatarUrl();
+      identityAvatar.innerHTML = url
+        ? `<img src="${esc(url)}" alt="" referrerpolicy="no-referrer" />`
+        : esc((learner.name || 'L').slice(0, 2).toUpperCase());
+    }
     const category = state.data?.category === 'adult' ? 'Adult profile' : 'Child profile';
     el('identityRole').textContent = learner.guardianManaged ? `${category} · guardian managed` : category;
   }
@@ -1060,11 +1157,34 @@ function render() {
     : (PAGES[state.page] || overviewPage)();
 }
 
-function go(page) {
+function closeAccountMenu() {
+  const menu = el('identityDropdown');
+  const toggle = el('identityAvatar');
+  if (menu) menu.hidden = true;
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+}
+
+function toggleAccountMenu() {
+  const menu = el('identityDropdown');
+  const toggle = el('identityAvatar');
+  if (!menu || !toggle) return;
+  const open = menu.hidden;
+  menu.hidden = !open;
+  toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function go(page, focus = '') {
   state.page = page;
   state.lessonId = null;
   if (location.hash !== `#${page}`) history.replaceState(null, '', `#${page}`);
   render();
+  if (focus === 'settings') {
+    const settings = el('profile-settings');
+    if (settings) {
+      settings.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1176,7 +1296,8 @@ document.addEventListener('click', (event) => {
   const target = event.target.closest('[data-page],[data-action]');
   if (!target) return;
   if (target.dataset.page && !target.dataset.action) {
-    go(target.dataset.page);
+    closeAccountMenu();
+    go(target.dataset.page, target.dataset.focus || '');
     if (window.matchMedia('(max-width:768px)').matches) {
       const side = document.getElementById('side');
       const backdrop = document.getElementById('sideBackdrop');
@@ -1214,12 +1335,31 @@ document.addEventListener('click', (event) => {
       go('directory');
       break;
     case 'refresh': void load(); break;
+    case 'toggle-account-menu': toggleAccountMenu(); break;
+    case 'change-avatar':
+      if (!state.avatarSaving) el('profile-avatar-input')?.click();
+      break;
     case 'signout':
       clearDashboardCache(state.user?.id || '');
       void supabase.auth.signOut().finally(() => location.replace(LOGIN));
       break;
     default: break;
   }
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.identity-menu')) closeAccountMenu();
+});
+
+document.addEventListener('change', (event) => {
+  if (event.target?.id !== 'profile-avatar-input') return;
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (file) void saveLearnerAvatar(file);
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeAccountMenu();
 });
 
 async function boot() {
@@ -1229,6 +1369,7 @@ async function boot() {
     return;
   }
   state.user = data.session.user;
+  closeAccountMenu();
   const hash = location.hash.replace('#', '');
   if (PAGES[hash]) state.page = hash;
   const cached = readDashboardCache(state.user.id);

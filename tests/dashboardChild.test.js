@@ -57,6 +57,8 @@ function mockBackendFetch({ role = 'child', connections = [], meetings = [], pro
       return jsonResponse({ id: learnerId, email: 'learner@example.com', email_confirmed_at: '2026-01-01T00:00:00.000Z' });
     }
     if (url.pathname === '/rest/v1/profiles') {
+      const method = (init.method || 'GET').toUpperCase();
+      if (method === 'PATCH') return jsonResponse({ ...learnerProfile, ...JSON.parse(init.body || '{}') });
       const idFilter = url.searchParams.get('id') || '';
       const roleFilter = url.searchParams.get('role') || '';
       if (roleFilter.startsWith('in.(')) return jsonResponse([educatorRow]);
@@ -70,6 +72,10 @@ function mockBackendFetch({ role = 'child', connections = [], meetings = [], pro
         path,
         signedURL: `/object/sign/tutor-profile-media/${path}?token=signed`,
       })));
+    }
+    if (url.pathname.startsWith('/storage/v1/object/upload/sign/')) {
+      const storagePath = decodeURIComponent(url.pathname.slice('/storage/v1/object/upload/sign/'.length));
+      return jsonResponse({ url: `/object/upload/sign/${storagePath}?token=test-upload-token` });
     }
     if (url.pathname === '/rest/v1/rpc/guardian_rate_limit') return jsonResponse(true);
     if (url.origin === 'https://api.brevo.com') return jsonResponse({ messageId: 'test-message' });
@@ -213,6 +219,7 @@ test('learner dashboard returns approved tutors, requests, progress and lessons'
     assert.doesNotMatch(payload, /tutor@example\.com/);
     assert.doesNotMatch(payload, /start_url|zoom\.us\/s\//);
     assert.deepEqual(response.body.directory, [], 'connected tutors leave the directory');
+    assert.equal(response.body.learner.avatarUrl, '');
     const adminUserLookups = backend.calls.filter(({ url }) => url.pathname === `/auth/v1/admin/users/${learnerId}`);
     assert.equal(adminUserLookups.length, 0, 'the dashboard reuses the authenticated user record');
   } finally {
@@ -241,6 +248,53 @@ test('a tutor photo is signed for the learner, so the directory shows a face not
     assert.match(JSON.stringify(response.body), /token=signed/);
   } finally {
     educatorRow.profile_avatar_path = previousAvatar;
+    backend.restore();
+    restoreSecrets();
+  }
+});
+
+test('a learner can upload and save a headshot for their own profile', async () => {
+  const restoreSecrets = withTestSecrets();
+  const backend = mockBackendFetch();
+  const uploadResponse = createResponse();
+  const saveResponse = createResponse();
+  const refused = createResponse();
+  try {
+    await handler({
+      method: 'POST',
+      url: '/api/dashboard/child',
+      headers: { authorization: 'Bearer test.session.token' },
+      body: { action: 'avatar-upload-url', contentType: 'image/jpeg', size: 120000 },
+    }, uploadResponse);
+    assert.equal(uploadResponse.statusCode, 200);
+    assert.match(uploadResponse.body.path, new RegExp(`^${learnerId}/avatar/[0-9a-f-]{36}[.]jpg$`));
+    assert.equal(uploadResponse.body.token, 'test-upload-token');
+    assert.equal(uploadResponse.body.bucket, 'tutor-profile-media');
+
+    await handler({
+      method: 'POST',
+      url: '/api/dashboard/child',
+      headers: { authorization: 'Bearer test.session.token' },
+      body: { action: 'save-avatar', path: uploadResponse.body.path },
+    }, saveResponse);
+    assert.equal(saveResponse.statusCode, 200);
+    assert.equal(
+      saveResponse.body.avatarUrl,
+      `https://supabase.test/storage/v1/object/sign/tutor-profile-media/${uploadResponse.body.path}?token=signed`,
+    );
+    const patch = backend.calls.find(({ url, init }) => url.pathname === '/rest/v1/profiles'
+      && (init.method || 'GET').toUpperCase() === 'PATCH');
+    assert.ok(patch, 'the headshot path is saved on the learner profile');
+    assert.equal(JSON.parse(patch.init.body).profile_avatar_path, uploadResponse.body.path);
+
+    await handler({
+      method: 'POST',
+      url: '/api/dashboard/child',
+      headers: { authorization: 'Bearer test.session.token' },
+      body: { action: 'save-avatar', path: `${educatorId}/avatar/123e4567-e89b-42d3-a456-426614174000.jpg` },
+    }, refused);
+    assert.equal(refused.statusCode, 400);
+  } finally {
     backend.restore();
     restoreSecrets();
   }

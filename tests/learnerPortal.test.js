@@ -77,3 +77,18 @@ test('the child dashboard paints the last saved view at once and refreshes in th
   assert.match(workspaceSource, /sessionStorage\.setItem/);
   assert.doesNotMatch(workspaceSource, /localStorage/);
 });
+
+test('the header initials open an account menu and the profile photo opens a headshot picker', () => {
+  assert.match(portalSource, /id="identityAvatar"[^>]*data-action="toggle-account-menu"/);
+  assert.match(portalSource, /id="identityDropdown"/);
+  assert.match(portalSource, /data-page="profile">My Profile</);
+  assert.match(portalSource, /data-page="profile" data-focus="settings">Settings</);
+  assert.doesNotMatch(workspaceSource, /id: 'profile', label: 'My Profile'/);
+  assert.match(workspaceSource, /case 'toggle-account-menu':/);
+  assert.match(workspaceSource, /case 'change-avatar':/);
+  assert.match(workspaceSource, /id="profile-avatar-input"/);
+  assert.match(workspaceSource, /action: 'avatar-upload-url'/);
+  assert.match(workspaceSource, /action: 'save-avatar'/);
+  assert.match(workspaceSource, /uploadToSignedUrl/);
+  assert.match(workspaceSource, /function prepareAvatarImage\(file\)/);
+});

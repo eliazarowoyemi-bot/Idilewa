@@ -42,10 +42,31 @@
 .shell>footer.idilewa-site-footer,.shell>footer{grid-column:1/-1;width:100%}
 </style>  <link rel="stylesheet" href="./src/ui-polish.css" /><link rel="stylesheet" href="./src/brand.css" />
 <link rel="stylesheet" href="./src/ui-motion.css" /><style>.side-toggle{display:none}.side-backdrop{display:none}.side-backdrop[hidden]{display:none}.side-close{display:none}.side .side-home{display:flex;align-items:center;gap:9px;width:100%;height:42px;min-height:42px;margin:3px 0;padding:9px 14px;border-radius:10px;color:var(--ink);font-size:15px;font-weight:650;text-decoration:none;transition:background-color 150ms ease,transform 150ms ease}.side .side-home:hover,.side .side-home:focus-visible{background:#f1f6f2}.side .side-home:active{transform:scale(.99)}@media(max-width:768px){.side-toggle{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);font-weight:650;margin:8px 12px 0;cursor:pointer}.side{position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;overflow-x:hidden;padding:12px;width:min(82vw,300px);z-index:60;transform:translateX(-100%);transition:transform 220ms cubic-bezier(.22,1,.36,1);background:var(--bg,#fff);box-shadow:0 12px 32px rgba(15,23,42,.18);overflow-y:auto;border-radius:0 16px 16px 0;will-change:transform}.side.open{transform:translateX(0)}.side-backdrop{display:block;position:fixed;inset:0;background:rgba(15,23,42,.35);backdrop-filter:blur(2px);z-index:55;opacity:0;pointer-events:none;transition:opacity 200ms cubic-bezier(.22,1,.36,1)}.side-backdrop.open{opacity:1;pointer-events:auto}.side .side-close{display:inline-flex;align-items:center;gap:6px;min-height:36px;height:auto;flex:0 0 auto;align-self:flex-start;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);font-weight:650;margin:0 0 10px;cursor:pointer}.side .side-home{flex:0 0 42px}.side button,.side button:hover,.side button:active,.side button:focus,.side button.active{width:100%;min-width:0;flex:0 0 42px;white-space:nowrap;height:42px;min-height:42px;max-height:42px}.shell{grid-template-columns:1fr}.main{padding:16px}.card{min-width:0}body{overflow-x:clip}body.side-locked{overflow:hidden}}@media(prefers-reduced-motion:reduce){.side,.side-backdrop{transition:none}}h1,h2,h3,h4{letter-spacing:-0.02em;line-height:1.2}body{line-height:1.5}p{line-height:1.5}</style><link rel="stylesheet" href="./src/dashboardSkin.css" /></head>
+<style>
+.identity-menu{position:relative}
+.identity .identity-avatar{border:0;padding:0;cursor:pointer;overflow:hidden;font-family:inherit}
+.identity .identity-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.identity .identity-avatar:focus-visible{outline:3px solid #45b873;outline-offset:2px}
+.identity-dropdown{position:absolute;top:calc(100% + 8px);left:0;z-index:30;min-width:190px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.16);display:grid;gap:2px}
+.identity-dropdown[hidden]{display:none}
+.identity-dropdown button{width:100%;min-height:44px;border:0;border-radius:10px;background:transparent;text-align:left;padding:10px 12px;font-weight:650;color:var(--ink);white-space:nowrap}
+.identity-dropdown button:hover,.identity-dropdown button:focus-visible{background:#e8f5eb}
+@media(max-width:600px){.identity-menu{position:static}.identity-dropdown{left:12px;right:12px;top:68px;min-width:0}}
+</style>
 <body>
 <header class="top">
   <div class="brand"><img class="brandmark" src="/assets/idilewa-mark.png" alt="" width="42" height="42" /><div><span class="brand-word">Ìdíléwa</span><small>Live Tutorship · Learner Workspace</small></div></div>
-  <div class="identity"><div class="avatar" id="identityAvatar">Ln</div><div><b id="identityName">Learner</b><br><small id="identityRole">Learner Account</small></div><button type="button" data-action="signout" class="danger">Sign Out</button></div>
+  <div class="identity">
+    <div class="identity-menu">
+      <button type="button" class="avatar identity-avatar" id="identityAvatar" data-action="toggle-account-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="identityDropdown" aria-label="Open account menu">Ln</button>
+      <div class="identity-dropdown" id="identityDropdown" role="menu" hidden>
+        <button type="button" role="menuitem" data-page="profile">My Profile</button>
+        <button type="button" role="menuitem" data-page="profile" data-focus="settings">Settings</button>
+      </div>
+    </div>
+    <div><b id="identityName">Learner</b><br><small id="identityRole">Learner Account</small></div>
+    <button type="button" data-action="signout" class="danger">Sign Out</button>
+  </div>
 </header>
 <button type="button" class="side-toggle" id="sideToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">☰ Menu</button>
 <div class="side-backdrop" id="sideBackdrop" hidden></div>

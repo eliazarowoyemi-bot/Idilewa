@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   GuardianConsentError,
   readJsonBody,
@@ -574,6 +574,67 @@ async function readLearnerMetadata(admin, userId) {
   }
 }
 
+const LEARNER_AVATAR_BUCKET = 'tutor-profile-media';
+const LEARNER_AVATAR_TYPES = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/jpg': 'jpg' };
+const LEARNER_AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+function learnerAvatarPathPattern(userId) {
+  const safeId = String(userId || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${safeId}/avatar/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](webp|jpg)$`, 'i');
+}
+
+// The browser uploads the prepared headshot straight to a short-lived signed
+// link, so the photo never passes through the small JSON request body.
+async function createLearnerAvatarUploadUrl(admin, profile, res, body) {
+  const contentType = typeof body.contentType === 'string' ? body.contentType.trim().toLowerCase() : '';
+  const extension = LEARNER_AVATAR_TYPES[contentType];
+  if (!extension) throw new GuardianConsentError(400, 'Choose a JPG, PNG or WebP headshot.');
+  const size = Number(body.size);
+  if (!Number.isFinite(size) || size < 1 || size > LEARNER_AVATAR_MAX_BYTES) {
+    throw new GuardianConsentError(400, 'Choose a headshot smaller than 2 MB.');
+  }
+  const path = `${profile.id}/avatar/${randomUUID()}.${extension}`;
+  const { data, error } = await admin.storage
+    .from(LEARNER_AVATAR_BUCKET)
+    .createSignedUploadUrl(path);
+  if (error || !data?.token) {
+    throw new GuardianConsentError(503, 'The photo upload link could not be created. Try again in a moment.');
+  }
+  return sendApiJson(res, 200, {
+    path: data.path || path,
+    token: data.token,
+    bucket: LEARNER_AVATAR_BUCKET,
+  });
+}
+
+async function saveLearnerAvatar(admin, profile, res, body) {
+  const path = typeof body.path === 'string' ? body.path.trim() : '';
+  if (!learnerAvatarPathPattern(profile.id).test(path)) {
+    throw new GuardianConsentError(400, 'That photo could not be saved. Try again.');
+  }
+  const previousPath = typeof profile.profile_avatar_path === 'string' ? profile.profile_avatar_path : '';
+  const { data, error } = await admin
+    .from('profiles')
+    .update({ profile_avatar_path: path })
+    .eq('id', profile.id)
+    .select('id,profile_avatar_path,avatar_url')
+    .maybeSingle();
+  if (error) throw new GuardianConsentError(503, 'Your photo could not be saved. Try again.');
+  if (!data) throw new GuardianConsentError(403, 'Only the signed-in learner can change this photo.');
+  if (previousPath && previousPath !== path && learnerAvatarPathPattern(profile.id).test(previousPath)) {
+    try {
+      await admin.storage.from(LEARNER_AVATAR_BUCKET).remove([previousPath]);
+    } catch {
+      // The new photo is saved even if the old file cannot be removed.
+    }
+  }
+  const signed = await signProfileAvatars(admin, [data]);
+  return sendApiJson(res, 200, {
+    avatarUrl: avatarUrlFor(data, signed) || '',
+    message: 'Your headshot is saved.',
+  });
+}
+
 async function saveLearnerProfile(admin, profile, res, body) {
   const normalized = normalizeLearnerProfile(body.profile || body);
   if (!normalized.ok) {
@@ -666,6 +727,12 @@ export default async function handler(req, res) {
       }
       if (body.action === 'save-preferences') {
         return await saveLearnerPreferences(admin, profile, res, body);
+      }
+      if (body.action === 'avatar-upload-url') {
+        return await createLearnerAvatarUploadUrl(admin, profile, res, body);
+      }
+      if (body.action === 'save-avatar') {
+        return await saveLearnerAvatar(admin, profile, res, body);
       }
       throw new GuardianConsentError(400, 'Unknown action.');
     }
@@ -810,7 +877,7 @@ export default async function handler(req, res) {
     const educators = (educatorResult.data || []).filter((educator) => TUTOR_ROLES.has(educator.role));
     const [familyChat, signedAvatars] = await Promise.all([
       readFamilyChat(admin, profile, parentProfile),
-      signProfileAvatars(admin, [...educators, ...(directoryRows || []), ...(parentProfile ? [parentProfile] : [])]),
+      signProfileAvatars(admin, [profile, ...educators, ...(directoryRows || []), ...(parentProfile ? [parentProfile] : [])]),
     ]);
     const educatorById = new Map(educators.map((educator) => [educator.id, educator]));
     const bookings = bookingRows.map((row) => mapBooking(row, educatorById));
@@ -894,6 +961,7 @@ export default async function handler(req, res) {
         id: profile.id,
         name: profile.name || 'Learner',
         email: profile.email || '',
+        avatarUrl: avatarUrlFor(profile, signedAvatars) || '',
         points: analytics.points,
         streak: analytics.streak,
         joinedAt: analytics.joinedAt,
