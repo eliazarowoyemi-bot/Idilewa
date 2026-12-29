@@ -61,7 +61,6 @@ const DESKTOP_NAV = [
   { id: 'aiChat', label: 'AI conversation', icon: 'tutor', href: '/ai-conversation' },
   { id: 'codeLab', label: 'Code Lab', icon: 'code' },
   { id: 'heritageLab', label: 'Heritage Stories', icon: 'stories' },
-  { id: 'tutors', label: 'Live Tutors', icon: 'people' },
   { id: 'progress', label: 'My Progress', icon: 'progress' },
   { id: 'appMoreView', label: 'More', icon: 'more' },
 ];
@@ -81,7 +80,6 @@ const SECTION_TAB = {
   studio: 'practise',
   heritageLab: 'stories',
   testimonials: 'stories',
-  tutors: 'more',
   progress: 'more',
   appMoreView: 'more',
   appAboutView: 'more',
@@ -616,7 +614,6 @@ function buildMoreView() {
     </div>
     <div class="p1-more-grid">
       <button type="button" class="p1-more-card" data-app-goto="progress"><span class="p1-more-card__art">${v5Img('learner', { decorative: true, sizes: '320px' })}</span><strong>My Progress</strong><span>XP, streaks &amp; saved words</span></button>
-      <button type="button" class="p1-more-card" data-app-goto="tutors"><span class="p1-more-card__art">${v5Img('tutorMarket', { decorative: true, sizes: '320px' })}</span><strong>Live Tutors</strong><span>Real tutors, real languages</span></button>
       <a class="p1-more-card" href="/ai-conversation"><span class="p1-more-card__art">${v5Img('conversation', { decorative: true, sizes: '320px' })}</span><strong>AI conversation</strong><span>Speak and chat with your AI guide</span></a>
       <button type="button" class="p1-more-card" data-app-goto="testimonials"><span class="p1-more-card__art">${v5Img('presentation', { decorative: true, sizes: '320px' })}</span><strong>Learner Stories</strong><span>Tọ́yìn, Túndé, Zainab, Amina</span></button>
       <button type="button" class="p1-more-card" data-app-goto="appAboutView"><span class="p1-more-card__art">${v5Img('about', { decorative: true, sizes: '320px' })}</span><strong>About Ìdíléwa</strong><span>Our mission &amp; heritage</span></button>
@@ -658,12 +655,6 @@ function buildSidebar() {
         message: 'Ask the AI guide about tones, proverbs, or code!',
       })}
       <a class="app-btn app-btn--primary" href="/ai-conversation">Start an AI conversation</a>
-    </section>
-    <section class="app-side-card" aria-label="Live Tutorship Preview">
-      <div class="app-side-head"><h2>Live Tutors</h2><span class="app-side-chip" data-live-tutor-languages>Live</span></div>
-      <div class="p1-rail-art">${v5Img('tutorMarket', { alt: 'Tutors ready to guide learners', sizes: '320px' })}</div>
-      <div class="p1-tutors-preview-row" data-live-tutor-pills></div>
-      <button type="button" class="app-btn app-btn--soft" data-app-goto="tutors">Meet Live Tutors</button>
     </section>
     <section class="app-side-card app-side-progress-card" aria-label="My progress">
       <div class="app-side-head"><h2>My Progress</h2><span class="app-side-chip" id="appSidePercent">0 stages</span></div>
@@ -1277,7 +1268,7 @@ function bindGlobalEvents() {
   document.addEventListener('pointerdown', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const pressed = target.closest('button, .card, .step, .quizChoice, .id-btn, .tutorCard, .game-directory-card, .idilewa-game-tile, .featureTile');
+    const pressed = target.closest('button, .card, .step, .quizChoice, .id-btn, .game-directory-card, .idilewa-game-tile, .featureTile');
     if (!pressed) return;
     if (pressed.classList.contains('app-tab') || pressed.matches('.app-focus-close, .testNav, .testDots button, .tutorClose')) return;
     pressed.classList.add('is-pressed');
@@ -1320,9 +1311,9 @@ function initAppShell() {
   html.classList.remove('id-night');
   document.querySelectorAll('.id-tabbar').forEach((node) => node.remove());
 
-  // Put Tutor and Learner Story sections inside the single main canvas so
-  // view switching, padding and max-width work the same for every view.
-  for (const id of ['tutors', 'testimonials']) {
+  // Put the Learner Story section inside the single main canvas so view
+  // switching, padding and max-width work the same for every view.
+  for (const id of ['testimonials']) {
     const section = byId(id);
     if (section && section.parentElement !== main) main.append(section);
     if (section) section.classList.add('hidden');

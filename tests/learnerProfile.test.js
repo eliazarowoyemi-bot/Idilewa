@@ -109,5 +109,5 @@ test('the learner workspace opens setup only as the first screen, never over a c
 
 test('the workspace copy follows the category instead of assuming a guardian', () => {
   assert.match(workspace, /const child = state\.data\?\.permissions\?\.requiresGuardianApproval !== false/);
-  assert.match(workspace, /child \? 'Send to my guardian' : 'Send request'/);
+  assert.match(workspace, /child \? 'Send to my guardian' : 'Request this lesson'/);
 });

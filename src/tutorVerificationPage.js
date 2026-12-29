@@ -246,7 +246,7 @@ function renderSignedOut() {
     <div class="actions">
       <a class="tv-btn tv-primary" href="/tutor-login">Tutor Sign In</a>
       <a class="tv-btn tv-ghost" href="/tutor-signup">Create a tutor account</a>
-      <a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a>
+      <a class="tv-btn tv-ghost" href="/">Back to home</a>
     </div>`;
   el('status-row').innerHTML = '<span class="status-pill is-waiting">Sign in to see your status</span>';
   for (const id of ['pay-fee', 'submit-application']) {
@@ -258,7 +258,7 @@ function renderSignedOut() {
 function renderNotTutor() {
   el('application-card').innerHTML = `<h2>This page is for tutors</h2>
     <p>The account you are signed in with is not a tutor account. If you teach on Ìdíléwa, sign in with your tutor account.</p>
-    <div class="actions"><a class="tv-btn tv-primary" href="/tutor-login">Switch account</a><a class="tv-btn tv-ghost" href="/tutors">Browse tutors</a></div>`;
+    <div class="actions"><a class="tv-btn tv-primary" href="/tutor-login">Switch account</a><a class="tv-btn tv-ghost" href="/">Back to home</a></div>`;
 }
 
 async function loadStatus() {

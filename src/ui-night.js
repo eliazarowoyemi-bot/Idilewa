@@ -8,7 +8,6 @@ const ICONS = {
   learn: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H19"/>',
   create: '<path d="M12 5v14M5 12h14"/>',
   code: '<path d="m9 8-4 4 4 4M15 8l4 4-4 4"/>',
-  tutors: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17.5 20a5 5 0 0 0-2-4"/>',
 };
 
 const TABS = [
@@ -16,7 +15,6 @@ const TABS = [
   { label: 'Learn', href: '/?view=academy', icon: 'learn', match: (p, s) => s.includes('view=academy') },
   { label: 'Create', href: '/creative-studio.html', icon: 'create', match: (p) => p.includes('creative-studio') },
   { label: 'Code', href: '/development-center.html', icon: 'code', match: (p) => p.includes('development-center') },
-  { label: 'Tutors', href: '/tutors.html', icon: 'tutors', match: (p) => p.includes('tutors') },
 ];
 
 function svg(name) {
@@ -39,7 +37,7 @@ function buildTabBar() {
 
 function reveal() {
   const targets = document.querySelectorAll(
-    '#home > .sectionTitle, #homeLanguages, .homeBlock, .tutorCard, .homeHeading'
+    '#home > .sectionTitle, #homeLanguages, .homeBlock, .homeHeading'
   );
   if (!targets.length) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

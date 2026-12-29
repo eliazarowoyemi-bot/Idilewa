@@ -21,7 +21,7 @@ test('the footer stylesheet owns the global .btn rule', async () => {
   assert.match(footer, /\.btn\s*,/);
 });
 
-for (const page of ['tutors.html', 'tutor-verification.html']) {
+for (const page of ['tutor-verification.html']) {
   test(`${page} keeps its own button class names`, async () => {
     for (const attribute of await classTokens(page)) {
       const tokens = attribute.slice('class="'.length, -1).split(/\s+/).filter(Boolean);
