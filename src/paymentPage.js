@@ -330,6 +330,7 @@ function clearStripeForm() {
   unmountStripeCheckout = undefined;
   stripeMounted = false;
   checkoutCreated = false;
+  paymentSessionId = '';
   setCardNotice('');
 }
 
