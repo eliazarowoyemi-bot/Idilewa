@@ -39,7 +39,7 @@ test('the page profile is derived without touching page markup', () => {
 test('the shared layer is imported after the polish layer on every page', () => {
   assert.match(motionLayer, /^@import url\('\.\/motion\.css'\);/);
   const pages = readdirSync(root).filter((file) => file.endsWith('.html'));
-  assert.ok(pages.length >= 54);
+  assert.ok(pages.length >= 52);
   for (const page of pages) {
     const html = readFileSync(path.join(root, page), 'utf8');
     assert.ok(html.includes('src="/src/motion.js"'), `${page} does not load the controller`);

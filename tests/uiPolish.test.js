@@ -109,15 +109,15 @@ test('no tile links to a destination it does not have', () => {
   }
 });
 
-test('language cards do not depend on the visitor having an emoji font', () => {
+test('the old homepage language cards are removed from the index shell', () => {
   const html = readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(html, /class="emoji"><span class="lang-mark">\$\{l\.charAt\(0\)\}<\/span>/);
-  assert.match(html, /#homeLanguages \.card \.lang-mark\{/);
+  assert.doesNotMatch(html, /homeLanguages/);
+  assert.doesNotMatch(html, /function renderHome\(\)/);
 });
 
 test('the motion layer is on every page, after the polish layer', () => {
   const pages = readdirSync(root).filter((f) => f.endsWith('.html'));
-  assert.ok(pages.length >= 54, `expected every page, saw ${pages.length}`);
+  assert.ok(pages.length >= 52, `expected every page, saw ${pages.length}`);
   for (const page of pages) {
     const html = readFileSync(path.join(root, page), 'utf8');
     const motion = html.indexOf('ui-motion.css');

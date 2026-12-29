@@ -26,7 +26,7 @@ function assertSupportAssistant(html) {
 test('homepage serves the supplied academy app and guards its optional embedded controls', () => {
   const transformed = transformEntry('index.html', appSource);
 
-  assert.match(transformed, /Our Language\./);
+  assert.doesNotMatch(transformed, /id="home"/);
   assert.match(transformed, /function go\(id\)/);
   assert.match(transformed, /Fruit Maths/);
   assert.match(transformed, /Little Scientists/);
@@ -46,8 +46,6 @@ test('homepage serves the supplied academy app and guards its optional embedded 
   assert.match(transformed, /\/about\.html/);
   assert.match(transformed, /link\.href = '\/parents\.html#\/parent-login'/);
   assert.match(transformed, /link\.href = '\/parents\.html#\/parent-signup'/);
-  assert.match(transformed, /<sakuga-button type="button" class="sakuga-hero-primary" onclick="go\('academy'\)">/);
-  assert.match(transformed, /<sakuga-button type="button" variant="secondary" class="sakuga-hero-secondary" onclick="go\('codeLab'\)">/);
   assert.match(transformed, /src="\/src\/siteFooter\.js"/);
   assert.match(appSource, /src="\.\/src\/languageLab\.js"/);
   assert.match(transformed, /if \(!window\.IdilewaLanguageLab\) initializeLegacyLearningExperience\(window\.IdilewaLegacyBindings\)/);

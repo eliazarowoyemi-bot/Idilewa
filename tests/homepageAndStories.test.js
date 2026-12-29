@@ -4,25 +4,31 @@ import test from 'node:test';
 
 const appSource = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-test('homepage follows the supplied language academy design', () => {
+test('the old homepage display is gone from the index page', () => {
   assert.match(appSource, /<title>Ìdíléwa Language Academy<\/title>/);
-  assert.match(appSource, /Our Language\./);
-  assert.match(appSource, /Our Future\./);
-  assert.doesNotMatch(appSource, /Learn\. Speak\. Connect\./);
-  assert.match(appSource, /Choose Your Language/);
-  assert.match(appSource, /Voice Lessons/);
-  assert.match(appSource, /Heritage Stories/);
+  assert.doesNotMatch(appSource, /Welcome Back/);
+  assert.doesNotMatch(appSource, /Pick A Language And Keep Going/);
+  assert.doesNotMatch(appSource, /Stories, Songs And Games That Teach Children The Languages Of Home/);
+  assert.doesNotMatch(appSource, /id="home"/);
+  assert.doesNotMatch(appSource, /class="home-v2"/);
+  assert.doesNotMatch(appSource, /class="heroIllustration"/);
+  assert.doesNotMatch(appSource, /homeLanguages/);
+  assert.match(appSource, /id="learning"/);
+  assert.match(appSource, /id="heritageLab"/);
 });
 
-test('homepage hero keeps its illustration and excludes the dark canvas overlays', () => {
-  assert.match(appSource, /class="heroIllustration"/);
-  assert.doesNotMatch(appSource, /src="\.\/src\/hero(?:Mascot|Pixels)\.js"/);
+test('the old homepage no longer has its own render script', () => {
+  assert.doesNotMatch(appSource, /function renderHome\(\)/);
+  assert.doesNotMatch(appSource, /function homeAgeSelect\(/);
+  assert.doesNotMatch(appSource, /const discoverMap=/);
 });
 
 test('the single app includes the learning, coding, conversation, and heritage destinations', () => {
-  for (const id of ['home', 'learning', 'codeLab', 'heritageLab']) {
+  for (const id of ['learning', 'codeLab', 'heritageLab']) {
     assert.match(appSource, new RegExp(`id="${id}"`), `${id} view should be included`);
   }
+  assert.doesNotMatch(appSource, /id="home"/, 'the old home view should be removed');
+  assert.match(appSource, /if\(id==='home'\)id='learning'/);
   assert.match(appSource, /function go\(id\)/);
   assert.match(appSource, /function renderLesson\(/);
   assert.match(appSource, /function sendIdilewaChat\(/);
@@ -58,8 +64,8 @@ test('AI conversation is the destination, not the old tutor screen', async () =>
   assert.doesNotMatch(appSource, /Ìjìròrò Tutor/, 'the old tutor name is gone');
   assert.doesNotMatch(appSource, /Offline tones/, 'the old tutor promise is gone');
 
-  assert.match(appSource, /class="featureTile ai"[^>]*location\.href='\/ai-conversation'/);
-  assert.match(appSource, />AI conversation<\/button>/);
+  assert.doesNotMatch(appSource, /class="featureTile ai"/);
+  assert.doesNotMatch(appSource, /go\('aiChat'\)/);
 
   assert.match(shell, /<strong>AI conversation<\/strong>/);
   assert.match(shell, /<a class="p1-more-card" href="\/ai-conversation">/);
