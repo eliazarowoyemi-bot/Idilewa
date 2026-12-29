@@ -1,0 +1,44 @@
+.idilewa-cookie-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  font: 14px/1.5 'Nunito', sans-serif;
+}
+.idilewa-cookie-banner[hidden] { display: none; }
+.idilewa-cookie-banner p { margin: 0; flex: 1 1 260px; color: #475569; }
+.idilewa-cookie-banner a { color: #1b4332; font-weight: 700; }
+.idilewa-cookie-banner .idilewa-cookie-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.idilewa-cookie-banner button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.idilewa-cookie-banner button.idilewa-cookie-accept {
+  background: #1b4332;
+  border-color: #1b4332;
+  color: #ffffff;
+}
+@media (max-width: 600px) {
+  .idilewa-cookie-banner { left: 12px; right: 12px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idilewa-cookie-banner { transition: none; }
+}

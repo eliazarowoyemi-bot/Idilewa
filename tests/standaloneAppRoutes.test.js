@@ -332,11 +332,10 @@ test('the supplied editor route stays intact and the milestone route receives ac
   const transformedEditor = transformEntry('development-center.html', editor);
   const transformedMilestone = transformEntry('milestone-achievement.html', milestone);
 
-  const withoutAssistant = transformedEditor.replace(
-    /<script\s+type="module"\s+src="\/src\/supportAssistant\.js"><\/script>/,
-    '',
-  );
-  assert.equal(withoutAssistant, editor);
+  const withoutWidgets = transformedEditor
+    .replace(/<script\s+type="module"\s+src="\/src\/supportAssistant\.js"><\/script>/, '')
+    .replace(/<script\s+type="module"\s+src="\/src\/cookieBanner\.js"><\/script>/, '');
+  assert.equal(withoutWidgets, editor);
   assert.match(transformedEditor, /src="\/src\/development-center\/main\.tsx"/);
   assertSupportAssistant(transformedEditor);
   assert.equal(transformEntry('development-center.html', transformedEditor), transformedEditor);

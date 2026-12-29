@@ -88,6 +88,7 @@ import { initializeLegacyLearningExperience } from './src/legacyLearningEngine.j
 if (!window.IdilewaLanguageLab) initializeLegacyLearningExperience(window.IdilewaLegacyBindings);
 </script>`;
 const supportAssistantBootstrap = '<script type="module" src="/src/supportAssistant.js"></script>';
+const cookieBannerBootstrap = '<script type="module" src="/src/cookieBanner.js"></script>';
 const guardedBilingualRoot = "const root=document.querySelector('.bilingualGame'), sel=root.querySelector(";
 const safeBilingualRoot = "const root=document.querySelector('.bilingualGame');if(!root)return;const sel=root.querySelector(";
 const escapedBilingualRoot = 'const root=document.querySelector(&#x27;.bilingualGame&#x27;), sel=root.querySelector(';
@@ -707,13 +708,24 @@ function transformAppHtml(html) {
 }
 
 function injectSupportAssistant(html) {
-  if (/src="\/src\/supportAssistant\.js"/.test(html)) return html;
-  const closingBodyIndex = html.toLowerCase().lastIndexOf('</body>');
-  if (closingBodyIndex === -1) {
-    throw new Error('Public page is missing its closing body tag.');
+  let result = html;
+  if (!/src="\/src\/supportAssistant\.js"/.test(result)) {
+    const supportBodyIndex = result.toLowerCase().lastIndexOf('</body>');
+    if (supportBodyIndex === -1) {
+      throw new Error('Public page is missing its closing body tag.');
+    }
+    result = result.slice(0, supportBodyIndex)
+      .concat(supportAssistantBootstrap, result.slice(supportBodyIndex));
   }
-  return html.slice(0, closingBodyIndex)
-    .concat(supportAssistantBootstrap, html.slice(closingBodyIndex));
+  if (!/src="\/src\/cookieBanner\.js"/.test(result)) {
+    const cookieBodyIndex = result.toLowerCase().lastIndexOf('</body>');
+    if (cookieBodyIndex === -1) {
+      throw new Error('Public page is missing its closing body tag.');
+    }
+    result = result.slice(0, cookieBodyIndex)
+      .concat(cookieBannerBootstrap, result.slice(cookieBodyIndex));
+  }
+  return result;
 }
 
 export function createStandaloneAppPlugin(rootDirectory) {
