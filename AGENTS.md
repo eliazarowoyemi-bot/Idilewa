@@ -310,6 +310,16 @@ One bar exists for the whole app, built in `renderMobileNav()` (`app.js`) and st
 - The face falls back from `user.avatar` to initials to a plain figure, so a signed-out visitor still sees a person, not a broken image.
 - Clear the bar: `#main` keeps `116px` of bottom padding, and the support bubble sits `90px` up (`166px` for its panel).
 
+## Performance Invariants
+
+- `src/server/ttlCache.js` is the only TTL cache. It stores the in-flight promise, so concurrent callers share one load; `invalidateCached(prefix)` clears a family of keys. The public tutor marketplace reuses it for 60 seconds and sends `s-maxage=60, stale-while-revalidate=300`.
+- `src/server/concurrency.js` owns bounded parallelism (`mapWithConcurrency`). Storage listings and signed URLs run six at a time; never fan out an unbounded `Promise.all` over user data.
+- Batch by default: one `.in('id', ids)` lookup instead of a query per row, one `createSignedUrls` call per recording, one insert for a classroom audience, one delete for expired push devices. `tests/performanceQueries.test.js` fails if any of those regress.
+- Public configuration reads (`/api/marketplace/tutors`, `/api/verification/config`, `/api/payments/config` without `?diagnose=1`) may be cached at the CDN. Anything personalised or diagnostic stays `no-store`; `sendApiJson` keeps `no-store` as its default.
+- Below-the-fold images set `loading="lazy" decoding="async"`. Brand marks, splash art and hero/LCP images stay eager, and `tests/imageLazyLoading.test.js` enforces the split.
+- `src/optimisticUi.js` paints a control before the request resolves and restores it on failure. The family task board also mutates its local task/notification state before the PATCH, then reconciles with `refresh()`; a server rejection rolls the state back.
+- `supabase/migrations/20261229120000_performance_indexes.sql` carries the composite indexes for the dashboard filters and sort orders. Add a new index there and extend `tests/performanceIndexes.test.js` in the same commit.
+
 ## Shipping To Production
 
 `main` is the only deploy branch. Vercel builds every push to it and points `idilewa.com` at the result — project `idilewa`, team `idilewa1`, `prj_5fqiqzVLmDyVhIiieubEKiJJ7Tj7`. There is no GitHub Pages or Netlify deploy for the domain; the Cloudflare Workers and Netlify integrations build but do not serve it.

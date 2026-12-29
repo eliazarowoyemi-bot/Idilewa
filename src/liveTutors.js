@@ -57,6 +57,31 @@ export function tutorPillMarkup(tutor) {
 
 const SKELETON_CARD = '<div class="tutorCard tutorCardSkeleton" aria-hidden="true"></div>';
 
+export const TUTOR_CACHE_KEY = 'idilewa:marketplace:tutors:v1';
+export const TUTOR_CACHE_MS = 5 * 60 * 1000;
+
+export function readTutorCache(storage = null, now = Date.now()) {
+  try {
+    const target = storage ?? globalThis.sessionStorage;
+    const raw = target?.getItem?.(TUTOR_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Number.isFinite(parsed.savedAt) || now - parsed.savedAt > TUTOR_CACHE_MS) return null;
+    return parsed.payload || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function writeTutorCache(payload, storage = null, now = Date.now()) {
+  try {
+    const target = storage ?? globalThis.sessionStorage;
+    target?.setItem?.(TUTOR_CACHE_KEY, JSON.stringify({ savedAt: now, payload }));
+  } catch (_) {
+    // Private browsing can refuse storage; the live fetch still works.
+  }
+}
+
 export function matchesLanguage(tutor, filter) {
   if (!filter || filter === 'all') return true;
   return languageSlug(tutor?.teachingLanguage) === languageSlug(filter);
@@ -99,6 +124,13 @@ function boot() {
 
   grid.innerHTML = SKELETON_CARD.repeat(4);
 
+  const cached = readTutorCache();
+  if (cached) {
+    tutors = orderTutors(cached);
+    paint();
+    paintSidePills(tutors);
+  }
+
   fetch('/api/marketplace/tutors', { headers: { Accept: 'application/json' }, cache: 'no-store' })
     .then(async (response) => {
       const payload = await response.json().catch(() => null);
@@ -106,11 +138,13 @@ function boot() {
       return payload;
     })
     .then((payload) => {
+      writeTutorCache(payload);
       tutors = orderTutors(payload);
       paint();
       paintSidePills(tutors);
     })
     .catch(() => {
+      if (cached) return;
       grid.innerHTML = '<p class="tutorEmpty"><strong>Tutors could not be loaded right now.</strong>Refresh the page, or <a href="/tutors">open the tutor directory</a>.</p>';
     });
 }

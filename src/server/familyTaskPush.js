@@ -63,6 +63,7 @@ async function dispatchPendingNotifications(admin) {
 
   const completedNotificationIds = [];
   const failedNotificationIds = [];
+  const expiredSubscriptionIds = new Set();
   let delivered = 0;
   for (const notification of notifications) {
     let deliveryFailed = false;
@@ -82,13 +83,7 @@ async function dispatchPendingNotifications(admin) {
       } catch (error) {
         const statusCode = Number(error?.statusCode);
         if (statusCode === 404 || statusCode === 410) {
-          const { error: deleteError } = await admin
-            .from('family_task_push_subscriptions')
-            .delete()
-            .eq('id', subscription.id);
-          if (deleteError) {
-            console.error('[family-task-push] Expired subscription cleanup failed.');
-          }
+          expiredSubscriptionIds.add(subscription.id);
           return;
         }
         deliveryFailed = true;
@@ -99,6 +94,17 @@ async function dispatchPendingNotifications(admin) {
     }));
     if (deliveryFailed) failedNotificationIds.push(notification.id);
     else completedNotificationIds.push(notification.id);
+  }
+
+  // One delete for every expired device, not one round trip per device.
+  if (expiredSubscriptionIds.size) {
+    const { error: deleteError } = await admin
+      .from('family_task_push_subscriptions')
+      .delete()
+      .in('id', [...expiredSubscriptionIds]);
+    if (deleteError) {
+      console.error('[family-task-push] Expired subscription cleanup failed.');
+    }
   }
 
   if (completedNotificationIds.length) {

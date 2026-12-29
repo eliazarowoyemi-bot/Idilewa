@@ -65,8 +65,8 @@ export async function requireAuthenticatedProfile(req, allowedRoles, options = {
   return { admin, user, profile };
 }
 
-export function sendApiJson(res, statusCode, body) {
-  res.setHeader('Cache-Control', 'no-store');
+export function sendApiJson(res, statusCode, body, { cacheControl = 'no-store' } = {}) {
+  res.setHeader('Cache-Control', cacheControl);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   return res.status(statusCode).json(body);
 }

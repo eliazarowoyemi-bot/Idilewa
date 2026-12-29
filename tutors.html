@@ -285,7 +285,7 @@
       els.profileName.innerHTML = `${esc(tutor.name)}${tutor.badged ? ` ${tickMarkup()}` : ''}`;
       els.profileFocus.textContent = subtitle(tutor);
       els.profilePhoto.innerHTML = tutor.avatarUrl
-        ? `<img src="${esc(tutor.avatarUrl)}" alt="" aria-hidden="true" referrerpolicy="no-referrer" />`
+        ? `<img src="${esc(tutor.avatarUrl)}" alt="" aria-hidden="true" referrerpolicy="no-referrer" loading="lazy" decoding="async" />`
         : esc(tutorInitials(tutor.name));
       els.profileStatus.innerHTML = statusExplanation(tutor);
       els.profileBio.textContent = tutor.bio || 'This tutor has not added a short introduction yet.';

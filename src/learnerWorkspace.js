@@ -848,7 +848,7 @@ function profilePage() {
 
   const avatarUrl = learnerAvatarUrl();
   const avatarFace = avatarUrl
-    ? `<img src="${esc(avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
+    ? `<img src="${esc(avatarUrl)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" />`
     : esc(profileInitials(learner.name));
   return `<section class="profile-banner">
       <div class="profile-banner-main">
@@ -1151,7 +1151,7 @@ function render() {
     if (identityAvatar) {
       const url = learnerAvatarUrl();
       identityAvatar.innerHTML = url
-        ? `<img src="${esc(url)}" alt="" referrerpolicy="no-referrer" />`
+        ? `<img src="${esc(url)}" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" />`
         : esc((learner.name || 'L').slice(0, 2).toUpperCase());
     }
     const category = state.data?.category === 'adult' ? 'Adult profile' : 'Child profile';

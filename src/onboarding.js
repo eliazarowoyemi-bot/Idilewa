@@ -208,7 +208,7 @@ function childAvatarSource(id) {
 
 function childAvatarImage(id, alt = null) {
   const avatar = childAvatarDetails(id);
-  return `<img src="${asset(avatar.file, false)}" alt="${escapeHtml(alt ?? avatar.alt)}" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}">`;
+  return `<img src="${asset(avatar.file, false)}" alt="${escapeHtml(alt ?? avatar.alt)}" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}" loading="lazy" decoding="async">`;
 }
 
 const icons = {
@@ -779,7 +779,7 @@ function roleScreen() {
       <div class="role-list">${cards.map(([key, title, description, image]) => {
         const imageMarkup = key === 'child'
           ? childAvatarImage(DEFAULT_CHILD_AVATAR, '')
-          : `<img src="${asset(image)}" alt="">`;
+          : `<img src="${asset(image)}" alt="" loading="lazy" decoding="async">`;
         return `<button class="role-card ${role === key ? 'selected' : ''}" type="button" data-role="${key}" aria-pressed="${role === key}">
           ${imageMarkup}
           <span><strong>${title}</strong><small>${description}</small></span>
@@ -914,7 +914,7 @@ function childHome(user, progress, progressError) {
       ? '<p class="muted">Your completed learning activities will appear here.</p>'
       : `<div class="stat-card"><div><small>Completed activities</small><strong>${total}</strong></div>${icons.learn}</div>`;
   return `<div class="app-content">
-    <section class="home-greeting"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"><div><h1>Hello, ${name}!</h1><p>Keep learning ${language}.</p></div></section>
+    <section class="home-greeting"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}" loading="lazy" decoding="async"><div><h1>Hello, ${name}!</h1><p>Keep learning ${language}.</p></div></section>
     <div class="home-progress">${countMarkup}</div>
     <section class="continue-card">
       <div><h2>Continue learning</h2><p>${total ? `${total} completed ${total === 1 ? 'activity' : 'activities'} in your account.` : 'Start a lesson in your chosen language.'}</p><a class="primary-button" href="/course.html">Open your course</a></div>
@@ -932,9 +932,9 @@ function childHome(user, progress, progressError) {
     <section class="home-section">
       <div class="home-section-heading"><h2>Our culture</h2><a href="/onboarding.html#/explore" data-route="/explore">See all <span aria-hidden="true">→</span></a></div>
       <div class="home-culture-grid">
-        <a href="/onboarding.html#/explore" data-route="/explore"><img src="${asset('home-culture.png')}" alt=""><strong>Our Culture</strong></a>
-        <a href="/owe.html"><img src="${asset('home-proverbs.png')}" alt=""><strong>Proverbs</strong></a>
-        <a href="/heritage-library.html"><img src="${asset('home-ifa.png')}" alt=""><strong>Ifá &amp; Games</strong></a>
+        <a href="/onboarding.html#/explore" data-route="/explore"><img src="${asset('home-culture.png')}" alt="" loading="lazy" decoding="async"><strong>Our Culture</strong></a>
+        <a href="/owe.html"><img src="${asset('home-proverbs.png')}" alt="" loading="lazy" decoding="async"><strong>Proverbs</strong></a>
+        <a href="/heritage-library.html"><img src="${asset('home-ifa.png')}" alt="" loading="lazy" decoding="async"><strong>Ifá &amp; Games</strong></a>
       </div>
     </section>
   </div>`;
@@ -1022,8 +1022,8 @@ function exploreScreen() {
     <div class="culture-tabs" role="group" aria-label="Featured collections">
       <a href="/oriki.html">Oríkì</a><a href="/owe.html">Proverbs</a><a href="/heritage-library.html">Traditions</a><a href="/heritage-library.html">Ifá</a>
     </div>
-    <a class="culture-feature" href="/oriki.html" data-culture-card><img src="${asset('culture-oriki.png')}" alt="Elder sharing an Oríkì"><span><strong>Oríkì</strong><small>Celebrate our heritage through powerful oríkì.</small><span class="listen-label">Explore Oríkì <span aria-hidden="true">→</span></span></span></a>
-    <div class="culture-grid">${cards.map(([title, image, href]) => `<a class="culture-card" href="${href}" data-culture-card><img src="${asset(image)}" alt=""><strong>${title}</strong></a>`).join('')}</div>
+    <a class="culture-feature" href="/oriki.html" data-culture-card><img src="${asset('culture-oriki.png')}" alt="Elder sharing an Oríkì" loading="lazy" decoding="async"><span><strong>Oríkì</strong><small>Celebrate our heritage through powerful oríkì.</small><span class="listen-label">Explore Oríkì <span aria-hidden="true">→</span></span></span></a>
+    <div class="culture-grid">${cards.map(([title, image, href]) => `<a class="culture-card" href="${href}" data-culture-card><img src="${asset(image)}" alt="" loading="lazy" decoding="async"><strong>${title}</strong></a>`).join('')}</div>
   </div>`, user);
 }
 
@@ -1049,7 +1049,7 @@ async function profileScreenApp(renderId) {
       ? `<p>${progress.length} completed ${progress.length === 1 ? 'activity' : 'activities'}.</p>`
       : '<p>Your completed activities will appear here.</p>';
   appShell('profile', `<div class="app-content profile-app">
-    <section class="profile-identity"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}"><div><h1>${escapeHtml(user.name || user.nickname || 'Learner')}</h1><p>${roleName(user.role)} account</p></div></section>
+    <section class="profile-identity"><img src="${childAvatarSource(user.onboarding_avatar)}" alt="" width="${avatar.width}" height="${avatar.height}" data-avatar-kind="${avatar.kind}" loading="lazy" decoding="async"><div><h1>${escapeHtml(user.name || user.nickname || 'Learner')}</h1><p>${roleName(user.role)} account</p></div></section>
     <section class="profile-progress-card"><div><h2>Your progress</h2>${progressText}</div>${icons.learn}</section>
     <section class="plan-card">
       <h2>My Plan</h2><p>Review your current subscription and available learning plans.</p>

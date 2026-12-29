@@ -133,9 +133,14 @@ function mockBackend({ connections = [] } = {}) {
     }
     if (path === '/rest/v1/lesson_bookings') {
       if (method === 'POST') {
-        state.guardianInvites.push(JSON.parse(init.body));
-        const booking = { id: '77777777-7777-4777-8777-777777777777' };
-        return single(jsonResponse([booking], 201), [booking], init);
+        const body = JSON.parse(init.body);
+        const rows = Array.isArray(body) ? body : [body];
+        state.guardianInvites.push(...rows);
+        const bookings = rows.map((row, index) => ({
+          id: `77777777-7777-4777-8777-77777777777${index}`,
+          learner_id: row.learner_id,
+        }));
+        return single(jsonResponse(bookings, 201), bookings, init);
       }
       return jsonResponse([]);
     }
@@ -168,11 +173,12 @@ function mockBackend({ connections = [] } = {}) {
 }
 
 function withTestSecrets() {
-  const names = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'GUARDIAN_TOKEN_SECRET'];
+  const names = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'GUARDIAN_TOKEN_SECRET', 'APP_BASE_URL'];
   const previous = new Map(names.map((name) => [name, process.env[name]]));
   process.env.SUPABASE_URL = 'https://supabase.test';
   process.env.SUPABASE_SECRET_KEY = 'test-service-role-key';
   process.env.GUARDIAN_TOKEN_SECRET = 'test-guardian-token-secret-at-least-32-chars';
+  process.env.APP_BASE_URL = 'https://idilewa.com';
   return () => {
     for (const [name, value] of previous) {
       if (value === undefined) delete process.env[name];
@@ -308,6 +314,12 @@ test('a child the tutor is not connected with still reaches their guardian for a
     assert.equal(backend.state.guardianInvites.length, 1, 'only the unconnected family is asked');
     assert.equal(backend.state.guardianInvites[0].learner_id, learnerTunde);
     assert.equal(backend.state.guardianInvites[0].guardian_email, 'mr.bello@gmail.com');
+    assert.ok(
+      backend.state.brevo.some((mail) => mail.to[0].email === 'mr.bello@gmail.com'
+        && /live classroom/i.test(mail.subject)
+        && /guardian-connection\.html\?token=/.test(mail.htmlContent)),
+      'the guardian receives the approval link',
+    );
     const invited = backend.state.brevo.map((mail) => mail.to[0].email);
     assert.ok(invited.includes('tunde.bello@gmail.com'), 'the child is emailed either way');
   } finally {
