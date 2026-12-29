@@ -7747,9 +7747,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
           </div>
           <div class="trainer-lang-pills">
             ${[
-              { id: "yoruba", name: "Yorùbá", flag: "🇳🇬 🇧🇯", glyph: "Ẹ", desc: "Tonal: Dó-Re-Mí" },
+              { id: "yoruba", name: "Yorùbá", flag: "🇳🇬", glyph: "Ẹ", desc: "Tonal: Dó-Re-Mí" },
               { id: "igbo", name: "Igbo", flag: "🇳🇬", glyph: "Ị", desc: "Tonal & Downstep" },
-              { id: "hausa", name: "Hausa", flag: "🇳🇬 🇳🇪", glyph: "H", desc: "Tonal & Vowel Cadence" },
+              { id: "hausa", name: "Hausa", flag: "🇳🇬", glyph: "H", desc: "Tonal & Vowel Cadence" },
               { id: "swahili", name: "Kiswahili", flag: "🇰🇪 🇹🇿", glyph: "S", desc: "Bantu Melodic Stress" },
               { id: "zulu", name: "isiZulu", flag: "🇿🇦", glyph: "Z", desc: "Clicks & Harmony" },
               { id: "twi", name: "Twi / Akan", flag: "🇬🇭", glyph: "T", desc: "High & Low Tones" }

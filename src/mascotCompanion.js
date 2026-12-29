@@ -63,21 +63,6 @@ export function createMascotSvg(label = 'Ìdíléwa companion mascot') {
 
 export function createLanguageEmblemSvg(code = 'yo') {
   const normalized = String(code || 'yo').toLowerCase();
-  if (normalized === 'ig') {
-    return `<svg viewBox="0 0 36 24" width="28" height="19" aria-hidden="true" class="p1-flag-svg">
-      <rect width="36" height="24" rx="5" fill="var(--p1-flag-ig-a)" />
-      <rect x="0" y="8" width="36" height="8" fill="var(--p1-flag-ig-b)" />
-      <rect x="0" y="16" width="36" height="8" rx="4" fill="var(--p1-flag-ig-c)" />
-      <circle cx="18" cy="12" r="3" fill="var(--p1-surface)" />
-    </svg>`;
-  }
-  if (normalized === 'ha') {
-    return `<svg viewBox="0 0 36 24" width="28" height="19" aria-hidden="true" class="p1-flag-svg">
-      <rect width="36" height="24" rx="5" fill="var(--p1-flag-ha-a)" />
-      <path d="M18 4L25 12L18 20L11 12Z" fill="var(--p1-flag-ha-b)" />
-      <path d="M18 8L22 12L18 16L14 12Z" fill="var(--p1-accent-warm)" />
-    </svg>`;
-  }
   if (normalized === 'sw') {
     return `<svg viewBox="0 0 36 24" width="28" height="19" aria-hidden="true" class="p1-flag-svg">
       <rect width="36" height="24" rx="5" fill="var(--p1-flag-sw-a)" />
@@ -86,11 +71,10 @@ export function createLanguageEmblemSvg(code = 'yo') {
       <circle cx="10" cy="8" r="3" fill="var(--p1-flag-sw-b)" />
     </svg>`;
   }
-  // Default: Yoruba
+  // Yorùbá, Igbo and Hausa all use the Nigerian flag.
   return `<svg viewBox="0 0 36 24" width="28" height="19" aria-hidden="true" class="p1-flag-svg">
     <rect width="36" height="24" rx="5" fill="var(--p1-flag-yo-a)" />
     <rect x="12" y="0" width="12" height="24" fill="var(--p1-flag-yo-b)" />
-    <path d="M18 6L21 12L18 18L15 12Z" fill="var(--p1-accent-warm)" />
   </svg>`;
 }
 
