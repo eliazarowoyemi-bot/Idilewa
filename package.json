@@ -11,7 +11,8 @@
     "test": "node --require ./tests/setup.cjs --test",
     "audit:deps": "npm audit --audit-level=high",
     "audit:data": "node scripts/audit-public-data.mjs",
-    "voice:check": "node scripts/voice-check.mjs"
+    "voice:check": "node scripts/voice-check.mjs",
+  "check:google-branding": "node scripts/check-google-branding.mjs"
   },
   "dependencies": {
     "@getbrevo/brevo": "^6.2.0",
