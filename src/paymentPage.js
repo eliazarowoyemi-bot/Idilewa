@@ -56,7 +56,6 @@ let stripeMounted = false;
 let initializationAttempt = 0;
 let paymentSessionId = '';
 let unmountStripeCheckout;
-const checkoutSessions = new Map();
 const pendingCheckoutSessions = new Map();
 const quoteCache = new Map();
 let supabaseModulePromise;
@@ -485,8 +484,6 @@ async function verifyReturn(sessionId) {
 
 function requestCheckoutSession(method) {
   const key = checkoutSessionKey(method);
-  const cached = checkoutSessions.get(key);
-  if (cached) return Promise.resolve(cached);
   const pending = pendingCheckoutSessions.get(key);
   if (pending) return pending;
   const request = (async () => {
@@ -513,7 +510,6 @@ function requestCheckoutSession(method) {
       throw new Error('The Secure Payment Form Could Not Be Prepared. Please Try Again.');
     }
     const session = { clientSecret: result.clientSecret, sessionId: result.sessionId };
-    checkoutSessions.set(key, session);
     return session;
   })().finally(() => {
     pendingCheckoutSessions.delete(key);
