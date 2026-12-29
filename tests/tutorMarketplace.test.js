@@ -121,6 +121,15 @@ test('the public tutor marketplace is not linked from the app', () => {
   assert.match(vite, /'tutor-verification'/);
 });
 
+test('the app shell keeps a Tutor card and rail entry without reopening the marketplace', () => {
+  const shell = readFileSync(new URL('../src/homeAppShell.js', import.meta.url), 'utf8');
+  assert.match(shell, /\{ id: 'tutor', label: 'Tutor', icon: 'people', href: '\/tutor-signup' \}/);
+  assert.match(shell, /<h2>Tutor<\/h2>/);
+  assert.match(shell, /<strong>Tutor<\/strong>/);
+  assert.match(shell, /<a class="app-btn app-btn--soft" href="\/tutor-signup">Become a Tutor<\/a>/);
+  assert.doesNotMatch(shell, /data-app-goto="tutors"|href="\/tutors"/);
+});
+
 test('both dashboards carry the verified flag into their tutor cards', () => {
   const parent = readFileSync(new URL('../src/server/dashboardParent.js', import.meta.url), 'utf8');
   assert.match(parent, /verificationStatusMap/);

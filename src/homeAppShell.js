@@ -59,6 +59,7 @@ const DESKTOP_NAV = [
   { id: 'learning', label: 'Learn', icon: 'learn' },
   { id: 'studio', label: 'Translate & Listen', icon: 'practise' },
   { id: 'aiChat', label: 'AI conversation', icon: 'tutor', href: '/ai-conversation' },
+  { id: 'tutor', label: 'Tutor', icon: 'people', href: '/tutor-signup' },
   { id: 'codeLab', label: 'Code Lab', icon: 'code' },
   { id: 'heritageLab', label: 'Heritage Stories', icon: 'stories' },
   { id: 'progress', label: 'My Progress', icon: 'progress' },
@@ -614,6 +615,7 @@ function buildMoreView() {
     </div>
     <div class="p1-more-grid">
       <button type="button" class="p1-more-card" data-app-goto="progress"><span class="p1-more-card__art">${v5Img('learner', { decorative: true, sizes: '320px' })}</span><strong>My Progress</strong><span>XP, streaks &amp; saved words</span></button>
+      <a class="p1-more-card" href="/tutor-signup"><span class="p1-more-card__art">${v5Img('tutorMarket', { decorative: true, sizes: '320px' })}</span><strong>Tutor</strong><span>Teach with Ìdíléwa</span></a>
       <a class="p1-more-card" href="/ai-conversation"><span class="p1-more-card__art">${v5Img('conversation', { decorative: true, sizes: '320px' })}</span><strong>AI conversation</strong><span>Speak and chat with your AI guide</span></a>
       <button type="button" class="p1-more-card" data-app-goto="testimonials"><span class="p1-more-card__art">${v5Img('presentation', { decorative: true, sizes: '320px' })}</span><strong>Learner Stories</strong><span>Tọ́yìn, Túndé, Zainab, Amina</span></button>
       <button type="button" class="p1-more-card" data-app-goto="appAboutView"><span class="p1-more-card__art">${v5Img('about', { decorative: true, sizes: '320px' })}</span><strong>About Ìdíléwa</strong><span>Our mission &amp; heritage</span></button>
@@ -655,6 +657,11 @@ function buildSidebar() {
         message: 'Ask the AI guide about tones, proverbs, or code!',
       })}
       <a class="app-btn app-btn--primary" href="/ai-conversation">Start an AI conversation</a>
+    </section>
+    <section class="app-side-card" aria-label="Tutor">
+      <div class="app-side-head"><h2>Tutor</h2></div>
+      <div class="p1-rail-art">${v5Img('tutorMarket', { alt: 'A tutor teaching a learner', sizes: '320px' })}</div>
+      <a class="app-btn app-btn--soft" href="/tutor-signup">Become a Tutor</a>
     </section>
     <section class="app-side-card app-side-progress-card" aria-label="My progress">
       <div class="app-side-head"><h2>My Progress</h2><span class="app-side-chip" id="appSidePercent">0 stages</span></div>
