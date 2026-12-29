@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Idilewa — production cost sheet</title>
+<style>
+  @page { size: A4; margin: 8mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0f172a;
+    font-size: 9.7px;
+    line-height: 1.4;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  h1 { margin: 0 0 1.4mm; font-size: 18.5px; letter-spacing: -0.02em; color: #1b4332; }
+  h2 { margin: 4.2mm 0 1.5mm; font-size: 11.2px; letter-spacing: -0.01em; color: #1b4332; }
+  .meta { color: #475569; font-size: 8.9px; margin-bottom: 1mm; }
+  .lede { color: #334155; font-size: 9.3px; margin: 0 0 2mm; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 1mm; }
+  th, td { border: 0.4px solid #d6d3cc; padding: 1.4mm 1.7mm; vertical-align: top; text-align: left; }
+  th { background: #f3f4f6; font-weight: 700; color: #1b4332; font-size: 8.7px; }
+  td { font-size: 8.7px; }
+  td.num, th.num { text-align: right; }
+  tr.total td { background: #fafaf9; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  ol, ul { margin: 0; padding-left: 4mm; }
+  li { margin: 0 0 1mm; font-size: 8.9px; }
+  .box { border: 0.4px solid #d6d3cc; border-radius: 1.5mm; padding: 2.6mm 3mm; background: #fff; }
+  .box h2 { margin-top: 0; }
+  .foot { margin-top: 3mm; color: #64748b; font-size: 7.9px; border-top: 0.4px solid #e2e8f0; padding-top: 1.2mm; }
+  .tag { display: inline-block; padding: 0.2mm 1.2mm; border-radius: 9mm; background: #eef2ee; color: #1b4332; font-size: 7.7px; font-weight: 700; }
+  .small { color: #475569; font-size: 8.3px; }
+  strong.money { color: #1b4332; }
+</style>
+</head>
+<body>
+  <h1>Idilewa — production cost sheet</h1>
+  <div class="meta">Verified 2026-12-29 · prices in USD excluding tax · public list prices, confirm each vendor dashboard · single source of truth</div>
+  <p class="lede">Two groups: fixed subscriptions that keep the platform online, and usage costs that grow with learners. The stack is Vercel (hosting), Supabase (database, auth, realtime, storage), Brevo (email), Zoom (scheduling and backup), Metered (TURN relay for the in‑app WebRTC lesson), Plotweaver (speech and translation), Gemini (chat), Stripe (payments) and the domain.</p>
+
+  <h2>1 · Fixed subscriptions (commercial launch)</h2>
+  <table>
+    <thead>
+      <tr><th>Service</th><th>Plan</th><th class="num">Monthly billing</th><th class="num">Annual billing (per month / per year)</th><th>Why it is needed</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Vercel</td><td>Pro (1 seat)</td><td class="num">$25.00</td><td class="num">$20.00 / $240.00</td><td>Hosts the site and 12 functions. Hobby is non‑commercial and caps at 12.</td></tr>
+      <tr><td>Supabase</td><td>Pro</td><td class="num">$25.00</td><td class="num">$25.00 / $300.00</td><td>Postgres, Auth, Realtime, Storage. Free pauses after 1 week idle.</td></tr>
+      <tr><td>Brevo</td><td>Starter</td><td class="num">$9.00</td><td class="num">$8.08 / $97.00</td><td>All email. 5,000 per month; free is about 300/day.</td></tr>
+      <tr><td>Zoom</td><td>Pro (1 seat)</td><td class="num">$16.99</td><td class="num">$14.16 / $169.92</td><td>Meeting creation, backup link, start/end emails. Basic caps at 40 min.</td></tr>
+      <tr><td>Metered</td><td>Growth (150 GB)</td><td class="num">$99.00</td><td class="num">$99.00 / $1,188.00</td><td>TURN relay for the in‑app lesson. Overage $0.40/GB.</td></tr>
+      <tr><td>Plotweaver</td><td>Starter (1,000 min)</td><td class="num">$49.00</td><td class="num">$44.08 / $529.00</td><td>Speech, transcription, translation. Extra $0.055/min.</td></tr>
+      <tr><td>Domain</td><td>idilewa.com</td><td class="num">$1.25</td><td class="num">$1.25 / $15.00</td><td>Registration and DNS. Enable auto‑renew.</td></tr>
+      <tr class="total"><td colspan="2">Total</td><td class="num">$225.24</td><td class="num">$211.57 / $2,538.92</td><td>Before usage, Stripe fees and tax.</td></tr>
+    </tbody>
+  </table>
+  <div class="small"><strong>Lean launch:</strong> ride the existing 50 Metered credits and the Gemini free tier. That removes the $99 Metered line and puts the floor at about <strong class="money">$113–155 per month</strong>.</div>
+
+  <h2>2 · Scenario totals</h2>
+  <table>
+    <thead>
+      <tr><th>Scenario</th><th class="num">Active learners</th><th class="num">Lessons / month</th><th class="num">Total monthly</th><th class="num">Total yearly</th><th>Key assumptions</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Lean launch</td><td class="num">0–50</td><td class="num">~300</td><td class="num">$120–155</td><td class="num">$1,440–1,860</td><td>50 Metered credits, Gemini free tier, annual billing</td></tr>
+      <tr><td>Launch</td><td class="num">0–50</td><td class="num">~300</td><td class="num">$220–265</td><td class="num">$2,640–3,180</td><td>Metered Growth paid, Plotweaver Starter</td></tr>
+      <tr><td>Growth</td><td class="num">200–500</td><td class="num">~3,000</td><td class="num">$350–685</td><td class="num">$4,200–8,220</td><td>Plotweaver Growth, Metered Growth/Business, Supabase overage</td></tr>
+      <tr><td>Scale</td><td class="num">1,000+</td><td class="num">~15,000</td><td class="num">$1,000–2,400</td><td class="num">$12,000–28,800</td><td>Plotweaver Business, Metered Business, possible Supabase Team</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3 · Variable cost per 30‑minute lesson</h2>
+  <table>
+    <thead>
+      <tr><th>Item</th><th class="num">Low</th><th class="num">High</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Plotweaver (TTS, clips, translation)</td><td class="num">$0.10</td><td class="num">$0.30</td><td>Billed by audio minute</td></tr>
+      <tr><td>Metered relay (only when direct fails)</td><td class="num">$0.00</td><td class="num">$0.35</td><td>0.2–0.9 GB at $0.40/GB</td></tr>
+      <tr><td>Supabase storage + egress</td><td class="num">$0.005</td><td class="num">$0.02</td><td>~225 MB recording, 30‑day retention</td></tr>
+      <tr><td>Gemini chat</td><td class="num">$0.01</td><td class="num">$0.05</td><td>A few messages per lesson</td></tr>
+      <tr class="total"><td>Total</td><td class="num">$0.15</td><td class="num">$0.70</td><td>Compare with the plan price before setting prices</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid">
+    <div class="box">
+      <h2>4 · Must‑do before launch (cost risks)</h2>
+      <ol>
+        <li><strong>Protect the Metered credits.</strong> TURN credentials are static and public in the bundle. Move to ephemeral TURN REST credentials.</li>
+        <li><strong>Add recording cleanup.</strong> The 30‑day retention is only a label; no scheduled delete exists. One 30‑minute recording is ~225 MB.</li>
+        <li><strong>Set the Plotweaver monthly cap.</strong> It is the largest variable cost; the dashboard caps and alerts.</li>
+        <li><strong>No production on Vercel Hobby or Supabase Free.</strong> Hobby is non‑commercial and caps at 12 functions; Supabase Free pauses and gives 1 GB storage.</li>
+        <li><strong>Keep Zoom on Pro.</strong> Basic's 40‑minute cap cannot host 45/60/90‑minute lessons.</li>
+        <li><strong>Remember <code>VITE_*</code> is build‑time.</strong> Rotating a key needs a redeploy.</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h2>5 · Client checklist</h2>
+      <p class="small" style="margin:0 0 1.2mm"><span class="tag">Accounts and cards</span> Vercel Pro, Supabase Pro, Brevo Starter, Zoom Pro, Metered Growth, Plotweaver Starter, Google AI Studio billing, Stripe live keys, domain auto‑renew.</p>
+      <p class="small" style="margin:0 0 1.2mm"><span class="tag">Budget to approve</span> about <strong class="money">$220 per month (~$2,600 per year)</strong> fixed at launch, plus <strong class="money">$100–400 per month</strong> variable reserve as learners grow.</p>
+      <p class="small" style="margin:0 0 1.2mm"><span class="tag">Optional / one‑time</span> Judge0 VPS $6–12/mo (coding centre only); Plotweaver pilot $750 or $2,500 (credited); Hugging Face PRO ~$9/mo; Stripe 1.5% + 20p per UK card; TLS free.</p>
+      <p class="small" style="margin:0"><span class="tag">Free or removable</span> Convex (configured but unused), Netlify/Cloudflare build integrations, GitHub, Web Push, Google Fonts, Canva Connect.</p>
+    </div>
+  </div>
+
+  <div class="foot">Decisions to make: launch the coding centre (Judge0) or not; keep Zoom in the path or fund the change to remove it; add recording cleanup before launch; move to ephemeral TURN credentials before launch. Companion files: docs/idilewa-costs.csv, docs/idilewa-cost-scenarios.csv.</div>
+</body>
+</html>
