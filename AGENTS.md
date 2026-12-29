@@ -189,6 +189,14 @@ git config --local --add credential.helper '!f() { test "$1" = get || return 0; 
 
 Re-apply that in a fresh workspace before pushing.
 
+## Google Sign-In Branding
+
+- Google's account chooser shows the **OAuth consent screen app name**, not Idilewa's page title. When that field is blank, Google falls back to the OAuth redirect host (`jimiykxrjetomvpeoaeu.supabase.co`).
+- The live OAuth client is `73191114288-nrrs9l5no0rck0idh15mql9smeib73or.apps.googleusercontent.com` in Google Cloud project `73191114288`. Set **App name** to `Idilewa`; add `idilewa.com` as an authorized domain.
+- Do not try to set the name with an `app_name` query parameter. Google ignores it; the setting is owned by Google Cloud.
+- Runbook: `docs/google-oauth-branding.md`. Verify with `npm run check:google-branding`.
+- A Supabase custom auth domain such as `auth.idilewa.com` removes `*.supabase.co` from the redirect too. Only change `VITE_SUPABASE_URL` after the domain resolves and serves Supabase Auth.
+
 ## Support Messaging
 
 - `src/supportComposer.js` is the only support form. It posts to `/api/guardian/contact`, which sends through Brevo to `SUPPORT_EMAIL`. Never add a second contact form, and never route a support CTA through `mailto:` alone.

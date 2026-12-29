@@ -11,6 +11,7 @@
     "test": "node --require ./tests/setup.cjs --test",
     "audit:deps": "npm audit --audit-level=high",
     "audit:data": "node scripts/audit-public-data.mjs",
+    "check:google-branding": "node scripts/check-google-oauth-branding.mjs",
     "voice:check": "node scripts/voice-check.mjs"
   },
   "dependencies": {
