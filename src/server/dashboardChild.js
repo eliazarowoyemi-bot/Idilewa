@@ -670,6 +670,10 @@ export default async function handler(req, res) {
       throw new GuardianConsentError(400, 'Unknown action.');
     }
 
+    // Everything here needs only the signed-in learner, so every query runs in
+    // one parallel round instead of several round trips in a row. The profile
+    // active check runs alongside them and is awaited before any data is sent.
+    const activeCheck = assertChildProfileActive(admin, user);
     const [
       { data: meetingRows, error: meetingError },
       { data: connectionRows, error: connectionError },
@@ -678,6 +682,9 @@ export default async function handler(req, res) {
       { data: voiceRows, error: voiceError },
       { data: guardianRow, error: guardianError },
       { data: directoryRows, error: directoryError },
+      bookingResult,
+      feedbackResult,
+      messageResult,
     ] = await Promise.all([
       admin
         .from('educator_zoom_meetings')
@@ -723,13 +730,6 @@ export default async function handler(req, res) {
         .neq('id', profile.id)
         .order('name', { ascending: true })
         .limit(200),
-    ]);
-
-    if (meetingError || connectionError || progressError || codeError || voiceError || guardianError || directoryError) {
-      throw new GuardianConsentError(503, 'Your learning dashboard could not be loaded.');
-    }
-
-    const [bookingResult, feedbackResult, messageResult, metadata] = await Promise.all([
       admin
         .from('lesson_bookings')
         .select('id,educator_id,subject,objective,starts_at,duration_minutes,status,decided_at,created_at,meeting_id')
@@ -749,8 +749,15 @@ export default async function handler(req, res) {
         .eq('learner_id', profile.id)
         .order('created_at', { ascending: false })
         .limit(50),
-      readLearnerMetadata(admin, profile.id),
     ]);
+
+    await activeCheck;
+    if (meetingError || connectionError || progressError || codeError || voiceError || guardianError || directoryError) {
+      throw new GuardianConsentError(503, 'Your learning dashboard could not be loaded.');
+    }
+    // The authenticated user record already carries the stored metadata, so a
+    // second admin user lookup is not needed.
+    const metadata = user.user_metadata || {};
 
     let bookingRows = [];
     let bookingAvailable = true;
@@ -783,7 +790,11 @@ export default async function handler(req, res) {
     const educatorIds = [...new Set(connections.map((row) => row.educator_id).filter(Boolean))];
     const guardianManaged = Boolean(guardianRow?.parent_email);
     const guardianEmail = guardianManaged ? normalizeEmail(guardianRow.parent_email || '') : '';
-    const [educatorResult, parentProfile] = await Promise.all([
+    const tutorIdsForStatus = [...new Set([
+      ...educatorIds,
+      ...(directoryRows || []).map((tutor) => tutor.id),
+    ].filter(Boolean))];
+    const [educatorResult, parentProfile, verification] = await Promise.all([
       educatorIds.length
         ? admin
           .from('profiles')
@@ -791,13 +802,15 @@ export default async function handler(req, res) {
           .in('id', educatorIds)
         : Promise.resolve({ data: [], error: null }),
       findParentProfile(admin, guardianEmail),
+      // Badge checks read one small private file per tutor. A short cache keeps
+      // repeated dashboard loads fast; recording a verification change clears it.
+      verificationStatusMap(admin, tutorIdsForStatus, { cacheMs: 60_000 }),
     ]);
     if (educatorResult.error) throw new GuardianConsentError(503, 'Your tutors could not be loaded.');
     const educators = (educatorResult.data || []).filter((educator) => TUTOR_ROLES.has(educator.role));
-    const [familyChat, signedAvatars, verification] = await Promise.all([
+    const [familyChat, signedAvatars] = await Promise.all([
       readFamilyChat(admin, profile, parentProfile),
       signProfileAvatars(admin, [...educators, ...(directoryRows || []), ...(parentProfile ? [parentProfile] : [])]),
-      verificationStatusMap(admin, [...educators, ...(directoryRows || [])].map((tutor) => tutor.id)),
     ]);
     const educatorById = new Map(educators.map((educator) => [educator.id, educator]));
     const bookings = bookingRows.map((row) => mapBooking(row, educatorById));

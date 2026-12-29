@@ -231,7 +231,12 @@ export async function readRecord(admin, tutorId) {
   }
 }
 
+// Short-lived status cache used by dashboards that check many tutors at once.
+// Only callers that pass `cacheMs` use it, and a record write clears the entry.
+const STATUS_CACHE = new Map();
+
 export async function writeRecord(admin, tutorId, record) {
+  STATUS_CACHE.delete(tutorId);
   const body = JSON.stringify(normalizeRecord(tutorId, record));
   const { error } = await admin.storage
     .from(VERIFICATION_BUCKET)
@@ -240,6 +245,7 @@ export async function writeRecord(admin, tutorId, record) {
       contentType: 'application/json',
     });
   if (error) throw new Error('The verification record could not be saved.');
+  STATUS_CACHE.delete(tutorId);
   return normalizeRecord(tutorId, JSON.parse(body));
 }
 
@@ -261,13 +267,24 @@ export async function listRecords(admin, { limit = 200 } = {}) {
   }
 }
 
-/** Map of tutorId → public verification flags, for the existing dashboards. */
-export async function verificationStatusMap(admin, tutorIds = []) {
+/**
+ * Map of tutorId → public verification flags, for the existing dashboards.
+ * Pass `{ cacheMs }` to reuse recent statuses for a short time.
+ */
+export async function verificationStatusMap(admin, tutorIds = [], options = {}) {
   const wanted = [...new Set(tutorIds.filter(Boolean))].slice(0, 60);
   if (!wanted.length) return new Map();
+  const cacheMs = Number.isFinite(Number(options.cacheMs)) ? Math.max(0, Number(options.cacheMs)) : 0;
+  const now = Date.now();
   const entries = await Promise.all(wanted.map(async (tutorId) => {
+    if (cacheMs > 0) {
+      const cached = STATUS_CACHE.get(tutorId);
+      if (cached && cached.expiresAt > now) return cached.value ? [tutorId, cached.value] : null;
+    }
     const record = await readRecord(admin, tutorId);
-    return record ? [tutorId, publicVerification(record)] : null;
+    const value = record ? publicVerification(record) : null;
+    if (cacheMs > 0) STATUS_CACHE.set(tutorId, { value, expiresAt: now + cacheMs });
+    return value ? [tutorId, value] : null;
   }));
   return new Map(entries.filter(Boolean));
 }

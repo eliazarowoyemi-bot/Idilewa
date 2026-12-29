@@ -67,3 +67,13 @@ test('learner pages are registered for the build and as native app routes', () =
   assert.match(viteSource, /'learner-portal', 'learner-login'/);
   assert.match(routesSource, /'learner-login',\s*\n\s*'learner-portal',/);
 });
+
+test('the child dashboard paints the last saved view at once and refreshes in the background', () => {
+  assert.match(workspaceSource, /function readDashboardCache\(userId\)/);
+  assert.match(workspaceSource, /function writeDashboardCache\(userId, data\)/);
+  assert.match(workspaceSource, /const cached = readDashboardCache\(state\.user\.id\);/);
+  assert.match(workspaceSource, /await load\(\{ silent: Boolean\(cached\) \}\);/);
+  assert.match(workspaceSource, /void load\(\{ silent: true \}\);/);
+  assert.match(workspaceSource, /sessionStorage\.setItem/);
+  assert.doesNotMatch(workspaceSource, /localStorage/);
+});

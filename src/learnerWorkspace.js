@@ -87,6 +87,41 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
 
 const el = (id) => document.getElementById(id);
 
+// The last dashboard response is kept for this browser tab, so opening the child
+// dashboard shows real content at once instead of a loading screen while the
+// fresh copy arrives in the background.
+const DASHBOARD_CACHE_PREFIX = 'idilewa_child_dashboard';
+
+function readDashboardCache(userId) {
+  if (!userId) return null;
+  try {
+    const raw = sessionStorage.getItem(`${DASHBOARD_CACHE_PREFIX}:${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDashboardCache(userId, data) {
+  if (!userId || !data || typeof data !== 'object') return;
+  try {
+    sessionStorage.setItem(`${DASHBOARD_CACHE_PREFIX}:${userId}`, JSON.stringify(data));
+  } catch {
+    /* storage can be full or blocked; the live response still renders */
+  }
+}
+
+function clearDashboardCache(userId) {
+  if (!userId) return;
+  try {
+    sessionStorage.removeItem(`${DASHBOARD_CACHE_PREFIX}:${userId}`);
+  } catch {
+    /* ignore */
+  }
+}
+
 const btn = (label, action, page, kind = '', extra = '') => `<button type="button" class="${kind}" data-action="${action}"${page ? ` data-page="${page}"` : ''}${extra}>${esc(label)}</button>`;
 
 function fmt(value) {
@@ -1004,11 +1039,11 @@ function renderNav() {
 
 function render() {
   renderNav();
-  if (state.loading) {
+  if (state.loading && !state.data) {
     el('main').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
     return;
   }
-  if (state.error) {
+  if (state.error && !state.data) {
     el('main').innerHTML = `<div class="status error" role="alert">${esc(state.error)}</div>
       <div class="actions">${btn('Try again', 'refresh', '', 'primary')}</div>`;
     return;
@@ -1089,10 +1124,22 @@ function toast(message) {
   setTimeout(() => node.classList.add('hidden'), 3600);
 }
 
-async function load() {
-  state.loading = true;
-  state.error = '';
-  render();
+function initializeFromData() {
+  if (!state.initialized) {
+    state.initialized = true;
+    const hash = location.hash.replace('#', '');
+    if (state.data?.learnerProfile?.complete === false && !PAGES[hash]) state.page = 'setup';
+  }
+}
+
+async function load({ silent = false } = {}) {
+  const hadData = Boolean(state.data);
+  if (!hadData) {
+    state.loading = true;
+    state.error = '';
+    render();
+  }
+  const previous = hadData ? JSON.stringify(state.data) : '';
   try {
     const token = await getSessionAccessToken();
     if (!token) {
@@ -1108,17 +1155,20 @@ async function load() {
       return;
     }
     if (!response.ok) throw new Error('Your dashboard could not be loaded. Please try again.');
-    state.data = await response.json();
-    if (!state.initialized) {
-      state.initialized = true;
-      const hash = location.hash.replace('#', '');
-      if (state.data?.learnerProfile?.complete === false && !PAGES[hash]) state.page = 'setup';
-    }
+    const next = await response.json();
+    const changed = !hadData || JSON.stringify(next) !== previous;
+    state.data = next;
+    state.error = '';
+    writeDashboardCache(state.user?.id || state.data?.learner?.id || '', state.data);
+    initializeFromData();
+    if (changed || !silent) render();
   } catch (error) {
-    state.error = error instanceof Error ? error.message : 'Your dashboard could not be loaded.';
+    const message = error instanceof Error ? error.message : 'Your dashboard could not be loaded.';
+    if (!hadData) state.error = message;
+    else if (!silent) toast(message);
   } finally {
     state.loading = false;
-    render();
+    if (!hadData) render();
   }
 }
 
@@ -1165,6 +1215,7 @@ document.addEventListener('click', (event) => {
       break;
     case 'refresh': void load(); break;
     case 'signout':
+      clearDashboardCache(state.user?.id || '');
       void supabase.auth.signOut().finally(() => location.replace(LOGIN));
       break;
     default: break;
@@ -1180,9 +1231,16 @@ async function boot() {
   state.user = data.session.user;
   const hash = location.hash.replace('#', '');
   if (PAGES[hash]) state.page = hash;
-  await load();
+  const cached = readDashboardCache(state.user.id);
+  if (cached) {
+    state.data = cached;
+    state.loading = false;
+    initializeFromData();
+    render();
+  }
+  await load({ silent: Boolean(cached) });
   setInterval(() => {
-    if (['classroom', 'lessons', 'overview'].includes(state.page)) void load();
+    if (['classroom', 'lessons', 'overview'].includes(state.page)) void load({ silent: true });
   }, 60_000);
 }
 

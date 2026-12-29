@@ -117,7 +117,8 @@ test('deleting a profile blocks the learner sign-in and keeps it restorable', ()
   assert.match(registration, /ban_duration: blocked \? '876000h' : 'none'/);
   assert.match(registration, /if \(body\.action === 'restore'\) \{/);
   assert.match(registration, /export async function restoreChildProfile/);
-  assert.match(learnerDashboard, /await assertChildProfileActive\(admin, user\);/);
+  assert.match(learnerDashboard, /assertChildProfileActive\(admin, user\)/);
+  assert.match(learnerDashboard, /await activeCheck;/);
 });
 
 test('the parent dashboard lists deleted profiles so they can be restored', () => {

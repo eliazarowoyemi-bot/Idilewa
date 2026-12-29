@@ -213,6 +213,8 @@ test('learner dashboard returns approved tutors, requests, progress and lessons'
     assert.doesNotMatch(payload, /tutor@example\.com/);
     assert.doesNotMatch(payload, /start_url|zoom\.us\/s\//);
     assert.deepEqual(response.body.directory, [], 'connected tutors leave the directory');
+    const adminUserLookups = backend.calls.filter(({ url }) => url.pathname === `/auth/v1/admin/users/${learnerId}`);
+    assert.equal(adminUserLookups.length, 0, 'the dashboard reuses the authenticated user record');
   } finally {
     backend.restore();
     restoreSecrets();
