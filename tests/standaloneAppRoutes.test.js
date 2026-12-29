@@ -266,9 +266,10 @@ test('pricing, payment, and child signup use their standalone page scripts', asy
     assert.match(page, /id="parentAuthLinks"/);
     assert.doesNotMatch(page, /id="paymentMethodGuide"/);
     assert.doesNotMatch(page, /id="payForm"|id="learnerSelect"|id="sessionTimeSelect"/);
-    for (const method of ['card', 'link', 'bank']) {
+    for (const method of ['card', 'bank']) {
       assert.match(page, new RegExp(`data-payment-method="${method}"`));
     }
+    assert.doesNotMatch(page, /data-payment-method="link"/);
     assert.doesNotMatch(page, /data-payment-method="other"/);
     assert.doesNotMatch(page, /Other Methods/);
     assert.match(page, /id="bankTransferPanel"/);
@@ -284,8 +285,9 @@ test('payment page opens the real Stripe form for each method and never gates on
   const source = await readFile(resolve(rootDirectory, 'src/paymentPage.js'), 'utf8');
 
   assert.match(source, /const PAYMENT_METHODS = \{[\s\S]*?card: \{ title: 'Card Details' \}/);
-  assert.match(source, /link: \{ title: 'Stripe Link' \}/);
+
   assert.match(source, /bank: \{ title: 'Bank Transfer' \}/);
+  assert.doesNotMatch(source, /link: \{ title:/);
   assert.doesNotMatch(source, /other: \{ title: 'Other Payment Methods' \}/);
   assert.doesNotMatch(source, /Link and verify a learner account/);
   assert.doesNotMatch(source, /Complete Your details and learning session/);
