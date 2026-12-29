@@ -153,7 +153,9 @@ function injectStyle() {
     .stage[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
     .stage[data-count="3"],.stage[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
     .stage[data-count="5"],.stage[data-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .stage.has-peers .tile.is-self{position:absolute;right:12px;bottom:12px;width:min(30%,210px);aspect-ratio:16/9;min-height:0;z-index:3;border:1px solid rgba(255,255,255,0.16);box-shadow:0 8px 28px rgba(0,0,0,0.32)}
+    .stage.has-peers .tile.is-self{position:absolute;right:12px;bottom:12px;width:min(26%,180px);aspect-ratio:3/4;min-height:0;z-index:3;border:1px solid rgba(255,255,255,0.16);box-shadow:0 8px 28px rgba(0,0,0,0.32)}
+    /* A phone camera is tall: keep the small self-view tall too, and aim the crop at the face so head, neck and shoulders stay in frame. */
+    .stage.has-peers .tile.is-self video{object-fit:cover;object-position:center 30%}
     .stage.has-peers .tile.is-self .tile-bar{left:6px;right:6px;bottom:6px;padding:4px 7px;font-size:11px;background:rgba(6,24,15,0.55)}
     .stage.has-peers .tile.is-self .tile-avatar span{width:38px;height:38px;font-size:13px}
     .stage.has-peers .tile.is-self .tile-status{display:none}
@@ -248,7 +250,7 @@ function injectStyle() {
     @keyframes roomPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
     @media (max-width:900px){.room-body{grid-template-columns:minmax(0,1fr);padding:12px}.room-side{max-height:44dvh}.prejoin{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 12px;margin:12px auto}.prejoin-side{padding:18px}}
     @media (max-width:560px){.room-top{padding:10px 12px;gap:8px}.room-brand small{display:none}.room-timer{font-size:12px;padding:5px 10px}.ctrl .label{display:none}.ctrl{padding:0 14px}.stage{grid-template-columns:minmax(0,1fr)}.tile{min-height:160px}.room-card{margin:16px auto;padding:18px}}
-    @media (max-width:820px){.stage[data-count]{grid-template-columns:minmax(0,1fr)}.stage.has-peers .tile.is-self{top:10px;right:10px;bottom:auto;width:min(34%,150px)}}
+    @media (max-width:820px){.stage[data-count]{grid-template-columns:minmax(0,1fr)}.stage.has-peers .tile.is-self{top:10px;right:10px;bottom:auto;width:min(38%,140px);aspect-ratio:3/4}}
     @media (max-width:560px){
       .stage{grid-template-columns:minmax(0,1fr);gap:10px}
       .tile{border-radius:16px}
@@ -1548,9 +1550,15 @@ function startTimer() {
  * the lesson is live, not to have to find the control again.
  */
 async function joinThenShare() {
+  // Open the picker first, while the click still counts as a user gesture, then
+  // join and share the chosen screen.
+  const picked = await pickScreenSource();
   await join();
-  if (state.phase !== 'live') return;
-  await toggleScreen();
+  if (state.phase !== 'live') {
+    stopDisplay(picked?.display);
+    return;
+  }
+  if (picked) await beginScreenShare(picked);
 }
 
 async function join() {
@@ -1665,18 +1673,20 @@ async function stopScreen({ announce = true } = {}) {
   }
 }
 
-async function tuneScreenTrack(track) {
+function tuneScreenTrack(track) {
   // Text has to stay readable for a learner reading along.
   try { track.contentHint = 'detail'; } catch (_) { /* older browsers ignore it */ }
-  // Whole-screen capture can be 4K or larger. Without a cap the far side gets a
-  // picture it cannot decode smoothly, so the room looks blank. A single window
-  // is already smaller and is barely touched.
+  // Whole-screen capture can be 4K or larger. Cap the size for a smooth call,
+  // but never wait for it: a browser that stalls on applyConstraints must not
+  // stop the share from starting. The sender caps in tuneScreenSender already
+  // bound the bitrate and frame rate.
   try {
-    await track.applyConstraints({
+    const pending = track.applyConstraints?.({
       width: { max: 1920 },
       height: { max: 1080 },
       frameRate: { max: 20 },
     });
+    if (pending && typeof pending.catch === 'function') pending.catch(() => {});
   } catch (_) { /* some browsers ignore constraints on screen tracks */ }
 }
 
@@ -1696,15 +1706,20 @@ async function tuneScreenSender(sender) {
   } catch (_) { /* optional browser helper */ }
 }
 
-async function toggleScreen() {
-  if (state.me.screen) {
-    void stopScreen();
-    return;
-  }
+function stopDisplay(display) {
+  display?.getTracks?.().forEach((item) => { try { item.stop(); } catch (_) { /* already gone */ } });
+}
+
+/**
+ * Asks the browser for the screen to share. This has to run directly inside the
+ * click so the browser still counts it as a user gesture; waiting for the room
+ * to connect first can outlast that window and make the share silently fail.
+ */
+async function pickScreenSource() {
   const mode = shareMode();
   if (mode === 'none') {
     toast(noShareReason());
-    return;
+    return null;
   }
   state.shareAsk = null;
   refreshShareAsk();
@@ -1719,14 +1734,19 @@ async function toggleScreen() {
         audio: false,
       });
     } catch (error) {
+      const name = String(error?.name || '');
       // Closing the picker is a decision, not a failure. A browser that says it
       // cannot capture the screen hands over to the camera instead.
-      if (error?.name === 'NotAllowedError') return;
-      if (cameraShareSupported() && /NotSupported|TypeError/i.test(String(error?.name || ''))) {
+      if (name === 'AbortError') return null;
+      if (cameraShareSupported() && /NotSupported|TypeError/i.test(name)) {
         source = 'camera';
       } else {
-        toast('The screen could not be shared. Try again and pick a window or your whole screen.');
-        return;
+        // Never swallow the refusal: a blocked permission and a closed picker
+        // both used to end here with no message at all.
+        toast(name === 'NotAllowedError'
+          ? 'Screen sharing did not start. Pick a screen or window and press Share, or allow screen sharing in your browser, then try again.'
+          : 'The screen could not be shared. Try again and pick a window or your whole screen.');
+        return null;
       }
     }
   }
@@ -1739,41 +1759,55 @@ async function toggleScreen() {
         audio: false,
       });
     } catch (error) {
-      if (error?.name !== 'NotAllowedError') {
+      if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') {
         toast('The camera could not be opened to share your page. Try again.');
       }
-      return;
+      return null;
     }
     source = 'camera';
   }
   const track = display?.getVideoTracks?.()[0];
-  if (!track) {
-    display?.getTracks?.().forEach((item) => item.stop());
+  if (!track || track.readyState === 'ended') {
+    display?.getTracks?.().forEach((item) => { try { item.stop(); } catch (_) { /* already gone */ } });
     toast('No screen was chosen, so nothing is shared yet.');
-    return;
+    return null;
   }
-  await tuneScreenTrack(track);
+  return { display, track, source };
+}
+
+/** Starts the share at once, then hands the screen track to every open call. */
+async function beginScreenShare({ display, track, source }) {
+  tuneScreenTrack(track);
   state.screenStream = display;
   state.screenTrack = track;
   state.shareSource = source;
+  state.me.screen = true;
   // The browser's own "Stop sharing" bar ends the track without telling us;
   // the ended event is how the room learns to hand the camera back.
   track.addEventListener('ended', () => { void stopScreen(); });
-  for (const peer of state.peers.values()) {
-    if (!peer.videoSender) continue;
-    try {
-      await peer.videoSender.replaceTrack(track);
-      await tuneScreenSender(peer.videoSender);
-    } catch (_) {
-      /* a peer that left mid-swap needs nothing */
-    }
-  }
-  state.me.screen = true;
+  // Show it locally and tell the room before touching the senders: a slow or
+  // stalled sender must not hold the share back.
   broadcastMedia();
   renderRoom();
+  for (const peer of state.peers.values()) {
+    if (!peer.videoSender) continue;
+    void peer.videoSender.replaceTrack(track)
+      .then(() => tuneScreenSender(peer.videoSender))
+      .catch(() => { /* a peer that left mid-swap needs nothing */ });
+  }
   toast(source === 'camera'
     ? 'This device cannot capture the screen, so your camera is showing your page. Everyone in the room can see it.'
     : 'You are sharing your screen. Everyone in the room can see it.');
+}
+
+async function toggleScreen() {
+  if (state.me.screen) {
+    void stopScreen();
+    return;
+  }
+  const picked = await pickScreenSource();
+  if (!picked) return;
+  await beginScreenShare(picked);
 }
 
 function leave({ silent = false } = {}) {

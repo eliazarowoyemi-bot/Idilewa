@@ -228,7 +228,8 @@ test('the host cannot miss the screen control once the lesson is live', () => {
 
   // The lobby offers to join and share in one press.
   assert.match(room, /data-room-action="join-share">Join and share screen with child<\/button>/);
-  assert.match(room, /async function joinThenShare\(\) \{\n  await join\(\);/);
+  // The lobby asks for the screen inside the click, then joins and shares.
+  assert.match(room, /async function joinThenShare\(\) \{\n  \/\/ Open the picker first, while the click still counts as a user gesture, then\n  \/\/ join and share the chosen screen\.\n  const picked = await pickScreenSource\(\);\n  await join\(\);/);
   assert.match(room, /case 'join-share': void joinThenShare\(\); break;/);
 
   // Every participant sees the control by name; a tap explains what is missing.
@@ -281,6 +282,8 @@ test('tiles follow the call-app grid, with my own view floating once someone joi
   assert.match(room, /\.stage\[data-count="2"\]\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
   assert.match(room, /\.stage\[data-count="3"\],\.stage\[data-count="4"\]\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
   assert.match(room, /\.stage\.has-peers \.tile\.is-self\{position:absolute/);
+  assert.match(room, /\.stage\.has-peers \.tile\.is-self\{[^}]*aspect-ratio:3\/4/, 'the floating self view is tall enough to show the whole face');
+  assert.match(room, /\.stage\.has-peers \.tile\.is-self video\{object-fit:cover;object-position:center 30%\}/, 'the self view crop aims at the face');
   assert.match(room, /@media \(max-width:820px\)\{\.stage\[data-count\]\{grid-template-columns:minmax\(0,1fr\)\}/);
   assert.match(room, /\.ctrl\{width:48px;min-height:48px;padding:0;border-radius:9999px/);
   assert.match(room, /tile\.classList\.toggle\('is-self', Boolean\(local\)\);/);
