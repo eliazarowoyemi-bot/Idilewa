@@ -896,6 +896,7 @@ html.auth-redirecting body::after {
   text-align: center;
 }
 
+html.auth-redirecting footer,
 html.auth-redirecting .idilewa-site-footer,
 html.auth-redirecting footer.site-footer,
 html.auth-redirecting #about-footer {

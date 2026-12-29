@@ -1479,7 +1479,8 @@ function initAppShell() {
     // Reloading the homepage here re-painted the public footer for a moment
     // before that navigation won the race.
     if (document.querySelector('dialog.id-auth-dialog[open]')
-      || document.documentElement.classList.contains('auth-redirecting')) return;
+      || document.documentElement.classList.contains('auth-redirecting')
+      || window.__idilewaAuthRedirecting) return;
     const nextLearnerId = signedInLearner()?.id || '';
     if (nextLearnerId === lastLearnerId) return;
     lastLearnerId = nextLearnerId;
