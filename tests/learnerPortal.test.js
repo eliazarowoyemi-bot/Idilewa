@@ -35,11 +35,21 @@ test('live classroom join is gated on the tutor starting the lesson', () => {
   assert.match(workspaceSource, /function join\(id\) \{[\s\S]*?if \(!meeting \|\| !canJoin\(meeting\)\) return;/);
 });
 
-test('unsupported learner areas stay switched off instead of showing sample content', () => {
-  assert.match(workspaceSource, /Assessment scores will appear here\./);
+test('every child dashboard menu tab opens its own screen', () => {
+  for (const id of ['overview', 'tutors', 'directory', 'requests', 'book', 'lessons', 'classroom', 'progress', 'homework', 'assessments', 'messages', 'profile']) {
+    assert.match(workspaceSource, new RegExp(`\\b${id}: `), `${id} has a screen in PAGES`);
+  }
+  assert.match(workspaceSource, /function assessmentsPage\(\)/);
+  assert.match(workspaceSource, /assessments: assessmentsPage/);
+  assert.match(workspaceSource, /Average voice score/);
   assert.match(workspaceSource, /homework: homeworkPage/);
   assert.match(workspaceSource, /Stage 12 · Complete a lesson/);
-  assert.match(workspaceSource, /It stays switched off so nothing here is invented/);
+});
+
+test('an incomplete learning profile does not block the menu tabs', () => {
+  assert.match(workspaceSource, /if \(!state\.initialized\) \{[\s\S]*?learnerProfile\?\.complete === false && !PAGES\[hash\]\) state\.page = 'setup'/);
+  assert.doesNotMatch(workspaceSource, /if \(needsSetup && state\.page !== 'setup'\) state\.page = 'setup'/);
+  assert.match(workspaceSource, /Set up my learning/);
 });
 
 test('messaging is a real surface now, still gated by the guardian', () => {

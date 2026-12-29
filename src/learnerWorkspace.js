@@ -32,6 +32,7 @@ const state = {
   deleting: false,
   preferenceSaving: false,
   profileErrors: {},
+  initialized: false,
 };
 
 const DEFAULT_PREFERENCES = {
@@ -180,10 +181,14 @@ function overviewPage() {
     ? tutors.slice(0, 3).map((tutor) => `<div class="row"><span><strong>${esc(tutor.name)}</strong><br><small>${esc(tutor.teachingFocus || 'Tutor')}</small></span><span class="pill">Approved</span></div>`).join('')
     : '<p class="muted">No approved tutors yet.</p>';
 
+  const setupPrompt = data?.learnerProfile?.complete === false
+    ? card('Finish your learning profile', '<p class="muted">Tell us what you want to learn so your tutors, lessons and progress fit you. You can open any tab now and come back to this at any time.</p>', btn('Set up my learning', 'go', 'setup', 'primary'))
+    : '';
   return `
     ${hero('Learner workspace', `Hello, ${data?.learner?.name || 'learner'}`, data?.learner?.guardianManaged
       ? 'Your parent or guardian helps manage this account. Lessons, tutors and progress all live here.'
       : 'Your lessons, tutors and progress all live here.')}
+    ${setupPrompt}
     <div class="summary-grid">
       ${tile(tutors.length, 'My tutors', 'tutors')}
       ${tile(metrics.completedLessons || 0, 'Lessons completed', 'progress')}
@@ -224,7 +229,7 @@ function tutorsPage() {
       <p class="muted">${esc(tutor.teachingFocus || 'Tutor')}${tutor.teachingLanguage ? ` · ${esc(tutor.teachingLanguage)}` : ''}</p>
       ${tutor.bio ? `<p>${esc(tutor.bio)}</p>` : ''}
       <div class="row"><span>Connected</span><strong>${esc(dayLabel(tutor.connectedAt))}</strong></div>
-      <div class="actions">${btn('Message', 'unsupported', '', '', ' data-feature="messages"')}${btn('Book a lesson', 'unsupported', '', '', ' data-feature="booking"')}</div>
+      <div class="actions">${btn('Message', 'go', 'messages')}${btn('Book a lesson', 'go', 'book')}</div>
     </section>`).join('');
   return `${hero('My tutors', 'My Tutors', 'Each tutor here approved your family connection.')}
     <div class="grid">${cards}</div>`;
@@ -377,6 +382,27 @@ function progressPage() {
     </div>
     ${card('This week', bars || '<p class="muted">No lessons completed this week yet.</p>')}
     ${card('Recent lessons', recent || '<p class="muted">Completed lessons will appear here.</p>')}`;
+}
+
+function assessmentsPage() {
+  const metrics = state.data?.progress || {};
+  const score = metrics.averageVoiceScore;
+  const scoreLabel = score === null || score === undefined || !Number.isFinite(Number(score)) ? '—' : `${Math.round(Number(score))}%`;
+  const recent = (metrics.recentActivity || []).map((item) => `<div class="row">
+      <span>${esc(item.lessonType || 'Lesson')}</span><strong>${esc(dayLabel(item.completedAt))}</strong>
+    </div>`).join('');
+  const scoreNote = scoreLabel === '—'
+    ? 'Your first score appears after you finish a speaking practice.'
+    : `Your average across ${Number(metrics.voicePractices) || 0} saved speaking practice${Number(metrics.voicePractices) === 1 ? '' : 's'}.`;
+  return `${hero('Assessments', 'Assessments', 'Your voice score, completed lessons and recent checks in one place.')}
+    <div class="summary-grid">
+      ${tile(scoreLabel, 'Average voice score', 'progress')}
+      ${tile(metrics.voicePractices || 0, 'Voice practices', 'progress')}
+      ${tile(metrics.completedLessons || 0, 'Lessons completed', 'progress')}
+      ${tile(metrics.codingSessions || 0, 'Coding sessions', 'progress')}
+    </div>
+    ${card('Your voice score', `<p class="muted">${esc(scoreNote)}</p><p class="muted"><small>Each speaking check measures words, tones, sounds and flow. Only saved recording results count.</small></p>`, btn('Open learning progress', 'go', 'progress'))}
+    ${card('Recent assessment activity', recent || '<p class="muted">Your completed lessons and practice checks will appear here.</p>')}`;
 }
 
 function categoryBanner() {
@@ -687,11 +713,6 @@ function homeworkPage() {
     ${card('Recent feedback', feedbackCards)}`;
 }
 
-function unsupportedPage(title, copy) {
-  return `${hero(title, title, copy)}
-    ${emptyState(`${title} is not open yet`, 'This area needs new storage and tutor tools before it can show real information. It stays switched off so nothing here is invented.', btn('Back to overview', 'go', 'overview'))}`;
-}
-
 function familyChatMessages() {
   return Array.isArray(state.data?.familyChat?.messages) ? state.data.familyChat.messages : [];
 }
@@ -969,7 +990,7 @@ const PAGES = {
   progress: progressPage,
   profile: profilePage,
   homework: homeworkPage,
-  assessments: () => unsupportedPage('Assessments', 'Assessment scores will appear here.'),
+  assessments: assessmentsPage,
   messages: messagesPage,
 };
 
@@ -999,8 +1020,6 @@ function render() {
     const category = state.data?.category === 'adult' ? 'Adult profile' : 'Child profile';
     el('identityRole').textContent = learner.guardianManaged ? `${category} · guardian managed` : category;
   }
-  const needsSetup = state.data?.learnerProfile && state.data.learnerProfile.complete === false;
-  if (needsSetup && state.page !== 'setup') state.page = 'setup';
   el('main').innerHTML = state.page === 'lesson-detail'
     ? lessonDetailPage(state.lessonId)
     : (PAGES[state.page] || overviewPage)();
@@ -1090,6 +1109,11 @@ async function load() {
     }
     if (!response.ok) throw new Error('Your dashboard could not be loaded. Please try again.');
     state.data = await response.json();
+    if (!state.initialized) {
+      state.initialized = true;
+      const hash = location.hash.replace('#', '');
+      if (state.data?.learnerProfile?.complete === false && !PAGES[hash]) state.page = 'setup';
+    }
   } catch (error) {
     state.error = error instanceof Error ? error.message : 'Your dashboard could not be loaded.';
   } finally {
@@ -1140,11 +1164,6 @@ document.addEventListener('click', (event) => {
       go('directory');
       break;
     case 'refresh': void load(); break;
-    case 'unsupported':
-      toast(target.dataset.feature === 'booking'
-        ? 'Lesson booking opens once guardian approval is connected to the tutor calendar.'
-        : 'Messaging opens once guardian-approved messaging is switched on.');
-      break;
     case 'signout':
       void supabase.auth.signOut().finally(() => location.replace(LOGIN));
       break;

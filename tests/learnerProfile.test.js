@@ -98,8 +98,9 @@ test('the dashboard returns category, permissions and the learning profile', () 
   assert.match(dashboard, /switchable: \[\{ id: profile\.id/);
 });
 
-test('the learner workspace gates the dashboard behind the learning profile', () => {
-  assert.match(workspace, /const needsSetup = state\.data\?\.learnerProfile && state\.data\.learnerProfile\.complete === false/);
+test('the learner workspace opens setup only as the first screen, never over a chosen tab', () => {
+  assert.match(workspace, /if \(!state\.initialized\) \{[\s\S]*?learnerProfile\?\.complete === false && !PAGES\[hash\]\) state\.page = 'setup'/);
+  assert.doesNotMatch(workspace, /needsSetup/);
   assert.match(workspace, /setup: setupPage/);
   assert.match(workspace, /data-action="save-profile"|'save-profile'/);
   assert.match(workspace, /Stage 2 · Learner category/);
