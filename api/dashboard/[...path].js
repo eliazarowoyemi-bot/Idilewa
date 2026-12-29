@@ -3,6 +3,7 @@ import parentDashboardHandler from '../../src/server/dashboardParent.js';
 import childDashboardHandler from '../../src/server/dashboardChild.js';
 import learningCreditsHandler from '../../src/server/learningCreditsHandler.js';
 import lessonRoomHandler from '../../src/server/lessonRoom.js';
+import activityHandler from '../../src/server/activityHandler.js';
 import tutorMarketplaceHandler from '../../src/server/tutorMarketplace.js';
 import tutorVerificationHandler from '../../src/server/tutorVerification.js';
 import { getApiRoutePath } from '../../src/server/apiRoutePath.js';
@@ -14,6 +15,7 @@ const handlers = {
   parent: parentDashboardHandler,
   child: childDashboardHandler,
   'lesson-room': lessonRoomHandler,
+  activity: activityHandler,
 };
 
 function queryValue(req, key) {

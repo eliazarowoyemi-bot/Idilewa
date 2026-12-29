@@ -28,6 +28,7 @@ export const EVENT_TYPES = Object.freeze([
   'auth.mfa_passed',
   'auth.mfa_failed',
   'child.dashboard_view',
+  'adult.dashboard_view',
   'parent.dashboard_view',
   'tutor.dashboard_view',
   'learning.lesson_started',

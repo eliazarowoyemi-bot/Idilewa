@@ -59,10 +59,14 @@ CREATE TABLE IF NOT EXISTS public.activity_events (
   source TEXT NOT NULL DEFAULT 'app',
   ip_hash TEXT,
   user_agent TEXT,
+  dedupe_key TEXT,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS activity_events_dedupe_key_idx
+  ON public.activity_events (dedupe_key)
+  WHERE dedupe_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS activity_events_time_idx
   ON public.activity_events (occurred_at DESC);
 CREATE INDEX IF NOT EXISTS activity_events_actor_time_idx

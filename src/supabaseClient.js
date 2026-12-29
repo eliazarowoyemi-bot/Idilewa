@@ -433,7 +433,10 @@ export async function signUp({
     }
     throw profileError;
   }
-  if (data.session) setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
+  if (data.session) {
+    setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
+    void sendActivityEvent('auth.signup', { method: 'password', role: userRecord.role }, data.session.access_token);
+  }
   return {
     user: userRecord,
     session: data.session,
@@ -707,6 +710,11 @@ export async function completeAuthCallback(callbackUrl = window.location.href) {
 
   const userRecord = await loadAccountProfile(client, session.user);
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
+  void sendActivityEvent(
+    type === 'signup' ? 'auth.signup' : 'auth.signin',
+    { method: 'link', type: type || 'link', role: userRecord.role },
+    session.access_token,
+  );
   return {
     user: userRecord,
     session,
@@ -786,6 +794,7 @@ export async function signIn({ email, password, expectedRole }) {
       : new Error('Signed in, but your account profile could not be loaded. Confirm the Supabase migrations are applied.', { cause: profileError });
   }
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
+  void sendActivityEvent('auth.signin', { method: 'password', role: userRecord.role }, data.session.access_token);
   return { user: userRecord, session: data.session, error: null };
 }
 
@@ -798,6 +807,7 @@ export async function signOut({ notify = true } = {}) {
         const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (sessionData.session?.access_token) {
+          void sendActivityEvent('auth.signout', { reason: 'user' }, sessionData.session.access_token);
           await postAuthActivity('sign-out', sessionData.session.access_token);
         }
       } catch (error) {
@@ -826,6 +836,57 @@ export async function signOut({ notify = true } = {}) {
       ? activityEmailError.message
       : activityEmailError ? 'The Idilewa sign-out email could not be sent.' : '',
   };
+}
+
+/**
+ * Sends one of the browser-owned activity events to the server. The endpoint
+ * proves the bearer token and keeps the service role on the server; failures
+ * are silent because analytics must never interrupt a lesson or payment.
+ */
+export async function sendActivityEvent(eventType, metadata = {}, accessToken = '') {
+  if (!isSupabaseConfigured) return false;
+  let token = accessToken;
+  if (!token) {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) return false;
+      token = data.session?.access_token || '';
+    } catch {
+      return false;
+    }
+  }
+  if (!token) return false;
+  let user = {};
+  try {
+    user = getCurrentUser() || {};
+  } catch {
+    // A non-browser caller can still send the token it already holds.
+  }
+  const route = typeof window !== 'undefined'
+    ? `${window.location.pathname || '/'}${window.location.hash || ''}`
+    : '';
+  try {
+    const response = await fetch('/api/dashboard/activity', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        eventType,
+        actorRole: user.role || '',
+        route,
+        metadata,
+        ...(metadata?.dedupeKey ? { dedupeKey: metadata.dedupeKey } : {}),
+      }),
+      keepalive: true,
+      signal: AbortSignal.timeout(6000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 const AUTH_ACTIVITY_FUNCTION_PATH = '/functions/v1/auth-activity';
@@ -1442,7 +1503,15 @@ export async function saveProgress({ userId, lessonType, lessonId, meta = {} }) 
       }, { onConflict: 'user_id,lesson_type,lesson_id' })
       .select('id,user_id,lesson_type,lesson_id,meta,completed_at')
       .single();
-    return mapProgress(requirePersistedResult(data, error, 'Lesson progress could not be saved to your account.'));
+    const record = mapProgress(requirePersistedResult(data, error, 'Lesson progress could not be saved to your account.'));
+    void sendActivityEvent('learning.lesson_completed', {
+      lessonType,
+      lessonId,
+      language: meta.language || '',
+      level: meta.level || '',
+      dedupeKey: `lesson:${userId}:${lessonType}:${lessonId}`,
+    });
+    return record;
   }
   const entry = {
     id: `prog_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1534,7 +1603,13 @@ export async function saveVoiceRecord({ userId, text, targetLang, audioScore, pi
       })
       .select('id,user_id,text,target_lang,audio_score,pitch_hz,lesson_id,created_at')
       .single();
-    return mapVoiceRecord(requirePersistedResult(data, error, 'Your voice practice could not be saved to your account.'));
+    const record = mapVoiceRecord(requirePersistedResult(data, error, 'Your voice practice could not be saved to your account.'));
+    void sendActivityEvent('learning.voice_attempted', {
+      lessonId: lessonId || '',
+      language: targetLang || '',
+      score: Number.isFinite(Number(audioScore)) ? Number(audioScore) : null,
+    });
+    return record;
   }
   const record = {
     id: `voice_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
