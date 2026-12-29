@@ -273,7 +273,15 @@ export default async function handler(req, res) {
         .eq('educator_id', profile.id)
         .order('start_at', { ascending: false })
         .limit(50);
-      meetings = (meetingRows || []).map((meeting) => ({
+      // A meeting clears off the dashboard 45 minutes after it starts, whether
+      // or not anyone joined, so old lessons do not linger in the tutor view.
+      const meetingCutoff = Date.now() - 45 * 60 * 1000;
+      meetings = (meetingRows || [])
+        .filter((meeting) => {
+          const start = Date.parse(meeting?.start_at);
+          return !Number.isFinite(start) || start > meetingCutoff;
+        })
+        .map((meeting) => ({
         id: meeting.id,
         topic: meeting.topic,
         startsAt: meeting.start_at,

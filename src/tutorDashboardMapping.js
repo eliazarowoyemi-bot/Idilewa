@@ -82,7 +82,13 @@ export function mapTutorDashboard(payload, notes = {}, options = {}) {
 
   const learnerByName = new Map(learners.map((learner) => [String(learner.name).toLowerCase(), learner.id]));
   const learnerById = new Map(learners.map((learner) => [learner.id, learner]));
-  const meetings = (Array.isArray(source.meetings) ? source.meetings : []).filter(Boolean);
+  const meetingCutoff = Date.now() - 45 * 60 * 1000;
+  const meetings = (Array.isArray(source.meetings) ? source.meetings : [])
+    .filter(Boolean)
+    .filter((meeting) => {
+      const start = Date.parse(meeting?.startsAt || meeting?.startAt);
+      return !Number.isFinite(start) || start > meetingCutoff;
+    });
 
   const bookings = [];
   for (const meeting of meetings) {

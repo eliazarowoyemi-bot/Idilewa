@@ -163,7 +163,9 @@ function upcoming() {
       if (meeting.endedAt) return false;
       if (meeting.startedAt) return true;
       const start = meeting.startAt ? Date.parse(meeting.startAt) : NaN;
-      return Number.isFinite(start) ? start + (meeting.durationMinutes || 60) * 60_000 > now : false;
+      // A lesson clears off the learner view 45 minutes after it starts, even
+      // when nobody joined and it was never marked completed.
+      return Number.isFinite(start) ? start + 45 * 60_000 > now : false;
     })
     .sort((a, b) => String(a.startAt || '').localeCompare(String(b.startAt || '')));
 }
@@ -328,7 +330,10 @@ function requestsPage() {
 }
 
 function lessonsPage() {
-  const meetings = state.data?.zoomMeetings || [];
+  const meetings = (state.data?.zoomMeetings || []).filter((meeting) => {
+    const start = meeting.startAt ? Date.parse(meeting.startAt) : NaN;
+    return !Number.isFinite(start) || start + 45 * 60_000 > Date.now();
+  });
   if (!meetings.length) {
     return `${hero('My lessons', 'My Lessons', 'Zoom lessons sent by your approved tutors appear here.')}
       ${emptyState('No lessons yet', 'When your tutor creates a lesson, the date, time and joining details appear here.', btn('Back to overview', 'go', 'overview'))}`;

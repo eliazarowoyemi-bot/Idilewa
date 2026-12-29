@@ -20,13 +20,13 @@ const payload = {
   ],
   learners: [{ id: 'k1', name: 'Kemi', completedLessons: 12, subject: 'Yorùbá' }],
   meetings: [
-    { id: 'm1', topic: 'Greetings', startsAt: '2026-12-20T17:00:00.000Z', durationMinutes: 60, learnerName: 'Kemi', startedAt: null, endedAt: null },
-    { id: 'm2', topic: 'Numbers', startsAt: '2026-12-10T15:30:00.000Z', durationMinutes: 45, learnerName: 'Kemi', startedAt: '2026-12-10T15:30:00.000Z', endedAt: '2026-12-10T16:15:00.000Z' },
-    { id: 'm3', topic: 'Orphan', startsAt: '2026-12-21T10:00:00.000Z', durationMinutes: 30, learnerName: 'Nobody', startedAt: null, endedAt: null },
+    { id: 'm1', topic: 'Greetings', startsAt: '2027-12-20T17:00:00.000Z', durationMinutes: 60, learnerName: 'Kemi', startedAt: null, endedAt: null },
+    { id: 'm2', topic: 'Numbers', startsAt: '2027-12-10T15:30:00.000Z', durationMinutes: 45, learnerName: 'Kemi', startedAt: '2026-12-10T15:30:00.000Z', endedAt: '2027-12-10T16:15:00.000Z' },
+    { id: 'm3', topic: 'Orphan', startsAt: '2027-12-21T10:00:00.000Z', durationMinutes: 30, learnerName: 'Nobody', startedAt: null, endedAt: null },
   ],
   feedback: [
-    { id: 'f1', meetingId: 'm2', attendance: 'attended', summary: 'Good work', hasHomework: true, createdAt: '2026-12-10T16:20:00.000Z' },
-    { id: 'f2', meetingId: 'm3', attendance: 'missed', hasHomework: false, createdAt: '2026-12-21T10:30:00.000Z' },
+    { id: 'f1', meetingId: 'm2', attendance: 'attended', summary: 'Good work', hasHomework: true, createdAt: '2027-12-10T16:20:00.000Z' },
+    { id: 'f2', meetingId: 'm3', attendance: 'missed', hasHomework: false, createdAt: '2027-12-21T10:30:00.000Z' },
   ],
   messages: [
     { id: 'g1', learnerId: 'k1', learner: 'Kemi', topic: 'Booking', body: 'Can we meet on Friday?', createdAt: '2026-12-15T09:00:00.000Z' },
@@ -49,7 +49,7 @@ test('live learners come from approved and pending connections only', () => {
 test('live lessons keep every meeting, labelled in the tutor time zone', () => {
   assert.equal(state.bookings.length, 3);
   assert.deepEqual(state.bookings[0], {
-    id: 'm1', learner: 'k1', learnerName: 'Kemi', date: '2026-12-20', time: '17:00',
+    id: 'm1', learner: 'k1', learnerName: 'Kemi', date: '2027-12-20', time: '17:00',
     zone: 'Europe/London', duration: 60, price: null, goal: 'Greetings',
     status: 'Confirmed', invite: 'Approved',
   });
@@ -92,7 +92,7 @@ test('a real lesson price is shown and a missing one is never invented', () => {
 test('lesson feedback becomes real learner history', () => {
   assert.equal(state.history.k1.length, 1);
   assert.deepEqual(state.history.k1[0], {
-    date: '2026-12-10', topic: 'Numbers', score: null, homework: 'Assigned', attendance: 'Attended',
+    date: '2027-12-10', topic: 'Numbers', score: null, homework: 'Assigned', attendance: 'Attended',
   });
 });
 

@@ -1001,7 +1001,12 @@ export default async function handler(req, res) {
         recentActivity: analytics.recentActivity,
         weeklyActivity: analytics.weeklyActivity,
       },
-      zoomMeetings: (meetingRows || []).map((meeting) => ({
+      zoomMeetings: (meetingRows || [])
+        .filter((meeting) => {
+          const start = Date.parse(meeting?.start_at);
+          return !Number.isFinite(start) || start > Date.now() - 45 * 60 * 1000;
+        })
+        .map((meeting) => ({
         ...mapMeeting(meeting),
         ...meetingAuthorisation({ category, meetingId: meeting.id, bookingsByMeetingId }),
       })),

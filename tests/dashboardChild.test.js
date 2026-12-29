@@ -184,7 +184,7 @@ test('learner dashboard returns approved tutors, requests, progress and lessons'
       join_url: 'https://zoom.us/j/9001',
       start_url: 'https://zoom.us/s/9001',
       meeting_password: '4821',
-      start_at: '2026-12-18T16:00:00.000Z',
+      start_at: '2027-12-18T16:00:00.000Z',
       duration_minutes: 45,
       topic: 'Yorùbá conversation',
       details: 'Bring your practice words.',

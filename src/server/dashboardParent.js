@@ -391,7 +391,12 @@ export default async function handler(req, res) {
         }
         merged.sort((a, b) => new Date(b.start_at).getTime() - new Date(a.start_at).getTime());
       }
-      zoomMeetings = merged.map((meeting) => ({
+      zoomMeetings = merged
+        .filter((meeting) => {
+          const start = Date.parse(meeting?.start_at);
+          return !Number.isFinite(start) || start > Date.now() - 45 * 60 * 1000;
+        })
+        .map((meeting) => ({
         id: meeting.id,
         childId: meeting.child_id,
         zoomMeetingId: meeting.zoom_meeting_id,
