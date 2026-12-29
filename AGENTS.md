@@ -343,3 +343,11 @@ curl -s -H "Authorization: Bearer $VERCEL_OPENHANDS_TOKEN" \
 Asset hashes are not a deploy check either: Vercel injects `VITE_*` and observability env vars at build time, so a production chunk never matches a local `vite build` byte for byte. Compare content instead — CSS is env-free, so `md5sum dist/assets/index-*.css` must equal the live file, and route strings in the JS chunk must count the same. `app-shared-*.js` is the shared chunk; the portal menu and the gate live in `app-*.js` and `index-*.js`, so grep those two.
 
 Stacked pull requests cannot be squash-merged one after another: the first squash rewrites the parent commit and the next PR reports conflicts. Merge the bottom PR, then rebase the next branch onto the new `main` and force-push before merging it. When GitHub auto-closes a PR because its base branch was deleted, reopen the work as a fresh PR against `main` rather than retargeting.
+
+## Admin Console (Phase 1)
+
+- The private admin console is a separate app in `admin/` and must be deployed as its own Vercel project at `admin.idilewa.com`. It is never linked from, imported by, or built into idilewa.com.
+- `admin/README.md` owns the deployment, environment and bootstrap instructions. The first Super Admin is created with `admin/scripts/bootstrap-admin.mjs`; passwords are never committed.
+- Phase 1 owns `admin_users`, `admin_sessions`, `admin_login_attempts`, `activity_events`, `system_events` and `admin_audit_log` in `supabase/migrations/20261229130000_admin_console_foundation.sql`. All are service-role only; activity and audit tables reject UPDATE and DELETE.
+- Admin sessions are opaque server-side rows plus a signed HttpOnly cookie. The browser never receives `SUPABASE_SERVICE_ROLE_KEY`.
+- `tests/adminConsoleFoundation.test.js` and `tests/adminIsolation.test.js` enforce the schema, roles, event taxonomy, audit writes and public-build isolation. Do not add an admin route or link to the public app.
