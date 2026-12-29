@@ -117,6 +117,7 @@ export function createSiteFooterMarkup(renderLink = defaultLink) {
     </div>
     <div class="idFootBottom">
       <span>© <span data-footer-year></span> Ìdíléwa · Èdè wa, àṣà wa, ìdílé wa.</span>
+      <span class="idFootLicense">Images and media are created for Ìdíléwa or used under license. <a href="/cookie-policy.html#image-licenses">Image licenses</a></span>
       <a class="idFootStart" href="/?view=academy" data-footer-view="academy">Start Learning Now <span aria-hidden="true">→</span></a>
     </div>
   </footer>`;
