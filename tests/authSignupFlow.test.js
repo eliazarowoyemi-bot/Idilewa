@@ -12,7 +12,8 @@ const childSignupSource = await readFile(new URL('../kids-signup.html', import.m
 test('the popup lets a child sign in only, never sign up', () => {
   assert.match(authDialogSource, /state\.mode = role === 'child' \? 'signin' : mode;/);
   assert.match(authDialogSource, /nextRole === 'child' \|\| mode === 'signin' \? 'signin' : 'signup'/);
-  assert.match(authDialogSource, /childRoleButton\.hidden = state\.mode === 'signup'/);
+  assert.doesNotMatch(authDialogSource, /childRoleButton\.hidden = state\.mode === 'signup'/);
+  assert.match(authDialogSource, /roleButton\('child', 'Child profile', 'Parent-managed'\)/);
   assert.match(authDialogSource, /function switchMarkup\(signup\)/);
   assert.match(authDialogSource, /data-auth-mode="\$\{signup \? 'signin' : 'signup'\}"/);
   assert.doesNotMatch(authDialogSource, /id-auth-mode-picker/);

@@ -586,8 +586,6 @@ function renderPanel() {
   // No account-type switch while a security code is still outstanding.
   const rolePicker = dialog.querySelector('.id-auth-role-picker');
   if (rolePicker) rolePicker.hidden = state.screen === 'mfa';
-  const childRoleButton = rolePicker?.querySelector('[data-auth-role="child"]');
-  if (childRoleButton) childRoleButton.hidden = state.mode === 'signup';
   dialog.querySelector('[data-auth-content]').innerHTML = panelContent();
   updateGoogleVisibility();
 }
