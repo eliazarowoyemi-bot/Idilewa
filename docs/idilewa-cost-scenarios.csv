@@ -1,0 +1,5 @@
+scenario,active_learners,lessons_per_month,total_monthly_low_usd,total_monthly_high_usd,total_annual_low_usd,total_annual_high_usd,key_assumptions
+Lean launch,0-50,300,120,155,1440,1860,"Ride the 50 Metered credits; Gemini free tier; annual billing; no code-centre hosting"
+Launch,0-50,300,220,265,2640,3180,"Metered Growth paid; Plotweaver Starter; annual billing"
+Growth,200-500,3000,350,685,4200,8220,"Plotweaver Growth (5,000 min); Metered Growth or Business; Supabase overage; small Vercel overage"
+Scale,1000+,15000,1000,2400,12000,28800,"Plotweaver Business (20,000 min); Metered Business; possible Supabase Team; Brevo Professional if email volume spikes"
