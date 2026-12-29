@@ -46,8 +46,8 @@ test('stage 10: the dashboard authorises each meeting on the server', () => {
 });
 
 test('stage 10: the tutor invitation asks the guardian before the child can join', () => {
-  assert.match(educator, /requestGuardianMeetingAuthorisation\(admin, \{/);
-  assert.match(educator, /learner\?\.role !== 'child'/);
+  assert.match(educator, /requestGuardianMeetingAuthorisations\(/);
+  assert.match(educator, /learner\.role === 'child'/);
   assert.match(educator, /meeting_id: invitation\.meetingId/);
   assert.match(educator, /The join button stays locked until you approve this invitation/);
 });

@@ -267,6 +267,8 @@ function configHandler(req, res) {
     reviewerConfigured: adminKeyConfigured(),
     fee: { amountMinorUnits: VERIFICATION_FEE_MINOR_UNITS, currency: VERIFICATION_CURRENCY },
     documents: REQUIRED_DOCUMENTS,
+  }, {
+    cacheControl: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600',
   });
 }
 

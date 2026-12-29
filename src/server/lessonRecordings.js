@@ -8,6 +8,7 @@ import {
 } from './authenticatedRequest.js';
 import { createGuardianAdmin } from './guardianConsent.js';
 import { adminKeyConfigured, isReviewer } from './tutorVerification.js';
+import { mapWithConcurrency } from './concurrency.js';
 
 export const RECORDING_BUCKET = 'lesson-recordings';
 export const RETENTION_DAYS = 30;
@@ -218,46 +219,55 @@ async function listRecordings(admin, meeting, req) {
   const { data: folders, error } = await admin.storage.from(RECORDING_BUCKET).list(meeting.id, { limit: 100 });
   if (error) throw new GuardianConsentError(503, 'The lesson recordings could not be listed.');
 
-  const recordings = [];
-  for (const folder of folders || []) {
-    if (!UUID_PATTERN.test(String(folder?.name || ''))) continue;
-    const { data: files } = await admin.storage
-      .from(RECORDING_BUCKET)
-      .list(`${meeting.id}/${folder.name}`, { limit: 200 });
-    const parts = groupParts(files || []);
-    if (!parts.length) continue;
-
-    const signed = [];
-    for (const part of parts) {
-      const { data } = await admin.storage
+  const recordings = (await mapWithConcurrency(
+    (folders || []).filter((folder) => UUID_PATTERN.test(String(folder?.name || ''))),
+    6,
+    async (folder) => {
+      const { data: files } = await admin.storage
         .from(RECORDING_BUCKET)
-        .createSignedUrl(`${meeting.id}/${folder.name}/${part.fileName}`, 3600);
-      if (data?.signedUrl) signed.push({ ...part, url: data.signedUrl });
-    }
-    if (!signed.length) continue;
+        .list(`${meeting.id}/${folder.name}`, { limit: 200 });
+      const parts = groupParts(files || []);
+      if (!parts.length) return null;
 
-    let meta = null;
-    try {
-      const { data: file } = await admin.storage
-        .from(RECORDING_BUCKET)
-        .download(partMetadataPath(meeting.id, folder.name, signed[0].index));
-      if (file) meta = JSON.parse(await file.text());
-    } catch (_) {
-      meta = null;
-    }
+      // One signed-URL call per recording, not one per part.
+      const paths = parts.map((part) => `${meeting.id}/${folder.name}/${part.fileName}`);
+      let signedRows = [];
+      try {
+        const { data } = await admin.storage
+          .from(RECORDING_BUCKET)
+          .createSignedUrls(paths, 3600);
+        signedRows = Array.isArray(data) ? data : [];
+      } catch (_) {
+        signedRows = [];
+      }
+      const signed = signedRows
+        .map((row, index) => (row?.signedUrl ? { ...parts[index], url: row.signedUrl } : null))
+        .filter(Boolean);
+      if (!signed.length) return null;
 
-    recordings.push({
-      recordingId: folder.name,
-      topic: meta?.topic || meeting.topic,
-      learnerName: meta?.learnerName || meeting.learner_name,
-      retentionUntil: meta?.retentionUntil || retentionUntil(),
-      autoRecorded: meta?.autoRecorded === true,
-      consent: Array.isArray(meta?.consent) ? meta.consent : [],
-      parts: signed,
-      totalBytes: signed.reduce((sum, part) => sum + (Number(part.sizeBytes) || 0), 0),
-      seconds: signed.reduce((sum, part) => sum + (Number(meta?.durationSeconds) || 0), 0),
-    });
-  }
+      let meta = null;
+      try {
+        const { data: file } = await admin.storage
+          .from(RECORDING_BUCKET)
+          .download(partMetadataPath(meeting.id, folder.name, signed[0].index));
+        if (file) meta = JSON.parse(await file.text());
+      } catch (_) {
+        meta = null;
+      }
+
+      return {
+        recordingId: folder.name,
+        topic: meta?.topic || meeting.topic,
+        learnerName: meta?.learnerName || meeting.learner_name,
+        retentionUntil: meta?.retentionUntil || retentionUntil(),
+        autoRecorded: meta?.autoRecorded === true,
+        consent: Array.isArray(meta?.consent) ? meta.consent : [],
+        parts: signed,
+        totalBytes: signed.reduce((sum, part) => sum + (Number(part.sizeBytes) || 0), 0),
+        seconds: signed.reduce((sum, part) => sum + (Number(meta?.durationSeconds) || 0), 0),
+      };
+    },
+  )).filter(Boolean);
 
   recordings.sort((a, b) => String(b.recordingId).localeCompare(String(a.recordingId)));
   return { meetingId: meeting.id, topic: meeting.topic, learnerName: meeting.learner_name, recordings };
@@ -266,15 +276,26 @@ async function listRecordings(admin, meeting, req) {
 async function listAllRecordings(admin) {
   const { data: folders, error } = await admin.storage.from(RECORDING_BUCKET).list('', { limit: 200 });
   if (error) throw new GuardianConsentError(503, 'The lesson recordings could not be listed.');
-  const lessons = [];
-  for (const folder of folders || []) {
-    if (!UUID_PATTERN.test(String(folder?.name || ''))) continue;
-    const meeting = await loadMeeting(admin, folder.name);
-    if (!meeting) continue;
+  const ids = (folders || [])
+    .map((folder) => String(folder?.name || ''))
+    .filter((name) => UUID_PATTERN.test(name));
+  if (!ids.length) return { lessons: [] };
+
+  // One meeting query for every folder, instead of one query per folder.
+  const { data: meetings, error: meetingError } = await admin
+    .from('educator_zoom_meetings')
+    .select('id,educator_id,child_id,topic,learner_name,parent_email,child_email')
+    .in('id', ids);
+  if (meetingError) throw new GuardianConsentError(503, 'The lesson recordings could not be loaded.');
+  const meetingById = new Map((meetings || []).map((meeting) => [meeting.id, meeting]));
+
+  const lessons = await mapWithConcurrency(ids, 6, async (id) => {
+    const meeting = meetingById.get(id);
+    if (!meeting) return null;
     const result = await listRecordings(admin, meeting, null);
-    if (result.recordings.length) lessons.push(result);
-  }
-  return { lessons };
+    return result.recordings.length ? result : null;
+  });
+  return { lessons: lessons.filter(Boolean) };
 }
 
 export const config = { maxDuration: 20 };

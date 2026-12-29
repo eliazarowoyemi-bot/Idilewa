@@ -10,8 +10,12 @@ import { listRegisteredTutors } from './profileDirectory.js';
 import { verificationStatusMap } from './verificationStore.js';
 import { createGuardianAdmin } from './guardianConsent.js';
 import { sendApiJson } from './authenticatedRequest.js';
+import { cachedValue } from './ttlCache.js';
 
 const byName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+
+export const MARKETPLACE_CACHE_MS = 60_000;
+export const MARKETPLACE_CACHE_CONTROL = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
 
 export function buildMarketplace(tutors = [], statuses = new Map()) {
   const cards = (Array.isArray(tutors) ? tutors : []).map((tutor) => {
@@ -50,11 +54,19 @@ export function buildMarketplace(tutors = [], statuses = new Map()) {
 
 export default async function tutorMarketplaceHandler(req, res) {
   try {
-    const admin = createGuardianAdmin();
-    const tutors = await listRegisteredTutors(admin, { limit: 120 });
-    const statuses = await verificationStatusMap(admin, tutors.map((tutor) => tutor.id));
-    const payload = buildMarketplace(tutors, statuses);
-    return sendApiJson(res, 200, { ...payload, generatedAt: new Date().toISOString() });
+    const payload = await cachedValue('marketplace:tutors', MARKETPLACE_CACHE_MS, async () => {
+      const admin = createGuardianAdmin();
+      const tutors = await listRegisteredTutors(admin, { limit: 120 });
+      const statuses = await verificationStatusMap(
+        admin,
+        tutors.map((tutor) => tutor.id),
+        { cacheMs: MARKETPLACE_CACHE_MS },
+      );
+      return buildMarketplace(tutors, statuses);
+    });
+    return sendApiJson(res, 200, { ...payload, generatedAt: new Date().toISOString() }, {
+      cacheControl: MARKETPLACE_CACHE_CONTROL,
+    });
   } catch (error) {
     console.error('[marketplace]', error?.message);
     return sendApiJson(res, 503, { error: 'The tutor marketplace is unavailable right now.' });

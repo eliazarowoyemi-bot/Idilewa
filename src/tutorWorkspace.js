@@ -137,7 +137,7 @@ function renderIdentity() {
   if (avatar) {
     const url = typeof state.educator?.avatarUrl === 'string' ? state.educator.avatarUrl : '';
     avatar.textContent = url ? '' : initials(name);
-    avatar.innerHTML = url ? '<img src="' + esc(url) + '" alt="" aria-hidden="true" referrerpolicy="no-referrer">' : esc(initials(name));
+    avatar.innerHTML = url ? '<img src="' + esc(url) + '" alt="" aria-hidden="true" referrerpolicy="no-referrer" loading="lazy" decoding="async">' : esc(initials(name));
     avatar.classList.toggle('avatar-photo', Boolean(url));
   }
   $('identityRole').textContent = 'Approved tutor';

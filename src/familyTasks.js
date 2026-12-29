@@ -1,4 +1,5 @@
 import { signOut, supabase, isSupabaseConfigured } from './supabaseClient.js';
+import { applyPending } from './optimisticUi.js';
 import './familyTasks.css';
 
 const main = document.getElementById('familyTaskMain');
@@ -768,16 +769,57 @@ async function refresh({ keepMessage = false, quiet = false } = {}) {
   }
 }
 
-async function performAction(action, id, options = {}) {
+function applyTaskOptimism(action, id) {
+  const tasks = state.data?.tasks;
+  if (!Array.isArray(tasks)) return () => {};
+  const index = tasks.findIndex((task) => task.id === id);
+  if (index === -1) return () => {};
+  const previous = { ...tasks[index] };
+  if (action === 'delete') {
+    tasks.splice(index, 1);
+  } else {
+    const nextStatus = {
+      start: 'in_progress',
+      pause: 'assigned',
+      submit: 'submitted',
+      complete: 'completed',
+      approve: 'completed',
+    }[action];
+    if (nextStatus) tasks[index].status = nextStatus;
+  }
+  return () => {
+    const current = state.data?.tasks;
+    if (!Array.isArray(current)) return;
+    const at = current.findIndex((task) => task.id === id);
+    if (action === 'delete') {
+      if (at === -1) current.splice(Math.min(index, current.length), 0, previous);
+      return;
+    }
+    if (at !== -1) current[at] = previous;
+  };
+}
+
+async function performAction(action, id, options = {}, element = null) {
   if (state.offline) throw new Error('Reconnect to save changes to family tasks.');
-  const { success, ...payload } = options;
-  const body = { action, taskId: id, ...payload };
-  await requestApi('PATCH', body);
-  state.revisingId = '';
-  state.editTaskId = '';
-  if (await refresh()) {
-    setMessage(success || 'Your change has been saved.');
+  const { success, pendingLabel, ...payload } = options;
+  const restoreTask = applyTaskOptimism(action, id);
+  const restoreButton = applyPending(element, { label: pendingLabel || '' });
+  render();
+  try {
+    await requestApi('PATCH', { action, taskId: id, ...payload });
+    state.revisingId = '';
+    state.editTaskId = '';
+    if (await refresh()) {
+      setMessage(success || 'Your change has been saved.');
+      render();
+    }
+  } catch (error) {
+    restoreTask();
+    setMessage(error instanceof Error ? error.message : 'The request could not be completed.', true);
     render();
+    throw error;
+  } finally {
+    restoreButton();
   }
 }
 
@@ -824,36 +866,87 @@ main?.addEventListener('click', async (event) => {
     } else if (action === 'delete') {
       if (state.offline) throw new Error('Reconnect to change family tasks.');
       if (window.confirm('Delete this assigned task? Completed work cannot be deleted.')) {
-        await performAction('delete', id, { success: 'Task deleted.' });
+        await performAction('delete', id, { success: 'Task deleted.', pendingLabel: 'Deleting…' }, target);
       }
     } else if (action === 'approve') {
-      await performAction('approve', id, { success: 'Task approved and points awarded.' });
+      await performAction('approve', id, { success: 'Task approved and points awarded.', pendingLabel: 'Approving…' }, target);
     } else if (['start', 'pause', 'submit', 'complete'].includes(action)) {
-      await performAction(action, id, { success: action === 'submit' ? 'Task submitted for parent approval.' : 'Task updated.' });
+      await performAction(action, id, {
+        success: action === 'submit' ? 'Task submitted for parent approval.' : 'Task updated.',
+        pendingLabel: action === 'submit' ? 'Submitting…' : 'Saving…',
+      }, target);
     } else if (action === 'redeem') {
-      await requestApi('POST', { type: 'reward', code: target.dataset.code });
-      if (await refresh()) {
-        setMessage('Reward request sent to your parent.');
-        render();
+      const restore = applyPending(target, { label: 'Requesting…' });
+      try {
+        await requestApi('POST', { type: 'reward', code: target.dataset.code });
+        if (await refresh()) {
+          setMessage('Reward request sent to your parent.');
+          render();
+        }
+      } catch (error) {
+        restore();
+        throw error;
+      } finally {
+        restore();
       }
     } else if (action === 'decide-reward') {
-      await requestApi('PATCH', { action: 'decide-reward', rewardId: id, decision: target.dataset.decision });
-      if (await refresh()) {
-        setMessage(target.dataset.decision === 'approve' ? 'Reward approved.' : 'Reward declined and points returned.');
-        render();
+      const restore = applyPending(target, {
+        label: target.dataset.decision === 'approve' ? 'Approving…' : 'Declining…',
+      });
+      try {
+        await requestApi('PATCH', { action: 'decide-reward', rewardId: id, decision: target.dataset.decision });
+        if (await refresh()) {
+          setMessage(target.dataset.decision === 'approve' ? 'Reward approved.' : 'Reward declined and points returned.');
+          render();
+        }
+      } catch (error) {
+        restore();
+        throw error;
+      } finally {
+        restore();
       }
     } else if (action === 'disable-alarm') {
-      await requestApi('POST', { type: 'task-alarm', taskId: id, enabled: false });
-      if (await refresh()) setMessage('Reminder turned off.');
+      const alarm = (state.data?.alarms || []).find((item) => item.task_id === id);
+      const previous = alarm?.enabled;
+      if (alarm) alarm.enabled = false;
       render();
+      try {
+        await requestApi('POST', { type: 'task-alarm', taskId: id, enabled: false });
+        if (await refresh()) setMessage('Reminder turned off.');
+        render();
+      } catch (error) {
+        if (alarm) alarm.enabled = previous;
+        render();
+        throw error;
+      }
     } else if (action === 'read-notification') {
-      await requestApi('PATCH', { action: 'read-notification', notificationId: id });
-      if (await refresh()) setMessage('Notification marked as read.');
+      const notification = (state.data?.notifications || []).find((item) => item.id === id);
+      const previous = notification?.read_at;
+      if (notification) notification.read_at = new Date().toISOString();
       render();
+      try {
+        await requestApi('PATCH', { action: 'read-notification', notificationId: id });
+        if (await refresh()) setMessage('Notification marked as read.');
+        render();
+      } catch (error) {
+        if (notification) notification.read_at = previous;
+        render();
+        throw error;
+      }
     } else if (action === 'snooze') {
-      const result = await requestApi('POST', { type: 'snooze-notification', notificationId: id });
-      if (await refresh()) setMessage(result.message || 'Reminder snoozed for 10 minutes.');
+      const notification = (state.data?.notifications || []).find((item) => item.id === id);
+      const previous = notification?.snooze_count;
+      if (notification) notification.snooze_count = Number(notification.snooze_count || 0) + 1;
       render();
+      try {
+        const result = await requestApi('POST', { type: 'snooze-notification', notificationId: id });
+        if (await refresh()) setMessage(result.message || 'Reminder snoozed for 10 minutes.');
+        render();
+      } catch (error) {
+        if (notification) notification.snooze_count = previous;
+        render();
+        throw error;
+      }
     } else if (action === 'enable-notifications') {
       await enableDeviceNotifications();
       if (await refresh()) setMessage('Notifications are enabled on this device.');

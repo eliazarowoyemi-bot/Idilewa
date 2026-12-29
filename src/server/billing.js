@@ -268,11 +268,15 @@ export async function configHandler(req, res) {
     secretKeyVariable: secretKey.variable,
     bankTransfer: readBankTransferConfig(),
   };
-  if (readQuery(req, 'diagnose') === '1') {
+  const diagnostic = readQuery(req, 'diagnose') === '1';
+  if (diagnostic) {
     Object.assign(body, await stripeAccountDiagnostic(secretKey));
   }
-  res.setHeader('Cache-Control', 'no-store');
-  return sendApiJson(res, 200, body);
+  return sendApiJson(res, 200, body, {
+    cacheControl: diagnostic
+      ? 'no-store'
+      : 'public, max-age=0, s-maxage=300, stale-while-revalidate=600',
+  });
 }
 
 export function validateCheckoutContact(input = {}, profile = {}) {

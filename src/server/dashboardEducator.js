@@ -48,55 +48,99 @@ const MAX_LESSON_BATCH = 200;
  * guardian approves it, so the invitation writes an authorisation row that
  * points at the meeting and emails the guardian a signed link.
  */
-async function requestGuardianMeetingAuthorisation(admin, invitation) {
-  if (!invitation.meetingId || !invitation.learnerId) return null;
-  const guardianEmail = normalizeEmail(invitation.parentEmail || '');
-  if (!guardianEmail) return null;
-  try {
-    const { data: learner, error } = await admin
-      .from('profiles')
-      .select('role,name')
-      .eq('id', invitation.learnerId)
-      .maybeSingle();
-    if (error || learner?.role !== 'child') return null;
+async function requestGuardianMeetingAuthorisations(admin, invitations) {
+  const pending = (Array.isArray(invitations) ? invitations : [])
+    .map((invitation) => ({
+      ...invitation,
+      guardianEmail: normalizeEmail(invitation.parentEmail || ''),
+    }))
+    .filter((invitation) => invitation.meetingId && invitation.learnerId && invitation.guardianEmail);
+  if (!pending.length) return [];
 
-    const token = randomBytes(32).toString('hex');
+  try {
+    // One profile lookup for every learner in the audience.
+    const learnerIds = [...new Set(pending.map((invitation) => invitation.learnerId))];
+    const { data: learners, error } = await admin
+      .from('profiles')
+      .select('id,role,name')
+      .in('id', learnerIds);
+    if (error) throw error;
+    const learnerById = new Map(
+      (learners || [])
+        .filter((learner) => learner.role === 'child')
+        .map((learner) => [learner.id, learner]),
+    );
+
+    const prepared = [];
+    for (const invitation of pending) {
+      const learner = learnerById.get(invitation.learnerId);
+      if (!learner) continue;
+      const token = randomBytes(32).toString('hex');
+      prepared.push({
+        invitation,
+        learner,
+        token,
+        row: {
+          learner_id: invitation.learnerId,
+          educator_id: invitation.educatorId,
+          connection_request_id: null,
+          subject: invitation.topic.slice(0, 60),
+          objective: invitation.details ? invitation.details.slice(0, 140) : null,
+          starts_at: invitation.startsAt,
+          // The meeting keeps its own length; the authorisation row only needs a
+          // value the booking duration check accepts.
+          duration_minutes: BOOKING_DURATIONS.has(invitation.durationMinutes) ? invitation.durationMinutes : 30,
+          status: 'pending_guardian',
+          guardian_email: invitation.guardianEmail,
+          guardian_token_hash: hashGuardianValue(token),
+          meeting_id: invitation.meetingId,
+        },
+      });
+    }
+    if (!prepared.length) return [];
+
+    // One insert for the whole audience, not one per child.
     const { data: created, error: insertError } = await admin
       .from('lesson_bookings')
-      .insert({
-        learner_id: invitation.learnerId,
-        educator_id: invitation.educatorId,
-        connection_request_id: null,
-        subject: invitation.topic.slice(0, 60),
-        objective: invitation.details ? invitation.details.slice(0, 140) : null,
-        starts_at: invitation.startsAt,
-        // The meeting keeps its own length; the authorisation row only needs a
-        // value the booking duration check accepts.
-        duration_minutes: BOOKING_DURATIONS.has(invitation.durationMinutes) ? invitation.durationMinutes : 30,
-        status: 'pending_guardian',
-        guardian_email: guardianEmail,
-        guardian_token_hash: hashGuardianValue(token),
-        meeting_id: invitation.meetingId,
-      })
-      .select('id')
-      .maybeSingle();
+      .insert(prepared.map((entry) => entry.row))
+      .select('id,learner_id');
     if (insertError) throw insertError;
 
-    const approvalUrl = `${getProductionOrigin()}/guardian-connection.html?token=${token}`;
-    await sendGuardianEmail({
-      to: guardianEmail,
-      subject: `${invitation.tutorName || 'A tutor'} invited ${learner.name || 'your learner'} to a live classroom`,
-      text: `${invitation.tutorName || 'A tutor'} sent a classroom invitation for ${invitation.topic} on ${invitation.startsAt}.${invitation.details ? ` They will cover: ${invitation.details}` : ''} Approve or decline here: ${approvalUrl} This link expires in 14 days.`,
-      html: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Idilewa classroom invitation</title><body style="margin:0;background:#f3f6f1;color:#20372b;font:16px/1.6 'Nunito',sans-serif"><main style="max-width:600px;margin:32px auto;background:#fff;padding:32px;border:1px solid #e4ebe2;border-radius:18px"><p style="color:#28734d;font-weight:bold;letter-spacing:1px">IDÍLẸ́WÀ · CLASSROOM INVITATION</p><h1 style="color:#173f32;font-size:24px">A classroom invitation needs your decision</h1><p><strong>${escapeEmailHtml(invitation.tutorName || 'A tutor')}</strong> invited <strong>${escapeEmailHtml(learner.name || 'your learner')}</strong> to <strong>${escapeEmailHtml(invitation.topic)}</strong> on ${escapeEmailHtml(invitation.startsAt)}.</p>${invitation.details ? `<p style="background:#f4f8f4;border-radius:12px;padding:12px 14px">“${escapeEmailHtml(invitation.details)}”</p>` : ''}<p>The join button stays locked until you approve this invitation.</p><p><a href="${escapeEmailHtml(approvalUrl)}" style="display:inline-block;background:#087744;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:bold">Review the invitation</a></p><p style="font-size:13px;color:#718076">This link expires in 14 days. If you did not expect it, you can ignore this email.</p><p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p></main></body></html>`,
-    });
-    await admin
-      .from('lesson_bookings')
-      .update({ guardian_notified_at: new Date().toISOString() })
-      .eq('id', created?.id || '');
-    return created?.id || null;
+    const bookingsByLearner = new Map();
+    for (const booking of created || []) {
+      const list = bookingsByLearner.get(booking.learner_id) || [];
+      list.push(booking.id);
+      bookingsByLearner.set(booking.learner_id, list);
+    }
+
+    const notified = [];
+    await Promise.all(prepared.map(async ({ invitation, learner, token }) => {
+      const bookingId = bookingsByLearner.get(invitation.learnerId)?.shift();
+      if (!bookingId) return;
+      try {
+        const approvalUrl = `${getProductionOrigin()}/guardian-connection.html?token=${token}`;
+        await sendGuardianEmail({
+          to: invitation.guardianEmail,
+          subject: `${invitation.tutorName || 'A tutor'} invited ${learner.name || 'your learner'} to a live classroom`,
+          text: `${invitation.tutorName || 'A tutor'} sent a classroom invitation for ${invitation.topic} on ${invitation.startsAt}.${invitation.details ? ` They will cover: ${invitation.details}` : ''} Approve or decline here: ${approvalUrl} This link expires in 14 days.`,
+          html: `<!doctype html><html lang="en"><meta charset="utf-8"><title>Idilewa classroom invitation</title><body style="margin:0;background:#f3f6f1;color:#20372b;font:16px/1.6 'Nunito',sans-serif"><main style="max-width:600px;margin:32px auto;background:#fff;padding:32px;border:1px solid #e4ebe2;border-radius:18px"><p style="color:#28734d;font-weight:bold;letter-spacing:1px">IDÍLẸ́WÀ · CLASSROOM INVITATION</p><h1 style="color:#173f32;font-size:24px">A classroom invitation needs your decision</h1><p><strong>${escapeEmailHtml(invitation.tutorName || 'A tutor')}</strong> invited <strong>${escapeEmailHtml(learner.name || 'your learner')}</strong> to <strong>${escapeEmailHtml(invitation.topic)}</strong> on ${escapeEmailHtml(invitation.startsAt)}.</p>${invitation.details ? `<p style="background:#f4f8f4;border-radius:12px;padding:12px 14px">“${escapeEmailHtml(invitation.details)}”</p>` : ''}<p>The join button stays locked until you approve this invitation.</p><p><a href="${escapeEmailHtml(approvalUrl)}" style="display:inline-block;background:#087744;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:bold">Review the invitation</a></p><p style="font-size:13px;color:#718076">This link expires in 14 days. If you did not expect it, you can ignore this email.</p><p style="font-size:13px;color:#718076">With care,<br><strong>The Idilewa team</strong></p></main></body></html>`,
+        });
+        notified.push(bookingId);
+      } catch (emailError) {
+        console.error('[dashboard/educator] Guardian classroom invitation email could not be sent.', emailError);
+      }
+    }));
+
+    if (notified.length) {
+      await admin
+        .from('lesson_bookings')
+        .update({ guardian_notified_at: new Date().toISOString() })
+        .in('id', notified);
+    }
+    return (created || []).map((booking) => booking.id);
   } catch (error) {
-    console.error('[dashboard/educator] Guardian classroom authorisation could not be requested.', error);
-    return null;
+    console.error('[dashboard/educator] Guardian classroom authorisations could not be requested.', error);
+    return [];
   }
 }
 
@@ -739,20 +783,22 @@ export default async function handler(req, res) {
       }
       // A family the tutor is not connected with yet still gets the signed
       // invitation, so a tutor cannot put a child into a classroom unseen.
-      for (const entry of audience) {
-        if (entry.connected || !entry.guardianEmail) continue;
-        await requestGuardianMeetingAuthorisation(admin, {
-          meetingId: persistedId,
-          educatorId: profile.id,
-          learnerId: entry.learnerUserId || entry.childId,
-          parentEmail: entry.guardianEmail,
-          tutorName: profile.name,
-          topic: lessonTitle,
-          details,
-          startsAt: startAt.toISOString(),
-          durationMinutes,
-        });
-      }
+      await requestGuardianMeetingAuthorisations(
+        admin,
+        audience
+          .filter((entry) => !entry.connected && entry.guardianEmail)
+          .map((entry) => ({
+            meetingId: persistedId,
+            educatorId: profile.id,
+            learnerId: entry.learnerUserId || entry.childId,
+            parentEmail: entry.guardianEmail,
+            tutorName: profile.name,
+            topic: lessonTitle,
+            details,
+            startsAt: startAt.toISOString(),
+            durationMinutes,
+          })),
+      );
       const roomUrl = persistedId ? lessonRoomUrl(persistedId) : '';
       const emailResult = await sendZoomLessonEmails(
         {
