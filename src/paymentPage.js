@@ -38,7 +38,7 @@ const stripeCheckoutPlaceholder = document.getElementById('stripeCheckoutPlaceho
 
 const PAYMENT_METHODS = {
   card: { title: 'Card Details' },
-  link: { title: 'Stripe to Stripe' },
+  link: { title: 'Stripe Link' },
   bank: { title: 'Bank Transfer' },
 };
 const GUEST_MESSAGE = 'Sign in to your parent account, or create one, to pay.';

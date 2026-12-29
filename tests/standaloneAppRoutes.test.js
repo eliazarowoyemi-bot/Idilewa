@@ -284,7 +284,7 @@ test('payment page opens the real Stripe form for each method and never gates on
   const source = await readFile(resolve(rootDirectory, 'src/paymentPage.js'), 'utf8');
 
   assert.match(source, /const PAYMENT_METHODS = \{[\s\S]*?card: \{ title: 'Card Details' \}/);
-  assert.match(source, /link: \{ title: 'Stripe to Stripe' \}/);
+  assert.match(source, /link: \{ title: 'Stripe Link' \}/);
   assert.match(source, /bank: \{ title: 'Bank Transfer' \}/);
   assert.doesNotMatch(source, /other: \{ title: 'Other Payment Methods' \}/);
   assert.doesNotMatch(source, /Link and verify a learner account/);
