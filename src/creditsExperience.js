@@ -133,6 +133,22 @@ let meter = null;
 let latestStatus = null;
 const TAB_GAP = 14;
 
+// The heritage library and its story pages sit in the Explore tab. The credit
+// pill would rest on that tab on a phone, so those pages hide it.
+const HERITAGE_ROUTES = new Set([
+  'heritage-library', 'oral_genre', 'oriki', 'owe', 'owe_add',
+  'owe_detail', 'owe_story', 'owe_reflection', 'voices', 'keepers',
+]);
+
+/** True when the visitor is on the heritage library or one of its story pages. */
+function onHeritageSurface() {
+  if (typeof window === 'undefined') return false;
+  const hash = String(window.location.hash || '').replace(/^#\/?/, '').split(/[?/]/)[0];
+  if (HERITAGE_ROUTES.has(hash)) return true;
+  const path = String(window.location.pathname || '').replace(/\.html$/, '').replace(/^\/+/, '');
+  return HERITAGE_ROUTES.has(path);
+}
+
 /** Keeps the meter clear of the tab bar, which owns the bottom edge on mobile. */
 function syncMeterLift() {
   if (!meter) return;
@@ -213,7 +229,7 @@ function renderMeter(status) {
   meter.querySelector('.id-meter-value').textContent = remaining.toLocaleString('en-US');
   meter.classList.toggle('id-meter-low', fraction <= 0.2);
   meter.setAttribute('aria-label', `${remaining} of ${limit} learning credits left today. Open for details.`);
-  meter.hidden = false;
+  meter.hidden = onHeritageSurface();
   syncMeterLift();
 }
 
@@ -414,6 +430,12 @@ export function startCreditsExperience() {
   });
   window.addEventListener('idilewa:credits-changed', (event) => {
     if (event.detail) renderMeter(event.detail);
+  });
+  // Hide the meter on the heritage library, and bring it back on leaving.
+  window.addEventListener('hashchange', () => {
+    if (!meter) return;
+    meter.hidden = onHeritageSurface();
+    syncMeterLift();
   });
 
   const refresh = async () => {
