@@ -55,6 +55,26 @@ export function validateBroadcastInput(body) {
   return { template, audience, channels, subject, title, body: text, ctaLabel, ctaUrl, pushUrl };
 }
 
+async function readPushChannel() {
+  const endpoint = process.env.BROADCAST_CONFIG_URL
+    || 'https://idilewa.com/api/guardian/broadcast?action=config';
+  try {
+    const response = await fetch(endpoint, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5_000),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) return { configured: false, provider: 'unknown' };
+    return {
+      configured: data.configured === true,
+      provider: data.firebase ? 'firebase' : data.publicKey ? 'webpush' : 'missing',
+    };
+  } catch {
+    return { configured: false, provider: 'unknown' };
+  }
+}
+
 export async function getBroadcastOverview() {
   const [people, emails, phones, pushDevices, sent, parents, tutors, learners, adults, recent] = await Promise.all([
     countRows('profiles'),
@@ -71,6 +91,7 @@ export async function getBroadcastOverview() {
       'select=id,created_at,sent_at,template,audience,channels,subject,title,status,email_recipients,push_recipients,email_sent,push_sent,failure_reason&order=created_at.desc&limit=20',
     ),
   ]);
+  const pushChannel = await readPushChannel();
   return {
     generatedAt: new Date().toISOString(),
     stats: {
@@ -84,7 +105,8 @@ export async function getBroadcastOverview() {
     recent: recent || [],
     channels: {
       email: Boolean(process.env.BROADCAST_DISPATCH_SECRET),
-      push: Boolean(process.env.BROADCAST_DISPATCH_SECRET),
+      push: pushChannel.configured,
+      pushProvider: pushChannel.provider,
     },
   };
 }
