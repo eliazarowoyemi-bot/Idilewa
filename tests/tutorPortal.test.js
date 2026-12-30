@@ -21,7 +21,7 @@ test('Tutor Portal provides independent routes for every supplied interface', ()
   for (const route of [
     'tutor', 'tutor-login', 'tutor-signup', 'tutor-dashboard', 'tutor-find-child',
     'tutor-consent', 'tutor-students', 'tutor-lesson', 'tutor-messages',
-    'tutor-profile', 'tutor-availability', 'tutor-settings'
+    'tutor-profile', 'tutor-availability', 'tutor-settings', 'tutor-alerts'
   ]) {
     assert.match(appSource, new RegExp(`'${route}'`));
     assert.match(appSource, new RegExp(`case '${route}':`));
@@ -149,6 +149,8 @@ test('the tutor dashboard is the V3 workspace wired to live data', () => {
   assert.match(appSource, /window\.location\.replace\('\/educator-portal\.html'\)/);
   assert.match(portalSource, /<main id="main" class="main">/);
   assert.match(portalSource, /const sections=\[\['Overview'/);
+  assert.match(portalSource, /\['Phone alerts'/);
+  assert.match(portalSource, /data-phone-alerts-label/);
   assert.match(portalSource, /Tutor Workspace V3/);
   assert.doesNotMatch(portalSource, /Standalone tutor prototype/);
   assert.doesNotMatch(portalSource, /Sample data and simulated services/);

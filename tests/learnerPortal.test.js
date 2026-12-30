@@ -36,7 +36,7 @@ test('live classroom join is gated on the tutor starting the lesson', () => {
 });
 
 test('every child dashboard menu tab opens its own screen', () => {
-  for (const id of ['overview', 'tutors', 'requests', 'book', 'lessons', 'classroom', 'progress', 'homework', 'assessments', 'messages', 'profile']) {
+  for (const id of ['overview', 'tutors', 'requests', 'book', 'lessons', 'classroom', 'progress', 'homework', 'assessments', 'messages', 'alerts', 'profile']) {
     assert.match(workspaceSource, new RegExp(`\\b${id}: `), `${id} has a screen in PAGES`);
   }
   assert.doesNotMatch(workspaceSource, /directory: directoryPage/, 'the public tutor directory is gone');
@@ -83,6 +83,7 @@ test('the child dashboard paints the last saved view at once and refreshes in th
 test('the header initials open an account menu and the profile photo opens a headshot picker', () => {
   assert.match(portalSource, /id="identityAvatar"[^>]*data-action="toggle-account-menu"/);
   assert.match(portalSource, /id="identityDropdown"/);
+  assert.match(portalSource, /data-page="alerts">Phone alerts</);
   assert.match(portalSource, /data-page="profile">My Profile</);
   assert.match(portalSource, /data-page="profile" data-focus="settings">Settings</);
   assert.match(portalSource, /role="menuitem" data-action="signout" class="danger">Sign Out</);

@@ -1,4 +1,6 @@
 import { supabase, getSessionAccessToken } from './supabaseClient.js';
+import { bindPhoneAlertControls } from './broadcastPush.js';
+import { phoneAlertsMarkup } from './phoneAlertsView.js';
 
 const LOGIN = '/learner-login.html';
 
@@ -13,6 +15,7 @@ const NAV = [
   { id: 'homework', label: 'Homework', icon: '✎' },
   { id: 'assessments', label: 'Assessments', icon: '✓' },
   { id: 'messages', label: 'Messages', icon: '✉' },
+  { id: 'alerts', label: 'Phone alerts', icon: '◈' },
 ];
 
 const state = {
@@ -237,6 +240,7 @@ function overviewPage() {
     </div>
     ${card('Next lesson', nextBody, nextAction)}
     ${card('My tutors', tutorList, btn('View all tutors', 'go', 'tutors'))}
+    ${card('Phone alerts', '<p class="muted">Get broadcasts, family tasks and lesson reminders on this device.</p>', btn('Open phone alerts', 'go', 'alerts'))}
   `;
 }
 
@@ -746,6 +750,15 @@ function earnedBadges() {
   ];
 }
 
+function alertsPage() {
+  bindPhoneAlertControls(document);
+  return phoneAlertsMarkup({
+    context: 'child',
+    phone: state.data?.learner?.phone || state.user?.phone || '',
+    accountHref: '#profile',
+  });
+}
+
 function profilePage() {
   const learner = state.data?.learner || {};
   const progress = state.data?.progress || {};
@@ -1080,6 +1093,7 @@ const PAGES = {
   homework: homeworkPage,
   assessments: assessmentsPage,
   messages: messagesPage,
+  alerts: alertsPage,
 };
 
 function renderNav() {
@@ -1264,6 +1278,14 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('click', (event) => {
   if (!event.target.closest('.identity-menu')) closeAccountMenu();
+});
+
+window.addEventListener('hashchange', () => {
+  const hash = location.hash.replace('#', '');
+  if (!PAGES[hash] || hash === state.page) return;
+  state.page = hash;
+  state.lessonId = null;
+  render();
 });
 
 document.addEventListener('change', (event) => {
