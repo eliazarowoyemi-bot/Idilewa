@@ -9,6 +9,7 @@ const SUBSCRIBE_URL = '/api/guardian/broadcast?action=subscribe';
 const UNSUBSCRIBE_URL = '/api/guardian/broadcast?action=unsubscribe';
 
 let firebaseMessageListenerBound = false;
+const phoneAlertControlRoots = new WeakSet();
 
 export function phoneAlertsSupported() {
   return typeof window !== 'undefined'
@@ -215,22 +216,25 @@ export async function disablePhoneAlerts() {
 }
 
 export function bindPhoneAlertControls(root = document) {
+  if (!root || phoneAlertControlRoots.has(root)) return;
+  phoneAlertControlRoots.add(root);
   root.addEventListener('click', async (event) => {
     const button = event.target.closest?.('[data-phone-alerts]');
     if (!button) return;
     event.preventDefault();
     if (button.disabled) return;
-    const previous = button.textContent;
+    const label = button.querySelector('[data-phone-alerts-label]') || button;
+    const previous = label.textContent;
     button.disabled = true;
-    button.textContent = 'Turning on…';
+    label.textContent = 'Turning on…';
     try {
       const result = await enablePhoneAlerts();
       toast(result?.message || 'Phone alerts are on for this device.', { tone: 'success' });
-      button.textContent = 'Phone alerts are on';
+      label.textContent = 'Phone alerts are on';
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Phone alerts could not be turned on.', { tone: 'error' });
       button.disabled = false;
-      button.textContent = previous;
+      label.textContent = previous;
     }
   });
 }

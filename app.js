@@ -5,6 +5,7 @@ import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterM
 import './src/authDialogLoader.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
 import { mountFamilyTaskStudio } from './src/familyTaskStudio.js';
+import { bindPhoneAlertControls } from './src/broadcastPush.js';
 import { V5_ASSETS, resolveLegacyAsset } from './src/v5Assets.js';
 const landingHomeHeroUrl = V5_ASSETS.journey.full;
 const landingFeatureVoiceUrl = V5_ASSETS.vocabulary.sm;
@@ -149,7 +150,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'voice-language', 'voice-grade', 'voice-audio', 'voice-practice',
     'voice-text-to-speech', 'voice-cloning', 'voice-speech-to-text', 'voice-translation',
     'families', 'parent-login', 'parent-signup', 'parent-dashboard', 'parent-children',
-    'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings', 'parent-welcome',
+    'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings', 'parent-alerts', 'parent-welcome',
     'tutor', 'tutor-login', 'tutor-signup', 'tutor-dashboard', 'tutor-find-child', 'tutor-students',
     'tutor-consent', 'tutor-lesson', 'tutor-messages', 'tutor-profile', 'tutor-availability', 'tutor-settings',
     'index', 'about', 'connect_students', 'connect_teachers', 'contact', 'privacy', 'course',
@@ -357,6 +358,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-rewards': 'families',
     'parent-messages': 'families',
     'parent-settings': 'families',
+    'parent-alerts': 'families',
     tutor: 'tutor',
     'tutor-login': 'tutor',
     'tutor-signup': 'tutor',
@@ -412,6 +414,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'parent-rewards': 'Rewards',
     'parent-messages': 'Tutorship',
     'parent-settings': 'Settings',
+    'parent-alerts': 'Phone alerts',
     tutor: 'Tutor Portal',
     'tutor-login': 'Tutor Sign In',
     'tutor-signup': 'Create Tutor Account',
@@ -807,7 +810,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   function renderMobileNav(page, childDashboardPage = false) {
     const currentUser = getCurrentUser();
     const parentPortal = currentUser?.role === 'parent'
-      && ['parent-dashboard', 'parent-children', 'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings'].includes(page);
+      && ['parent-dashboard', 'parent-children', 'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings', 'parent-alerts'].includes(page);
     const mobileNav = document.getElementById('mobile-nav');
     mobileNav.className = 'mobile-nav mobile-bottom-navigation';
     mobileNav.setAttribute('aria-label', 'Primary navigation');
@@ -5234,6 +5237,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { href: '/family-tasks.html', label: 'Family tasks', icon: 'check' },
     { route: 'parent-rewards', label: 'Rewards', icon: 'star' },
     { route: 'parent-settings', section: 'controls', label: 'Parental controls', icon: 'shield' },
+    { route: 'parent-alerts', label: 'Phone alerts', icon: 'bell' },
     { route: 'parent-settings', label: 'Settings', icon: 'settings' },
   ];
   // Each menu entry owns one destination; the section keeps the two settings
@@ -6121,6 +6125,19 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     });
   }
 
+  function renderParentPhoneAlerts() {
+    bindPhoneAlertControls(document);
+    const phone = String(getCurrentUser()?.phone || '').trim();
+    return renderParentWorkspace('parent-alerts', `${renderParentHeading('Phone alerts', 'Get family updates on this device', 'Turn on free web notifications for broadcasts, family tasks and lesson reminders.')}
+      <section class="family-panel family-phone-alert-panel">
+        <div class="family-section-heading"><div><span class="family-eyebrow">Notifications</span><h2>This device</h2></div><span class="family-eyebrow">Free</span></div>
+        <p>Phone alerts appear in your notification centre. They are not SMS messages. Allow notifications when your browser asks, and keep this device signed in.</p>
+        <button type="button" class="family-button family-button-primary family-phone-alert-button" data-phone-alerts><span data-phone-alerts-label>Turn on phone alerts</span></button>
+        <div class="family-settings-subsection"><h3>Your phone number</h3><p>${phone ? `Saved as ${esc(phone)}. It is used for account contact, not for SMS delivery.` : 'Add a phone number in Settings if you want the Idilewa team to reach you about your account.'}</p><a class="family-text-link" href="#/parent-settings" data-route="parent-settings">Manage account details ${icon('arrow', 13)}</a></div>
+        <p class="family-privacy-note">${icon('lock', 14)} On iPhone, add idilewa.com to the Home Screen and open it from that icon before turning alerts on. On Android, use Chrome and allow notifications for this site.</p>
+      </section>`, { activeKey: 'parent-alerts', crumb: 'Phone alerts' });
+  }
+
   function renderParentPortal(page, params = {}) {
     if (page === 'families') return renderParentAccess();
     if (page === 'parent-login') return renderParentAccess('signin');
@@ -6131,6 +6148,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (page === 'parent-progress') return renderParentProgress(params);
     if (page === 'parent-rewards') return renderParentRewards();
     if (page === 'parent-messages') return renderParentMessages();
+    if (page === 'parent-alerts') return renderParentPhoneAlerts();
     const settings = renderParentSettings(params);
     if (params.section === 'controls') {
       requestAnimationFrame(() => {
@@ -7845,7 +7863,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'parent-progress':
       case 'parent-rewards':
       case 'parent-messages':
-      case 'parent-settings': return renderParentPortal(page, params);
+      case 'parent-settings':
+      case 'parent-alerts': return renderParentPortal(page, params);
       case 'learn':
       case 'curriculum': return renderLanguages();
       case 'languages': return renderLanguages();

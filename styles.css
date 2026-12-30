@@ -10005,6 +10005,7 @@ html body #modal-root .family-portal-modal :is(button, a.family-button, .family-
 .family-progress-card > .icon { color: #087858; }
 .family-progress-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .family-panel { padding: 16px; }
+.family-phone-alert-button { margin: 14px 0 4px; }
 .family-progress-meter { margin-top: 14px; display: grid; gap: 6px; }
 .family-progress-meter > div { display: flex; align-items: center; justify-content: space-between; color: #557064; }
 .family-progress-meter strong { color: #24483a; }
