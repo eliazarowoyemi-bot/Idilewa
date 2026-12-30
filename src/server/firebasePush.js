@@ -33,8 +33,8 @@ function readServiceAccount() {
   };
 }
 
-export function firebaseWebConfig() {
-  const config = {
+function publicConfigValues() {
+  return {
     apiKey: process.env.FIREBASE_API_KEY?.trim() || '',
     authDomain: process.env.FIREBASE_AUTH_DOMAIN?.trim() || '',
     projectId: process.env.FIREBASE_PROJECT_ID?.trim() || '',
@@ -43,6 +43,10 @@ export function firebaseWebConfig() {
     appId: process.env.FIREBASE_APP_ID?.trim() || '',
     vapidKey: process.env.FIREBASE_VAPID_KEY?.trim() || '',
   };
+}
+
+export function firebaseWebConfig() {
+  const config = publicConfigValues();
   return config.apiKey && config.projectId && config.messagingSenderId && config.appId && config.vapidKey
     ? config
     : null;
@@ -53,11 +57,11 @@ export function firebaseConfigured() {
 }
 
 export async function firebaseDiagnostics() {
-  const config = firebaseWebConfig();
+  const config = publicConfigValues();
   const account = readServiceAccount();
   const missing = [];
   for (const key of ['apiKey', 'projectId', 'messagingSenderId', 'appId', 'vapidKey']) {
-    if (!config?.[key]) missing.push(key);
+    if (!config[key]) missing.push(key);
   }
   if (!account) missing.push('serviceAccount');
   let oauth = 'skipped';
