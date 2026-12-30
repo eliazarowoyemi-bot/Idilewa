@@ -96,7 +96,8 @@ import {
   saveProgress,
   getUserProgress,
   saveCodeSubmission,
-  saveVoiceRecord
+  saveVoiceRecord,
+  sendActivityEvent
 } from './src/supabaseClient.js';
 import { TUTOR_AVATAR_PRESETS } from './src/tutorAvatars.js';
 import {
@@ -564,6 +565,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     } catch (_) { return { ...defaults, available: { ...defaults.available }, trainer: { ...defaults.trainer } }; }
   }
   const state = readState();
+  let lastStartedLessonKey = '';
   let accountProverbs = [];
   let accountProverbsOwnerId = '';
   let accountProverbsLoadingUserId = '';
@@ -1518,6 +1520,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (!lesson && params.module) lesson = allLessons.find((item) => item.moduleId === params.module);
     if (!lesson) lesson = allLessons[0];
     const lessonKey = `${lang.id}-${lesson.id}`;
+    if (getCurrentUser()?.id && lastStartedLessonKey !== lessonKey) {
+      lastStartedLessonKey = lessonKey;
+      void sendActivityEvent('learning.lesson_started', {
+        lessonId: lessonKey,
+        lessonType: 'lesson',
+        language: lang.id,
+        level,
+      });
+    }
     const response = state.lessonResponses[lessonKey] || '';
     const complete = state.completed.includes(lessonKey);
     const position = allLessons.findIndex((item) => item.id === lesson.id);

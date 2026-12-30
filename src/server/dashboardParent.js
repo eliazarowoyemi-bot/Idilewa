@@ -19,6 +19,7 @@ import { verificationStatusMap } from './verificationStore.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 import { emailMatchPatterns } from './lessonAudience.js';
 import { createChildLoginCodeEmail } from './welcomeEmail.js';
+import { recordActivityEvent } from './activityEvents.js';
 
 async function approveGuardianRequest(admin, profile, res, body) {
   const requestId = typeof body.guardianRequestId === 'string' ? body.guardianRequestId.trim() : '';
@@ -275,6 +276,17 @@ export default async function handler(req, res) {
       }
       return sendApiJson(res, 200, { message });
     }
+
+    await recordActivityEvent(admin, {
+      actorId: profile.id,
+      actorRole: 'parent',
+      eventType: 'parent.dashboard_view',
+      entityType: 'dashboard',
+      entityId: profile.id,
+      route: '/api/dashboard/parent',
+      source: 'server',
+      metadata: { category: 'parent' },
+    }, req);
 
     const parentEmail = normalizeEmail(profile.email);
     const now = new Date().toISOString();

@@ -16,6 +16,7 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 import { createZoomMeeting } from './zoom.js';
+import { recordActivityEvent } from './activityEvents.js';
 import {
   formatTutorSessionTime,
   getAvailableTutorSlots,
@@ -550,6 +551,23 @@ async function createStripeCheckout(stripe, attempt, quote, origin, contact, pay
       .eq('status', 'pending');
     if (bookingError) throw new GuardianConsentError(503, 'The selected session time could not be reserved.');
   }
+  await recordActivityEvent(attempt.admin, {
+    actorId: attempt.parent_user_id,
+    actorRole: 'parent',
+    eventType: 'payment.checkout_started',
+    entityType: 'payment',
+    entityId: attempt.id,
+    route: '/api/payments/checkout',
+    source: 'server',
+    metadata: {
+      plan: quote.planId,
+      billingPeriod: quote.billingPeriod,
+      currency: quote.currency,
+      amountMinorUnits: quote.amountMinorUnits,
+      sessionBooking: Boolean(attempt.zoom_session_id),
+    },
+    dedupeKey: `checkout-started:${attempt.id}:${readCheckoutPaymentMethod(paymentMethod)}`,
+  });
   return { clientSecret: session.client_secret, sessionId: session.id };
 }
 
@@ -785,6 +803,17 @@ export async function checkoutHandler(req, res) {
           .eq('id', attempt.zoom_session_id)
           .eq('status', 'pending');
       }
+      await recordActivityEvent(admin, {
+        actorId: attempt.parent_user_id,
+        actorRole: 'parent',
+        eventType: 'payment.failed',
+        entityType: 'payment',
+        entityId: attempt.id,
+        route: '/api/payments/checkout',
+        source: 'server',
+        metadata: { stage: 'checkout', plan: attempt.plan },
+        dedupeKey: `payment-failed:${attempt.id}`,
+      });
       throw error;
     }
   } catch (error) {
@@ -1047,6 +1076,24 @@ async function persistCompletedSession(admin, stripe, session) {
     })
     .eq('id', attempt.id);
   if (paymentError) throw new GuardianConsentError(503, 'The verified payment could not be saved.');
+  await recordActivityEvent(admin, {
+    actorId: attempt.parent_user_id,
+    actorRole: 'parent',
+    eventType: 'payment.succeeded',
+    entityType: 'payment',
+    entityId: attempt.id,
+    route: '/api/payments/webhook',
+    source: 'webhook',
+    metadata: {
+      plan: attempt.plan,
+      billingPeriod: attempt.billing_period,
+      amountMinorUnits: attempt.amount_minor_units,
+      currency: attempt.currency,
+      renewal: false,
+      sessionBooking: Boolean(booking?.id),
+    },
+    dedupeKey: `payment-succeeded:${attempt.id}`,
+  });
   const zoomSession = booking ? await createZoomSessionMeeting(admin, booking) : null;
   const receiptSent = await sendPaymentReceipt(admin, attempt, subscriptionId, zoomSession);
   return {
@@ -1170,6 +1217,17 @@ async function processStripeEvent(admin, stripe, event) {
       .eq('payment_id', attemptId)
       .eq('status', 'pending');
     if (bookingError) throw new GuardianConsentError(503, 'The expired session reservation could not be released.');
+    await recordActivityEvent(admin, {
+      actorId: session.metadata?.parent_user_id || null,
+      actorRole: 'parent',
+      eventType: 'payment.failed',
+      entityType: 'payment',
+      entityId: attemptId,
+      route: '/api/payments/webhook',
+      source: 'webhook',
+      metadata: { reason: status, stage: 'checkout' },
+      dedupeKey: `payment-failed:${event.id}`,
+    });
     return;
   }
 
@@ -1185,6 +1243,20 @@ async function processStripeEvent(admin, stripe, event) {
       })
       .eq('stripe_subscription_id', subscription.id);
     if (error) throw new GuardianConsentError(503, 'The subscription update could not be saved.');
+    await recordActivityEvent(admin, {
+      actorId: subscription.metadata?.parent_user_id || null,
+      actorRole: 'parent',
+      eventType: event.type === 'customer.subscription.deleted' ? 'subscription.canceled' : 'subscription.changed',
+      entityType: 'subscription',
+      entityId: subscription.id,
+      route: '/api/payments/webhook',
+      source: 'webhook',
+      metadata: {
+        status: subscription.status,
+        cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+      },
+      dedupeKey: `stripe-subscription:${event.id}`,
+    });
     return;
   }
 
@@ -1211,6 +1283,17 @@ async function processStripeEvent(admin, stripe, event) {
         .update({ status: 'past_due', updated_at: new Date().toISOString() })
         .eq('stripe_subscription_id', subscriptionId);
       if (error) throw new GuardianConsentError(503, 'The failed renewal status could not be saved.');
+      await recordActivityEvent(admin, {
+        actorId: existingSubscription?.parent_user_id || subscription.metadata?.parent_user_id || null,
+        actorRole: 'parent',
+        eventType: 'payment.failed',
+        entityType: 'invoice',
+        entityId: invoice.id,
+        route: '/api/payments/webhook',
+        source: 'webhook',
+        metadata: { reason: 'renewal_failed', renewal: true },
+        dedupeKey: `invoice-failed:${invoice.id}`,
+      });
       return;
     }
     if (!existingSubscription) return;
@@ -1241,6 +1324,23 @@ async function processStripeEvent(admin, stripe, event) {
         .eq('stripe_invoice_id', invoice.id)
         .maybeSingle();
       if (paymentError || !payment) throw new GuardianConsentError(503, 'The renewal receipt could not be prepared.');
+      await recordActivityEvent(admin, {
+        actorId: payment.parent_user_id || null,
+        actorRole: 'parent',
+        eventType: 'payment.succeeded',
+        entityType: 'payment',
+        entityId: payment.id,
+        route: '/api/payments/webhook',
+        source: 'webhook',
+        metadata: {
+          plan: existingSubscription.plan,
+          billingPeriod: existingSubscription.billing_period,
+          amountMinorUnits,
+          currency,
+          renewal: true,
+        },
+        dedupeKey: `invoice-paid:${invoice.id}`,
+      });
       await sendPaymentReceipt(admin, payment, subscriptionId);
     }
   }
@@ -1322,6 +1422,17 @@ export async function cancelSubscriptionHandler(req, res) {
       .eq('id', subscription.id)
       .eq('parent_user_id', profile.id);
     if (updateError) throw new GuardianConsentError(503, 'Cancellation was accepted, but its status could not be saved.');
+    await recordActivityEvent(admin, {
+      actorId: profile.id,
+      actorRole: 'parent',
+      eventType: 'subscription.changed',
+      entityType: 'subscription',
+      entityId: subscription.id,
+      route: '/api/payments/cancel-subscription',
+      source: 'server',
+      metadata: { cancelAtPeriodEnd: true, status: updated.status },
+      dedupeKey: `subscription-cancel-request:${subscription.id}`,
+    }, req);
     return sendApiJson(res, 200, {
       message: 'Your subscription will remain active until the end of the current billing period.',
       cancelAtPeriodEnd: true,

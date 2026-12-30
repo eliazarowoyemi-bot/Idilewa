@@ -8,6 +8,7 @@ import {
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
 import { assertChildProfileActive } from './childAccess.js';
+import { recordActivityEvent } from './activityEvents.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { verificationStatusMap } from './verificationStore.js';
 import {
@@ -701,6 +702,19 @@ export default async function handler(req, res) {
   try {
     const { admin, user, profile } = await requireAuthenticatedProfile(req, ['child', 'adult']);
     await assertChildProfileActive(admin, user);
+
+    if (req.method === 'GET') {
+      await recordActivityEvent(admin, {
+        actorId: user.id,
+        actorRole: profile.role,
+        eventType: profile.role === 'adult' ? 'adult.dashboard_view' : 'child.dashboard_view',
+        entityType: 'dashboard',
+        entityId: profile.id,
+        route: '/api/dashboard/child',
+        source: 'server',
+        metadata: { category: profile.role },
+      }, req);
+    }
 
     if (req.method === 'POST') {
       const body = readJsonBody(req);

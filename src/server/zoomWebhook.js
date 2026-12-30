@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
+import { recordActivityEvent } from './activityEvents.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -157,10 +158,24 @@ export async function zoomWebhookHandler(req, res) {
     return sendJson(res, 200, { ok: true });
   }
 
-  if (body.event === 'meeting.started') {
-    await notifyFamily(admin, meeting, 'started');
-  } else if (body.event === 'meeting.ended') {
-    await notifyFamily(admin, meeting, 'ended');
+  if (body.event === 'meeting.started' || body.event === 'meeting.ended') {
+    const started = body.event === 'meeting.started';
+    await notifyFamily(admin, meeting, started ? 'started' : 'ended');
+    await recordActivityEvent(admin, {
+      actorId: meeting.educator_id,
+      actorRole: 'educator',
+      eventType: started ? 'tutoring.lesson_started' : 'tutoring.lesson_ended',
+      entityType: 'educator_zoom_meeting',
+      entityId: meeting.id,
+      route: '/api/zoom/webhook',
+      source: 'webhook',
+      metadata: {
+        zoomMeetingId,
+        durationMinutes: meeting.duration_minutes,
+        scheduledAt: meeting.start_at,
+      },
+      dedupeKey: `zoom-${started ? 'started' : 'ended'}:${meeting.id}`,
+    }, req);
   }
 
   return sendJson(res, 200, { ok: true });
