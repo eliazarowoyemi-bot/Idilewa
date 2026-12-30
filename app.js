@@ -8445,6 +8445,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const parentDrawerNode = mainElement.querySelector('#parent-drawer');
     if (parentDrawerNode) document.body.appendChild(parentDrawerNode);
     ensureSingleSharedFooter();
+    const hideAccountFooter = page.startsWith('tutor')
+      || (page.startsWith('parent-')
+        && !['parent-login', 'parent-signup', 'parent-welcome'].includes(page)
+        && currentUser?.role === 'parent');
+    if (hideAccountFooter) {
+      document.querySelectorAll('footer.idilewa-site-footer, footer.site-footer, footer.faq-footer, footer.academy-footer, footer.tutor-public-footer, footer.family-public-footer, #about-footer').forEach((footer) => footer.remove());
+    }
     // A page visit with no session opens the card once; closing it stays closed.
     const dialogUser = getCurrentUser();
     const dialogKey = `${page}:${dialogUser?.id || 'guest'}`;

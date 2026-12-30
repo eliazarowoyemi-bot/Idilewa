@@ -435,7 +435,9 @@ export async function signUp({
   }
   if (data.session) {
     setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
-    await sendActivityEvent(
+    // Analytics must never delay the hand-off to the dashboard. The server
+    // records a recent sign-in from the dashboard request if the beacon is lost.
+    void sendActivityEvent(
       'auth.signup',
       { method: 'password', role: userRecord.role },
       data.session.access_token,
@@ -715,7 +717,7 @@ export async function completeAuthCallback(callbackUrl = window.location.href) {
 
   const userRecord = await loadAccountProfile(client, session.user);
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
-  await sendActivityEvent(
+  void sendActivityEvent(
     type === 'signup' ? 'auth.signup' : 'auth.signin',
     { method: 'link', type: type || 'link', role: userRecord.role },
     session.access_token,
@@ -800,8 +802,9 @@ export async function signIn({ email, password, expectedRole }) {
       : new Error('Signed in, but your account profile could not be loaded. Confirm the Supabase migrations are applied.', { cause: profileError });
   }
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
-  // The sign-in handler navigates immediately; await the beacon so it is not cancelled by the page unload.
-  await sendActivityEvent('auth.signin', { method: 'password', role: userRecord.role }, data.session.access_token, { timeoutMs: 3000 });
+  // The sign-in handler navigates immediately. Send the beacon in the
+  // background so a slow analytics write cannot hold the account closed.
+  void sendActivityEvent('auth.signin', { method: 'password', role: userRecord.role }, data.session.access_token, { timeoutMs: 3000 });
   return { user: userRecord, session: data.session, error: null };
 }
 
