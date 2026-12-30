@@ -440,6 +440,7 @@ async function checkChildFamilyCode(signInResult, code) {
 }
 
 async function beginMfaCheck(role, user, message, dashboard) {
+  hidePublicFooters();
   try {
     const { verifiedFactorId } = await getMfaFactorState();
     if (!verifiedFactorId) {
@@ -845,16 +846,40 @@ function handleDialogClick(event) {
   }
 }
 
+function hidePublicFooters() {
+  document.querySelectorAll('footer.idilewa-site-footer, footer.site-footer, footer.faq-footer, footer.academy-footer, footer.tutor-public-footer, footer.family-public-footer, #about-footer').forEach((footer) => {
+    footer.style.display = 'none';
+  });
+  document.querySelectorAll('footer').forEach((footer) => {
+    if (!footer.closest('#idilewa-support-assistant')) footer.style.display = 'none';
+  });
+}
+
 function continueToDashboard(route) {
+  const currentPath = window.location.pathname.replace(/\/+$/, '');
+  const onParentsPage = currentPath.endsWith('/parents') || currentPath.endsWith('/parents.html');
+  // A parent who signs in on the parent portal is already on the page their
+  // dashboard lives on, so switch the hash and open it without a full reload.
+  if (route === 'parent-dashboard' && onParentsPage) {
+    state.authRequired = false;
+    state.returnToHomepage = false;
+    hidePublicFooters();
+    document.documentElement.classList.remove('auth-redirecting');
+    document.body.classList.remove('auth-redirecting');
+    dialog.close('continue');
+    if (window.location.hash === '#/parent-dashboard') {
+      window.dispatchEvent(new Event('hashchange'));
+    } else {
+      window.location.hash = '#/parent-dashboard';
+    }
+    return;
+  }
   // Footer and page content can otherwise flash while the next document
   // loads; the account is signed in, so the public footer is not useful here.
   window.__idilewaAuthRedirecting = true;
   document.documentElement.classList.add('auth-redirecting');
   document.body.classList.add('auth-redirecting');
-  // Hide every footer right away, before the browser paints the hand-off.
-  document.querySelectorAll('footer').forEach((footer) => {
-    footer.style.display = 'none';
-  });
+  hidePublicFooters();
   void document.body.offsetHeight;
   dialog.close('continue');
   window.location.assign(route === 'tutor-profile'

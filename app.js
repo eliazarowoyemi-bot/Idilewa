@@ -1,4 +1,5 @@
 import './styles/site-footer.css';
+import { isMeetingVisible, meetingEndTime } from './src/meetingSchedule.js';
 import './styles/speech-scorecard.css';
 import { createSiteBrandMarkup, createSiteFooterMarkup } from './src/siteFooterMarkup.js';
 import './src/authDialogLoader.js';
@@ -3735,7 +3736,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const progress = data?.progress || {};
     const pendingRequests = requests.filter((request) => ['pending', 'pending_guardian'].includes(request.status));
     const meetingList = (Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [])
-      .filter((meeting) => meeting && !meeting.endedAt)
+      .filter(isMeetingVisible)
       .slice(0, 3);
     const requestRows = requests.slice(0, 4).map((request) => `<li class="child-list-row"><span class="family-request-icon">${icon('send', 14)}</span><div><strong>${esc(request.tutor || 'Tutor')}</strong><small>${esc(CHILD_REQUEST_STATUS_COPY[request.status] || request.status)}</small></div></li>`).join('');
     const tutorPreview = tutors.slice(0, 4).map((tutor) => `<li class="child-list-row"><span class="family-tutor-avatar">${esc(tutorInitials(tutor.name))}</span><div><strong>${esc(tutor.name || 'Tutor')}</strong><small>${tutor.badged ? 'Badged tutor' : tutor.verified ? 'Verified tutor' : 'Registered tutor'}</small></div></li>`).join('');
@@ -3771,7 +3772,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderChildLessons(data) {
-    const meetings = Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : [];
+    const meetings = (Array.isArray(data?.zoomMeetings) ? data.zoomMeetings : []).filter(isMeetingVisible);
     if (!meetings.length) {
       return `<header class="family-page-heading"><div><span class="family-eyebrow">Lessons</span><h1>Your lessons</h1><p>Zoom lessons from your approved tutors appear here.</p></div></header>
         ${childEmptyPanel('No lessons yet', 'When your tutor schedules a lesson, the time and lesson room appear here.')}`;
@@ -3942,7 +3943,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             <div class="profile-progress-footer"><span>${completedCount} of 8 starter lessons completed</span>${routeLink('course', `Continue learning ${icon('arrow', 14)}`, 'text-link')}</div>
           </section>
           ${(() => {
-            const meetings = childZoomMeetings;
+            const meetings = childZoomMeetings.filter(isMeetingVisible);
             if (!meetings.length) return '';
             return `<section class="profile-progress-panel" aria-labelledby="profile-zoom-title"><div class="profile-panel-heading"><div><span class="section-kicker">Zoom lessons</span><h3 id="profile-zoom-title">Your scheduled lessons</h3><p>Join your tutor at the start time.</p></div><span class="profile-progress-icon">${icon('video', 21)}</span></div><ul class="profile-activity-list">${meetings.map((meeting) => {
               const when = new Date(meeting.startAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -5283,6 +5284,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   let childZoomMeetingsLoaded = false;
   let childZoomMeetingsLoading = false;
   let childZoomMeetingsUserId = '';
+  let meetingExpiryTimer = 0;
   let childDashboardData = null;
   let childDashboardUserId = '';
   let childDashboardError = '';
@@ -5505,7 +5507,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function meetingIsActive(meeting) {
-    return Boolean(meeting) && !meeting.endedAt;
+    return isMeetingVisible(meeting);
   }
 
   function meetingStatusText(meeting) {
@@ -5567,7 +5569,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   }
 
   function renderParentZoomMeetings() {
-    const meetings = parentZoomMeetings();
+    const meetings = parentZoomMeetings().filter(isMeetingVisible);
     if (!meetings.length) return '';
     return `<section class="family-panel" aria-labelledby="family-zoom-meetings-heading"><div class="family-section-heading"><div><span class="family-eyebrow">Zoom lessons</span><h2 id="family-zoom-meetings-heading">Scheduled lessons and meeting links</h2></div></div><ul class="family-activity-list">${meetings.map((meeting) => {
       const when = new Date(meeting.startAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -5753,7 +5755,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       })),
     ];
     const nextMeeting = parentZoomMeetings()
-      .filter((meeting) => !meeting.endedAt && Number.isFinite(Date.parse(meeting.startAt)))
+      .filter((meeting) => isMeetingVisible(meeting) && Number.isFinite(Date.parse(meeting.startAt)))
       .sort((first, second) => Date.parse(first.startAt) - Date.parse(second.startAt))[0];
     const upcomingLesson = nextMeeting
       ? `<div class="family-reference-upcoming"><small>Upcoming Tutor Lesson</small><strong>${esc([nextMeeting.learnerName, nextMeeting.topic || 'Zoom Lesson'].filter(Boolean).join(' · '))}</strong><span>${esc(meetingWhenText(nextMeeting.startAt))}</span><a href="#/parent-messages" data-route="parent-messages">View Tutorship ${icon('arrow', 13)}</a></div>`
@@ -8445,6 +8447,13 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const parentDrawerNode = mainElement.querySelector('#parent-drawer');
     if (parentDrawerNode) document.body.appendChild(parentDrawerNode);
     ensureSingleSharedFooter();
+    const hideAccountFooter = page.startsWith('tutor')
+      || (page.startsWith('parent-')
+        && !['parent-login', 'parent-signup', 'parent-welcome'].includes(page)
+        && currentUser?.role === 'parent');
+    if (hideAccountFooter) {
+      document.querySelectorAll('footer.idilewa-site-footer, footer.site-footer, footer.faq-footer, footer.academy-footer, footer.tutor-public-footer, footer.family-public-footer, #about-footer').forEach((footer) => footer.remove());
+    }
     // A page visit with no session opens the card once; closing it stays closed.
     const dialogUser = getCurrentUser();
     const dialogKey = `${page}:${dialogUser?.id || 'guest'}`;
@@ -8504,6 +8513,33 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     autoMount3DElements();
     init3DTiltEngine();
     init3DScrollObserver();
+    scheduleMeetingExpiryRefresh();
+  }
+
+  function scheduleMeetingExpiryRefresh() {
+    if (meetingExpiryTimer) {
+      window.clearTimeout(meetingExpiryTimer);
+      meetingExpiryTimer = 0;
+    }
+    const user = getCurrentUser();
+    if (!user) return;
+    const page = parseLocation().page;
+    const parentPage = user.role === 'parent' && page.startsWith('parent-') && page !== 'parent-login' && page !== 'parent-signup';
+    const childPage = user.role === 'child' && page === 'profile';
+    if (!parentPage && !childPage) return;
+    const meetings = parentPage ? parentZoomMeetings() : childZoomMeetings;
+    const now = Date.now();
+    const nextEnd = meetings
+      .map(meetingEndTime)
+      .filter((end) => Number.isFinite(end) && end > now)
+      .sort((first, second) => first - second)[0];
+    if (!Number.isFinite(nextEnd)) return;
+    meetingExpiryTimer = window.setTimeout(() => {
+      meetingExpiryTimer = 0;
+      render();
+      if (parentPage) void refreshParentMeetingsLive();
+      else void refreshChildMeetingsLive();
+    }, Math.min(nextEnd - now + 250, 2147483647));
   }
 
   function showToast(message, tone = 'success') {

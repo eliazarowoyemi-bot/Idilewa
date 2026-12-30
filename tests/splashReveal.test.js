@@ -18,3 +18,11 @@ test('homepage brand splash is rendered before the homepage and is a short welco
 test('the shared public footer does not mount inside the tutor workspace', () => {
   assert.match(footerSource, /portalPath\.endsWith\('\/educator-portal'\) \|\| portalPath\.endsWith\('\/educator-portal\.html'\)\) return;/);
 });
+
+test('tutor account pages and a signed-in parent portal never mount the public footer', () => {
+  for (const page of ['/tutor-login', '/tutor-signup', '/tutor-workspace', '/auth-callback']) {
+    assert.ok(footerSource.includes(`'${page}'`), `${page} must be treated as an account-only page`);
+  }
+  assert.match(footerSource, /isSignedInParentPortal\(portalPath\)/);
+  assert.match(footerSource, /user\?\.role === 'parent'/);
+});

@@ -1,6 +1,7 @@
 import '../styles/site-footer.css';
 import './authDialogLoader.js';
 import './devtoolsGuard.js';
+import { getCachedAuthUser } from './authState.js';
 import {
   createSiteBottomNavigationMarkup,
   createSiteBrandMarkup,
@@ -123,10 +124,33 @@ function mountBottomNavigation() {
   document.body.classList.add('has-idilewa-mobile-tabs');
 }
 
+function isTutorAccountPage(portalPath) {
+  return [
+    '/educator-portal', '/educator-portal.html',
+    '/tutor-login', '/tutor-login.html',
+    '/tutor-signup', '/tutor-signup.html',
+    '/tutor-workspace', '/tutor-workspace.html',
+  ].some((suffix) => portalPath.endsWith(suffix));
+}
+
+function isSignedInParentPortal(portalPath) {
+  if (!portalPath.endsWith('/parents') && !portalPath.endsWith('/parents.html')) return false;
+  try {
+    const user = getCachedAuthUser();
+    return user?.role === 'parent';
+  } catch (_) {
+    return false;
+  }
+}
+
 function init() {
   // The educator portal is a full-screen workspace. It does not use the public footer or mobile tabs.
   const portalPath = window.location.pathname.replace(/\/+$/, '');
   if (portalPath.endsWith('/educator-portal') || portalPath.endsWith('/educator-portal.html')) return;
+  if (portalPath.endsWith('/auth-callback') || portalPath.endsWith('/auth-callback.html')) return;
+  // Tutor account pages and a signed-in parent portal are full-screen account
+  // areas too. Never mount the public footer there, not even for a moment.
+  if (isTutorAccountPage(portalPath) || isSignedInParentPortal(portalPath)) return;
   replaceHeaderBranding();
   mountFooter();
   mountBottomNavigation();
