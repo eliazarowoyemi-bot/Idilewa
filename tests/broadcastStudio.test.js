@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import { validateBroadcastInput } from '../admin/server/broadcast.js';
 import { renderBroadcastEmail } from '../admin/server/broadcastEmail.js';
-import { buildFcmMessage, firebaseWebConfig } from '../src/server/firebasePush.js';
+import { buildFcmMessage, firebaseConfigured, firebaseWebConfig } from '../src/server/firebasePush.js';
 
 const dispatchSource = await readFile(new URL('../src/server/broadcastDispatch.js', import.meta.url), 'utf8');
 const pushSource = await readFile(new URL('../src/broadcastPush.js', import.meta.url), 'utf8');
@@ -92,6 +92,8 @@ test('Firebase messages carry the notification, link and public config', () => {
     messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
     appId: process.env.FIREBASE_APP_ID,
     vapidKey: process.env.FIREBASE_VAPID_KEY,
+    clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+    privateKey: process.env.FIREBASE_PRIVATE_KEY,
   };
   process.env.FIREBASE_API_KEY = 'test-api-key';
   process.env.FIREBASE_AUTH_DOMAIN = 'idilewa-test.firebaseapp.com';
@@ -100,9 +102,12 @@ test('Firebase messages carry the notification, link and public config', () => {
   process.env.FIREBASE_MESSAGING_SENDER_ID = '1234567890';
   process.env.FIREBASE_APP_ID = '1:1234567890:web:abcdef';
   process.env.FIREBASE_VAPID_KEY = 'test-vapid-key';
+  process.env.FIREBASE_CLIENT_EMAIL = 'firebase@idilewa-test.iam.gserviceaccount.com';
+  process.env.FIREBASE_PRIVATE_KEY = '-----BEGIN PRIVATE KEY-----\\nkey\\n-----END PRIVATE KEY-----';
   try {
     const config = firebaseWebConfig();
     assert.equal(config.projectId, 'idilewa-test');
+    assert.equal(firebaseConfigured(), true);
     const message = buildFcmMessage('device-token', {
       id: 'broadcast-1',
       title: 'A new lesson',
@@ -122,6 +127,8 @@ test('Firebase messages carry the notification, link and public config', () => {
       FIREBASE_MESSAGING_SENDER_ID: previous.messagingSenderId,
       FIREBASE_APP_ID: previous.appId,
       FIREBASE_VAPID_KEY: previous.vapidKey,
+      FIREBASE_CLIENT_EMAIL: previous.clientEmail,
+      FIREBASE_PRIVATE_KEY: previous.privateKey,
     })) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
