@@ -173,7 +173,7 @@ test('every parent menu entry opens a destination of its own', () => {
   const navEnd = appSource.indexOf('\n  ];', navStart);
   assert.ok(navEnd > navStart, 'the parent menu closes before the modules');
   const entries = [...appSource.slice(navStart, navEnd).matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
-  assert.equal(entries.length, 10, 'ten menu entries');
+  assert.equal(entries.length, 11, 'eleven menu entries');
   const destinations = entries.map((entry) => {
     const href = entry.match(/href: '([^']+)'/)?.[1];
     const route = entry.match(/route: '([^']+)'/)?.[1];
@@ -183,6 +183,7 @@ test('every parent menu entry opens a destination of its own', () => {
   assert.equal(new Set(destinations).size, destinations.length, 'no two entries open the same screen');
   assert.ok(destinations.includes('/?visit=home'), 'Home opens the public homepage');
   assert.ok(destinations.includes('/family-tasks.html'), 'Family tasks opens its own page');
+  assert.ok(destinations.includes('/payment.html'), 'Payment opens the checkout page');
   assert.ok(destinations.includes('parent-settings:controls'), 'Parental controls opens its own panel');
   assert.ok(destinations.includes('parent-alerts'), 'Phone alerts opens its own page');
 });
