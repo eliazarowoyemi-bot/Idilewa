@@ -1272,6 +1272,31 @@ export async function updateUserProfile(profile) {
   return updated;
 }
 
+/**
+ * Existing accounts created before phone capture can add a number from the
+ * account menu. The profile row is the broadcast audience source.
+ */
+export async function updateAccountPhone(phone) {
+  const normalized = normalizePhoneNumber(phone);
+  if (!normalized) throw new Error('Enter a valid phone number.');
+  const client = requireSupabase();
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw new Error('Your signed-in account could not be verified.', { cause: authError });
+  if (!authData?.user) throw new Error('Sign in before adding a phone number.');
+  const { data, error } = await client
+    .from('profiles')
+    .update({ phone: normalized })
+    .eq('id', authData.user.id)
+    .select('id,phone')
+    .maybeSingle();
+  if (error) throw new Error('Your phone number could not be saved.', { cause: error });
+  if (!data) throw new Error('Your account profile could not be updated.');
+  const current = getCurrentUser() || {};
+  const updated = { ...current, phone: data.phone };
+  setLocalItem(LOCAL_STORAGE_KEY_USER, updated);
+  return updated;
+}
+
 function isPrivateProfileImagePath(path, userId, kind) {
   if (typeof path !== 'string' || typeof userId !== 'string' || !userId) return false;
   const folder = kind === 'avatar' ? 'avatar' : kind === 'background' ? 'background' : '';

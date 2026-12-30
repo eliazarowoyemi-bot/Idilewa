@@ -1,7 +1,7 @@
 import { V5_ASSETS } from './v5Assets.js';
 import { AUTH_STATE_CHANGED_EVENT, AUTH_USER_STORAGE_KEY, getCachedAuthUser } from './authState.js';
 import { signOut as signOutAccount } from './supabaseClient.js';
-import { bindPhoneAlertControls, createPhoneAlertsButton } from './broadcastPush.js';
+import { bindPhoneAlertControls, bindPhoneCaptureControls, createPhoneAlertsButton, createPhoneCaptureForm } from './broadcastPush.js';
 
 const landingHomeHeroUrl = V5_ASSETS.journey.full;
 const landingFeatureVoiceUrl = V5_ASSETS.vocabulary.sm;
@@ -422,6 +422,10 @@ function createAccountSignOutButton(className = 'id-account__link id-account__si
   return button;
 }
 
+function accountNeedsPhone(user) {
+  return Boolean(user && !user.phone && ['parent', 'educator', 'adult'].includes(user.role));
+}
+
 function createAccountStatus() {
   if (!accountActionStatus) return null;
   const status = document.createElement('p');
@@ -461,6 +465,7 @@ function createAccountMenu(user) {
     menu.append(createAccountLink(destination.secondary, 'id-account__link'));
   }
   menu.append(createPhoneAlertsButton());
+  if (accountNeedsPhone(user)) menu.append(createPhoneCaptureForm());
   const status = createAccountStatus();
   if (status) menu.append(status);
   menu.append(createAccountSignOutButton());
@@ -580,6 +585,7 @@ function setupAccountNavigation() {
   const guestDrawerActions = Array.from(drawerFoot.children).map((child) => child.cloneNode(true));
 
   bindPhoneAlertControls();
+  bindPhoneCaptureControls();
 
   const handleAccountSignOut = async (event) => {
     const button = event.target.closest('[data-id-account-sign-out]');
@@ -638,6 +644,7 @@ function setupAccountNavigation() {
         mobileActions.push(createAccountLink(destination.secondary, 'id-btn id-btn--secondary id-account__mobile-dashboard'));
       }
       mobileActions.push(createPhoneAlertsButton('id-btn id-btn--secondary id-account__mobile-dashboard'));
+      if (accountNeedsPhone(user)) mobileActions.push(createPhoneCaptureForm());
       const mobileStatus = createAccountStatus();
       if (mobileStatus) mobileActions.push(mobileStatus);
       mobileActions.push(createAccountSignOutButton('id-btn id-btn--secondary id-account__mobile-sign-out'));

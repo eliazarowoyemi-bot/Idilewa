@@ -1,4 +1,4 @@
-import { getSessionAccessToken } from './supabaseClient.js';
+import { getSessionAccessToken, updateAccountPhone } from './supabaseClient.js';
 import { toast } from './uiSystem.js';
 
 const SERVICE_WORKER_URL = '/family-tasks-sw.js';
@@ -118,4 +118,40 @@ export function createPhoneAlertsButton(className = 'id-account__link') {
   button.dataset.phoneAlerts = 'true';
   button.textContent = 'Phone alerts';
   return button;
+}
+
+export function createPhoneCaptureForm() {
+  const form = document.createElement('form');
+  form.className = 'id-account__phone';
+  form.dataset.accountPhone = 'true';
+  form.innerHTML = `
+    <label>Add your phone number
+      <input name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9() .-]{7,24}" maxlength="24" required placeholder="+44 7700 900123" />
+    </label>
+    <button type="submit">Save phone number</button>
+    <small>For account alerts and family updates. We never show it publicly.</small>`;
+  return form;
+}
+
+export function bindPhoneCaptureControls(root = document) {
+  root.addEventListener('submit', async (event) => {
+    const form = event.target.closest?.('[data-account-phone]');
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const input = form.querySelector('input[name="phone"]');
+    if (!button || !input || button.disabled) return;
+    const previous = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Saving…';
+    try {
+      await updateAccountPhone(input.value);
+      toast('Phone number saved. You can now turn on phone alerts.', { tone: 'success' });
+      form.reset();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Your phone number could not be saved.', { tone: 'error' });
+      button.disabled = false;
+      button.textContent = previous;
+    }
+  });
 }

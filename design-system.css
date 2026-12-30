@@ -779,6 +779,49 @@ body {
 
 .id-account__sign-out::after { display: none; }
 
+.id-account__phone {
+  display: grid;
+  gap: 8px;
+  margin: 2px 0 4px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 12px;
+  background: #F8FAF8;
+}
+.id-account__phone label {
+  color: #0F172A;
+  font-size: 12px;
+  font-weight: 700;
+}
+.id-account__phone input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 16px;
+}
+.id-account__phone input:focus-visible {
+  outline: 2px solid rgba(27, 67, 50, 0.28);
+  outline-offset: 2px;
+}
+.id-account__phone button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #1b4332;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 750;
+}
+.id-account__phone button:disabled { opacity: 0.55; }
+.id-account__phone small {
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.45;
+}
 .id-account__status {
   margin: 4px 8px;
   color: #8a3328;
@@ -808,6 +851,7 @@ body {
 
 .id-account__mobile-sign-out { grid-column: 1 / -1; }
 .id-drawer__foot .id-account__status { grid-column: 1 / -1; }
+.id-drawer__foot .id-account__phone { grid-column: 1 / -1; }
 
 @supports (position-area: block-end) and selector(:popover-open) {
   .id-account__menu[popover] {
