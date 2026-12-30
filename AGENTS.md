@@ -343,3 +343,22 @@ curl -s -H "Authorization: Bearer $VERCEL_OPENHANDS_TOKEN" \
 Asset hashes are not a deploy check either: Vercel injects `VITE_*` and observability env vars at build time, so a production chunk never matches a local `vite build` byte for byte. Compare content instead — CSS is env-free, so `md5sum dist/assets/index-*.css` must equal the live file, and route strings in the JS chunk must count the same. `app-shared-*.js` is the shared chunk; the portal menu and the gate live in `app-*.js` and `index-*.js`, so grep those two.
 
 Stacked pull requests cannot be squash-merged one after another: the first squash rewrites the parent commit and the next PR reports conflicts. Merge the bottom PR, then rebase the next branch onto the new `main` and force-push before merging it. When GitHub auto-closes a PR because its base branch was deleted, reopen the work as a fresh PR against `main` rather than retargeting.
+
+## Admin Console (Phase 1)
+
+- The private admin console is a separate app in `admin/` and must be deployed as its own Vercel project at `admin.idilewa.com`. It is never linked from, imported by, or built into idilewa.com.
+- `admin/README.md` owns the deployment, environment and bootstrap instructions. The first Super Admin is created with `admin/scripts/bootstrap-admin.mjs`; passwords are never committed.
+- Phase 1 owns `admin_users`, `admin_sessions`, `admin_login_attempts`, `activity_events`, `system_events` and `admin_audit_log` in `supabase/migrations/20261229130000_admin_console_foundation.sql`. All are service-role only; activity and audit tables reject UPDATE and DELETE.
+- Admin sessions are opaque server-side rows plus a signed HttpOnly cookie. The browser never receives `SUPABASE_SERVICE_ROLE_KEY`.
+- `tests/adminConsoleFoundation.test.js` and `tests/adminIsolation.test.js` enforce the schema, roles, event taxonomy, audit writes and public-build isolation. Do not add an admin route or link to the public app.
+
+## Admin Console (Phase 2: activity instrumentation)
+
+- `src/server/activityEvents.js` is the only writer for `activity_events`. It owns the event allow-list, metadata sanitising, hashed IP storage and the `dedupe_key` rule. The admin console keeps its own `EVENT_TYPES`; `tests/activityEvents.test.js` fails if the two lists drift apart.
+- Activity is an observability side effect. `recordActivityEvent` catches an insert failure, so a missing migration or a database blip never fails a lesson, dashboard, Zoom webhook or payment. Do not make it throw into a product handler.
+- Server handlers record the events they have already proved: `child.dashboard_view` / `adult.dashboard_view` in `dashboardChild.js`, `parent.dashboard_view` in `dashboardParent.js`, `tutor.dashboard_view` and `tutoring.lesson_created` in `dashboardEducator.js`, Zoom start/end in `zoomWebhook.js`, and checkout/succeeded/failed/subscription events in `billing.js`.
+- The browser only records what it owns: `auth.signin`, `auth.signup`, `auth.signout`, `learning.lesson_started`, `learning.lesson_completed` and `learning.voice_attempted`. It posts through `sendActivityEvent` in `src/supabaseClient.js` to `/api/dashboard/activity`, which re-checks the bearer token and the account role. Never accept a dashboard, payment or Zoom event from the browser.
+- `/api/dashboard/activity` is a handler inside the existing dashboard serverless function, not a new file, because the Hobby plan allows twelve functions. The route proves identity with `requireAuthenticatedProfile`.
+- Client metadata is a short allow-list (`lessonId`, `lessonType`, `language`, `level`, `score`, `durationMs`, `passed`, `method`, `type`, `role`). Emails, tokens, transcripts, audio, meeting links, passwords and message bodies are dropped before insert.
+- Replayed Stripe and Zoom deliveries use `dedupe_key` with a unique partial index. A duplicate key is treated as already recorded; the original row is kept. `supabase/migrations/20261229140000_activity_event_dedupe.sql` adds the column safely to a database where the Phase 1 foundation migration has already run.
+- `tests/activityEvents.test.js`, `tests/activityHandler.test.js`, `tests/activityClient.test.js` and `tests/activityInstrumentation.test.js` cover the taxonomy, privacy filter, fail-open behaviour, endpoint wiring and each instrumented surface.

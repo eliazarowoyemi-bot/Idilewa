@@ -9,6 +9,7 @@ import { buildLearnerAnalytics } from './dashboardData.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { listRegisteredFamilies } from './familyDirectory.js';
 import { createZoomMeeting } from './zoom.js';
+import { recordActivityEvent, recordRecentSignIn } from './activityEvents.js';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 import {
@@ -147,8 +148,19 @@ async function requestGuardianMeetingAuthorisations(admin, invitations) {
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
-      const { admin, profile } = await requireAuthenticatedProfile(req, ['educator', 'tutor'], { requireAal2: false });
-    const now = new Date().toISOString();
+      const { admin, user, profile } = await requireAuthenticatedProfile(req, ['educator', 'tutor'], { requireAal2: false });
+      await recordRecentSignIn(admin, user, profile, req);
+      await recordActivityEvent(admin, {
+        actorId: profile.id,
+        actorRole: profile.role,
+        eventType: 'tutor.dashboard_view',
+        entityType: 'dashboard',
+        entityId: profile.id,
+        route: '/api/dashboard/educator',
+        source: 'server',
+        metadata: { category: profile.role },
+      }, req);
+      const now = new Date().toISOString();
     const { error: expiryError } = await admin
       .from('educator_connection_requests')
       .update({ status: 'expired', decided_at: now })
@@ -547,6 +559,20 @@ export default async function handler(req, res) {
         .single();
       if (insertError) throw new GuardianConsentError(503, 'The teaching decision could not be saved.');
 
+      if (zoomMeeting && teachingRecord?.id) {
+        await recordActivityEvent(admin, {
+          actorId: profile.id,
+          actorRole: profile.role,
+          eventType: 'tutoring.lesson_created',
+          entityType: 'tutor_teaching_request',
+          entityId: teachingRecord.id,
+          route: '/api/dashboard/educator',
+          source: 'server',
+          metadata: { durationMinutes: 30, connectionRequested: true },
+          dedupeKey: `teaching-request-created:${teachingRecord.id}`,
+        }, req);
+      }
+
       return sendApiJson(res, 200, {
         message: decision === 'approved'
           ? 'Teaching request accepted.'
@@ -781,6 +807,22 @@ export default async function handler(req, res) {
         // not where the lesson happens, so nothing is emailed.
         throw new GuardianConsentError(503, 'The lesson room could not be saved, so no link was sent. Please try again.');
       }
+      await recordActivityEvent(admin, {
+        actorId: profile.id,
+        actorRole: profile.role,
+        eventType: 'tutoring.lesson_created',
+        entityType: 'educator_zoom_meeting',
+        entityId: persistedId,
+        route: '/api/dashboard/educator',
+        source: 'server',
+        metadata: {
+          durationMinutes,
+          joinerCount,
+          scheduledAt: startAt.toISOString(),
+          hasAudience: audience.length > 0,
+        },
+        dedupeKey: `lesson-created:${persistedId}`,
+      }, req);
       // A family the tutor is not connected with yet still gets the signed
       // invitation, so a tutor cannot put a child into a classroom unseen.
       await requestGuardianMeetingAuthorisations(

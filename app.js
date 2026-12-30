@@ -96,7 +96,8 @@ import {
   saveProgress,
   getUserProgress,
   saveCodeSubmission,
-  saveVoiceRecord
+  saveVoiceRecord,
+  sendActivityEvent
 } from './src/supabaseClient.js';
 import { TUTOR_AVATAR_PRESETS } from './src/tutorAvatars.js';
 import {
@@ -564,6 +565,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     } catch (_) { return { ...defaults, available: { ...defaults.available }, trainer: { ...defaults.trainer } }; }
   }
   const state = readState();
+  let lastStartedLessonKey = '';
   let accountProverbs = [];
   let accountProverbsOwnerId = '';
   let accountProverbsLoadingUserId = '';
@@ -1518,6 +1520,15 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (!lesson && params.module) lesson = allLessons.find((item) => item.moduleId === params.module);
     if (!lesson) lesson = allLessons[0];
     const lessonKey = `${lang.id}-${lesson.id}`;
+    if (getCurrentUser()?.id && lastStartedLessonKey !== lessonKey) {
+      lastStartedLessonKey = lessonKey;
+      void sendActivityEvent('learning.lesson_started', {
+        lessonId: lessonKey,
+        lessonType: 'lesson',
+        language: lang.id,
+        level,
+      });
+    }
     const response = state.lessonResponses[lessonKey] || '';
     const complete = state.completed.includes(lessonKey);
     const position = allLessons.findIndex((item) => item.id === lesson.id);
@@ -5679,10 +5690,14 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     const taskLink = taskTarget && child.profileStatus !== 'withdrawn'
       ? `<button type="button" class="family-reference-icon-link" data-action="parent-task-for-child" data-id="${esc(taskTarget)}" data-name="${esc(name)}" aria-label="Set a task for ${esc(name)}">${icon('plus', 15)}</button>`
       : '';
+    const restoreLink = managed && child.profileStatus === 'withdrawn'
+      ? `<button type="button" class="family-reference-icon-link" data-action="restore-child-profile" data-id="${esc(childId)}" data-name="${esc(name)}" aria-label="Restore ${esc(name)}’s profile">Restore</button>`
+      : '';
     return `<article class="family-reference-child">
       <span class="family-reference-child-avatar family-reference-child-initials" role="img" aria-label="${esc(name)}">${esc(initials || 'L')}</span>
       <div class="family-reference-child-details"><h3>${esc(name)}</h3><small>${esc(detail)}</small></div>
       ${taskLink}
+      ${restoreLink}
       <a href="#/parent-progress?child=${childId}" data-route="parent-progress" data-child="${childId}" class="family-reference-icon-link" aria-label="View ${esc(name)}’s Progress">${icon('arrow', 15)}</a>
     </article>`;
   }
