@@ -20,6 +20,7 @@ import {
   sendGuardianEmail,
 } from './guardianConsent.js';
 import { lessonRoomUrl } from './lessonRoom.js';
+import { isMeetingVisible } from '../meetingSchedule.js';
 import { sendBrevoEmail } from './brevoEmail.js';
 import {
   bookingStatusFor,
@@ -1017,10 +1018,11 @@ export default async function handler(req, res) {
         weeklyActivity: analytics.weeklyActivity,
       },
       zoomMeetings: (meetingRows || [])
-        .filter((meeting) => {
-          const start = Date.parse(meeting?.start_at);
-          return !Number.isFinite(start) || start > Date.now() - 45 * 60 * 1000;
-        })
+        .filter((meeting) => isMeetingVisible({
+          startAt: meeting?.start_at,
+          durationMinutes: meeting?.duration_minutes,
+          endedAt: meeting?.ended_at,
+        }))
         .map((meeting) => ({
         ...mapMeeting(meeting),
         ...meetingAuthorisation({ category, meetingId: meeting.id, bookingsByMeetingId }),
