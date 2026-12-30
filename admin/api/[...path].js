@@ -11,6 +11,15 @@ import { authenticate, logout } from '../server/auth.js';
 import { recordAudit, recordLoginFailure, recordLoginSuccess, recentLoginFailures } from '../server/audit.js';
 import { createSession, sessionCookie } from '../server/session.js';
 import { countRows, isConfigured, selectRows, signInWithPassword } from '../server/supabase.js';
+import { getPersonDetail, isPersonId, listPeople } from '../server/people.js';
+import { getLearningOverview } from '../server/learning.js';
+import { getTutoringOverview } from '../server/tutoring.js';
+import { getPaymentsOverview } from '../server/payments.js';
+import { getFamiliesOverview } from '../server/families.js';
+import { getAiVoiceOverview } from '../server/aiVoice.js';
+import { getSecurityOverview } from '../server/security.js';
+import { getSystemOverview } from '../server/system.js';
+import { getSettingsOverview } from '../server/settings.js';
 
 const selectAdmin = 'user_id,email,display_name,role,status,mfa_required,last_seen_at';
 
@@ -127,6 +136,94 @@ async function admins(req, res) {
   return sendJson(res, 200, { admins: rows || [] });
 }
 
+async function people(req, res) {
+  const { admin } = await authenticate(req);
+  const url = new URL(req.url || '/', 'https://admin.invalid');
+  const result = await listPeople({
+    role: url.searchParams.get('role') || 'all',
+    search: url.searchParams.get('search') || '',
+    limit: url.searchParams.get('limit') || 50,
+    offset: url.searchParams.get('offset') || 0,
+    viewerRole: admin.role,
+  });
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'profiles' });
+  return sendJson(res, 200, result);
+}
+
+async function person(req, res, id) {
+  const { admin } = await authenticate(req);
+  if (!isPersonId(id)) {
+    return sendJson(res, 400, { error: 'Choose a valid person id.' });
+  }
+  const result = await getPersonDetail(id, admin.role);
+  if (!result) {
+    return sendJson(res, 404, { error: 'That person was not found.' });
+  }
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'profile', resourceId: id });
+  return sendJson(res, 200, result);
+}
+
+async function learning(req, res) {
+  const { admin } = await authenticate(req);
+  const url = new URL(req.url || '/', 'https://admin.invalid');
+  const result = await getLearningOverview({ days: url.searchParams.get('days') || 7 });
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'learning' });
+  return sendJson(res, 200, result);
+}
+
+async function tutoring(req, res) {
+  const { admin } = await authenticate(req);
+  const url = new URL(req.url || '/', 'https://admin.invalid');
+  const result = await getTutoringOverview({ days: url.searchParams.get('days') || 7 });
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'tutoring' });
+  return sendJson(res, 200, result);
+}
+
+async function payments(req, res) {
+  const { admin } = await authenticate(req, ['super_admin', 'finance']);
+  const url = new URL(req.url || '/', 'https://admin.invalid');
+  const result = await getPaymentsOverview({ days: url.searchParams.get('days') || 30 });
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'payments' });
+  return sendJson(res, 200, result);
+}
+
+async function families(req, res) {
+  const { admin } = await authenticate(req);
+  const url = new URL(req.url || '/', 'https://admin.invalid');
+  const result = await getFamiliesOverview({ days: url.searchParams.get('days') || 7 });
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'families' });
+  return sendJson(res, 200, result);
+}
+
+async function aiVoice(req, res) {
+  const { admin } = await authenticate(req);
+  const url = new URL(req.url || '/', 'https://admin.invalid');
+  const result = await getAiVoiceOverview({ days: url.searchParams.get('days') || 7 });
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'ai_voice' });
+  return sendJson(res, 200, result);
+}
+
+async function security(req, res) {
+  const { admin } = await authenticate(req, ['super_admin', 'auditor']);
+  const result = await getSecurityOverview();
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'security' });
+  return sendJson(res, 200, result);
+}
+
+async function system(req, res) {
+  const { admin } = await authenticate(req, ['super_admin', 'operations', 'auditor']);
+  const result = await getSystemOverview();
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'system_health' });
+  return sendJson(res, 200, result);
+}
+
+async function settings(req, res) {
+  const { admin } = await authenticate(req, ['super_admin']);
+  const result = await getSettingsOverview();
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'settings' });
+  return sendJson(res, 200, result);
+}
+
 async function auditLog(req, res) {
   const { admin } = await authenticate(req, ['super_admin', 'auditor']);
   const url = new URL(req.url || '/', 'https://admin.invalid');
@@ -163,6 +260,17 @@ export default async function handler(req, res) {
     }
     if (path === 'overview' && req.method === 'GET') return overview(req, res);
     if (path === 'events' && req.method === 'GET') return activity(req, res);
+    if (path === 'people' && req.method === 'GET') return people(req, res);
+    if (path === 'learning' && req.method === 'GET') return learning(req, res);
+    if (path === 'tutoring' && req.method === 'GET') return tutoring(req, res);
+    if (path === 'payments' && req.method === 'GET') return payments(req, res);
+    if (path === 'families' && req.method === 'GET') return families(req, res);
+    if (path === 'ai-voice' && req.method === 'GET') return aiVoice(req, res);
+    if (path === 'security' && req.method === 'GET') return security(req, res);
+    if (path === 'system' && req.method === 'GET') return system(req, res);
+    if (path === 'settings' && req.method === 'GET') return settings(req, res);
+    const personMatch = path.match(/^people\/([^/]+)$/);
+    if (personMatch && req.method === 'GET') return person(req, res, personMatch[1]);
     if (path === 'admins' && req.method === 'GET') return admins(req, res);
     if (path === 'audit' && req.method === 'GET') return auditLog(req, res);
     return sendJson(res, 404, { error: 'Admin route not found.' });

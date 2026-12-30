@@ -329,6 +329,72 @@ One bar exists for the whole app, built in `renderMobileNav()` (`app.js`) and st
 - `src/optimisticUi.js` paints a control before the request resolves and restores it on failure. The family task board also mutates its local task/notification state before the PATCH, then reconciles with `refresh()`; a server rejection rolls the state back.
 - `supabase/migrations/20261229120000_performance_indexes.sql` carries the composite indexes for the dashboard filters and sort orders. Add a new index there and extend `tests/performanceIndexes.test.js` in the same commit.
 
+## Admin Console (Phase 3: People)
+
+- `admin/server/people.js` owns the read-only People queries. `GET /api/people` searches profiles by name (and email only for sensitive roles) with role tabs and bounded pagination; `GET /api/people/:id` returns the guardian, parent, children, connections, plan, lessons and activity for one person.
+- Contact details are role-gated: `super_admin`, `operations` and `safeguarding` see an email; `finance` and `auditor` receive `emailMasked`. Payment history is visible only to `super_admin` and `finance`.
+- Parent-created children live in `children`; they appear inside the parent record. Auth-backed learners, parents and tutors come from `profiles`. Do not invent a second people table.
+- Every list and person view calls `recordAudit(..., 'admin.view', ...)`. The People screen is read-only; writes and exports belong to a later phase.
+- `tests/adminPeople.test.js` covers role filters, search sanitisation, email masking, UUID validation, API wiring and the three People surfaces.
+
+## Admin Console (Phase 4: Learning)
+
+- `admin/server/learning.js` owns the read-only Learning overview. `GET /api/learning?days=1|7|30|90` returns completed lessons, active learners, voice attempts, XP awards, AI conversations, language mix, top learners, recent completions, recent pronunciation scores and recent AI activity.
+- Active learners are unique `actor_id` values from `learning.lesson_started`, `learning.lesson_completed` and `learning.voice_attempted`; XP is the sum of the sampled `speech_xp_awards.points`, so label it as a sampled total.
+- Transcripts, audio, voice text and AI message bodies are never selected or returned. The Learning surface shows names, languages, scores and counts only.
+- The range is bounded to 1, 7, 30 or 90 days; any other value falls back to 7. Every view writes `admin.view` with resource type `learning`.
+- `tests/adminLearning.test.js` covers range handling, language aggregation, unique learners, privacy omissions, API wiring and the Learning screen.
+
+## Admin Console (Phase 4: Tutoring & Zoom)
+
+- `admin/server/tutoring.js` owns the read-only Tutoring overview. `GET /api/tutoring?days=1|7|30|90` returns upcoming and completed lessons, live rooms, tutor count, pending connections, confirmed bookings, confirmed Zoom sessions, recent bookings, connection requests, teaching decisions and tutoring activity.
+- Meeting rows are projected without `join_url`, `start_url`, `meeting_password`, parent/child emails or learner-visible room secrets. Connection and teaching rows omit every room URL and password. Feedback is counted, never read as text.
+- Lesson state is derived from the row: `ended`, `live`, `scheduled` or `waiting`. Do not store a second state column.
+- The range is bounded to 1, 7, 30 or 90 days; any other value falls back to 7. Every view writes `admin.view` with resource type `tutoring`.
+- `tests/adminTutoring.test.js` covers range handling, lesson state, person projection, room-secret omissions, API wiring and the Tutoring screen.
+
+## Admin Console (Phase 4: Payments)
+
+- `admin/server/payments.js` owns the read-only Payments overview. `GET /api/payments?days=1|7|30|90` returns succeeded, pending and failed payments, active and past-due subscriptions, receipt delivery and confirmed Zoom sessions.
+- The route is finance-only: `authenticate(req, ['super_admin', 'finance'])`. The admin navigation hides Payments from every other role, and the screen repeats the restriction if reached directly.
+- Revenue is grouped by currency and never summed across currencies. `amount_minor_units` must be formatted with the currency's real fraction digits, including zero-decimal currencies.
+- Payment rows, subscription rows and activity never expose Stripe identifiers, checkout session ids, card data, payment-method data or parent emails. Parent identity is name-only.
+- The range defaults to 30 days and is bounded to 1, 7, 30 or 90; every view writes `admin.view` with resource type `payments`.
+- `tests/adminPayments.test.js` covers range handling, currency grouping, finance-only access, identifier omissions, API wiring and the Payments screen.
+
+## Admin Console (Phase 4: Families)
+
+- `admin/server/families.js` owns the read-only Families overview. `GET /api/families?days=1|7|30|90` returns parents, active parent-created children, task counts, overdue tasks, reward requests and active Family plans.
+- Parent and child identity is name-only. Task descriptions, feedback, child bios, learning interests and family emails are never selected or returned.
+- Parent-created children come from `children`; family tasks and rewards come from `family_tasks` and `family_reward_requests`. Do not invent a second family table.
+- The range is bounded to 1, 7, 30 or 90 days; every view writes `admin.view` with resource type `families`.
+- `tests/adminFamilies.test.js` covers range handling, family grouping, private-field omissions, API wiring and the Families screen.
+
+## Admin Console (Phase 4: AI & Voice)
+
+- `admin/server/aiVoice.js` owns the read-only AI and Voice overview. `GET /api/ai-voice?days=1|7|30|90` returns AI conversation and message counts, voice attempts and XP awards, average pronunciation score, language mix, the knowledge review queue and recent activity.
+- Message bodies, AI conversation titles, voice transcripts, recordings, audio and emails are never selected or returned. Knowledge titles, categories and review status are the only knowledge content shown.
+- The average voice score ignores null scores and is sampled from up to 1,000 voice submissions; label it as sampled when the count exceeds the sample.
+- The range is bounded to 1, 7, 30 or 90 days; every view writes `admin.view` with resource type `ai_voice`.
+- `tests/adminAiVoice.test.js` covers range handling, score averaging, private-field omissions, API wiring and the AI & Voice screen.
+
+## Admin Console (Phase 5: Security, System Health And Settings)
+
+- `admin/server/security.js` owns `GET /api/security`, restricted to `super_admin` and `auditor`. It returns admin posture, sessions, login failures, privileged actions and security events. Never select or return passwords, tokens, IP hashes, session ids or event metadata.
+- `admin/server/system.js` owns `GET /api/system`, restricted to `super_admin`, `operations` and `auditor`. It reports configuration readiness, activity throughput, webhook processing and recent system events. Messages are redacted; metadata is never returned.
+- `admin/server/settings.js` owns `GET /api/settings`, restricted to `super_admin`. It is read-only: role matrix, session policy, MFA flags, admin allowlist and environment readiness. Return booleans and public origin values only, never credential values.
+- Navigation roles mirror the API: Security & Audit is Super Admin/Auditor, System health is Super Admin/Operations/Auditor, Settings is Super Admin. A role that cannot call the API must not see the navigation item.
+- Every Phase 5 view writes `admin.view` with resource types `security`, `system_health` or `settings`.
+- TOTP enforcement, retention and exports are not part of this read-only surface; do not imply they are active.
+
+## Lesson Room Is A Zoom Handoff
+
+- `/lesson-room?room=<id>` is a handoff page, not a WebRTC classroom. `/api/dashboard/lesson-room` returns `zoomUrl`: the Zoom `start_url` only to the tutor who owns the meeting, and the `join_url` to everyone else. The tutor id and meeting password never leave the server.
+- Zoom Pro is the classroom. Basic's 40-minute cap cannot host the longer lessons, and Server-to-Server OAuth needs a paid seat.
+- Metered/TURN is retired. `VITE_TURN_URL`, `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL` are not read, not bundled and must not be re-added. `src/liveRoomSignaling.js` keeps only Google STUN for the unused legacy helpers.
+- The handoff checks that the URL is HTTPS. A meeting with no saved Zoom URL shows a clear error instead of falling back to an in-app call.
+- Zoom credentials are server-only: `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID` and `ZOOM_CLIENT_SECRET`. Changing them needs a new deployment.
+
 ## Shipping To Production
 
 `main` is the only deploy branch. Vercel builds every push to it and points `idilewa.com` at the result — project `idilewa`, team `idilewa1`, `prj_5fqiqzVLmDyVhIiieubEKiJJ7Tj7`. There is no GitHub Pages or Netlify deploy for the domain; the Cloudflare Workers and Netlify integrations build but do not serve it.

@@ -5,15 +5,15 @@ import './styles.css';
 const NAV = [
   { id: 'overview', label: 'Overview', note: 'Live operations' },
   { id: 'activity', label: 'Activity', note: 'Every event' },
-  { id: 'people', label: 'People', note: 'Learners, parents, tutors', phase: 3 },
-  { id: 'learning', label: 'Learning', note: 'Progress and practice', phase: 4 },
-  { id: 'tutoring', label: 'Tutoring & Zoom', note: 'Lessons and meetings', phase: 4 },
-  { id: 'payments', label: 'Payments', note: 'Checkout and plans', phase: 4 },
-  { id: 'families', label: 'Families', note: 'Tasks and rewards', phase: 4 },
-  { id: 'ai', label: 'AI & Voice', note: 'Providers and usage', phase: 4 },
-  { id: 'security', label: 'Security & Audit', note: 'Admin trail', phase: 5 },
-  { id: 'system', label: 'System health', note: 'Webhooks and jobs', phase: 5 },
-  { id: 'settings', label: 'Settings', note: 'Roles and access', phase: 5 },
+  { id: 'people', label: 'People', note: 'Learners, parents, tutors' },
+  { id: 'learning', label: 'Learning', note: 'Progress and practice' },
+  { id: 'tutoring', label: 'Tutoring & Zoom', note: 'Lessons and meetings' },
+  { id: 'payments', label: 'Payments', note: 'Checkout and plans', financeOnly: true },
+  { id: 'families', label: 'Families', note: 'Tasks and rewards' },
+  { id: 'ai', label: 'AI & Voice', note: 'Providers and usage' },
+  { id: 'security', label: 'Security & Audit', note: 'Admin trail', roles: ['super_admin', 'auditor'] },
+  { id: 'system', label: 'System health', note: 'Webhooks and jobs', roles: ['super_admin', 'operations', 'auditor'] },
+  { id: 'settings', label: 'Settings', note: 'Roles and access', roles: ['super_admin'] },
 ];
 
 async function api(path, options = {}) {
@@ -49,7 +49,32 @@ function roleLabel(role) {
     finance: 'Finance',
     safeguarding: 'Safeguarding',
     auditor: 'Auditor',
+    institution: 'Institution',
+    tutor: 'Tutor',
+    educator: 'Tutor',
+    child: 'Learner',
+    adult: 'Adult learner',
+    parent: 'Parent',
   })[role] || role || 'Unknown';
+}
+
+function formatMoney(amount, currency) {
+  const value = Number(amount) || 0;
+  try {
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: currency || 'GBP' }).format(value);
+  } catch {
+    return `${currency || ''} ${value.toFixed(2)}`.trim();
+  }
+}
+
+function formatMinorMoney(amountMinor, currency) {
+  let digits = 2;
+  try {
+    digits = new Intl.NumberFormat('en-GB', { style: 'currency', currency: currency || 'GBP' }).resolvedOptions().maximumFractionDigits;
+  } catch {
+    digits = 2;
+  }
+  return formatMoney((Number(amountMinor) || 0) / (10 ** digits), currency);
 }
 
 function Icon({ name }) {
@@ -286,6 +311,1357 @@ function Activity() {
   );
 }
 
+
+const PEOPLE_TABS = [
+  { id: 'all', label: 'Everyone' },
+  { id: 'learner', label: 'Learners' },
+  { id: 'parent', label: 'Parents' },
+  { id: 'educator', label: 'Tutors' },
+  { id: 'institution', label: 'Institutions' },
+];
+
+function People() {
+  const [role, setRole] = useState('all');
+  const [search, setSearch] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState('');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState('');
+  const [offset, setOffset] = useState(0);
+  const pageSize = 50;
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError('');
+    const params = new URLSearchParams({ role, limit: String(pageSize), offset: String(offset) });
+    if (submittedSearch) params.set('search', submittedSearch);
+    api(`people?${params.toString()}`)
+      .then((payload) => { if (live) setData(payload); })
+      .catch((requestError) => { if (live) setError(requestError.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [role, submittedSearch, offset]);
+
+  const counts = data?.counts || {};
+  const tabCount = (id) => {
+    if (id === 'all') return counts.all;
+    if (id === 'learner') return counts.learners;
+    if (id === 'parent') return counts.parents;
+    if (id === 'educator') return counts.educators;
+    if (id === 'institution') return counts.institutions;
+    return null;
+  };
+
+  function submit(event) {
+    event.preventDefault();
+    setOffset(0);
+    setSubmittedSearch(search.trim());
+  }
+
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Phase 3 · People</p>
+          <h1>Every person, one calm record.</h1>
+          <p className="muted">Find a learner, parent or tutor and see the relationships, plan and recent activity behind the account. Parent-created child profiles appear inside the parent record.</p>
+        </div>
+        <form className="people-search" onSubmit={submit}>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search name or email"
+            aria-label="Search people by name or email"
+          />
+          <button className="ghost-button" type="submit">Search</button>
+          {submittedSearch && (
+            <button className="text-button" type="button" onClick={() => { setSearch(''); setSubmittedSearch(''); setOffset(0); }}>Clear</button>
+          )}
+        </form>
+      </div>
+
+      <div className="people-tabs" role="tablist" aria-label="People filters">
+        {PEOPLE_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={role === tab.id}
+            className={`people-tab ${role === tab.id ? 'active' : ''}`}
+            onClick={() => { setRole(tab.id); setOffset(0); }}
+          >
+            {tab.label}
+            {Number.isFinite(tabCount(tab.id)) && <span>{Number(tabCount(tab.id)).toLocaleString()}</span>}
+          </button>
+        ))}
+      </div>
+
+      {error ? <SetupNotice error={error} /> : (
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">{submittedSearch ? `Search · ${submittedSearch}` : 'Directory'}</p>
+              <h2>{Number(data?.total || 0).toLocaleString()} people</h2>
+            </div>
+            <span className="muted">{loading ? 'Loading…' : `Showing ${data?.people?.length || 0}`}</span>
+          </div>
+          {loading && !data ? <div className="loading-line" /> : data?.people?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Person</th><th>Role</th><th>Email</th><th>Points</th><th>Joined</th><th /></tr></thead>
+                <tbody>
+                  {data.people.map((person) => (
+                    <tr key={person.id}>
+                      <td>
+                        <button className="person-name" type="button" onClick={() => setSelectedId(person.id)}>
+                          <span className="person-avatar">{(person.name || '?').slice(0, 1).toUpperCase()}</span>
+                          <span><strong>{person.name}</strong><small className="mono">{person.id.slice(0, 8)}</small></span>
+                        </button>
+                      </td>
+                      <td><span className={`role-pill role-${person.role}`}>{roleLabel(person.role)}</span></td>
+                      <td>{person.email || person.emailMasked || '—'}</td>
+                      <td className="mono">{Number(person.points || 0).toLocaleString()}</td>
+                      <td>{formatDate(person.createdAt)}</td>
+                      <td><button className="text-button" type="button" onClick={() => setSelectedId(person.id)}>Open →</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No people match this filter yet." />}
+          {data && data.total > pageSize && (
+            <div className="people-pagination">
+              <button className="ghost-button small" type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))}>Previous</button>
+              <span className="muted">{offset + 1}–{Math.min(offset + pageSize, data.total)} of {Number(data.total).toLocaleString()}</span>
+              <button className="ghost-button small" type="button" disabled={offset + pageSize >= data.total} onClick={() => setOffset(offset + pageSize)}>Next</button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {selectedId && <PersonDrawer personId={selectedId} onClose={() => setSelectedId('')} />}
+    </div>
+  );
+}
+
+function PersonDrawer({ personId, onClose }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError('');
+    api(`people/${personId}`)
+      .then((payload) => { if (live) setData(payload); })
+      .catch((requestError) => { if (live) setError(requestError.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [personId]);
+
+  return (
+    <div className="drawer-backdrop" role="presentation" onMouseDown={onClose}>
+      <aside className="person-drawer" role="dialog" aria-modal="true" aria-label="Person record" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="drawer-top">
+          <span className="eyebrow">Person record</span>
+          <button className="ghost-button small" type="button" onClick={onClose}>Close</button>
+        </div>
+        {loading ? <div className="loading-line" /> : error ? <SetupNotice error={error} /> : data && (
+          <>
+            <header className="person-header">
+              <span className="person-avatar large">{(data.person.name || '?').slice(0, 1).toUpperCase()}</span>
+              <div>
+                <h2>{data.person.name}</h2>
+                <p className="muted">{roleLabel(data.person.role)} · joined {formatDate(data.person.createdAt)}</p>
+                <p className="mono">{data.person.email || data.person.emailMasked || 'No email on file'}</p>
+              </div>
+            </header>
+
+            <div className="detail-stats">
+              <div><span>Points</span><strong>{Number(data.person.points || 0).toLocaleString()}</strong></div>
+              <div><span>Streak</span><strong>{Number(data.person.streak || 0).toLocaleString()}</strong></div>
+              {data.capabilities?.isLearner && <div><span>Lessons done</span><strong>{Number(data.progressCount || 0).toLocaleString()}</strong></div>}
+              <div><span>Connections</span><strong>{data.connections?.length || 0}</strong></div>
+            </div>
+
+            {!data.capabilities?.canSeeEmail && (
+              <p className="detail-note">Email addresses are masked for your role. A Super Admin, Operations or Safeguarding admin can see the full contact record.</p>
+            )}
+
+            {data.guardian && (
+              <section className="detail-section">
+                <h3>Guardian</h3>
+                <div className="detail-card">
+                  <strong>{data.guardian.learnerAlias || 'Learner'}</strong>
+                  <span className="muted">{data.guardian.parentEmail || data.guardian.parentEmailMasked || 'No parent email'}</span>
+                  <span className="status-chip">{data.guardian.status}</span>
+                </div>
+              </section>
+            )}
+
+            {data.parent && (
+              <section className="detail-section">
+                <h3>Parent account</h3>
+                <div className="detail-card">
+                  <strong>{data.parent.name}</strong>
+                  <span className="muted">{data.parent.email || data.parent.emailMasked || 'No email on file'}</span>
+                </div>
+              </section>
+            )}
+
+            {data.children?.length > 0 && (
+              <section className="detail-section">
+                <h3>Children</h3>
+                <div className="detail-list">
+                  {data.children.map((child) => (
+                    <div className="detail-card" key={child.id}>
+                      <strong>{child.name}</strong>
+                      <span className="muted">{child.ageGroup?.replace('_', '–')} · {child.status}</span>
+                      <span className="muted">{child.preferredLanguages?.join(', ') || 'No language set'}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {data.connections?.length > 0 && (
+              <section className="detail-section">
+                <h3>Connections</h3>
+                <div className="detail-list">
+                  {data.connections.map((connection) => (
+                    <div className="detail-card" key={connection.id}>
+                      <strong>{connection.person?.name || 'Unknown person'}</strong>
+                      <span className="muted">{roleLabel(connection.person?.role)} · {connection.direction === 'tutor' ? 'Tutor side' : 'Learner side'}</span>
+                      <span className="status-chip">{connection.status}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {data.subscriptions?.length > 0 && (
+              <section className="detail-section">
+                <h3>Plan</h3>
+                <div className="detail-list">
+                  {data.subscriptions.map((subscription, index) => (
+                    <div className="detail-card" key={`${subscription.plan}-${index}`}>
+                      <strong>{subscription.plan} · {subscription.billingPeriod}</strong>
+                      <span className="muted">{subscription.status}{subscription.currentPeriodEnd ? ` · renews ${formatDate(subscription.currentPeriodEnd)}` : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {data.payments?.length > 0 && (
+              <section className="detail-section">
+                <h3>Recent payments</h3>
+                <div className="detail-list">
+                  {data.payments.map((payment) => (
+                    <div className="detail-card" key={payment.id}>
+                      <strong>{formatMoney(payment.amount, payment.currency)} · {payment.plan}</strong>
+                      <span className="muted">{payment.status} · {formatDate(payment.paidAt || payment.createdAt)}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {data.lessons?.length > 0 && (
+              <section className="detail-section">
+                <h3>Lessons</h3>
+                <div className="detail-list">
+                  {data.lessons.map((lesson) => (
+                    <div className="detail-card" key={lesson.id}>
+                      <strong>{lesson.subject}</strong>
+                      <span className="muted">{formatDate(lesson.startsAt)} · {lesson.durationMinutes} min · {lesson.status}</span>
+                      <span className="status-chip">{lesson.role}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="detail-section">
+              <h3>Recent activity</h3>
+              {data.activity?.length ? (
+                <div className="event-list">
+                  {data.activity.map((event) => (
+                    <article className="event-row" key={event.id}>
+                      <span className={`event-dot ${event.event_type?.startsWith('payment') ? 'money' : event.event_type?.startsWith('auth') ? 'auth' : ''}`} />
+                      <div><strong>{event.event_type}</strong><small>{event.actor_role || 'system'} · {formatDate(event.occurred_at)}</small></div>
+                      <span className="event-source">{event.source || 'app'}</span>
+                    </article>
+                  ))}
+                </div>
+              ) : <Empty text="No activity recorded for this person yet." />}
+            </section>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+
+const RANGE_OPTIONS = [
+  { days: 1, label: '24 hours' },
+  { days: 7, label: '7 days' },
+  { days: 30, label: '30 days' },
+  { days: 90, label: '90 days' },
+];
+
+function Learning() {
+  const [days, setDays] = useState(7);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError('');
+    api(`learning?days=${days}`)
+      .then((payload) => { if (live) setData(payload); })
+      .catch((requestError) => { if (live) setError(requestError.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [days]);
+
+  if (error) return <SetupNotice error={error} />;
+  if (!data && loading) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+
+  const stats = data?.stats || {};
+  const languages = data?.languages || [];
+  const maxLanguage = Math.max(1, ...languages.map((item) => item.count));
+
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Phase 4 · Learning</p>
+          <h1>Practice, progress and the languages in use.</h1>
+          <p className="muted">A read-only view of completed lessons, voice checks and AI conversations. Transcripts, recordings and message bodies stay out of this surface.</p>
+        </div>
+        <label className="range-control">
+          <span>Range</span>
+          <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            {RANGE_OPTIONS.map((range) => <option key={range.days} value={range.days}>{range.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <section className="learning-stats" aria-label="Learning statistics">
+        <article className="stat-card"><span>Lessons completed</span><strong>{Number(stats.lessonsCompleted || 0).toLocaleString()}</strong><small>Progress records in range</small></article>
+        <article className="stat-card"><span>Active learners</span><strong>{Number(stats.activeLearners || 0).toLocaleString()}</strong><small>Learners with learning events</small></article>
+        <article className="stat-card"><span>Voice attempts</span><strong>{Number(stats.voiceAttempts || 0).toLocaleString()}</strong><small>Pronunciation checks</small></article>
+        <article className="stat-card"><span>XP awarded</span><strong>{Number(stats.xpPoints || 0).toLocaleString()}</strong><small>{Number(stats.xpAwards || 0).toLocaleString()} awards · sampled</small></article>
+        <article className="stat-card"><span>AI conversations</span><strong>{Number(stats.aiConversations || 0).toLocaleString()}</strong><small>Updated in range</small></article>
+      </section>
+
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Language mix</p><h2>What learners are practising</h2></div></div>
+          {languages.length ? (
+            <div className="learning-bars">
+              {languages.map((language) => (
+                <div className="language-row" key={language.code}>
+                  <div><strong>{language.label}</strong><span>{language.count.toLocaleString()}</span></div>
+                  <div className="bar-track"><span className="bar-fill" style={{ width: `${Math.max(4, (language.count / maxLanguage) * 100)}%` }} /></div>
+                </div>
+              ))}
+            </div>
+          ) : <Empty text="No language activity in this range yet." />}
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Points leaders</p><h2>Top learners</h2></div></div>
+          {data?.topLearners?.length ? (
+            <div className="top-list">
+              {data.topLearners.map((learner, index) => (
+                <div className="top-row" key={learner.id}>
+                  <span className="rank">{index + 1}</span>
+                  <div><strong>{learner.name}</strong><small>{roleLabel(learner.role)} · {Number(learner.streak || 0)} day streak</small></div>
+                  <strong>{Number(learner.points || 0).toLocaleString()}</strong>
+                </div>
+              ))}
+            </div>
+          ) : <Empty text="No learner points recorded yet." />}
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Recent completions</p><h2>Lessons finished</h2></div></div>
+        {data?.recentProgress?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>When</th><th>Learner</th><th>Lesson</th><th>Type</th></tr></thead>
+              <tbody>
+                {data.recentProgress.map((row) => (
+                  <tr key={row.id}>
+                    <td>{formatDate(row.completedAt)}</td>
+                    <td>{row.learner?.name || 'Unknown learner'}</td>
+                    <td className="mono">{row.lessonId}</td>
+                    <td><span className="event-name">{row.lessonType}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No completed lessons in this range." />}
+      </section>
+
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Voice checks</p><h2>Recent pronunciation attempts</h2></div></div>
+          {data?.recentVoice?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>When</th><th>Learner</th><th>Language</th><th>Score</th><th>Pitch</th></tr></thead>
+                <tbody>
+                  {data.recentVoice.map((row) => (
+                    <tr key={row.id}>
+                      <td>{formatDate(row.createdAt)}</td>
+                      <td>{row.learner?.name || 'Unknown learner'}</td>
+                      <td>{row.language}</td>
+                      <td className="mono">{row.score == null ? '—' : `${Math.round(row.score)}%`}</td>
+                      <td className="mono">{row.pitchHz == null ? '—' : `${Math.round(row.pitchHz)} Hz`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No voice checks in this range." />}
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">AI practice</p><h2>Recent conversations</h2></div></div>
+          {data?.recentAi?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>When</th><th>Learner</th><th>Language</th></tr></thead>
+                <tbody>
+                  {data.recentAi.map((row) => (
+                    <tr key={row.id}>
+                      <td>{formatDate(row.updatedAt)}</td>
+                      <td>{row.learner?.name || 'Unknown learner'}</td>
+                      <td>{row.language}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No AI conversations in this range." />}
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Live stream</p><h2>Learning activity</h2></div></div>
+        {data?.activity?.length ? (
+          <div className="event-list">
+            {data.activity.map((event) => (
+              <article className="event-row" key={event.id}>
+                <span className={`event-dot ${event.event_type?.includes('voice') ? 'money' : event.event_type?.includes('ai') ? 'auth' : ''}`} />
+                <div><strong>{event.event_type}</strong><small>{event.actor_role || 'system'} · {formatDate(event.occurred_at)}</small></div>
+                <span className="event-source">{event.source || 'app'}</span>
+              </article>
+            ))}
+          </div>
+        ) : <Empty text="No learning activity in this range." />}
+      </section>
+    </div>
+  );
+}
+
+
+function Tutoring() {
+  const [days, setDays] = useState(7);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError('');
+    api(`tutoring?days=${days}`)
+      .then((payload) => { if (live) setData(payload); })
+      .catch((requestError) => { if (live) setError(requestError.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [days]);
+
+  if (error) return <SetupNotice error={error} />;
+  if (!data && loading) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+
+  const stats = data?.stats || {};
+  const personName = (person, fallback) => person?.name || fallback;
+
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Phase 4 · Tutoring & Zoom</p>
+          <h1>Lessons, connections and the Zoom handoff.</h1>
+          <p className="muted">A read-only view of tutor connections, bookings, lesson rooms and outcomes. Meeting passwords, start links and family emails stay on the server.</p>
+        </div>
+        <label className="range-control">
+          <span>Range</span>
+          <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            {RANGE_OPTIONS.map((range) => <option key={range.days} value={range.days}>{range.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <section className="tutoring-stats" aria-label="Tutoring statistics">
+        <article className="stat-card"><span>Upcoming lessons</span><strong>{Number(stats.upcomingLessons || 0).toLocaleString()}</strong><small>Scheduled and not ended</small></article>
+        <article className="stat-card"><span>Completed lessons</span><strong>{Number(stats.completedLessons || 0).toLocaleString()}</strong><small>Ended in range</small></article>
+        <article className="stat-card"><span>Live now</span><strong>{Number(stats.liveLessons || 0).toLocaleString()}</strong><small>Started and not ended</small></article>
+        <article className="stat-card"><span>Tutors</span><strong>{Number(stats.tutors || 0).toLocaleString()}</strong><small>Tutor profiles</small></article>
+        <article className="stat-card"><span>Pending connections</span><strong>{Number(stats.pendingConnections || 0).toLocaleString()}</strong><small>Waiting for consent</small></article>
+        <article className="stat-card"><span>Confirmed bookings</span><strong>{Number(stats.confirmedBookings || 0).toLocaleString()}</strong><small>Upcoming bookings</small></article>
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div><p className="eyebrow">Next on the calendar</p><h2>Upcoming lessons</h2></div>
+          <span className="muted">{Number(stats.confirmedZoomSessions || 0).toLocaleString()} confirmed Zoom sessions in range</span>
+        </div>
+        {data?.upcoming?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>When</th><th>Lesson</th><th>Tutor</th><th>Learner</th><th>State</th></tr></thead>
+              <tbody>
+                {data.upcoming.map((lesson) => (
+                  <tr key={lesson.id}>
+                    <td>{formatDate(lesson.startAt)}</td>
+                    <td><strong>{lesson.topic}</strong><br /><span className="muted">{lesson.durationMinutes} min</span></td>
+                    <td>{personName(lesson.tutor, 'Unassigned tutor')}</td>
+                    <td>{personName(lesson.learner, lesson.learnerName)}</td>
+                    <td><span className="status-chip">{lesson.state}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No upcoming lessons in this range." />}
+      </section>
+
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Consent</p><h2>Connection requests</h2></div></div>
+          {data?.connections?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Opened</th><th>Tutor</th><th>Learner</th><th>Status</th></tr></thead>
+                <tbody>
+                  {data.connections.map((connection) => (
+                    <tr key={connection.id}>
+                      <td>{formatDate(connection.createdAt)}</td>
+                      <td>{personName(connection.tutor, 'Unknown tutor')}</td>
+                      <td>{personName(connection.learner, 'Unknown learner')}</td>
+                      <td><span className="status-chip">{connection.status}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No connection requests in this range." />}
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Teaching permission</p><h2>Recent decisions</h2></div></div>
+          {data?.teachingRequests?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Decided</th><th>Tutor</th><th>Learner</th><th>Decision</th></tr></thead>
+                <tbody>
+                  {data.teachingRequests.map((request) => (
+                    <tr key={request.id}>
+                      <td>{formatDate(request.decidedAt)}</td>
+                      <td>{personName(request.tutor, 'Unknown tutor')}</td>
+                      <td>{personName(request.learner, 'Unknown learner')}</td>
+                      <td><span className="status-chip">{request.decision}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No teaching decisions in this range." />}
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Booked sessions</p><h2>Recent bookings</h2></div></div>
+        {data?.bookings?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Starts</th><th>Subject</th><th>Tutor</th><th>Learner</th><th>Status</th></tr></thead>
+              <tbody>
+                {data.bookings.map((booking) => (
+                  <tr key={booking.id}>
+                    <td>{formatDate(booking.startsAt)}</td>
+                    <td>{booking.subject}</td>
+                    <td>{personName(booking.tutor, 'Unassigned tutor')}</td>
+                    <td>{personName(booking.learner, 'Unknown learner')}</td>
+                    <td><span className="status-chip">{booking.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No bookings in this range." />}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Lesson rooms</p><h2>Recent lessons</h2></div><span className="muted">{Number(stats.feedbackRecords || 0).toLocaleString()} feedback records</span></div>
+        {data?.recentMeetings?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>When</th><th>Lesson</th><th>Tutor</th><th>Learner</th><th>State</th></tr></thead>
+              <tbody>
+                {data.recentMeetings.map((lesson) => (
+                  <tr key={lesson.id}>
+                    <td>{formatDate(lesson.startAt)}</td>
+                    <td><strong>{lesson.topic}</strong><br /><span className="muted">{lesson.durationMinutes} min</span></td>
+                    <td>{personName(lesson.tutor, 'Unassigned tutor')}</td>
+                    <td>{personName(lesson.learner, lesson.learnerName)}</td>
+                    <td><span className="status-chip">{lesson.state}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No lesson rooms in this range." />}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Live stream</p><h2>Tutoring activity</h2></div></div>
+        {data?.activity?.length ? (
+          <div className="event-list">
+            {data.activity.map((event) => (
+              <article className="event-row" key={event.id}>
+                <span className={`event-dot ${event.event_type?.includes('connection') ? 'auth' : event.event_type?.includes('lesson') ? 'money' : ''}`} />
+                <div><strong>{event.event_type}</strong><small>{event.actor_role || 'system'} · {formatDate(event.occurred_at)}</small></div>
+                <span className="event-source">{event.source || 'app'}</span>
+              </article>
+            ))}
+          </div>
+        ) : <Empty text="No tutoring activity in this range." />}
+      </section>
+    </div>
+  );
+}
+
+
+function Payments({ role }) {
+  const canSeePayments = ['super_admin', 'finance'].includes(role);
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!canSeePayments) return undefined;
+    let live = true;
+    setLoading(true);
+    setError('');
+    api(`payments?days=${days}`)
+      .then((payload) => { if (live) setData(payload); })
+      .catch((requestError) => { if (live) setError(requestError.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [days, canSeePayments]);
+
+  if (!canSeePayments) {
+    return (
+      <div className="page-stack">
+        <div className="page-heading"><div><p className="eyebrow">Phase 4 · Payments</p><h1>Financial records are restricted.</h1><p className="muted">Only a Super Admin or Finance admin can view payment and subscription records.</p></div></div>
+      </div>
+    );
+  }
+  if (error) return <SetupNotice error={error} />;
+  if (!data && loading) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+
+  const stats = data?.stats || {};
+  const revenue = stats.revenueByCurrency || [];
+  const paymentName = (parent) => parent?.name || 'Unknown parent';
+
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Phase 4 · Payments</p>
+          <h1>Money in, plans and receipts.</h1>
+          <p className="muted">A read-only view of checkout outcomes, subscriptions and receipt delivery. Card details, Stripe identifiers and parent emails stay out of this surface.</p>
+        </div>
+        <label className="range-control">
+          <span>Range</span>
+          <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            {RANGE_OPTIONS.map((range) => <option key={range.days} value={range.days}>{range.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <section className="payments-stats" aria-label="Payment statistics">
+        <article className="stat-card"><span>Succeeded payments</span><strong>{Number(stats.succeededPayments || 0).toLocaleString()}</strong><small>Paid in range</small></article>
+        <article className="stat-card"><span>Pending checkouts</span><strong>{Number(stats.pendingCheckouts || 0).toLocaleString()}</strong><small>Creating or pending</small></article>
+        <article className="stat-card"><span>Failed or expired</span><strong>{Number(stats.failedPayments || 0).toLocaleString()}</strong><small>Needs attention</small></article>
+        <article className="stat-card"><span>Active subscriptions</span><strong>{Number(stats.activeSubscriptions || 0).toLocaleString()}</strong><small>Active or trialing</small></article>
+        <article className="stat-card"><span>Past due</span><strong>{Number(stats.pastDueSubscriptions || 0).toLocaleString()}</strong><small>Payment problems</small></article>
+        <article className="stat-card"><span>Receipts to send</span><strong>{Number(stats.receiptsPending || 0).toLocaleString()}</strong><small>Pending or failed</small></article>
+      </section>
+
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Money collected</p><h2>Revenue by currency</h2></div></div>
+          {revenue.length ? (
+            <div className="revenue-list">
+              {revenue.map((row) => (
+                <div className="revenue-row" key={row.currency}>
+                  <span className="currency-code">{row.currency.toUpperCase()}</span>
+                  <strong>{formatMinorMoney(row.amountMinorUnits, row.currency)}</strong>
+                </div>
+              ))}
+              {stats.revenueSampled && <p className="detail-note">Sampled from the first 1,000 succeeded payments in this range.</p>}
+            </div>
+          ) : <Empty text="No succeeded payments in this range." />}
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Plan picture</p><h2>Subscriptions</h2></div><span className="muted">{Number(stats.confirmedZoomSessions || 0).toLocaleString()} confirmed Zoom sessions</span></div>
+          {data?.subscriptions?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Parent</th><th>Plan</th><th>Status</th><th>Renewal</th></tr></thead>
+                <tbody>
+                  {data.subscriptions.map((subscription) => (
+                    <tr key={subscription.id}>
+                      <td>{paymentName(subscription.parent)}</td>
+                      <td>{subscription.plan}<br /><span className="muted">{subscription.billingPeriod} · {subscription.currency.toUpperCase()}</span></td>
+                      <td><span className="status-chip">{subscription.status}</span></td>
+                      <td>{subscription.currentPeriodEnd ? `${subscription.cancelAtPeriodEnd ? 'Ends' : 'Renews'} ${formatDate(subscription.currentPeriodEnd)}` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No subscriptions recorded yet." />}
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Checkout ledger</p><h2>Recent payments</h2></div></div>
+        {data?.payments?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>When</th><th>Parent</th><th>Plan</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead>
+              <tbody>
+                {data.payments.map((payment) => (
+                  <tr key={payment.id}>
+                    <td>{formatDate(payment.paidAt || payment.createdAt)}</td>
+                    <td>{paymentName(payment.parent)}</td>
+                    <td>{payment.plan}<br /><span className="muted">{payment.billingPeriod}</span></td>
+                    <td className="mono">{formatMinorMoney(payment.amountMinorUnits, payment.currency)}</td>
+                    <td><span className="status-chip">{payment.status}</span></td>
+                    <td>{payment.receiptStatus}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No payments in this range." />}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Live stream</p><h2>Billing activity</h2></div></div>
+        {data?.activity?.length ? (
+          <div className="event-list">
+            {data.activity.map((event) => (
+              <article className="event-row" key={event.id}>
+                <span className={`event-dot ${event.event_type?.startsWith('payment') ? 'money' : 'auth'}`} />
+                <div><strong>{event.event_type}</strong><small>{event.actor_role || 'system'} · {formatDate(event.occurred_at)}</small></div>
+                <span className="event-source">{event.source || 'app'}</span>
+              </article>
+            ))}
+          </div>
+        ) : <Empty text="No billing activity in this range." />}
+      </section>
+    </div>
+  );
+}
+
+
+function Families() {
+  const [days, setDays] = useState(7);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError('');
+    api(`families?days=${days}`)
+      .then((payload) => { if (live) setData(payload); })
+      .catch((requestError) => { if (live) setError(requestError.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [days]);
+
+  if (error) return <SetupNotice error={error} />;
+  if (!data && loading) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+
+  const stats = data?.stats || {};
+  const personName = (person, fallback) => person?.name || fallback;
+
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Phase 4 · Families</p>
+          <h1>Family life, tasks and rewards.</h1>
+          <p className="muted">A read-only view of parent-created children, family tasks, rewards and the Family plan. Task descriptions and feedback stay out of this surface.</p>
+        </div>
+        <label className="range-control">
+          <span>Range</span>
+          <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            {RANGE_OPTIONS.map((range) => <option key={range.days} value={range.days}>{range.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <section className="families-stats" aria-label="Family statistics">
+        <article className="stat-card"><span>Parents</span><strong>{Number(stats.parents || 0).toLocaleString()}</strong><small>Parent profiles</small></article>
+        <article className="stat-card"><span>Active children</span><strong>{Number(stats.activeChildren || 0).toLocaleString()}</strong><small>Parent-created children</small></article>
+        <article className="stat-card"><span>Tasks created</span><strong>{Number(stats.tasksCreated || 0).toLocaleString()}</strong><small>In range</small></article>
+        <article className="stat-card"><span>Tasks completed</span><strong>{Number(stats.tasksCompleted || 0).toLocaleString()}</strong><small>In range</small></article>
+        <article className="stat-card"><span>Awaiting approval</span><strong>{Number(stats.tasksAwaiting || 0).toLocaleString()}</strong><small>Submitted tasks</small></article>
+        <article className="stat-card"><span>Overdue tasks</span><strong>{Number(stats.tasksOverdue || 0).toLocaleString()}</strong><small>Past due and open</small></article>
+        <article className="stat-card"><span>Rewards requested</span><strong>{Number(stats.rewardsRequested || 0).toLocaleString()}</strong><small>In range</small></article>
+        <article className="stat-card"><span>Pending rewards</span><strong>{Number(stats.rewardsPending || 0).toLocaleString()}</strong><small>Waiting for a decision</small></article>
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Family map</p><h2>Parents and children</h2></div><span className="muted">{Number(stats.familyPlans || 0).toLocaleString()} Family plans</span></div>
+        {data?.families?.length ? (
+          <div className="family-grid">
+            {data.families.map((family, index) => (
+              <article className="family-card" key={family.parent?.id || `family-${index}`}>
+                <strong>{personName(family.parent, 'Unknown parent')}</strong>
+                <div className="child-chips">
+                  {family.children.map((child) => (
+                    <span className="child-chip" key={child.id}>{child.name}<small>{child.ageGroup?.replace('_', '–') || child.status}</small></span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : <Empty text="No active parent-created children yet." />}
+      </section>
+
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Task board</p><h2>Family tasks</h2></div></div>
+          {data?.tasks?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Created</th><th>Task</th><th>Parent</th><th>Child</th><th>Status</th><th>Points</th></tr></thead>
+                <tbody>
+                  {data.tasks.map((task) => (
+                    <tr key={task.id}>
+                      <td>{formatDate(task.createdAt)}</td>
+                      <td><strong>{task.title}</strong><br /><span className="muted">{task.language} · {task.ownerRole}</span></td>
+                      <td>{personName(task.parent, 'Unknown parent')}</td>
+                      <td>{personName(task.child, 'Unknown child')}</td>
+                      <td><span className="status-chip">{task.status}</span></td>
+                      <td className="mono">{Number(task.points || 0).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No family tasks in this range." />}
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Reward board</p><h2>Reward requests</h2></div></div>
+          {data?.rewards?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Requested</th><th>Reward</th><th>Parent</th><th>Child</th><th>Status</th></tr></thead>
+                <tbody>
+                  {data.rewards.map((reward) => (
+                    <tr key={reward.id}>
+                      <td>{formatDate(reward.createdAt)}</td>
+                      <td><strong>{reward.name}</strong><br /><span className="muted">{Number(reward.points || 0).toLocaleString()} points</span></td>
+                      <td>{personName(reward.parent, 'Unknown parent')}</td>
+                      <td>{personName(reward.child, 'Unknown child')}</td>
+                      <td><span className="status-chip">{reward.status}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No reward requests in this range." />}
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Family plan</p><h2>Active subscriptions</h2></div></div>
+        {data?.plans?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Parent</th><th>Plan</th><th>Status</th><th>Renewal</th></tr></thead>
+              <tbody>
+                {data.plans.map((plan) => (
+                  <tr key={plan.id}>
+                    <td>{personName(plan.parent, 'Unknown parent')}</td>
+                    <td>{plan.plan}<br /><span className="muted">{plan.billingPeriod} · {plan.currency.toUpperCase()}</span></td>
+                    <td><span className="status-chip">{plan.status}</span></td>
+                    <td>{plan.currentPeriodEnd ? formatDate(plan.currentPeriodEnd) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No active Family plans." />}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Live stream</p><h2>Family activity</h2></div></div>
+        {data?.activity?.length ? (
+          <div className="event-list">
+            {data.activity.map((event) => (
+              <article className="event-row" key={event.id}>
+                <span className={`event-dot ${event.event_type?.includes('reward') ? 'money' : 'auth'}`} />
+                <div><strong>{event.event_type}</strong><small>{event.actor_role || 'system'} · {formatDate(event.occurred_at)}</small></div>
+                <span className="event-source">{event.source || 'app'}</span>
+              </article>
+            ))}
+          </div>
+        ) : <Empty text="No family activity in this range." />}
+      </section>
+    </div>
+  );
+}
+
+
+function AiVoice() {
+  const [days, setDays] = useState(7);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError('');
+    api(`ai-voice?days=${days}`)
+      .then((payload) => { if (live) setData(payload); })
+      .catch((requestError) => { if (live) setError(requestError.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [days]);
+
+  if (error) return <SetupNotice error={error} />;
+  if (!data && loading) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+
+  const stats = data?.stats || {};
+  const languages = data?.languages || [];
+  const maxLanguage = Math.max(1, ...languages.map((item) => item.count));
+
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Phase 4 · AI & Voice</p>
+          <h1>Practice, pronunciation and the knowledge queue.</h1>
+          <p className="muted">A read-only view of AI conversations, voice checks and the language knowledge review queue. Message bodies, transcripts and recordings stay out of this surface.</p>
+        </div>
+        <label className="range-control">
+          <span>Range</span>
+          <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            {RANGE_OPTIONS.map((range) => <option key={range.days} value={range.days}>{range.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <section className="ai-voice-stats" aria-label="AI and voice statistics">
+        <article className="stat-card"><span>AI conversations</span><strong>{Number(stats.aiConversations || 0).toLocaleString()}</strong><small>Updated in range</small></article>
+        <article className="stat-card"><span>AI messages</span><strong>{Number(stats.aiMessages || 0).toLocaleString()}</strong><small>Created in range</small></article>
+        <article className="stat-card"><span>Voice attempts</span><strong>{Number(stats.voiceAttempts || 0).toLocaleString()}</strong><small>Pronunciation checks</small></article>
+        <article className="stat-card"><span>Voice awards</span><strong>{Number(stats.voiceAwards || 0).toLocaleString()}</strong><small>XP awards</small></article>
+        <article className="stat-card"><span>Average voice score</span><strong>{stats.averageVoiceScore == null ? '—' : `${Math.round(stats.averageVoiceScore)}%`}</strong><small>{stats.voiceSampled ? 'Sampled score' : 'From recent checks'}</small></article>
+        <article className="stat-card"><span>Knowledge pending</span><strong>{Number(stats.knowledgePending || 0).toLocaleString()}</strong><small>Review queue</small></article>
+        <article className="stat-card"><span>Knowledge approved</span><strong>{Number(stats.knowledgeApproved || 0).toLocaleString()}</strong><small>Ready to use</small></article>
+        <article className="stat-card"><span>Knowledge rejected</span><strong>{Number(stats.knowledgeRejected || 0).toLocaleString()}</strong><small>Not used</small></article>
+      </section>
+
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Language mix</p><h2>What is being practised</h2></div></div>
+          {languages.length ? (
+            <div className="learning-bars">
+              {languages.map((language) => (
+                <div className="language-row" key={language.code}>
+                  <div><strong>{language.label}</strong><span>{language.count.toLocaleString()}</span></div>
+                  <div className="bar-track"><span className="bar-fill" style={{ width: `${Math.max(4, (language.count / maxLanguage) * 100)}%` }} /></div>
+                </div>
+              ))}
+            </div>
+          ) : <Empty text="No language activity in this range yet." />}
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Review queue</p><h2>Language knowledge</h2></div><span className="muted">{Number(stats.knowledgePending || 0).toLocaleString()} pending</span></div>
+          {data?.reviewQueue?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Created</th><th>Title</th><th>Language</th><th>Category</th><th>Status</th></tr></thead>
+                <tbody>
+                  {data.reviewQueue.map((item) => (
+                    <tr key={item.id}>
+                      <td>{formatDate(item.createdAt)}</td>
+                      <td><strong>{item.title}</strong></td>
+                      <td>{item.language}</td>
+                      <td>{item.category}</td>
+                      <td><span className="status-chip">{item.status}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No language knowledge waiting for review." />}
+        </section>
+      </div>
+
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">AI practice</p><h2>Recent conversations</h2></div></div>
+          {data?.recentAi?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Updated</th><th>Learner</th><th>Language</th></tr></thead>
+                <tbody>
+                  {data.recentAi.map((row) => (
+                    <tr key={row.id}>
+                      <td>{formatDate(row.updatedAt)}</td>
+                      <td>{row.learner?.name || 'Unknown learner'}</td>
+                      <td>{row.language}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No AI conversations in this range." />}
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Voice checks</p><h2>Recent pronunciation attempts</h2></div></div>
+          {data?.recentVoice?.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>When</th><th>Learner</th><th>Language</th><th>Score</th><th>Pitch</th></tr></thead>
+                <tbody>
+                  {data.recentVoice.map((row) => (
+                    <tr key={row.id}>
+                      <td>{formatDate(row.createdAt)}</td>
+                      <td>{row.learner?.name || 'Unknown learner'}</td>
+                      <td>{row.language}</td>
+                      <td className="mono">{row.score == null ? '—' : `${Math.round(row.score)}%`}</td>
+                      <td className="mono">{row.pitchHz == null ? '—' : `${Math.round(row.pitchHz)} Hz`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty text="No voice checks in this range." />}
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">XP ledger</p><h2>Recent voice awards</h2></div></div>
+        {data?.recentXp?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Awarded</th><th>Learner</th><th>Language</th><th>Points</th><th>Overall</th></tr></thead>
+              <tbody>
+                {data.recentXp.map((row) => (
+                  <tr key={row.id}>
+                    <td>{formatDate(row.awardedAt)}</td>
+                    <td>{row.learner?.name || 'Unknown learner'}</td>
+                    <td>{row.language}</td>
+                    <td className="mono">{Number(row.points || 0).toLocaleString()}</td>
+                    <td className="mono">{row.overall == null ? '—' : `${Math.round(row.overall)}%`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No voice XP awards in this range." />}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Live stream</p><h2>AI and voice activity</h2></div></div>
+        {data?.activity?.length ? (
+          <div className="event-list">
+            {data.activity.map((event) => (
+              <article className="event-row" key={event.id}>
+                <span className={`event-dot ${event.event_type?.includes('voice') ? 'money' : 'auth'}`} />
+                <div><strong>{event.event_type}</strong><small>{event.actor_role || 'system'} · {formatDate(event.occurred_at)}</small></div>
+                <span className="event-source">{event.source || 'app'}</span>
+              </article>
+            ))}
+          </div>
+        ) : <Empty text="No AI or voice activity in this range." />}
+      </section>
+    </div>
+  );
+}
+
+
+function Security({ onNavigate }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    api('security').then((payload) => { if (live) setData(payload); }).catch((requestError) => { if (live) setError(requestError.message); });
+    return () => { live = false; };
+  }, []);
+  if (error) return <SetupNotice error={error} />;
+  if (!data) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+  const stats = data.stats || {};
+  const policy = data.policy || {};
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div><p className="eyebrow">Phase 5 · Security & Audit</p><h1>Who has the keys.</h1><p className="muted">Admin accounts, sessions, sign-in failures and privileged actions from the last 24 hours. Passwords, session tokens and IP addresses stay out of this surface.</p></div>
+        <button className="ghost-button" type="button" onClick={() => onNavigate('audit')}>Full audit trail →</button>
+      </div>
+      <section className="security-stats" aria-label="Security statistics">
+        <article className="stat-card"><span>Active admins</span><strong>{Number(stats.activeAdmins || 0).toLocaleString()}</strong><small>Allowlisted</small></article>
+        <article className="stat-card"><span>Suspended</span><strong>{Number(stats.suspendedAdmins || 0).toLocaleString()}</strong><small>Access removed</small></article>
+        <article className="stat-card"><span>MFA flagged</span><strong>{Number(stats.mfaRequired || 0).toLocaleString()}</strong><small>Enrolment required</small></article>
+        <article className="stat-card"><span>Active sessions</span><strong>{Number(stats.activeSessions || 0).toLocaleString()}</strong><small>Signed in now</small></article>
+        <article className="stat-card"><span>Sign-in failures</span><strong>{Number(stats.loginFailures || 0).toLocaleString()}</strong><small>Last 24 hours</small></article>
+        <article className="stat-card"><span>Admin actions</span><strong>{Number(stats.adminActions || 0).toLocaleString()}</strong><small>Last 24 hours</small></article>
+      </section>
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Access control</p><h2>Admin accounts</h2></div><span className="muted">{Number(stats.revokedSessions || 0).toLocaleString()} revoked sessions</span></div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Admin</th><th>Role</th><th>Status</th><th>MFA</th><th>Last seen</th></tr></thead>
+              <tbody>
+                {data.admins.map((admin) => (
+                  <tr key={admin.userId}>
+                    <td><strong>{admin.displayName || admin.email}</strong><br /><span className="muted">{admin.email}</span></td>
+                    <td><span className={`role-pill role-${admin.role}`}>{roleLabel(admin.role)}</span></td>
+                    <td>{admin.status}</td>
+                    <td>{admin.mfaRequired ? 'Flagged' : '—'}</td>
+                    <td>{admin.lastSeenAt ? formatDate(admin.lastSeenAt) : 'Never'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Session policy</p><h2>Current controls</h2></div></div>
+          <div className="policy-list">
+            <div><span>Session cookie</span><strong>{policy.sessionCookie || '—'}</strong></div>
+            <div><span>Session length</span><strong>{policy.sessionTtlHours || '—'} hours</strong></div>
+            <div><span>Login window</span><strong>{policy.loginWindowMinutes || '—'} min · {policy.loginMaxFailures || '—'} failures</strong></div>
+            <div><span>Sensitive roles</span><strong>{(policy.sensitiveRoles || []).map((role) => roleLabel(role)).join(', ') || '—'}</strong></div>
+          </div>
+        </section>
+      </div>
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Privileged actions</p><h2>Recent admin audit</h2></div><span className="muted">{Number(stats.loginSuccesses || 0).toLocaleString()} successful sign-ins in 24h</span></div>
+        {data.recentAudit?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Resource</th></tr></thead>
+              <tbody>
+                {data.recentAudit.map((row) => (
+                  <tr key={row.id}>
+                    <td>{formatDate(row.created_at)}</td>
+                    <td>{row.admin_email}</td>
+                    <td><span className="event-name">{row.action}</span></td>
+                    <td>{row.resource_type || '—'}{row.resource_id ? ` · ${row.resource_id}` : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No admin actions recorded yet." />}
+      </section>
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Security stream</p><h2>Sign-in and action events</h2></div></div>
+        {data.securityEvents?.length ? (
+          <div className="event-list">
+            {data.securityEvents.map((event) => (
+              <article className="event-row" key={event.id}>
+                <span className={`event-dot ${event.event_type?.includes('failed') ? 'money' : 'auth'}`} />
+                <div><strong>{event.event_type}</strong><small>{event.actor_role || 'system'} · {formatDate(event.occurred_at)}</small></div>
+                <span className="event-source">{event.source || 'server'}</span>
+              </article>
+            ))}
+          </div>
+        ) : <Empty text="No security events in the last 24 hours." />}
+      </section>
+    </div>
+  );
+}
+
+function SystemHealth() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    api('system').then((payload) => { if (live) setData(payload); }).catch((requestError) => { if (live) setError(requestError.message); });
+    return () => { live = false; };
+  }, []);
+  if (error) return <SetupNotice error={error} />;
+  if (!data) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+  const stats = data.stats || {};
+  const checks = data.checks || {};
+  const checkRows = [
+    ['Database', checks.database],
+    ['Supabase auth', checks.auth],
+    ['Session secret', checks.sessionSecret],
+    ['Audit salt', checks.auditSalt],
+    ['Admin origin', checks.adminOrigin],
+  ];
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div><p className="eyebrow">Phase 5 · System health</p><h1>The line is up.</h1><p className="muted">Configuration checks, activity throughput, webhook processing and system events. Raw secrets and request metadata never reach this screen.</p></div>
+        <span className={`env-chip ${stats.systemErrors24h ? 'danger' : ''}`}>{stats.systemErrors24h ? 'Attention needed' : 'Nominal'}</span>
+      </div>
+      <section className="system-stats" aria-label="System statistics">
+        <article className="stat-card"><span>Activity 24h</span><strong>{Number(stats.activity24h || 0).toLocaleString()}</strong><small>Events received</small></article>
+        <article className="stat-card"><span>Activity 7d</span><strong>{Number(stats.activity7d || 0).toLocaleString()}</strong><small>Rolling week</small></article>
+        <article className="stat-card"><span>System events</span><strong>{Number(stats.systemEvents24h || 0).toLocaleString()}</strong><small>Last 24 hours</small></article>
+        <article className="stat-card"><span>Errors</span><strong>{Number(stats.systemErrors24h || 0).toLocaleString()}</strong><small>Error or critical</small></article>
+        <article className="stat-card"><span>Admin actions</span><strong>{Number(stats.audit24h || 0).toLocaleString()}</strong><small>Audited in 24h</small></article>
+        <article className="stat-card"><span>Active sessions</span><strong>{Number(stats.activeAdminSessions || 0).toLocaleString()}</strong><small>Admin sessions</small></article>
+        <article className="stat-card"><span>Billing webhooks</span><strong>{Number(stats.billingWebhooks24h || 0).toLocaleString()}</strong><small>Processed in 24h</small></article>
+      </section>
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Configuration</p><h2>Service checks</h2></div><span className="muted">Database answered in {Number(checks.database?.latencyMs || 0).toLocaleString()} ms</span></div>
+        <div className="check-grid">
+          {checkRows.map(([label, check]) => (
+            <article className="check-card" key={label}>
+              <span className={`check-dot ${check?.ok ? 'ok' : 'bad'}`} />
+              <div><strong>{label}</strong><small>{check?.configured ? 'Configured' : 'Missing'}{check?.value ? ` · ${check.value}` : ''}</small></div>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Event log</p><h2>Recent system events</h2></div><span className="muted">{checks.environment || '—'}</span></div>
+        {data.systemEvents?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>When</th><th>Severity</th><th>Source</th><th>Event</th><th>Message</th></tr></thead>
+              <tbody>
+                {data.systemEvents.map((event) => (
+                  <tr key={event.id}>
+                    <td>{formatDate(event.occurredAt)}</td>
+                    <td><span className={`status-chip ${event.severity === 'error' || event.severity === 'critical' ? 'danger' : ''}`}>{event.severity}</span></td>
+                    <td>{event.source}</td>
+                    <td>{event.eventType}</td>
+                    <td>{event.message}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No system events recorded yet." />}
+      </section>
+    </div>
+  );
+}
+
+function Settings() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    api('settings').then((payload) => { if (live) setData(payload); }).catch((requestError) => { if (live) setError(requestError.message); });
+    return () => { live = false; };
+  }, []);
+  if (error) return <SetupNotice error={error} />;
+  if (!data) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+  const stats = data.stats || {};
+  const policy = data.policy || {};
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div><p className="eyebrow">Phase 5 · Settings</p><h1>Roles, access and policy.</h1><p className="muted">Read-only in this build. Admin roles, session policy and environment readiness are shown here; no credential value is ever returned.</p></div>
+        <span className="env-chip">Read-only</span>
+      </div>
+      <section className="settings-stats" aria-label="Settings statistics">
+        <article className="stat-card"><span>Active admins</span><strong>{Number(stats.activeAdmins || 0).toLocaleString()}</strong><small>Allowlisted</small></article>
+        <article className="stat-card"><span>Suspended</span><strong>{Number(stats.suspendedAdmins || 0).toLocaleString()}</strong><small>No access</small></article>
+        <article className="stat-card"><span>MFA flagged</span><strong>{Number(stats.mfaRequired || 0).toLocaleString()}</strong><small>Per-admin flag</small></article>
+      </section>
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Access model</p><h2>Role matrix</h2></div></div>
+        <div className="role-matrix">
+          {data.roles.map((role) => (
+            <article className="role-card" key={role.role}>
+              <strong>{role.label}</strong>
+              <span className={`role-pill role-${role.role}`}>{role.role}</span>
+              <ul>{role.access.map((item) => <li key={item}>{item}</li>)}</ul>
+            </article>
+          ))}
+        </div>
+      </section>
+      <div className="split-grid">
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Policy</p><h2>Session and sign-in</h2></div></div>
+          <div className="policy-list">
+            <div><span>Session cookie</span><strong>{policy.sessionCookie || '—'}</strong></div>
+            <div><span>Cookie flags</span><strong>{policy.cookieFlags || '—'}</strong></div>
+            <div><span>Session length</span><strong>{policy.sessionTtlHours || '—'} hours</strong></div>
+            <div><span>Login throttle</span><strong>{policy.loginWindowMinutes || '—'} min · {policy.loginMaxFailures || '—'} failures</strong></div>
+            <div><span>MFA</span><strong>{policy.mfaEnforcement || '—'}</strong></div>
+            <div><span>Sensitive roles</span><strong>{(policy.sensitiveRoles || []).map((role) => roleLabel(role)).join(', ') || '—'}</strong></div>
+          </div>
+        </section>
+        <section className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">Environment</p><h2>Readiness</h2></div></div>
+          <div className="policy-list">
+            {Object.entries(data.environment || {}).map(([key, value]) => (
+              <div key={key}><span>{key}</span><strong>{typeof value === 'object' ? (value.configured ? 'Configured' : 'Missing') : String(value)}</strong></div>
+            ))}
+          </div>
+        </section>
+      </div>
+      <section className="panel">
+        <div className="panel-heading"><div><p className="eyebrow">Allowlist</p><h2>Admin accounts</h2></div></div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Admin</th><th>Role</th><th>Status</th><th>MFA</th><th>Last seen</th></tr></thead>
+            <tbody>
+              {data.admins.map((admin) => (
+                <tr key={admin.userId}>
+                  <td><strong>{admin.displayName || admin.email}</strong><br /><span className="muted">{admin.email}</span></td>
+                  <td><span className={`role-pill role-${admin.role}`}>{roleLabel(admin.role)}</span></td>
+                  <td>{admin.status}</td>
+                  <td>{admin.mfaRequired ? 'Flagged' : '—'}</td>
+                  <td>{admin.lastSeenAt ? formatDate(admin.lastSeenAt) : 'Never'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+
 function Admins() {
   const [admins, setAdmins] = useState([]);
   const [error, setError] = useState('');
@@ -374,12 +1750,32 @@ function Empty({ text }) {
 
 function Shell({ admin, onLogout }) {
   const [active, setActive] = useState('overview');
-  const item = NAV.find((entry) => entry.id === active) || NAV[0];
+  const navItems = NAV.filter((entry) => (!entry.financeOnly || ['super_admin', 'finance'].includes(admin.role))
+    && (!entry.roles || entry.roles.includes(admin.role)));
+  const item = navItems.find((entry) => entry.id === active) || navItems[0];
   const page = active === 'overview'
     ? <Overview onNavigate={setActive} />
     : active === 'activity'
       ? <Activity />
-      : active === 'admins'
+      : active === 'people'
+        ? <People />
+        : active === 'learning'
+          ? <Learning />
+          : active === 'tutoring'
+            ? <Tutoring />
+            : active === 'payments'
+              ? <Payments role={admin.role} />
+              : active === 'families'
+                ? <Families />
+                : active === 'ai'
+                  ? <AiVoice />
+                  : active === 'security'
+                    ? <Security onNavigate={setActive} />
+                    : active === 'system'
+                      ? <SystemHealth />
+                      : active === 'settings'
+                        ? <Settings />
+                        : active === 'admins'
         ? <Admins />
         : active === 'audit'
           ? <Audit />
@@ -394,7 +1790,7 @@ function Shell({ admin, onLogout }) {
         </div>
         <div className="workspace-pill"><span className="live-dot" /> Production workspace</div>
         <nav aria-label="Admin sections">
-          {NAV.map((entry) => (
+          {navItems.map((entry) => (
             <button
               key={entry.id}
               type="button"
@@ -408,12 +1804,16 @@ function Shell({ admin, onLogout }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <button type="button" className={`nav-item ${active === 'admins' ? 'active' : ''}`} onClick={() => setActive('admins')}>
-            <Icon name="people" /><span><strong>Admin users</strong><small>Roles and access</small></span>
-          </button>
-          <button type="button" className={`nav-item ${active === 'audit' ? 'active' : ''}`} onClick={() => setActive('audit')}>
-            <Icon name="security" /><span><strong>Audit trail</strong><small>Append-only</small></span>
-          </button>
+          {admin.role === 'super_admin' && (
+            <button type="button" className={`nav-item ${active === 'admins' ? 'active' : ''}`} onClick={() => setActive('admins')}>
+              <Icon name="people" /><span><strong>Admin users</strong><small>Roles and access</small></span>
+            </button>
+          )}
+          {['super_admin', 'auditor'].includes(admin.role) && (
+            <button type="button" className={`nav-item ${active === 'audit' ? 'active' : ''}`} onClick={() => setActive('audit')}>
+              <Icon name="security" /><span><strong>Audit trail</strong><small>Append-only</small></span>
+            </button>
+          )}
         </div>
       </aside>
       <div className="main-column">
