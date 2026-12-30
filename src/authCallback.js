@@ -1,10 +1,12 @@
 import {
   clearPendingEducatorGoogleSignup,
+  clearPendingParentGoogleSignup,
   completeEducatorGoogleSignup,
   completeParentGoogleSignup,
   completeAuthCallback,
   getMfaFactorState,
   getPendingEducatorGoogleSignup,
+  getPendingParentGoogleSignup,
   isSignupPasswordValid,
   restoreAuthSession,
   sendAuthActivityEmail,
@@ -126,7 +128,13 @@ async function initializeAuthCallback() {
         if (!Array.isArray(providers) || !providers.includes('google')) {
           throw new Error('Use a verified Google account to complete parent registration.');
         }
-        await completeParentGoogleSignup({ accessToken: callback.session.access_token });
+        const pendingParent = getPendingParentGoogleSignup();
+        if (!pendingParent?.phone) throw new Error('Return to the parent signup form and add a phone number before continuing with Google.');
+        await completeParentGoogleSignup({
+          accessToken: callback.session.access_token,
+          phone: pendingParent.phone,
+        });
+        clearPendingParentGoogleSignup();
         const user = await restoreAuthSession();
         if (user?.role !== 'parent') {
           throw new Error('Google sign-in succeeded, but the parent role could not be confirmed.');

@@ -17,6 +17,20 @@ function sendJson(res, statusCode, body) {
   return res.status(statusCode).json(body);
 }
 
+function readParentPhone(req) {
+  let body = req.body;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      return '';
+    }
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return '';
+  const phone = typeof body.phone === 'string' ? body.phone.trim().replace(/[\s().-]/g, '') : '';
+  return /^\+?[0-9]{7,24}$/.test(phone) ? phone : '';
+}
+
 function readUserId(req) {
   const contentLength = Number(req.headers?.['content-length'] || 0);
   if (Number.isFinite(contentLength) && contentLength > 1_024) return null;
@@ -55,6 +69,10 @@ async function completeGoogleParentSignup(req, res) {
   if (!match || match[1].length > 4096) {
     return sendJson(res, 401, { error: 'Sign in with Google before completing parent registration.' });
   }
+  const phone = readParentPhone(req);
+  if (!phone) {
+    return sendJson(res, 400, { error: 'Add a phone number before completing parent registration.' });
+  }
 
   const config = readSupabaseAdminConfig();
   if (!config) {
@@ -90,14 +108,21 @@ async function completeGoogleParentSignup(req, res) {
     if (!profile) {
       return sendJson(res, 409, { error: 'Your Google account profile is not ready. Please try again.' });
     }
-    if (profile.role === 'parent') return sendJson(res, 200, { role: 'parent' });
+    if (profile.role === 'parent') {
+      await admin
+        .from('profiles')
+        .update({ phone, updated_at: new Date().toISOString() })
+        .eq('id', user.id)
+        .eq('role', 'parent');
+      return sendJson(res, 200, { role: 'parent' });
+    }
     if (profile.role !== 'adult') {
       return sendJson(res, 409, { error: 'This Google account already belongs to a different Idilewa account type.' });
     }
 
     const { data: updatedProfile, error: updateError } = await admin
       .from('profiles')
-      .update({ role: 'parent', updated_at: new Date().toISOString() })
+      .update({ role: 'parent', phone, updated_at: new Date().toISOString() })
       .eq('id', user.id)
       .eq('role', 'adult')
       .select('role')

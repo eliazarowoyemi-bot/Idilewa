@@ -22,7 +22,8 @@ test('parent Google callback verifies provider and confirms the parent role befo
   assert.match(authClientSource, /'tutor-login', 'parent-signup'/);
   assert.match(authClientSource, /\/api\/auth\/welcome\?action=complete-google-signup/);
   assert.match(callbackSource, /'parent-signup'\]\.includes/);
-  assert.match(callbackSource, /completeParentGoogleSignup\(\{ accessToken: callback\.session\.access_token \}\)/);
+  assert.match(callbackSource, /completeParentGoogleSignup\(\{[\s\S]*?accessToken: callback\.session\.access_token[\s\S]*?phone: pendingParent\.phone/);
+  assert.match(authDialogSource, /prepareParentGoogleSignup\(\{ phone: phoneField\.value \}\)/);
   assert.match(callbackSource, /user\?\.role !== 'parent'/);
   assert.match(callbackSource, /window\.location\.replace\(returnToHomepage \? '\/' : '\/parents\.html#\/parent-dashboard'\)/);
   assert.match(authClientSource, /returnToHomepage === true\) redirectUrl\.searchParams\.set\('returnTo', 'index'\)/);
@@ -33,6 +34,7 @@ test('parent Google role promotion accepts only verified Google sessions and adu
   assert.match(apiSource, /providers\.includes\('google'\)/);
   assert.match(apiSource, /!user\.email_confirmed_at/);
   assert.match(apiSource, /profile\.role !== 'adult'/);
-  assert.match(apiSource, /\.update\(\{ role: 'parent'/);
+  assert.match(apiSource, /\.update\(\{ role: 'parent', phone/);
+  assert.match(apiSource, /readParentPhone\(req\)/);
   assert.match(apiSource, /profile\.role === 'parent'/);
 });
