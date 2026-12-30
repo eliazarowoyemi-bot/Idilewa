@@ -132,8 +132,9 @@ function parentForm() {
       <label class="id-auth-field${signup ? '' : ' id-auth-span'}" for="id-auth-parent-email">Email Address
         <input id="id-auth-parent-email" name="email" type="email" autocomplete="${signup ? 'email' : 'username'}" autocapitalize="none" spellcheck="false" maxlength="254"${signup ? '' : ` value="${escapeHtml(rememberedEmail())}"`} required />
       </label>
-      ${signup ? `<label class="id-auth-field" for="id-auth-parent-phone">Phone number (optional)
-        <input id="id-auth-parent-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9() -]{7,24}" maxlength="24" />
+      ${signup ? `<label class="id-auth-field" for="id-auth-parent-phone">Phone number
+        <input id="id-auth-parent-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9() .-]{7,24}" maxlength="24" required aria-describedby="id-auth-parent-phone-hint" />
+        <small id="id-auth-parent-phone-hint" class="id-auth-hint">For account alerts and family updates.</small>
       </label>` : ''}
       ${passwordField({
         id: 'id-auth-parent-password',
@@ -175,6 +176,9 @@ function tutorForm() {
       </label>
       <label class="id-auth-field id-auth-span" for="id-auth-tutor-email">Email address
         <input id="id-auth-tutor-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required />
+      </label>
+      <label class="id-auth-field" for="id-auth-tutor-phone">Phone number
+        <input id="id-auth-tutor-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9() .-]{7,24}" maxlength="24" data-google-required required />
       </label>
       <label class="id-auth-field" for="id-auth-tutor-gender">Gender
         <select id="id-auth-tutor-gender" name="gender" data-google-required required>
@@ -1002,6 +1006,7 @@ async function startGoogleAuth(action, button) {
       await beginEducatorGoogleSignup({
         firstName: String(data.get('firstName') || ''),
         lastName: String(data.get('lastName') || ''),
+        phone: String(data.get('phone') || ''),
         educatorProfile: {
           country: String(data.get('country') || ''),
           timeZone: String(data.get('timeZone') || ''),
@@ -1118,8 +1123,8 @@ async function handleDialogSubmit(event) {
 
   if (role === 'parent' && mode === 'signup') {
     const phone = String(formData.get('phone') || '').trim();
-    if (phone && !/^\+?[0-9\s()-]{7,24}$/.test(phone)) {
-      setFeedback('Enter a valid phone number.');
+    if (!phone || !/^\+?[0-9\s().-]{7,24}$/.test(phone)) {
+      setFeedback('Enter a phone number so we can reach you about your account.');
       form.querySelector('[name="phone"]')?.focus();
       return;
     }
@@ -1135,6 +1140,12 @@ async function handleDialogSubmit(event) {
     if (`${firstName} ${lastName}`.trim().length > 80) {
       setFeedback('Enter a first and last name using no more than 80 characters.');
       form.querySelector('[name="firstName"]')?.focus();
+      return;
+    }
+    const phone = String(formData.get('phone') || '').trim();
+    if (!phone || !/^\+?[0-9\s().-]{7,24}$/.test(phone)) {
+      setFeedback('Enter a phone number so families can reach you about lessons.');
+      form.querySelector('[name="phone"]')?.focus();
       return;
     }
     if (password !== String(formData.get('confirmPassword') || '')) {
@@ -1198,6 +1209,7 @@ async function handleDialogSubmit(event) {
         email,
         password,
         name: `${firstName} ${lastName}`.trim(),
+        phone: String(formData.get('phone') || '').trim(),
         role: 'educator',
         educatorProfile: {
           country: String(formData.get('country') || '').trim(),

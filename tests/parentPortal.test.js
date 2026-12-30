@@ -40,7 +40,7 @@ test('Parent account registration and email confirmation return to the protected
   assert.match(authDialogSource, /beginMfaCheck\('tutor', user,[\s\S]*?'tutor-dashboard'\)/);
   assert.match(authDialogSource, /beginMfaCheck\('child', signedIn\.user,[\s\S]*?'child-dashboard'\)/);
   assert.match(authDialogSource, /if \(!session\) \{\s*setConfirmation\(/);
-  assert.match(clientSource, /role === 'parent' && phone/);
+  assert.match(clientSource, /normalizedPhone \? \{ phone: normalizedPhone \}/);
   assert.match(clientSource, /\['index', 'profile', 'tutor-login', 'tutor-dashboard', 'tutor-profile', 'parent-dashboard'\]\.includes\(redirectRoute\)/);
   assert.match(callbackSource, /'tutor-dashboard', 'tutor-profile', 'parent-dashboard', 'parent-signup'\]\.includes\(next/);
   assert.match(callbackSource, /destination === 'parent-dashboard'[\s\S]*?\/parents\.html#\/parent-dashboard/);

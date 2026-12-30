@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import { BROADCAST_TEMPLATES } from './broadcastTemplates.js';
 
 const NAV = [
   { id: 'overview', label: 'Overview', note: 'Live operations' },
   { id: 'activity', label: 'Activity', note: 'Every event' },
+  { id: 'broadcast', label: 'Broadcasts', note: 'Email and phone alerts', roles: ['super_admin', 'operations'] },
   { id: 'people', label: 'People', note: 'Learners, parents, tutors' },
   { id: 'learning', label: 'Learning', note: 'Progress and practice' },
   { id: 'tutoring', label: 'Tutoring & Zoom', note: 'Lessons and meetings' },
@@ -81,6 +83,7 @@ function Icon({ name }) {
   const paths = {
     overview: 'M4 13h6V4H4v9Zm10 7h6V11h-6v9ZM4 20h6v-3H4v3Zm10-13h6V4h-6v3Z',
     activity: 'M3 12h4l2-7 4 14 2-7h6',
+    broadcast: 'M4 11v3a1 1 0 0 0 1 1h2l4 3V7L7 10H5a1 1 0 0 0-1 1Zm11-4a5 5 0 0 1 0 10',
     people: 'M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m6-9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7-1a3 3 0 0 0 0-6',
     learning: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Zm0 0V3m4 5h8m-8 4h6',
     tutoring: 'M4 6h16v10H4V6Zm5 14h6m-3-4v4M8 10h8',
@@ -263,6 +266,293 @@ function Overview({ onNavigate }) {
           ) : <Empty text="No provider or webhook failures recorded." />}
         </section>
       </div>
+    </div>
+  );
+}
+
+
+function BroadcastTemplateIcon({ template }) {
+  return (
+    <svg className="broadcast-template-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={template.icon} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Broadcast() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [templateId, setTemplateId] = useState(BROADCAST_TEMPLATES[0].id);
+  const [form, setForm] = useState(() => {
+    const template = BROADCAST_TEMPLATES[0];
+    return {
+      subject: template.subject,
+      title: template.title,
+      body: template.body,
+      ctaLabel: template.ctaLabel,
+      ctaUrl: template.ctaUrl,
+      pushUrl: template.pushUrl,
+    };
+  });
+  const [audience, setAudience] = useState('all');
+  const [channels, setChannels] = useState(['email', 'push']);
+  const [preview, setPreview] = useState('email');
+  const [reviewed, setReviewed] = useState(false);
+  const [sending, setSending] = useState(false);
+  const template = BROADCAST_TEMPLATES.find((item) => item.id === templateId) || BROADCAST_TEMPLATES[0];
+
+  async function refresh() {
+    try {
+      const payload = await api('broadcast');
+      setData(payload);
+      setError('');
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  useEffect(() => { void refresh(); }, []);
+
+  function chooseTemplate(next) {
+    setTemplateId(next.id);
+    setForm({
+      subject: next.subject,
+      title: next.title,
+      body: next.body,
+      ctaLabel: next.ctaLabel,
+      ctaUrl: next.ctaUrl,
+      pushUrl: next.pushUrl,
+    });
+    setReviewed(false);
+    setNotice('');
+  }
+
+  function update(field, value) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setReviewed(false);
+  }
+
+  function toggleChannel(channel) {
+    setChannels((current) => current.includes(channel)
+      ? current.filter((item) => item !== channel)
+      : [...current, channel]);
+    setReviewed(false);
+  }
+
+  async function send(event) {
+    event.preventDefault();
+    if (!reviewed || sending) return;
+    setSending(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api('broadcast/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          template: templateId,
+          audience,
+          channels,
+          subject: form.subject,
+          title: form.title,
+          body: form.body,
+          ctaLabel: form.ctaLabel,
+          ctaUrl: form.ctaUrl,
+          pushUrl: form.pushUrl,
+        }),
+      });
+      const delivery = result.delivery || {};
+      setNotice(`${result.message} ${Number(delivery.emailSent || 0).toLocaleString()} emails and ${Number(delivery.pushSent || 0).toLocaleString()} phone alerts delivered.`);
+      setReviewed(false);
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (error && !data) return <SetupNotice error={error} />;
+  if (!data) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+
+  const audienceOptions = [
+    ['all', 'Everyone', data.stats.audiences?.all ?? data.stats.people],
+    ['parents', 'Parents', data.stats.audiences?.parents ?? 0],
+    ['tutors', 'Tutors', data.stats.audiences?.tutors ?? 0],
+    ['learners', 'Learners', data.stats.audiences?.learners ?? 0],
+    ['adults', 'Adult learners', data.stats.audiences?.adults ?? 0],
+  ];
+  const audienceCount = data.stats.audiences?.[audience] ?? data.stats.people;
+  const canSend = Boolean(form.subject.trim() && form.title.trim() && form.body.trim()
+    && channels.length && reviewed && !sending);
+
+  return (
+    <div className="page-stack broadcast-page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Reach every family</p>
+          <h1>Broadcast studio</h1>
+          <p className="muted">Write once, then send a polished email and a phone alert to the people who chose to hear from Ìdíléwa.</p>
+        </div>
+        <button className="ghost-button" type="button" onClick={() => void refresh()}>Refresh audience</button>
+      </div>
+
+      <section className="broadcast-stats" aria-label="Broadcast audience">
+        <article><span>People</span><strong>{Number(data.stats.people || 0).toLocaleString()}</strong><small>Accounts in the studio</small></article>
+        <article><span>Email reach</span><strong>{Number(data.stats.emails || 0).toLocaleString()}</strong><small>Addresses ready</small></article>
+        <article><span>Phone numbers</span><strong>{Number(data.stats.phones || 0).toLocaleString()}</strong><small>Collected at signup</small></article>
+        <article><span>Phone alert devices</span><strong>{Number(data.stats.pushDevices || 0).toLocaleString()}</strong><small>Opted-in browsers</small></article>
+        <article><span>Broadcasts sent</span><strong>{Number(data.stats.sent || 0).toLocaleString()}</strong><small>All time</small></article>
+      </section>
+
+      {notice && <p className="broadcast-notice" role="status">{notice}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+
+      <div className="broadcast-layout">
+        <form className="broadcast-compose" onSubmit={send}>
+          <section className="broadcast-section">
+            <div className="broadcast-section-heading">
+              <div><span className="broadcast-step">01</span><h2>Choose a template</h2></div>
+              <small>Each one is designed for the message.</small>
+            </div>
+            <div className="broadcast-template-grid">
+              {BROADCAST_TEMPLATES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`broadcast-template-card ${item.id === templateId ? 'is-selected' : ''}`}
+                  style={{ '--template-accent': item.accent, '--template-soft': item.soft }}
+                  onClick={() => chooseTemplate(item)}
+                  aria-pressed={item.id === templateId}
+                >
+                  <span className="broadcast-template-mark"><BroadcastTemplateIcon template={item} /></span>
+                  <span><strong>{item.name}</strong><small>{item.note}</small></span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="broadcast-section">
+            <div className="broadcast-section-heading">
+              <div><span className="broadcast-step">02</span><h2>Choose who hears it</h2></div>
+              <small>{Number(audienceCount || 0).toLocaleString()} people in this audience</small>
+            </div>
+            <div className="broadcast-audience-grid">
+              {audienceOptions.map(([value, label, count]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`broadcast-audience-card ${audience === value ? 'is-selected' : ''}`}
+                  onClick={() => { setAudience(value); setReviewed(false); }}
+                  aria-pressed={audience === value}
+                >
+                  <strong>{label}</strong><span>{Number(count || 0).toLocaleString()}</span>
+                </button>
+              ))}
+            </div>
+            <div className="broadcast-channel-row">
+              <button type="button" className={`broadcast-channel ${channels.includes('email') ? 'is-selected' : ''}`} onClick={() => toggleChannel('email')} aria-pressed={channels.includes('email')}>
+                <span className="broadcast-channel-dot" /><span><strong>Email</strong><small>Arrives in the inbox</small></span>
+              </button>
+              <button type="button" className={`broadcast-channel ${channels.includes('push') ? 'is-selected' : ''}`} onClick={() => toggleChannel('push')} aria-pressed={channels.includes('push')}>
+                <span className="broadcast-channel-dot" /><span><strong>Phone alert</strong><small>Free web notification</small></span>
+              </button>
+            </div>
+            <p className="broadcast-hint">Phone alerts appear in the device notification centre after a learner, parent or tutor turns them on. This free channel does not send SMS.</p>
+          </section>
+
+          <section className="broadcast-section">
+            <div className="broadcast-section-heading">
+              <div><span className="broadcast-step">03</span><h2>Write the message</h2></div>
+              <small>Warm, clear, and short enough to read on a phone.</small>
+            </div>
+            <div className="broadcast-fields">
+              <label><span>Email subject</span><input value={form.subject} onChange={(event) => update('subject', event.target.value)} maxLength="160" required /></label>
+              <label><span>Headline</span><input value={form.title} onChange={(event) => update('title', event.target.value)} maxLength="120" required /></label>
+              <label className="broadcast-field-wide"><span>Message</span><textarea value={form.body} onChange={(event) => update('body', event.target.value)} rows="8" maxLength="4000" required /><small>{form.body.length.toLocaleString()} / 4,000 characters</small></label>
+              <label><span>Button label</span><input value={form.ctaLabel} onChange={(event) => update('ctaLabel', event.target.value)} maxLength="60" /></label>
+              <label><span>Button link</span><input value={form.ctaUrl} onChange={(event) => update('ctaUrl', event.target.value)} maxLength="500" /></label>
+              <label className="broadcast-field-wide"><span>Phone alert destination</span><input value={form.pushUrl} onChange={(event) => update('pushUrl', event.target.value)} maxLength="500" placeholder="/" /><small>Use a path such as /pricing.html or /family-tasks.</small></label>
+            </div>
+          </section>
+
+          <section className="broadcast-review">
+            <label className="broadcast-review-check">
+              <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
+              <span>I have reviewed this message and want to send it to {Number(audienceCount || 0).toLocaleString()} people.</span>
+            </label>
+            <button className="broadcast-send" type="submit" disabled={!canSend}>
+              {sending ? 'Sending live…' : 'Send broadcast'}
+            </button>
+            <small>Email delivery uses the existing Brevo account. Phone alerts use the free Web Push service. No payment is started by this button.</small>
+          </section>
+        </form>
+
+        <aside className="broadcast-preview-column">
+          <div className="broadcast-preview-card">
+            <div className="broadcast-preview-tabs">
+              <button type="button" className={preview === 'email' ? 'active' : ''} onClick={() => setPreview('email')}>Email preview</button>
+              <button type="button" className={preview === 'phone' ? 'active' : ''} onClick={() => setPreview('phone')}>Phone preview</button>
+            </div>
+            {preview === 'email' ? (
+              <div className="broadcast-email-preview" style={{ '--preview-accent': template.accent, '--preview-soft': template.soft }}>
+                <div className="broadcast-email-top">
+                  <div className="broadcast-email-brand"><span className="broadcast-email-logo">Ì</span><span><strong>Ìdíléwa</strong><small>Our language. Our future.</small></span></div>
+                  <em>{template.name}</em>
+                </div>
+                <div className="broadcast-email-hero">
+                  <small>{template.name}</small>
+                  <h3>{form.title || 'Your headline appears here'}</h3>
+                </div>
+                <div className="broadcast-email-body">
+                  {(form.body || 'Your message will appear here.').split(/\n{2,}/).filter(Boolean).map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                  <span className="broadcast-email-button">{form.ctaLabel || 'Open Ìdíléwa'}</span>
+                </div>
+                <div className="broadcast-email-foot">You received this because you have an Ìdíléwa account.</div>
+              </div>
+            ) : (
+              <div className="broadcast-phone-preview">
+                <div className="broadcast-phone-status"><span>9:41</span><span>Ìdíléwa alert</span><span>•••</span></div>
+                <div className="broadcast-phone-notification">
+                  <span className="broadcast-phone-app">Ì</span>
+                  <div><strong>{form.title || 'Your headline'}</strong><p>{form.body || 'Your phone alert message appears here.'}</p><small>now · Ìdíléwa</small></div>
+                </div>
+                <p>Phone alerts are shown in the notification centre. They are free web notifications, not SMS.</p>
+              </div>
+            )}
+          </div>
+          <div className="broadcast-preview-note">
+            <strong>What will send</strong>
+            <span>{channels.includes('email') ? 'Email to every address in this audience.' : 'Email is off.'}</span>
+            <span>{channels.includes('push') ? `${Number(data.stats.pushDevices || 0).toLocaleString()} opted-in devices will receive a phone alert.` : 'Phone alerts are off.'}</span>
+          </div>
+        </aside>
+      </div>
+
+      <section className="panel broadcast-history">
+        <div className="panel-heading"><div><p className="eyebrow">Sent from the studio</p><h2>Broadcast history</h2></div><span className="muted">The latest 20</span></div>
+        {data.recent?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Message</th><th>Audience</th><th>Channels</th><th>Delivered</th><th>Status</th><th>When</th></tr></thead>
+              <tbody>
+                {data.recent.map((item) => (
+                  <tr key={item.id}>
+                    <td><strong>{item.title}</strong><div className="muted">{item.subject}</div></td>
+                    <td>{item.audience}</td>
+                    <td>{Array.isArray(item.channels) ? item.channels.join(' + ') : '—'}</td>
+                    <td>{Number(item.email_sent || 0).toLocaleString()} email · {Number(item.push_sent || 0).toLocaleString()} alert</td>
+                    <td><span className={`status-chip ${item.status === 'failed' ? 'danger' : ''}`}>{item.status}</span></td>
+                    <td>{formatDate(item.sent_at || item.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="No broadcasts yet. Your first one will appear here." />}
+      </section>
     </div>
   );
 }
@@ -1757,6 +2047,8 @@ function Shell({ admin, onLogout }) {
     ? <Overview onNavigate={setActive} />
     : active === 'activity'
       ? <Activity />
+      : active === 'broadcast'
+        ? <Broadcast />
       : active === 'people'
         ? <People />
         : active === 'learning'

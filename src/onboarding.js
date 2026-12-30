@@ -841,7 +841,7 @@ function parentProfileScreen() {
           <div class="form-grid">
             <div class="field full"><label for="parent-name">Full name</label><input id="parent-name" name="name" autocomplete="name" maxlength="120" required></div>
             <div class="field full"><label for="parent-email">Email address</label><input id="parent-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-            <div class="field"><label for="parent-phone">Phone number (optional)</label><input id="parent-phone" name="phone" type="tel" autocomplete="tel"></div>
+            <div class="field"><label for="parent-phone">Phone number</label><input id="parent-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9() .-]{7,24}" maxlength="24" required></div>
             <div class="field"><label for="parent-password">Password</label><input id="parent-password" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
             <div class="field full"><label for="parent-goal">Learning goal</label><select id="parent-goal" name="goal"><option>Build a consistent learning habit</option><option>Support school learning</option><option>Preserve family language</option><option>Prepare for cultural events</option></select></div>
           </div>
@@ -864,6 +864,7 @@ function tutorProfileScreen() {
           <div class="form-grid">
             <div class="field full"><label for="tutor-name">Full name</label><input id="tutor-name" name="name" autocomplete="name" maxlength="120" required></div>
             <div class="field full"><label for="tutor-email">Email address</label><input id="tutor-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+            <div class="field"><label for="tutor-phone">Phone number</label><input id="tutor-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9() .-]{7,24}" maxlength="24" required></div>
             <div class="field"><label for="tutor-language">Language taught</label><select id="tutor-language" name="language" required><option value="">Choose language</option><option>Yorùbá</option><option>Igbo</option><option>Hausa</option><option value="Kiswahili">Swahili</option></select></div>
             <div class="field"><label for="tutor-experience">Teaching experience</label><select id="tutor-experience" name="teachingExperience" required><option value="">Choose experience</option><option>Less than 1 year</option><option>1–3 years</option><option>4–7 years</option><option>8+ years</option></select></div>
             <div class="field"><label for="tutor-password">Password</label><input id="tutor-password" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
@@ -1117,6 +1118,7 @@ async function handleProfileSubmit(event, role) {
         email: String(data.get('email')),
         password: String(data.get('password')),
         name: String(data.get('name')),
+        phone: String(data.get('phone') || ''),
         role: 'educator',
         educatorProfile: {
           country: String(data.get('country')),

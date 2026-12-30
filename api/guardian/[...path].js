@@ -6,6 +6,7 @@ import childCodeHandler from '../../src/server/childCodeHandler.js';
 import contactHandler from '../../src/server/contactHandler.js';
 import emailTestHandler from '../../src/server/emailTestHandler.js';
 import familyTasksHandler from '../../src/server/familyTasksHandler.js';
+import broadcastHandler from '../../src/server/broadcastDispatch.js';
 import guardianConnectionHandler from '../../src/server/guardianConnectionDecision.js';
 import { sendGuardianJson } from '../../src/server/guardianConsent.js';
 import { guardApiRequest } from '../../src/server/requestGuard.js';
@@ -18,6 +19,7 @@ const handlers = {
   'child-code': childCodeHandler,
   contact: contactHandler,
   'family-tasks': familyTasksHandler,
+  broadcast: broadcastHandler,
   connection: guardianConnectionHandler,
   'email-test': emailTestHandler,
 };

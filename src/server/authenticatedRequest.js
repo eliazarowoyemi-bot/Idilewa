@@ -54,7 +54,7 @@ export async function requireAuthenticatedProfile(req, allowedRoles, options = {
 
   const { data: profile, error: profileError } = await admin
     .from('profiles')
-    .select('id,email,name,role,points,streak,parent_consent_request_id,profile_avatar_path,avatar_url')
+    .select('id,email,name,role,points,streak,parent_consent_request_id,profile_avatar_path,avatar_url,phone')
     .eq('id', user.id)
     .maybeSingle();
   if (profileError) throw new GuardianConsentError(503, 'Your account profile could not be loaded.');

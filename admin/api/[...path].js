@@ -20,6 +20,7 @@ import { getAiVoiceOverview } from '../server/aiVoice.js';
 import { getSecurityOverview } from '../server/security.js';
 import { getSystemOverview } from '../server/system.js';
 import { getSettingsOverview } from '../server/settings.js';
+import { getBroadcastOverview, sendBroadcast } from '../server/broadcast.js';
 
 const selectAdmin = 'user_id,email,display_name,role,status,mfa_required,last_seen_at';
 
@@ -224,6 +225,29 @@ async function settings(req, res) {
   return sendJson(res, 200, result);
 }
 
+async function broadcast(req, res) {
+  const { admin } = await authenticate(req, ['super_admin', 'operations']);
+  if (req.method === 'GET') {
+    const result = await getBroadcastOverview();
+    await recordAudit(admin, req, 'admin.view', { resourceType: 'broadcast' });
+    return sendJson(res, 200, result);
+  }
+  const body = await readJson(req);
+  const result = await sendBroadcast(admin, body);
+  await recordAudit(admin, req, 'admin.broadcast.send', {
+    resourceType: 'broadcast',
+    resourceId: result.id,
+    after: {
+      template: body?.template,
+      audience: body?.audience,
+      channels: body?.channels,
+      status: result.status,
+      delivery: result.delivery,
+    },
+  });
+  return sendJson(res, 201, result);
+}
+
 async function auditLog(req, res) {
   const { admin } = await authenticate(req, ['super_admin', 'auditor']);
   const url = new URL(req.url || '/', 'https://admin.invalid');
@@ -269,6 +293,8 @@ export default async function handler(req, res) {
     if (path === 'security' && req.method === 'GET') return await security(req, res);
     if (path === 'system' && req.method === 'GET') return await system(req, res);
     if (path === 'settings' && req.method === 'GET') return await settings(req, res);
+    if (path === 'broadcast' && req.method === 'GET') return await broadcast(req, res);
+    if (path === 'broadcast/send' && req.method === 'POST') return await broadcast(req, res);
     const personMatch = path.match(/^people\/([^/]+)$/);
     if (personMatch && req.method === 'GET') return await person(req, res, personMatch[1]);
     if (path === 'admins' && req.method === 'GET') return await admins(req, res);

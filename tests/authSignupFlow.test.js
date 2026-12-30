@@ -221,10 +221,10 @@ test('family auth screens keep their heading, email label and form mode in sync'
   assert.match(authDialogSource, /id-auth-dialog-title/);
   assert.match(authDialogSource, /id="id-auth-parent-email" name="email" type="email"/);
   const parentPhoneField = authDialogSource.match(/<input id="id-auth-parent-phone"[^>]+>/)?.[0] || '';
-  assert.match(authDialogSource, /Phone number \(optional\)/);
+  assert.match(authDialogSource, /Phone number/);
   assert.ok(parentPhoneField);
-  assert.doesNotMatch(parentPhoneField, /\brequired\b/);
-  assert.match(authDialogSource, /if \(phone && !/);
+  assert.match(parentPhoneField, /\brequired\b/);
+  assert.match(authDialogSource, /if \(!phone \|\| !/);
   assert.match(authDialogSource, /data-auth-form="parent" data-mode="\$\{state\.mode\}"/);
   assert.doesNotMatch(appSource, /forgot-link|form-label-row|authPageHeading/);
 });
