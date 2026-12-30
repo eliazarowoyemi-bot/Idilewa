@@ -9,18 +9,28 @@ let cachedAccessTokenExpiresAt = 0;
 
 function readServiceAccount() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed?.client_email || !parsed?.private_key) return null;
-    return {
-      client_email: String(parsed.client_email),
-      private_key: String(parsed.private_key).replace(/\\n/g, '\n'),
-      project_id: String(parsed.project_id || process.env.FIREBASE_PROJECT_ID || ''),
-    };
-  } catch {
-    return null;
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed?.client_email && parsed?.private_key) {
+        return {
+          client_email: String(parsed.client_email),
+          private_key: String(parsed.private_key).replace(/\\n/g, '\n'),
+          project_id: String(parsed.project_id || process.env.FIREBASE_PROJECT_ID || ''),
+        };
+      }
+    } catch {
+      // Fall through to the individual values below.
+    }
   }
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
+  if (!clientEmail || !privateKey) return null;
+  return {
+    client_email: clientEmail,
+    private_key: privateKey.replace(/\\n/g, '\n'),
+    project_id: process.env.FIREBASE_PROJECT_ID?.trim() || '',
+  };
 }
 
 export function firebaseWebConfig() {

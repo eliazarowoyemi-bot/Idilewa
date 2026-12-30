@@ -40,6 +40,14 @@ Server-only service account. Paste the JSON as one value:
 FIREBASE_SERVICE_ACCOUNT_JSON={"type":"service_account","project_id":"...","private_key":"...","client_email":"..."}
 ```
 
+If pasting the whole JSON on a phone is awkward, set these two server values
+instead. Keep the `\n` sequences inside the private key:
+
+```
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-...@....iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n
+```
+
 `FIREBASE_SERVICE_ACCOUNT_JSON` is a server secret. It is never sent to the
 browser. The public values are safe to expose and are returned by
 `GET /api/guardian/broadcast?action=config`.
