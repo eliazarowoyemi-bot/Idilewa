@@ -107,23 +107,34 @@ function configureWebPush() {
 
 async function deliverEmail(recipients, payload) {
   let sent = 0;
+  let failed = 0;
+  // Each family gets its own message. A shared To: header would expose every
+  // address in the audience to everyone else.
   for (let index = 0; index < recipients.length; index += EMAIL_BATCH_SIZE) {
     const batch = recipients.slice(index, index + EMAIL_BATCH_SIZE);
-    await sendBrevoEmail({
-      to: batch.map((recipient) => recipient.email),
-      subject: payload.subject,
-      html: payload.html,
-      text: payload.plainText,
-    });
-    sent += batch.length;
+    await Promise.all(batch.map(async (recipient) => {
+      try {
+        await sendBrevoEmail({
+          to: recipient.email,
+          subject: payload.subject,
+          html: payload.html,
+          text: payload.plainText,
+        });
+        sent += 1;
+      } catch (error) {
+        failed += 1;
+        console.error('[broadcast] An email could not be delivered.', error);
+      }
+    }));
   }
-  return sent;
+  return { sent, failed };
 }
 
 async function deliverPush(admin, profileIds, payload) {
   configureWebPush();
   const subscriptions = await loadPushSubscriptions(admin, profileIds);
   let sent = 0;
+  let failed = 0;
   const expired = [];
   for (let index = 0; index < subscriptions.length; index += PUSH_BATCH_SIZE) {
     const batch = subscriptions.slice(index, index + PUSH_BATCH_SIZE);
@@ -144,7 +155,8 @@ async function deliverPush(admin, profileIds, payload) {
           expired.push(item.id);
           return;
         }
-        throw error;
+        failed += 1;
+        console.error('[broadcast] A phone alert could not be delivered.', error);
       }
     }));
   }
@@ -152,7 +164,7 @@ async function deliverPush(admin, profileIds, payload) {
     const { error } = await admin.from('family_task_push_subscriptions').delete().in('id', expired);
     if (error) console.error('[broadcast] Expired phone alert subscriptions could not be cleaned up.');
   }
-  return { sent, devices: subscriptions.length };
+  return { sent, failed, devices: subscriptions.length };
 }
 
 export async function deliverBroadcast(body) {
@@ -164,22 +176,33 @@ export async function deliverBroadcast(body) {
     audience: payload.audience,
     emailRecipients: payload.channels.includes('email') ? recipients.length : 0,
     emailSent: 0,
+    emailFailed: 0,
     pushRecipients: 0,
     pushDevices: 0,
     pushSent: 0,
+    pushFailed: 0,
   };
 
   if (body.dryRun === true) return { ...result, dryRun: true };
 
   try {
     if (payload.channels.includes('email')) {
-      result.emailSent = await deliverEmail(recipients, payload);
+      const email = await deliverEmail(recipients, payload);
+      result.emailSent = email.sent;
+      result.emailFailed = email.failed;
     }
     if (payload.channels.includes('push')) {
       const push = await deliverPush(admin, profileIds, payload);
       result.pushRecipients = recipients.length;
       result.pushDevices = push.devices;
       result.pushSent = push.sent;
+      result.pushFailed = push.failed;
+    }
+    if (payload.channels.includes('email')
+      && result.emailRecipients > 0
+      && result.emailSent === 0
+      && result.emailFailed > 0) {
+      throw new GuardianConsentError(502, 'The email provider refused every message in this broadcast.');
     }
   } catch (error) {
     if (error instanceof GuardianConsentError) throw error;

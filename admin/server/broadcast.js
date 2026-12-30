@@ -155,15 +155,17 @@ export async function sendBroadcast(admin, body) {
       ctaUrl: input.ctaUrl,
       pushUrl: input.pushUrl,
     });
-    const status = delivery.pushRecipients && delivery.pushSent < delivery.pushDevices
-      ? 'partial'
-      : 'sent';
+    const partial = Number(delivery.emailFailed) > 0
+      || Number(delivery.pushFailed) > 0
+      || (delivery.pushRecipients && delivery.pushSent < delivery.pushDevices);
+    const status = partial ? 'partial' : 'sent';
     await updateRows('broadcast_messages', `id=eq.${record.id}`, {
       status,
       email_recipients: Number(delivery.emailRecipients) || 0,
       push_recipients: Number(delivery.pushRecipients) || 0,
       email_sent: Number(delivery.emailSent) || 0,
       push_sent: Number(delivery.pushSent) || 0,
+      ...(partial ? { failure_reason: 'Some messages could not be delivered. Check the delivery counts.' } : {}),
       sent_at: new Date().toISOString(),
     });
     return {
