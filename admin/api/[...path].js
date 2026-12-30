@@ -251,28 +251,28 @@ export default async function handler(req, res) {
         session: Boolean(process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_SESSION_SECRET.length >= 32),
       });
     }
-    if (path === 'auth/login' && req.method === 'POST') return login(req, res);
-    if (path === 'auth/session' && req.method === 'GET') return sessionInfo(req, res);
+    if (path === 'auth/login' && req.method === 'POST') return await login(req, res);
+    if (path === 'auth/session' && req.method === 'GET') return await sessionInfo(req, res);
     if (path === 'auth/logout' && req.method === 'POST') {
       const result = await logout(req);
       res.setHeader('Set-Cookie', sessionCookie(req, '', { clear: true }));
       return sendJson(res, 200, result);
     }
-    if (path === 'overview' && req.method === 'GET') return overview(req, res);
-    if (path === 'events' && req.method === 'GET') return activity(req, res);
-    if (path === 'people' && req.method === 'GET') return people(req, res);
-    if (path === 'learning' && req.method === 'GET') return learning(req, res);
-    if (path === 'tutoring' && req.method === 'GET') return tutoring(req, res);
-    if (path === 'payments' && req.method === 'GET') return payments(req, res);
-    if (path === 'families' && req.method === 'GET') return families(req, res);
-    if (path === 'ai-voice' && req.method === 'GET') return aiVoice(req, res);
-    if (path === 'security' && req.method === 'GET') return security(req, res);
-    if (path === 'system' && req.method === 'GET') return system(req, res);
-    if (path === 'settings' && req.method === 'GET') return settings(req, res);
+    if (path === 'overview' && req.method === 'GET') return await overview(req, res);
+    if (path === 'events' && req.method === 'GET') return await activity(req, res);
+    if (path === 'people' && req.method === 'GET') return await people(req, res);
+    if (path === 'learning' && req.method === 'GET') return await learning(req, res);
+    if (path === 'tutoring' && req.method === 'GET') return await tutoring(req, res);
+    if (path === 'payments' && req.method === 'GET') return await payments(req, res);
+    if (path === 'families' && req.method === 'GET') return await families(req, res);
+    if (path === 'ai-voice' && req.method === 'GET') return await aiVoice(req, res);
+    if (path === 'security' && req.method === 'GET') return await security(req, res);
+    if (path === 'system' && req.method === 'GET') return await system(req, res);
+    if (path === 'settings' && req.method === 'GET') return await settings(req, res);
     const personMatch = path.match(/^people\/([^/]+)$/);
-    if (personMatch && req.method === 'GET') return person(req, res, personMatch[1]);
-    if (path === 'admins' && req.method === 'GET') return admins(req, res);
-    if (path === 'audit' && req.method === 'GET') return auditLog(req, res);
+    if (personMatch && req.method === 'GET') return await person(req, res, personMatch[1]);
+    if (path === 'admins' && req.method === 'GET') return await admins(req, res);
+    if (path === 'audit' && req.method === 'GET') return await auditLog(req, res);
     return sendJson(res, 404, { error: 'Admin route not found.' });
   } catch (error) {
     return errorResponse(res, error);

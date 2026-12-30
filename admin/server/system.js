@@ -48,7 +48,7 @@ export async function getSystemOverview() {
     countRows('system_events', `occurred_at=gte.${daySince}&severity=in.(error,critical)`),
     countRows('admin_audit_log', `created_at=gte.${daySince}`),
     countRows('admin_sessions', `revoked_at=is.null&expires_at=gt.${nowQuery}`),
-    countRows('billing_webhook_events', `processed_at=gte.${daySince}`),
+    countRows('billing_webhook_events', `processed_at=gte.${daySince}`, 'event_id'),
     selectRows('system_events', 'select=id,occurred_at,severity,source,event_type,message&order=occurred_at.desc&limit=30'),
   ]);
 
