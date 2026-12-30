@@ -401,7 +401,7 @@ function Broadcast() {
         <article><span>People</span><strong>{Number(data.stats.people || 0).toLocaleString()}</strong><small>Accounts in the studio</small></article>
         <article><span>Email reach</span><strong>{Number(data.stats.emails || 0).toLocaleString()}</strong><small>Addresses ready</small></article>
         <article><span>Phone numbers</span><strong>{Number(data.stats.phones || 0).toLocaleString()}</strong><small>Collected at signup</small></article>
-        <article><span>Phone alert devices</span><strong>{Number(data.stats.pushDevices || 0).toLocaleString()}</strong><small>Firebase-opted-in devices</small></article>
+        <article><span>Phone alert devices</span><strong>{Number(data.stats.pushDevices || 0).toLocaleString()}</strong><small>{data.channels?.pushProvider === 'firebase' ? 'Firebase devices' : data.channels?.pushProvider === 'webpush' ? 'Web Push fallback devices' : 'Not configured'}</small></article>
         <article><span>Broadcasts sent</span><strong>{Number(data.stats.sent || 0).toLocaleString()}</strong><small>All time</small></article>
       </section>
 
@@ -458,7 +458,7 @@ function Broadcast() {
                 <span className="broadcast-channel-dot" /><span><strong>Phone alert</strong><small>Firebase Web Push</small></span>
               </button>
             </div>
-            <p className="broadcast-hint">Phone alerts use Firebase Cloud Messaging and appear in the device notification centre after a learner, parent or tutor turns them on. This free channel does not send SMS.</p>
+            <p className="broadcast-hint">Phone alerts use {data.channels?.pushProvider === 'firebase' ? 'Firebase Cloud Messaging' : 'standard Web Push because Firebase is not configured yet'} and appear in the device notification centre after a learner, parent or tutor turns them on. This free channel does not send SMS.</p>
           </section>
 
           <section className="broadcast-section">
