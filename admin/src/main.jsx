@@ -401,7 +401,7 @@ function Broadcast() {
         <article><span>People</span><strong>{Number(data.stats.people || 0).toLocaleString()}</strong><small>Accounts in the studio</small></article>
         <article><span>Email reach</span><strong>{Number(data.stats.emails || 0).toLocaleString()}</strong><small>Addresses ready</small></article>
         <article><span>Phone numbers</span><strong>{Number(data.stats.phones || 0).toLocaleString()}</strong><small>Collected at signup</small></article>
-        <article><span>Phone alert devices</span><strong>{Number(data.stats.pushDevices || 0).toLocaleString()}</strong><small>Opted-in browsers</small></article>
+        <article><span>Phone alert devices</span><strong>{Number(data.stats.pushDevices || 0).toLocaleString()}</strong><small>Firebase-opted-in devices</small></article>
         <article><span>Broadcasts sent</span><strong>{Number(data.stats.sent || 0).toLocaleString()}</strong><small>All time</small></article>
       </section>
 
@@ -455,10 +455,10 @@ function Broadcast() {
                 <span className="broadcast-channel-dot" /><span><strong>Email</strong><small>Arrives in the inbox</small></span>
               </button>
               <button type="button" className={`broadcast-channel ${channels.includes('push') ? 'is-selected' : ''}`} onClick={() => toggleChannel('push')} aria-pressed={channels.includes('push')}>
-                <span className="broadcast-channel-dot" /><span><strong>Phone alert</strong><small>Free web notification</small></span>
+                <span className="broadcast-channel-dot" /><span><strong>Phone alert</strong><small>Firebase Web Push</small></span>
               </button>
             </div>
-            <p className="broadcast-hint">Phone alerts appear in the device notification centre after a learner, parent or tutor turns them on. This free channel does not send SMS.</p>
+            <p className="broadcast-hint">Phone alerts use Firebase Cloud Messaging and appear in the device notification centre after a learner, parent or tutor turns them on. This free channel does not send SMS.</p>
           </section>
 
           <section className="broadcast-section">
@@ -484,7 +484,7 @@ function Broadcast() {
             <button className="broadcast-send" type="submit" disabled={!canSend}>
               {sending ? 'Sending live…' : 'Send broadcast'}
             </button>
-            <small>Email delivery uses the existing Brevo account. Phone alerts use the free Web Push service. No payment is started by this button.</small>
+            <small>Email delivery uses the existing Brevo account. Phone alerts use Firebase Cloud Messaging (free Web Push). No payment is started by this button.</small>
           </section>
         </form>
 
@@ -519,7 +519,7 @@ function Broadcast() {
                   <span className="broadcast-phone-app">Ì</span>
                   <div><strong>{form.title || 'Your headline'}</strong><p>{form.body || 'Your phone alert message appears here.'}</p><small>now · Ìdíléwa</small></div>
                 </div>
-                <p>Phone alerts are shown in the notification centre. They are free web notifications, not SMS.</p>
+                <p>Phone alerts are shown in the notification centre through Firebase. They are free web notifications, not SMS.</p>
               </div>
             )}
           </div>

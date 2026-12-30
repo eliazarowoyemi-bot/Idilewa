@@ -1,5 +1,4 @@
 import { timingSafeEqual } from 'node:crypto';
-import * as webPush from 'web-push';
 import { sendBrevoEmail } from './brevoEmail.js';
 import {
   createGuardianAdmin,
@@ -12,6 +11,8 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 import { validatePushSubscription } from './familyTasksHandler.js';
+import { firebaseConfigured, firebaseWebConfig } from './firebasePush.js';
+import { pushTransportConfigured, sendPush } from './pushTransport.js';
 
 const EMAIL_BATCH_SIZE = 50;
 const PUSH_BATCH_SIZE = 25;
@@ -92,19 +93,6 @@ async function loadPushSubscriptions(admin, profileIds) {
   return data || [];
 }
 
-function configureWebPush() {
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!publicKey || !privateKey) {
-    throw new GuardianConsentError(503, 'Phone alerts are not configured yet.');
-  }
-  webPush.setVapidDetails(
-    process.env.VAPID_SUBJECT || 'mailto:support@idilewa.com',
-    publicKey,
-    privateKey,
-  );
-}
-
 async function deliverEmail(recipients, payload) {
   let sent = 0;
   let failed = 0;
@@ -131,7 +119,9 @@ async function deliverEmail(recipients, payload) {
 }
 
 async function deliverPush(admin, profileIds, payload) {
-  configureWebPush();
+  if (!pushTransportConfigured()) {
+    throw new GuardianConsentError(503, 'Phone alerts are not configured yet.');
+  }
   const subscriptions = await loadPushSubscriptions(admin, profileIds);
   let sent = 0;
   let failed = 0;
@@ -140,14 +130,14 @@ async function deliverPush(admin, profileIds, payload) {
     const batch = subscriptions.slice(index, index + PUSH_BATCH_SIZE);
     await Promise.all(batch.map(async (item) => {
       try {
-        await webPush.sendNotification(item.subscription, JSON.stringify({
+        await sendPush(item, {
           id: `broadcast-${Date.now()}-${item.id}`,
           title: payload.title,
           body: payload.text.slice(0, 240),
           url: payload.pushUrl,
           category: 'broadcast',
           sound: 'chime',
-        }), { TTL: 86_400, urgency: 'normal' });
+        }, { ttl: 86_400, urgency: 'normal' });
         sent += 1;
       } catch (error) {
         const statusCode = Number(error?.statusCode);
@@ -219,22 +209,38 @@ export async function broadcastHandler(req, res) {
   if (req.method === 'GET' && action === 'config') {
     return sendApiJson(res, 200, {
       publicKey: process.env.VAPID_PUBLIC_KEY || '',
-      configured: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
+      firebase: firebaseConfigured() ? firebaseWebConfig() : null,
+      configured: pushTransportConfigured(),
     });
   }
 
   if (req.method === 'POST' && action === 'subscribe') {
     const { admin, profile } = await requireAuthenticatedProfile(req, ['child', 'adult', 'parent', 'educator']);
     const body = readJsonBody(req);
-    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+    if (!pushTransportConfigured()) {
       throw new GuardianConsentError(503, 'Phone alerts are not configured yet.');
     }
-    const subscription = validatePushSubscription(body.subscription);
+    let subscription;
+    let endpoint;
+    if (body.provider === 'fcm') {
+      if (!firebaseConfigured()) {
+        throw new GuardianConsentError(503, 'Firebase phone alerts are not configured yet.');
+      }
+      const token = typeof body.token === 'string' ? body.token.trim() : '';
+      if (token.length < 32 || token.length > 2000 || /\s/.test(token)) {
+        throw new GuardianConsentError(400, 'This Firebase device token is invalid.');
+      }
+      subscription = { provider: 'fcm', token };
+      endpoint = `fcm:${token}`;
+    } else {
+      subscription = validatePushSubscription(body.subscription);
+      endpoint = subscription.endpoint;
+    }
     const { data: existing, error: existingError } = await admin
       .from('family_task_push_subscriptions')
       .select('id')
       .eq('profile_id', profile.id)
-      .eq('endpoint', subscription.endpoint)
+      .eq('endpoint', endpoint)
       .maybeSingle();
     if (existingError) throw new GuardianConsentError(503, 'This device could not be checked.');
     if (!existing) {
@@ -247,7 +253,7 @@ export async function broadcastHandler(req, res) {
     }
     const { error } = await admin.from('family_task_push_subscriptions').upsert({
       profile_id: profile.id,
-      endpoint: subscription.endpoint,
+      endpoint,
       subscription,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'profile_id,endpoint' });
