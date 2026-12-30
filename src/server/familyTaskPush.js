@@ -1,5 +1,4 @@
 import { timingSafeEqual } from 'node:crypto';
-import * as webPush from 'web-push';
 import {
   createGuardianAdmin,
   GuardianConsentError,
@@ -8,6 +7,7 @@ import {
   sendApiFailure,
   sendApiJson,
 } from './authenticatedRequest.js';
+import { sendPush } from './pushTransport.js';
 
 const DISPATCH_BATCH_SIZE = 10;
 
@@ -20,19 +20,6 @@ function isAuthorized(req) {
   const provided = Buffer.from(match[1]);
   const configured = Buffer.from(expected);
   return provided.length === configured.length && timingSafeEqual(provided, configured);
-}
-
-function configureWebPush() {
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!publicKey || !privateKey) {
-    throw new GuardianConsentError(503, 'Background notifications are not configured yet.');
-  }
-  webPush.setVapidDetails(
-    process.env.VAPID_SUBJECT || 'mailto:support@idilewa.com',
-    publicKey,
-    privateKey,
-  );
 }
 
 async function dispatchPendingNotifications(admin) {
@@ -70,7 +57,7 @@ async function dispatchPendingNotifications(admin) {
     const userSubscriptions = subscriptionsByProfile.get(notification.recipient_id) || [];
     await Promise.all(userSubscriptions.map(async (subscription) => {
       try {
-        await webPush.sendNotification(subscription.subscription, JSON.stringify({
+        await sendPush(subscription, {
           id: notification.id,
           title: notification.title,
           body: notification.body,
@@ -78,7 +65,7 @@ async function dispatchPendingNotifications(admin) {
           category: notification.category,
           sound: notification.sound,
           snoozeCount: notification.snooze_count,
-        }), { TTL: 60, urgency: 'high' });
+        }, { ttl: 60, urgency: 'high' });
         delivered += 1;
       } catch (error) {
         const statusCode = Number(error?.statusCode);

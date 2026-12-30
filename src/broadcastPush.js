@@ -2,8 +2,13 @@ import { getSessionAccessToken, updateAccountPhone } from './supabaseClient.js';
 import { toast } from './uiSystem.js';
 
 const SERVICE_WORKER_URL = '/family-tasks-sw.js';
+const FIREBASE_SERVICE_WORKER_URL = '/firebase-messaging-sw.js';
+const FIREBASE_SERVICE_WORKER_SCOPE = '/firebase-cloud-messaging-push-scope';
 const CONFIG_URL = '/api/guardian/broadcast?action=config';
 const SUBSCRIBE_URL = '/api/guardian/broadcast?action=subscribe';
+const UNSUBSCRIBE_URL = '/api/guardian/broadcast?action=unsubscribe';
+
+let firebaseMessageListenerBound = false;
 
 export function phoneAlertsSupported() {
   return typeof window !== 'undefined'
@@ -22,21 +27,14 @@ function decodeApplicationServerKey(value) {
 async function readConfig() {
   const response = await fetch(CONFIG_URL, { cache: 'no-store', headers: { Accept: 'application/json' } });
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result?.publicKey) {
+  const firebaseReady = Boolean(result?.firebase?.apiKey && result?.firebase?.vapidKey);
+  if (!response.ok || (!firebaseReady && !result?.publicKey)) {
     throw new Error(result?.error || 'Phone alerts are not configured yet.');
   }
   return result;
 }
 
-async function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) throw new Error('This browser cannot receive phone alerts.');
-  return navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: '/' });
-}
-
-export async function enablePhoneAlerts() {
-  if (!phoneAlertsSupported()) {
-    throw new Error('Phone alerts need a secure browser that supports notifications.');
-  }
+async function requestPermission() {
   const permission = Notification.permission === 'default'
     ? await Notification.requestPermission()
     : Notification.permission;
@@ -45,16 +43,20 @@ export async function enablePhoneAlerts() {
       ? 'Notifications are blocked. Allow them in this site’s browser settings.'
       : 'Allow notifications to receive phone alerts on this device.');
   }
-  const token = await getSessionAccessToken();
+}
+
+function requireSessionToken(token) {
   if (!token) throw new Error('Sign in before turning on phone alerts.');
-  const config = await readConfig();
-  const registration = await navigator.serviceWorker.getRegistration('/')
-    || await registerServiceWorker();
-  const subscription = await registration.pushManager.getSubscription()
-    || await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: decodeApplicationServerKey(config.publicKey),
-    });
+  return token;
+}
+
+async function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) throw new Error('This browser cannot receive phone alerts.');
+  return navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: '/' });
+}
+
+async function subscribeToServer(token, payload) {
+  requireSessionToken(token);
   const response = await fetch(SUBSCRIBE_URL, {
     method: 'POST',
     headers: {
@@ -62,20 +64,78 @@ export async function enablePhoneAlerts() {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    body: JSON.stringify({ subscription: subscription.toJSON() }),
+    body: JSON.stringify(payload),
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error(result?.error || 'Phone alerts could not be turned on.');
   return result;
 }
 
-export async function disablePhoneAlerts() {
-  const token = await getSessionAccessToken();
-  if (!token) throw new Error('Sign in before changing phone alerts.');
+async function enableVapidPhoneAlerts(config) {
+  const token = requireSessionToken(await getSessionAccessToken());
+  const registration = await navigator.serviceWorker.getRegistration('/')
+    || await registerServiceWorker();
+  const subscription = await registration.pushManager.getSubscription()
+    || await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: decodeApplicationServerKey(config.publicKey),
+    });
+  return subscribeToServer(token, { subscription: subscription.toJSON() });
+}
+
+async function waitForServiceWorker(registration) {
+  if (registration.active) return;
+  const worker = registration.installing || registration.waiting;
+  if (!worker) return;
+  await new Promise((resolve) => {
+    const done = () => {
+      if (!['activated', 'redundant'].includes(worker.state)) return;
+      worker.removeEventListener('statechange', done);
+      resolve();
+    };
+    worker.addEventListener('statechange', done);
+    done();
+  });
+}
+
+async function enableFirebasePhoneAlerts(firebaseConfig) {
+  const token = requireSessionToken(await getSessionAccessToken());
+  const [{ initializeApp, getApps }, { getMessaging, getToken, onMessage }] = await Promise.all([
+    import('firebase/app'),
+    import('firebase/messaging'),
+  ]);
+  const { vapidKey, ...appConfig } = firebaseConfig;
+  const app = getApps().length ? getApps()[0] : initializeApp(appConfig);
+  const registration = await navigator.serviceWorker.register(FIREBASE_SERVICE_WORKER_URL, {
+    scope: FIREBASE_SERVICE_WORKER_SCOPE,
+  });
+  await waitForServiceWorker(registration);
+  const messaging = getMessaging(app);
+  const pushToken = await getToken(messaging, {
+    vapidKey,
+    serviceWorkerRegistration: registration,
+  });
+  if (!pushToken) throw new Error('Firebase did not return a phone alert token for this device.');
+  if (!firebaseMessageListenerBound) {
+    onMessage(messaging, (payload) => {
+      const data = payload?.data || {};
+      if (data.title || data.body) {
+        toast(data.body ? `${data.title}: ${data.body}` : data.title, { tone: 'success' });
+      }
+    });
+    firebaseMessageListenerBound = true;
+  }
+  const result = await subscribeToServer(token, { provider: 'fcm', token: pushToken });
+  await disableVapidPhoneAlerts().catch(() => {});
+  return result;
+}
+
+async function disableVapidPhoneAlerts() {
+  const token = requireSessionToken(await getSessionAccessToken());
   const registration = await navigator.serviceWorker.getRegistration('/');
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) return { message: 'Phone alerts are already off for this device.' };
-  const response = await fetch('/api/guardian/broadcast?action=unsubscribe', {
+  const response = await fetch(UNSUBSCRIBE_URL, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -88,6 +148,70 @@ export async function disablePhoneAlerts() {
   if (!response.ok) throw new Error(result?.error || 'Phone alerts could not be turned off.');
   await subscription.unsubscribe();
   return result;
+}
+
+async function disableFirebasePhoneAlerts(firebaseConfig) {
+  const token = requireSessionToken(await getSessionAccessToken());
+  const registration = await navigator.serviceWorker.getRegistration(FIREBASE_SERVICE_WORKER_SCOPE);
+  if (!registration) return { message: 'Phone alerts are already off for this device.' };
+  const [{ initializeApp, getApps }, { getMessaging, getToken, deleteToken }] = await Promise.all([
+    import('firebase/app'),
+    import('firebase/messaging'),
+  ]);
+  const { vapidKey, ...appConfig } = firebaseConfig;
+  const app = getApps().length ? getApps()[0] : initializeApp(appConfig);
+  const messaging = getMessaging(app);
+  const pushToken = await getToken(messaging, {
+    vapidKey,
+    serviceWorkerRegistration: registration,
+  }).catch(() => '');
+  if (pushToken) {
+    await fetch(UNSUBSCRIBE_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ endpoint: `fcm:${pushToken}` }),
+    }).catch(() => {});
+    await deleteToken(messaging).catch(() => {});
+  }
+  return { message: 'Phone alerts are off for this device.' };
+}
+
+export async function enablePhoneAlerts() {
+  if (!phoneAlertsSupported()) {
+    throw new Error('Phone alerts need a secure browser that supports notifications.');
+  }
+  await requestPermission();
+  const config = await readConfig();
+  if (config.firebase?.apiKey && config.firebase?.vapidKey) {
+    try {
+      const result = await enableFirebasePhoneAlerts(config.firebase);
+      return { ...result, message: result?.message || 'Phone alerts are on for this device.' };
+    } catch (error) {
+      if (!config.publicKey) throw error;
+      console.warn('[phone-alerts] Firebase could not register this device; using Web Push.', error);
+    }
+  }
+  if (!config.publicKey) throw new Error('Phone alerts are not configured yet.');
+  return enableVapidPhoneAlerts(config);
+}
+
+export async function disablePhoneAlerts() {
+  const config = await readConfig();
+  if (config.firebase?.apiKey && config.firebase?.vapidKey) {
+    try {
+      const result = await disableFirebasePhoneAlerts(config.firebase);
+      await disableVapidPhoneAlerts().catch(() => {});
+      return result;
+    } catch (error) {
+      if (!config.publicKey) throw error;
+      console.warn('[phone-alerts] Firebase could not remove this device; removing Web Push instead.', error);
+    }
+  }
+  return disableVapidPhoneAlerts();
 }
 
 export function bindPhoneAlertControls(root = document) {
