@@ -6,6 +6,7 @@ import './src/authDialogLoader.js';
 import { getMyProverbContributions, saveMyProverbContribution } from './src/communityProverbs.js';
 import { mountFamilyTaskStudio } from './src/familyTaskStudio.js';
 import { bindPhoneAlertControls } from './src/broadcastPush.js';
+import { phoneAlertsMarkup } from './src/phoneAlertsView.js';
 import { V5_ASSETS, resolveLegacyAsset } from './src/v5Assets.js';
 const landingHomeHeroUrl = V5_ASSETS.journey.full;
 const landingFeatureVoiceUrl = V5_ASSETS.vocabulary.sm;
@@ -152,7 +153,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'families', 'parent-login', 'parent-signup', 'parent-dashboard', 'parent-children',
     'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings', 'parent-alerts', 'parent-welcome',
     'tutor', 'tutor-login', 'tutor-signup', 'tutor-dashboard', 'tutor-find-child', 'tutor-students',
-    'tutor-consent', 'tutor-lesson', 'tutor-messages', 'tutor-profile', 'tutor-availability', 'tutor-settings',
+    'tutor-consent', 'tutor-lesson', 'tutor-messages', 'tutor-profile', 'tutor-availability', 'tutor-settings', 'tutor-alerts',
     'index', 'about', 'connect_students', 'connect_teachers', 'contact', 'privacy', 'course',
     'keepers',
     'kids', 'languages', 'lesson', 'login', 'heritage-library', 'oral_genre', 'oriki', 'owe',
@@ -371,6 +372,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'tutor-profile': 'tutor',
     'tutor-availability': 'tutor',
     'tutor-settings': 'tutor',
+    'tutor-alerts': 'tutor',
     voice_lessons: 'trainer', 'ai-conversation': 'conversation',
     languages: 'read', course: 'read', lesson: 'read', kids: 'read',
     'heritage-library': 'read', oral_genre: 'read', oriki: 'read', owe: 'read', owe_add: 'read',
@@ -426,7 +428,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'tutor-messages': 'Tutor Messages',
     'tutor-profile': 'Tutor Profile',
     'tutor-availability': 'Tutor Availability',
-    'tutor-settings': 'Tutor Settings'
+    'tutor-settings': 'Tutor Settings',
+    'tutor-alerts': 'Phone alerts'
   });
 
   const defaults = {
@@ -3697,6 +3700,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { section: 'requests', label: 'Connection requests', icon: 'send' },
     { section: 'lessons', label: 'Lessons', icon: 'video' },
     { section: 'progress', label: 'Progress', icon: 'chart' },
+    { section: 'alerts', label: 'Phone alerts', icon: 'bell' },
     { section: 'profile', label: 'My profile', icon: 'user' },
   ];
   const CHILD_DASHBOARD_SECTIONS = new Set(CHILD_DASHBOARD_NAV.map((item) => item.section));
@@ -3825,6 +3829,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (section === 'requests') return renderChildRequests(data);
     if (section === 'lessons') return renderChildLessons(data);
     if (section === 'progress') return renderChildProgress(data, learner);
+    if (section === 'alerts') return renderPhoneAlertsContent({ context: 'child', phone: getCurrentUser()?.phone });
     if (section === 'profile') return renderChildProfileSection(data, learner);
     return renderChildOverview(data, learner);
   }
@@ -3882,7 +3887,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       ? { ...data.learner, name: data.learner.name || fallbackName }
       : { name: fallbackName, email: user?.email || '', points: state.points, streak: state.streak, guardianManaged: false, category: 'child' };
     let content;
-    if (!childDashboardData) {
+    if (section === 'alerts') {
+      content = renderPhoneAlertsContent({ context: 'child', phone: getCurrentUser()?.phone });
+    } else if (!childDashboardData) {
       if (childDashboardError) {
         content = `<header class="family-page-heading"><div><span class="family-eyebrow">Child dashboard</span><h1>Your dashboard could not be loaded.</h1><p>${esc(childDashboardError)}</p></div><div class="family-heading-actions"><button type="button" class="family-button family-button-primary" data-action="child-refresh-dashboard">${icon('refresh', 14)} Try again</button></div></header>`;
       } else {
@@ -3980,6 +3987,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'tutor-students', label: 'My Students', icon: 'people' },
     { route: 'tutor-messages', label: 'Messages', icon: 'send' },
     { route: 'tutor-profile', label: 'My Profile', icon: 'user' },
+    { route: 'tutor-alerts', label: 'Phone alerts', icon: 'bell' },
     { route: 'tutor-settings', label: 'Settings', icon: 'lock' }
   ];
   const TUTOR_ACTIVE_LINK = {
@@ -3991,7 +3999,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     'tutor-messages': 'tutor-messages',
     'tutor-profile': 'tutor-profile',
     'tutor-availability': 'tutor-profile',
-    'tutor-settings': 'tutor-settings'
+    'tutor-settings': 'tutor-settings',
+    'tutor-alerts': 'tutor-alerts'
   };
   const TUTOR_AVAILABILITY_KEY = 'idilewa-tutor-availability';
   const TUTOR_ZOOM_LESSONS_KEY = 'idilewa-tutor-zoom-lessons';
@@ -4406,6 +4415,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       <section class="tutor-panel tutor-settings-card"><div class="tutor-section-heading"><div><span class="tutor-eyebrow">Personal Preferences</span><h2>Notifications</h2></div></div><div class="tutor-setting-row"><div><strong>Email Updates</strong><p>Receive Account And Connection-Request Updates Through Your Idilewa Account.</p></div><button type="button" class="tutor-toggle ${preferences.emailUpdates ? 'is-on' : ''}" role="switch" aria-checked="${preferences.emailUpdates}" aria-label="Email updates" data-action="tutor-toggle-preference" data-setting="emailUpdates"><span></span></button></div><div class="tutor-setting-row"><div><strong>Lesson Reminders</strong><p>Keep A Local Preference For Reminders About Your Teaching Preparation.</p></div><button type="button" class="tutor-toggle ${preferences.lessonReminders ? 'is-on' : ''}" role="switch" aria-checked="${preferences.lessonReminders}" aria-label="Lesson reminders" data-action="tutor-toggle-preference" data-setting="lessonReminders"><span></span></button></div><div class="tutor-setting-row"><div><strong>Weekly Availability</strong><p>Update Your Teaching Availability Saved On This Browser.</p></div><a class="tutor-button tutor-button-outline tutor-button-small" href="#/tutor-availability" data-route="tutor-availability">Manage</a></div><div class="tutor-setting-row"><div><strong>Account Security</strong><p>Sign Out Of Your Educator Account On This Device.</p></div><button type="button" class="tutor-button tutor-button-outline tutor-button-small" data-action="profile-sign-out">Sign out</button></div><div class="tutor-setting-row"><div><strong>Delete Account</strong><p>Permanently Delete Your Educator Account And Its Portal Data. You Will Be Asked To Sign In Again.</p></div><a class="tutor-button tutor-button-danger" href="/delete-account.html">Delete Account</a></div><p class="tutor-lesson-note">${icon('lock', 14)} Notification switches are saved in this browser; they do not subscribe you to emails or create reminder messages.</p></section>`);
   }
 
+  function renderTutorPhoneAlerts() {
+    return renderTutorWorkspace('tutor-alerts', 'Phone alerts', renderPhoneAlertsContent({ context: 'tutor', phone: getCurrentUser()?.phone }));
+  }
+
   async function loadTutorPortalData() {
     const page = parseLocation().page;
     const user = getCurrentUser();
@@ -4465,6 +4478,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     if (page === 'tutor-messages') return renderTutorMessages();
     if (page === 'tutor-profile') return renderTutorProfile();
     if (page === 'tutor-availability') return renderTutorAvailability();
+    if (page === 'tutor-alerts') return renderTutorPhoneAlerts();
     return renderTutorSettings();
   }
 
@@ -6126,17 +6140,18 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     });
   }
 
-  function renderParentPhoneAlerts() {
+  function renderPhoneAlertsContent({ context = 'parent', phone = '' } = {}) {
     bindPhoneAlertControls(document);
-    const phone = String(getCurrentUser()?.phone || '').trim();
-    return renderParentWorkspace('parent-alerts', `${renderParentHeading('Phone alerts', 'Get family updates on this device', 'Turn on free web notifications for broadcasts, family tasks and lesson reminders.')}
-      <section class="family-panel family-phone-alert-panel">
-        <div class="family-section-heading"><div><span class="family-eyebrow">Notifications</span><h2>This device</h2></div><span class="family-eyebrow">Free</span></div>
-        <p>Phone alerts appear in your notification centre. They are not SMS messages. Allow notifications when your browser asks, and keep this device signed in.</p>
-        <button type="button" class="family-button family-button-primary family-phone-alert-button" data-phone-alerts><span data-phone-alerts-label>Turn on phone alerts</span></button>
-        <div class="family-settings-subsection"><h3>Your phone number</h3><p>${phone ? `Saved as ${esc(phone)}. It is used for account contact, not for SMS delivery.` : 'Add a phone number in Settings if you want the Idilewa team to reach you about your account.'}</p><a class="family-text-link" href="#/parent-settings" data-route="parent-settings">Manage account details ${icon('arrow', 13)}</a></div>
-        <p class="family-privacy-note">${icon('lock', 14)} On iPhone, add idilewa.com to the Home Screen and open it from that icon before turning alerts on. On Android, use Chrome and allow notifications for this site.</p>
-      </section>`, { activeKey: 'parent-alerts', crumb: 'Phone alerts' });
+    const accountHref = context === 'parent'
+      ? '#/parent-settings'
+      : context === 'child'
+      ? '#/profile?section=profile'
+      : '#/tutor-settings';
+    return phoneAlertsMarkup({ context, phone, accountHref });
+  }
+
+  function renderParentPhoneAlerts() {
+    return renderParentWorkspace('parent-alerts', renderPhoneAlertsContent({ context: 'parent', phone: getCurrentUser()?.phone }), { activeKey: 'parent-alerts', crumb: 'Phone alerts' });
   }
 
   function renderParentPortal(page, params = {}) {
@@ -7843,7 +7858,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'tutor-messages':
       case 'tutor-profile':
       case 'tutor-availability':
-      case 'tutor-settings': return renderTutorPortal(page);
+      case 'tutor-settings':
+      case 'tutor-alerts': return renderTutorPortal(page);
       case 'voice_lessons': return renderVoiceLessonsHome();
       case 'voice-progress': return renderVoiceProgress();
       case 'ai-conversation': return renderAiConversation();
