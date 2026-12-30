@@ -12,6 +12,7 @@ const callbackSource = await readFile(new URL('../src/authCallback.js', import.m
 const viteSource = await readFile(new URL('../vite.config.js', import.meta.url), 'utf8');
 const parentAvatarMigrationSource = await readFile(new URL('../supabase/migrations/20261203150000_parent_profile_avatars.sql', import.meta.url), 'utf8');
 const phoneAlertsViewSource = await readFile(new URL('../src/phoneAlertsView.js', import.meta.url), 'utf8');
+const phoneAlertsStyleSource = await readFile(new URL('../src/phoneAlerts.css', import.meta.url), 'utf8');
 
 test('Family portal exposes landing, account, dashboard, learning and settings routes', () => {
   for (const route of [
@@ -96,6 +97,10 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(appSource, /route: 'parent-alerts', label: 'Phone alerts'/);
   assert.match(appSource, /function renderParentPhoneAlerts\(\)/);
   assert.match(phoneAlertsViewSource, /data-phone-alerts-label/);
+  assert.match(phoneAlertsStyleSource, /\.pa-list-icon \{[^}]*align-items: center;[^}]*justify-content: center;/);
+  assert.match(phoneAlertsStyleSource, /\.pa-list-icon svg \{[^}]*width: 18px;[^}]*height: 18px;/);
+  assert.match(phoneAlertsStyleSource, /\.pa-link svg \{[^}]*width: 14px;[^}]*height: 14px;/);
+  assert.doesNotMatch(phoneAlertsStyleSource, /\.pa-list span \{/);
   assert.match(appSource, /case 'toggle-parent-drawer':/);
   assert.match(appSource, /case 'close-parent-drawer':/);
   assert.match(appSource, /if \(!parentDrawerIsOpen\(\)\) return;/);
