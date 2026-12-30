@@ -169,6 +169,8 @@ export async function deliverBroadcast(body) {
     pushSent: 0,
   };
 
+  if (body.dryRun === true) return { ...result, dryRun: true };
+
   try {
     if (payload.channels.includes('email')) {
       result.emailSent = await deliverEmail(recipients, payload);
@@ -187,6 +189,7 @@ export async function deliverBroadcast(body) {
 }
 
 export async function broadcastHandler(req, res) {
+  try {
   const url = new URL(req.url || '/', 'https://idilewa.local');
   const action = url.searchParams.get('action') || 'config';
 
@@ -254,6 +257,9 @@ export async function broadcastHandler(req, res) {
   }
 
   throw new GuardianConsentError(404, 'Broadcast endpoint not found.');
+  } catch (error) {
+    return sendApiFailure(res, error, 'broadcast');
+  }
 }
 
 export default broadcastHandler;
