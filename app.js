@@ -5235,6 +5235,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     { route: 'parent-progress', label: 'Learning progress', icon: 'chart' },
     { route: 'parent-messages', label: 'Tutorship', icon: 'school' },
     { href: '/family-tasks.html', label: 'Family tasks', icon: 'check' },
+    { href: '/payment.html', label: 'Payment', icon: 'credit-card' },
     { route: 'parent-rewards', label: 'Rewards', icon: 'star' },
     { route: 'parent-settings', section: 'controls', label: 'Parental controls', icon: 'shield' },
     { route: 'parent-alerts', label: 'Phone alerts', icon: 'bell' },
