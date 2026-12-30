@@ -9,6 +9,7 @@ import {
   isGoogleAuthEnabled,
   isSignupPasswordValid,
   isSupabaseConfigured,
+  prepareParentGoogleSignup,
   resendSignupConfirmation,
   requestPasswordReset,
   restoreAuthSession,
@@ -1015,6 +1016,16 @@ async function startGoogleAuth(action, button) {
   button.textContent = 'Connecting to Google…';
   try {
     if (parentGoogleAuth) {
+      if (state.mode === 'signup') {
+        const phoneField = dialog.querySelector('[data-auth-form="parent"] input[name="phone"]');
+        if (!(phoneField instanceof HTMLInputElement) || !phoneField.checkValidity()) {
+          phoneField?.reportValidity();
+          button.disabled = false;
+          button.textContent = originalLabel;
+          return;
+        }
+        prepareParentGoogleSignup({ phone: phoneField.value });
+      }
       await signInWithGoogle({
         redirectRoute: 'parent-signup',
       });

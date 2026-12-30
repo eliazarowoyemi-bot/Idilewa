@@ -117,6 +117,7 @@ const LOCAL_STORAGE_KEY_PROGRESS = 'idilewa_db_progress';
 const LOCAL_STORAGE_KEY_CODE = 'idilewa_db_code';
 const LOCAL_STORAGE_KEY_VOICE = 'idilewa_db_voice';
 const SESSION_STORAGE_KEY_TUTOR_GOOGLE_SIGNUP = 'idilewa_tutor_google_signup';
+const SESSION_STORAGE_KEY_PARENT_GOOGLE_PHONE = 'idilewa_parent_google_phone';
 const TUTOR_PROFILE_MEDIA_BUCKET = 'tutor-profile-media';
 const TUTOR_PROFILE_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 let authStateSubscription = null;
@@ -532,16 +533,69 @@ export async function signInWithGoogle({
   if (!data?.url) throw new Error('Google sign-in did not return a secure redirect. Please try again.');
 }
 
-export async function completeParentGoogleSignup({ accessToken }) {
+export function prepareParentGoogleSignup({ phone = '' } = {}) {
+  const normalized = normalizePhoneNumber(phone);
+  if (!normalized) throw new Error('Enter a phone number so we can reach you about your account.');
+  try {
+    sessionStorage.setItem(SESSION_STORAGE_KEY_PARENT_GOOGLE_PHONE, JSON.stringify({
+      phone: normalized,
+      createdAt: Date.now(),
+    }));
+  } catch (error) {
+    throw new Error('Your parent signup details could not be saved for Google sign-in. Please enable session storage and try again.', { cause: error });
+  }
+}
+
+export function getPendingParentGoogleSignup() {
+  let raw;
+  try {
+    raw = sessionStorage.getItem(SESSION_STORAGE_KEY_PARENT_GOOGLE_PHONE);
+  } catch (error) {
+    throw new Error('Your pending Google parent signup could not be read.', { cause: error });
+  }
+  if (!raw) return null;
+  let pending;
+  try {
+    pending = JSON.parse(raw);
+  } catch (error) {
+    clearPendingParentGoogleSignup();
+    throw new Error('Your pending Google parent signup is invalid. Please start again.', { cause: error });
+  }
+  const valid = pending
+    && typeof pending === 'object'
+    && typeof pending.createdAt === 'number'
+    && Date.now() - pending.createdAt >= 0
+    && Date.now() - pending.createdAt <= 15 * 60 * 1000
+    && Boolean(normalizePhoneNumber(pending.phone));
+  if (!valid) {
+    clearPendingParentGoogleSignup();
+    return null;
+  }
+  return { phone: normalizePhoneNumber(pending.phone) };
+}
+
+export function clearPendingParentGoogleSignup() {
+  try {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY_PARENT_GOOGLE_PHONE);
+  } catch {
+    // The redirect still works; a stale number is harmless.
+  }
+}
+
+export async function completeParentGoogleSignup({ accessToken, phone = '' }) {
   if (typeof accessToken !== 'string' || !accessToken.trim()) {
     throw new Error('Your Google session could not be verified. Please sign in again.');
   }
+  const normalizedPhone = normalizePhoneNumber(phone);
+  if (!normalizedPhone) throw new Error('Enter a phone number before completing parent signup.');
   const response = await fetch('/api/auth/welcome?action=complete-google-signup', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
       Accept: 'application/json',
     },
+    body: JSON.stringify({ phone: normalizedPhone }),
     cache: 'no-store',
   });
   let result;
