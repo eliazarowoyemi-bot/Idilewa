@@ -9,7 +9,7 @@ import { buildLearnerAnalytics } from './dashboardData.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { listRegisteredFamilies } from './familyDirectory.js';
 import { createZoomMeeting } from './zoom.js';
-import { recordActivityEvent } from './activityEvents.js';
+import { recordActivityEvent, recordRecentSignIn } from './activityEvents.js';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 import {
@@ -148,7 +148,8 @@ async function requestGuardianMeetingAuthorisations(admin, invitations) {
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
-      const { admin, profile } = await requireAuthenticatedProfile(req, ['educator', 'tutor'], { requireAal2: false });
+      const { admin, user, profile } = await requireAuthenticatedProfile(req, ['educator', 'tutor'], { requireAal2: false });
+      await recordRecentSignIn(admin, user, profile, req);
       await recordActivityEvent(admin, {
         actorId: profile.id,
         actorRole: profile.role,

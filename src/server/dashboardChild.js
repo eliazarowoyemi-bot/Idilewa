@@ -8,7 +8,7 @@ import {
 } from './authenticatedRequest.js';
 import { buildLearnerAnalytics } from './dashboardData.js';
 import { assertChildProfileActive } from './childAccess.js';
-import { recordActivityEvent } from './activityEvents.js';
+import { recordActivityEvent, recordRecentSignIn } from './activityEvents.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { verificationStatusMap } from './verificationStore.js';
 import {
@@ -704,6 +704,7 @@ export default async function handler(req, res) {
     await assertChildProfileActive(admin, user);
 
     if (req.method === 'GET') {
+      await recordRecentSignIn(admin, user, profile, req);
       await recordActivityEvent(admin, {
         actorId: user.id,
         actorRole: profile.role,

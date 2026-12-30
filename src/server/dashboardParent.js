@@ -19,7 +19,7 @@ import { verificationStatusMap } from './verificationStore.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 import { emailMatchPatterns } from './lessonAudience.js';
 import { createChildLoginCodeEmail } from './welcomeEmail.js';
-import { recordActivityEvent } from './activityEvents.js';
+import { recordActivityEvent, recordRecentSignIn } from './activityEvents.js';
 
 async function approveGuardianRequest(admin, profile, res, body) {
   const requestId = typeof body.guardianRequestId === 'string' ? body.guardianRequestId.trim() : '';
@@ -206,7 +206,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { admin, profile } = await requireAuthenticatedProfile(req, ['parent']);
+    const { admin, user, profile } = await requireAuthenticatedProfile(req, ['parent']);
     if (req.method === 'POST') {
       const body = readJsonBody(req);
       if (body.action === 'approve-guardian-request') {
@@ -277,6 +277,7 @@ export default async function handler(req, res) {
       return sendApiJson(res, 200, { message });
     }
 
+    await recordRecentSignIn(admin, user, profile, req);
     await recordActivityEvent(admin, {
       actorId: profile.id,
       actorRole: 'parent',

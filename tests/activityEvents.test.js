@@ -7,6 +7,7 @@ import {
   isClientEventAllowed,
   pickClientMetadata,
   recordActivityEvent,
+  recordRecentSignIn,
 } from '../src/server/activityEvents.js';
 import { EVENT_TYPES as ADMIN_EVENT_TYPES } from '../admin/server/constants.js';
 
@@ -114,6 +115,66 @@ test('a duplicate dedupe key counts as already recorded', async () => {
     dedupeKey: 'payment:one',
   });
   assert.equal(recorded, true);
+});
+
+function recentSignInAdmin(existing = []) {
+  const inserts = [];
+  return {
+    inserts,
+    from() {
+      return {
+        select() {
+          return {
+            eq() {
+              return {
+                eq() {
+                  return {
+                    gte() {
+                      return { limit: async () => ({ data: existing, error: null }) };
+                    },
+                  };
+                },
+              };
+            },
+          };
+        },
+        insert: async (row) => {
+          inserts.push(row);
+          return { error: null };
+        },
+      };
+    },
+  };
+}
+
+test('a recent session records the sign-in when the browser beacon is missing', async () => {
+  const admin = recentSignInAdmin();
+  const user = { last_sign_in_at: new Date().toISOString() };
+  const profile = { id: '11111111-1111-4111-8111-111111111111', role: 'parent' };
+  const recorded = await recordRecentSignIn(admin, user, profile, { url: '/api/dashboard/parent' });
+  assert.equal(recorded, true);
+  assert.equal(admin.inserts.length, 1);
+  assert.equal(admin.inserts[0].event_type, 'auth.signin');
+  assert.equal(admin.inserts[0].source, 'server');
+  assert.match(admin.inserts[0].dedupe_key, /^auth-signin:/);
+});
+
+test('a sign-in already recorded by the browser is not written twice', async () => {
+  const admin = recentSignInAdmin([{ id: 'existing' }]);
+  const user = { last_sign_in_at: new Date().toISOString() };
+  const profile = { id: '11111111-1111-4111-8111-111111111111', role: 'parent' };
+  const recorded = await recordRecentSignIn(admin, user, profile);
+  assert.equal(recorded, false);
+  assert.equal(admin.inserts.length, 0);
+});
+
+test('an old session does not create a fresh sign-in event', async () => {
+  const admin = recentSignInAdmin();
+  const user = { last_sign_in_at: new Date(Date.now() - 11 * 60 * 1000).toISOString() };
+  const profile = { id: '11111111-1111-4111-8111-111111111111', role: 'parent' };
+  const recorded = await recordRecentSignIn(admin, user, profile);
+  assert.equal(recorded, false);
+  assert.equal(admin.inserts.length, 0);
 });
 
 test('the IP is stored as a stable hash rather than a readable address', () => {

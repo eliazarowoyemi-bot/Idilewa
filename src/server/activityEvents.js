@@ -147,6 +147,50 @@ export function buildActivityEvent(input = {}, req = null) {
   };
 }
 
+const RECENT_SIGN_IN_MS = 10 * 60 * 1000;
+
+/**
+ * The browser beacon owns sign-in, but a dashboard request is also proof that
+ * the session was just created. This fallback covers a beacon lost to a cold
+ * start, a blocked request or a page unload without double-counting a beacon
+ * that already landed.
+ */
+export async function recordRecentSignIn(admin, user, profile, req = null) {
+  const lastSignIn = user?.last_sign_in_at;
+  if (!admin || !lastSignIn || !profile?.id) return false;
+  const signedInAt = Date.parse(lastSignIn);
+  const age = Date.now() - signedInAt;
+  if (!Number.isFinite(signedInAt) || age < 0 || age > RECENT_SIGN_IN_MS) return false;
+
+  try {
+    const { data, error } = await admin
+      .from('activity_events')
+      .select('id')
+      .eq('actor_id', profile.id)
+      .eq('event_type', 'auth.signin')
+      .gte('occurred_at', lastSignIn)
+      .limit(1);
+    if (!error && Array.isArray(data) && data.length) return false;
+  } catch {
+    // Fall through to the insert; the dedupe key still prevents a repeat.
+  }
+
+  const route = req?.url
+    ? new URL(req.url, 'https://idilewa.local').pathname
+    : null;
+  return recordActivityEvent(admin, {
+    actorId: profile.id,
+    actorRole: profile.role,
+    eventType: 'auth.signin',
+    entityType: 'session',
+    entityId: lastSignIn,
+    route,
+    source: 'server',
+    metadata: { method: 'session', role: profile.role },
+    dedupeKey: `auth-signin:${profile.id}:${lastSignIn}`,
+  }, req);
+}
+
 /**
  * Activity is an observability side effect: a failed insert must never fail the
  * learner, tutor, payment or webhook path that produced the event.
