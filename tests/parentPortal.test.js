@@ -15,7 +15,7 @@ const parentAvatarMigrationSource = await readFile(new URL('../supabase/migratio
 test('Family portal exposes landing, account, dashboard, learning and settings routes', () => {
   for (const route of [
     'families', 'parent-login', 'parent-signup', 'parent-dashboard', 'parent-children',
-    'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings'
+    'parent-progress', 'parent-rewards', 'parent-messages', 'parent-settings', 'parent-alerts'
   ]) {
     assert.match(appSource, new RegExp(`'${route}'`));
     assert.match(appSource, new RegExp(`case '${route}':`));
@@ -23,7 +23,7 @@ test('Family portal exposes landing, account, dashboard, learning and settings r
   assert.match(appSource, /label: 'For Parents', route: 'families'/);
   assert.match(appSource, /import '\.\/src\/authDialogLoader\.js';/);
   assert.match(appSource, /if \(page === 'parent-login'\) return renderParentAccess\('signin'\);/);
-  assert.match(appSource, /case 'parent-settings': return renderParentPortal\(page, params\);/);
+  assert.match(appSource, /case 'parent-settings':\s*\n      case 'parent-alerts': return renderParentPortal\(page, params\);/);
   assert.match(authDialogSource, /data-auth-form="parent"/);
   assert.match(appSource, /data-form="parent-profile"/);
   assert.match(appSource, /getRoleDashboard\('\/api\/dashboard\/parent'\)/);
@@ -86,12 +86,15 @@ test('Parent dashboard initializes user-scoped data and keeps its workspace navi
   assert.match(styleSource, /@media \(max-width: 959px\) \{\s*body\[data-page\^="parent-"\] \.family-topbar-menu \{/);
   assert.match(styleSource, /body\[data-page\^="parent-"\] #idilewa-support-assistant \.id-support-launcher \{\s*bottom: calc\(20px \+ env\(safe-area-inset-bottom, 0px\)\);\s*\}/);
   assert.match(styleSource, /\.family-workspace-parent-dashboard \.family-child-card/);
-  for (const label of ['My children', 'Learning progress', 'Tutorship', 'Family tasks', 'Rewards', 'Parental controls', 'Settings']) {
+  for (const label of ['My children', 'Learning progress', 'Tutorship', 'Family tasks', 'Rewards', 'Parental controls', 'Phone alerts', 'Settings']) {
     assert.match(appSource, new RegExp(`label: '${label}'`));
   }
   assert.match(appSource, /<button class="family-topbar-menu" type="button" data-action="toggle-parent-drawer" aria-label="Open menu" aria-expanded="false" aria-controls="parent-drawer">/);
   assert.match(appSource, /<div class="family-drawer" id="parent-drawer" hidden>/);
   assert.match(appSource, /<nav class="family-drawer-nav" aria-label="Family portal">\$\{drawerLinks\}<\/nav>/);
+  assert.match(appSource, /route: 'parent-alerts', label: 'Phone alerts'/);
+  assert.match(appSource, /function renderParentPhoneAlerts\(\)/);
+  assert.match(appSource, /data-phone-alerts-label/);
   assert.match(appSource, /case 'toggle-parent-drawer':/);
   assert.match(appSource, /case 'close-parent-drawer':/);
   assert.match(appSource, /if \(!parentDrawerIsOpen\(\)\) return;/);
@@ -170,7 +173,7 @@ test('every parent menu entry opens a destination of its own', () => {
   const navEnd = appSource.indexOf('\n  ];', navStart);
   assert.ok(navEnd > navStart, 'the parent menu closes before the modules');
   const entries = [...appSource.slice(navStart, navEnd).matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
-  assert.equal(entries.length, 9, 'nine menu entries');
+  assert.equal(entries.length, 10, 'ten menu entries');
   const destinations = entries.map((entry) => {
     const href = entry.match(/href: '([^']+)'/)?.[1];
     const route = entry.match(/route: '([^']+)'/)?.[1];
@@ -181,6 +184,7 @@ test('every parent menu entry opens a destination of its own', () => {
   assert.ok(destinations.includes('/?visit=home'), 'Home opens the public homepage');
   assert.ok(destinations.includes('/family-tasks.html'), 'Family tasks opens its own page');
   assert.ok(destinations.includes('parent-settings:controls'), 'Parental controls opens its own panel');
+  assert.ok(destinations.includes('parent-alerts'), 'Phone alerts opens its own page');
 });
 
 test('Parental controls is a real destination inside settings, not a copy of Settings', () => {
