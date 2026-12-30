@@ -435,7 +435,12 @@ export async function signUp({
   }
   if (data.session) {
     setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
-    void sendActivityEvent('auth.signup', { method: 'password', role: userRecord.role }, data.session.access_token);
+    await sendActivityEvent(
+      'auth.signup',
+      { method: 'password', role: userRecord.role },
+      data.session.access_token,
+      { timeoutMs: 3000 },
+    );
   }
   return {
     user: userRecord,
@@ -710,10 +715,11 @@ export async function completeAuthCallback(callbackUrl = window.location.href) {
 
   const userRecord = await loadAccountProfile(client, session.user);
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
-  void sendActivityEvent(
+  await sendActivityEvent(
     type === 'signup' ? 'auth.signup' : 'auth.signin',
     { method: 'link', type: type || 'link', role: userRecord.role },
     session.access_token,
+    { timeoutMs: 3000 },
   );
   return {
     user: userRecord,
@@ -794,7 +800,8 @@ export async function signIn({ email, password, expectedRole }) {
       : new Error('Signed in, but your account profile could not be loaded. Confirm the Supabase migrations are applied.', { cause: profileError });
   }
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
-  void sendActivityEvent('auth.signin', { method: 'password', role: userRecord.role }, data.session.access_token);
+  // The sign-in handler navigates immediately; await the beacon so it is not cancelled by the page unload.
+  await sendActivityEvent('auth.signin', { method: 'password', role: userRecord.role }, data.session.access_token, { timeoutMs: 3000 });
   return { user: userRecord, session: data.session, error: null };
 }
 
@@ -843,7 +850,7 @@ export async function signOut({ notify = true } = {}) {
  * proves the bearer token and keeps the service role on the server; failures
  * are silent because analytics must never interrupt a lesson or payment.
  */
-export async function sendActivityEvent(eventType, metadata = {}, accessToken = '') {
+export async function sendActivityEvent(eventType, metadata = {}, accessToken = '', { timeoutMs = 6000 } = {}) {
   if (!isSupabaseConfigured) return false;
   let token = accessToken;
   if (!token) {
@@ -881,7 +888,7 @@ export async function sendActivityEvent(eventType, metadata = {}, accessToken = 
         ...(metadata?.dedupeKey ? { dedupeKey: metadata.dedupeKey } : {}),
       }),
       keepalive: true,
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     return response.ok;
   } catch {
