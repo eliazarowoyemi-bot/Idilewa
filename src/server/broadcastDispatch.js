@@ -11,7 +11,7 @@ import {
   sendApiJson,
 } from './authenticatedRequest.js';
 import { validatePushSubscription } from './familyTasksHandler.js';
-import { firebaseConfigured, firebaseWebConfig } from './firebasePush.js';
+import { firebaseConfigured, firebaseDiagnostics, firebaseWebConfig } from './firebasePush.js';
 import { pushTransportConfigured, sendPush } from './pushTransport.js';
 
 const EMAIL_BATCH_SIZE = 50;
@@ -207,11 +207,13 @@ export async function broadcastHandler(req, res) {
   const action = url.searchParams.get('action') || 'config';
 
   if (req.method === 'GET' && action === 'config') {
-    return sendApiJson(res, 200, {
+    const payload = {
       publicKey: process.env.VAPID_PUBLIC_KEY || '',
       firebase: firebaseConfigured() ? firebaseWebConfig() : null,
       configured: pushTransportConfigured(),
-    });
+    };
+    if (url.searchParams.get('probe') === '1') payload.diagnostics = await firebaseDiagnostics();
+    return sendApiJson(res, 200, payload);
   }
 
   if (req.method === 'POST' && action === 'subscribe') {

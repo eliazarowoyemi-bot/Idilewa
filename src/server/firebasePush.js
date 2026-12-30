@@ -52,6 +52,31 @@ export function firebaseConfigured() {
   return Boolean(readServiceAccount() && firebaseWebConfig());
 }
 
+export async function firebaseDiagnostics() {
+  const config = firebaseWebConfig();
+  const account = readServiceAccount();
+  const missing = [];
+  for (const key of ['apiKey', 'projectId', 'messagingSenderId', 'appId', 'vapidKey']) {
+    if (!config?.[key]) missing.push(key);
+  }
+  if (!account) missing.push('serviceAccount');
+  let oauth = 'skipped';
+  if (account) {
+    try {
+      await accessTokenFor(account);
+      oauth = 'ok';
+    } catch {
+      oauth = 'failed';
+    }
+  }
+  return {
+    configured: Boolean(config && account && !missing.length),
+    serviceAccount: Boolean(account),
+    oauth,
+    missing,
+  };
+}
+
 function base64url(value) {
   return Buffer.from(value).toString('base64url');
 }

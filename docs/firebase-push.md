@@ -55,11 +55,13 @@ browser. The public values are safe to expose and are returned by
 ## Check it
 
 ```bash
-curl -sS 'https://idilewa.com/api/guardian/broadcast?action=config'
+curl -sS 'https://idilewa.com/api/guardian/broadcast?action=config&probe=1'
 ```
 
 The response should contain a `firebase` object with `apiKey`, `projectId`,
-`messagingSenderId` and `vapidKey`.
+`messagingSenderId` and `vapidKey`. The `diagnostics` block lists every missing
+public value, and `oauth: "ok"` proves the service account can mint an FCM
+token.
 
 Then, on a signed-in device:
 
