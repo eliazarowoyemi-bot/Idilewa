@@ -57,6 +57,7 @@ function showTutorSignupForm(message, session, pendingSignup = null) {
     teachingSubject: pendingSignup?.profile?.teachingSubject || '',
     teachingExperience: pendingSignup?.profile?.teachingExperience || '',
     qualifications: pendingSignup?.profile?.qualifications || '',
+    phone: pendingSignup?.phone || '',
   };
   for (const [name, value] of Object.entries(values)) {
     tutorSignupForm.elements.namedItem(name).value = value;
@@ -274,6 +275,7 @@ tutorSignupForm.addEventListener('submit', async (event) => {
       accessToken: tutorSignupSession.access_token,
       firstName: String(formData.get('firstName') || ''),
       lastName: String(formData.get('lastName') || ''),
+      phone: String(formData.get('phone') || ''),
       educatorProfile: {
         country: String(formData.get('country') || ''),
         timeZone: String(formData.get('timeZone') || ''),

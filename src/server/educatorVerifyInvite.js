@@ -27,8 +27,12 @@ async function completeGoogleSignup(req, res) {
     }
     const firstName = typeof body.firstName === 'string' ? body.firstName.trim() : '';
     const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : '';
+    const phone = typeof body.phone === 'string' ? body.phone.trim().replace(/[\s().-]/g, '') : '';
     if (!firstName || firstName.length > 40 || !lastName || lastName.length > 40) {
       throw new GuardianConsentError(400, 'Enter a first and last name using no more than 40 characters each.');
+    }
+    if (!/^\+?[0-9]{7,24}$/.test(phone)) {
+      throw new GuardianConsentError(400, 'Enter a phone number so families can reach you about lessons.');
     }
     let educatorProfile;
     try {
@@ -77,6 +81,7 @@ async function completeGoogleSignup(req, res) {
         teaching_subject: educatorProfile.teachingSubject,
         teaching_experience: educatorProfile.teachingExperience,
         qualifications: educatorProfile.qualifications,
+        phone,
         safeguarding_accepted_at: new Date().toISOString(),
       },
     });

@@ -1,6 +1,7 @@
 import { V5_ASSETS } from './v5Assets.js';
 import { AUTH_STATE_CHANGED_EVENT, AUTH_USER_STORAGE_KEY, getCachedAuthUser } from './authState.js';
 import { signOut as signOutAccount } from './supabaseClient.js';
+import { bindPhoneAlertControls, createPhoneAlertsButton } from './broadcastPush.js';
 
 const landingHomeHeroUrl = V5_ASSETS.journey.full;
 const landingFeatureVoiceUrl = V5_ASSETS.vocabulary.sm;
@@ -459,6 +460,7 @@ function createAccountMenu(user) {
   if (destination.secondary) {
     menu.append(createAccountLink(destination.secondary, 'id-account__link'));
   }
+  menu.append(createPhoneAlertsButton());
   const status = createAccountStatus();
   if (status) menu.append(status);
   menu.append(createAccountSignOutButton());
@@ -577,6 +579,8 @@ function setupAccountNavigation() {
     .map((child) => child.cloneNode(true));
   const guestDrawerActions = Array.from(drawerFoot.children).map((child) => child.cloneNode(true));
 
+  bindPhoneAlertControls();
+
   const handleAccountSignOut = async (event) => {
     const button = event.target.closest('[data-id-account-sign-out]');
     if (!button) return;
@@ -633,6 +637,7 @@ function setupAccountNavigation() {
       if (destination.secondary) {
         mobileActions.push(createAccountLink(destination.secondary, 'id-btn id-btn--secondary id-account__mobile-dashboard'));
       }
+      mobileActions.push(createPhoneAlertsButton('id-btn id-btn--secondary id-account__mobile-dashboard'));
       const mobileStatus = createAccountStatus();
       if (mobileStatus) mobileActions.push(mobileStatus);
       mobileActions.push(createAccountSignOutButton('id-btn id-btn--secondary id-account__mobile-sign-out'));

@@ -765,7 +765,8 @@ body {
   text-decoration: none;
 }
 
-.id-account__sign-out {
+.id-account__sign-out,
+.id-account__alerts {
   width: 100%;
   border: 0;
   background: transparent;
@@ -773,6 +774,8 @@ body {
   text-align: start;
   cursor: pointer;
 }
+
+.id-account__alerts::after { display: none; }
 
 .id-account__sign-out::after { display: none; }
 

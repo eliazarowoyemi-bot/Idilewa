@@ -124,6 +124,7 @@ export async function createChildLearnerAccount(admin, {
   childName,
   parentUserId,
   parentEmail,
+  parentPhone = '',
 }) {
   if (!admin?.auth?.admin?.createUser) {
     throw new GuardianConsentError(503, 'Child sign-in is not available right now. Please try again.');
@@ -144,6 +145,7 @@ export async function createChildLearnerAccount(admin, {
       parent_user_id: parentUserId,
       managed_by: 'guardian',
       guardian_access_request_id: approval.id,
+      ...(parentPhone ? { phone: parentPhone } : {}),
     },
   });
   if (error) {
@@ -542,6 +544,7 @@ export async function registerChildHandler(req, res) {
       childName: input.childName,
       parentUserId: profile.id,
       parentEmail: input.parentEmail,
+      parentPhone: profile.phone || '',
     });
     learnerUserId = learnerAccount?.user?.id || '';
     approvalId = learnerAccount?.approvalId || '';

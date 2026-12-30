@@ -59,12 +59,16 @@ self.addEventListener('push', (event) => {
   }
   if (!payload || typeof payload.id !== 'string' || typeof payload.title !== 'string') return;
 
+  const targetUrl = typeof payload.url === 'string' && payload.url.startsWith('/')
+    ? payload.url
+    : '/family-tasks';
+  const isBroadcast = payload.category === 'broadcast';
   const notificationData = {
-    notificationId: payload.id,
+    notificationId: isBroadcast ? null : payload.id,
     category: payload.category,
     sound: payload.sound,
     snoozeCount: Number(payload.snoozeCount) || 0,
-    url: '/family-tasks',
+    url: targetUrl,
   };
   const actions = payload.category === 'alarm' && notificationData.snoozeCount < 3
     ? [
@@ -74,7 +78,7 @@ self.addEventListener('push', (event) => {
     : [{ action: 'dismiss', title: 'Dismiss' }];
   const showNotification = self.registration.showNotification(payload.title, {
     body: typeof payload.body === 'string' ? payload.body : '',
-    tag: payload.id,
+    tag: isBroadcast ? `broadcast-${payload.id || Date.now()}` : payload.id,
     icon: '/assets/favicon.svg',
     badge: '/assets/favicon.svg',
     silent: payload.sound === 'none',
@@ -103,10 +107,14 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
     const taskClient = clients.find((client) => new URL(client.url).origin === self.location.origin
-      && TASKS_PATHS.has(new URL(client.url).pathname));
-    if (taskClient) {
-      await taskClient.navigate(target.href);
-      return taskClient.focus();
+      && (TASKS_PATHS.has(new URL(client.url).pathname)
+        || (!data.category || data.category !== 'broadcast')));
+    const matchingClient = taskClient || clients.find((client) => {
+      try { return new URL(client.url).origin === self.location.origin; } catch { return false; }
+    });
+    if (matchingClient) {
+      if (typeof matchingClient.navigate === 'function') await matchingClient.navigate(target.href);
+      return matchingClient.focus();
     }
     return self.clients.openWindow(target.href);
   }));

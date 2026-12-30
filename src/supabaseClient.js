@@ -254,6 +254,11 @@ function mapVoiceRecord(row) {
   };
 }
 
+export function normalizePhoneNumber(value) {
+  const cleaned = String(value || '').trim().replace(/[\s().-]/g, '');
+  return /^\+?[0-9]{7,24}$/.test(cleaned) ? cleaned : '';
+}
+
 function mapAuthUser(authUser, metadata = authUser.user_metadata || {}) {
   return {
     id: authUser.id,
@@ -285,7 +290,7 @@ function mapAuthUser(authUser, metadata = authUser.user_metadata || {}) {
 async function loadAccountProfile(client, authUser) {
   const { data: profile, error } = await client
     .from('profiles')
-    .select('name, role, avatar_url, profile_avatar_path, profile_background_path, bio, teaching_focus, teaching_language, points, streak, parent_consent_request_id')
+    .select('name, role, avatar_url, profile_avatar_path, profile_background_path, bio, teaching_focus, teaching_language, points, streak, parent_consent_request_id, phone')
     .eq('id', authUser.id)
     .maybeSingle();
   if (error) throw new Error('Your account profile could not be loaded.', { cause: error });
@@ -363,6 +368,13 @@ export async function signUp({
     throw new Error('Choose A Supported Destination For The Account Confirmation Link.');
   }
   const normalizedEmail = email.toLowerCase().trim();
+  const normalizedPhone = normalizePhoneNumber(phone);
+  if (String(phone || '').trim() && !normalizedPhone) {
+    throw new Error('Enter a valid phone number.');
+  }
+  if (role !== 'child' && !normalizedPhone) {
+    throw new Error('Enter a phone number so we can reach you about your account.');
+  }
   const duplicateEmailMessage = role === 'educator'
     ? 'This Email Already Has An Ìdíléwa Account. To Keep Family And Tutor Accounts Separate, Use A Different Email Address For Tutor Registration. If You Already Created A Tutor Account With This Email, Choose Tutor Sign In.'
     : 'Could Not Create An Account With This Email. If You Already Registered, Sign In Or Use Forgot Password.';
@@ -375,7 +387,7 @@ export async function signUp({
       data: {
         name: userName,
         role,
-        ...(role === 'parent' && phone ? { phone: phone.trim().slice(0, 24) } : {}),
+        ...(normalizedPhone ? { phone: normalizedPhone } : {}),
         ...(role === 'child' && guardianAccessRequestId ? { guardian_access_request_id: guardianAccessRequestId } : {}),
         ...(role === 'educator' ? {
           country: normalizedEducatorProfile.country,
@@ -457,18 +469,22 @@ export function prepareEducatorGoogleSignup({
   educatorProfile,
   firstName,
   lastName,
+  phone = '',
 }) {
   const normalizedFirstName = typeof firstName === 'string' ? firstName.trim() : '';
   const normalizedLastName = typeof lastName === 'string' ? lastName.trim() : '';
+  const normalizedPhone = normalizePhoneNumber(phone);
   if (!normalizedFirstName || normalizedFirstName.length > 40
     || !normalizedLastName || normalizedLastName.length > 40) {
     throw new Error('Enter a first and last name using no more than 40 characters each.');
   }
+  if (!normalizedPhone) throw new Error('Enter a phone number so families can reach you about lessons.');
   const profile = normalizeEducatorProfile(educatorProfile);
   const pendingSignup = {
     profile,
     firstName: normalizedFirstName,
     lastName: normalizedLastName,
+    phone: normalizedPhone,
     createdAt: Date.now(),
   };
   try {
@@ -483,9 +499,10 @@ export async function beginEducatorGoogleSignup({
   educatorProfile,
   firstName,
   lastName,
+  phone = '',
   returnToHomepage = false,
 }) {
-  prepareEducatorGoogleSignup({ educatorProfile, firstName, lastName });
+  prepareEducatorGoogleSignup({ educatorProfile, firstName, lastName, phone });
   try {
     await signInWithGoogle({ redirectRoute: 'tutor-login', returnToHomepage });
   } catch (error) {
@@ -581,7 +598,7 @@ export function clearPendingEducatorGoogleSignup() {
   }
 }
 
-export async function completeEducatorGoogleSignup({ accessToken, educatorProfile, firstName, lastName }) {
+export async function completeEducatorGoogleSignup({ accessToken, educatorProfile, firstName, lastName, phone = '' }) {
   if (typeof accessToken !== 'string' || !accessToken.trim()) {
     throw new Error('Your Google session could not be verified. Please sign in again.');
   }
@@ -596,6 +613,7 @@ export async function completeEducatorGoogleSignup({ accessToken, educatorProfil
       educatorProfile: normalizeEducatorProfile(educatorProfile),
       firstName,
       lastName,
+      phone,
       safeguardingAccepted: true,
     }),
   });
@@ -717,7 +735,7 @@ export async function completeAuthCallback(callbackUrl = window.location.href) {
 
   const userRecord = await loadAccountProfile(client, session.user);
   setLocalItem(LOCAL_STORAGE_KEY_USER, userRecord);
-  void sendActivityEvent(
+  await sendActivityEvent(
     type === 'signup' ? 'auth.signup' : 'auth.signin',
     { method: 'link', type: type || 'link', role: userRecord.role },
     session.access_token,

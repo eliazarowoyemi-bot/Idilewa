@@ -91,9 +91,12 @@ export function requestPath(req) {
 export function allowedOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
-  const configured = (process.env.ADMIN_ORIGIN || 'https://admin.idilewa.com').replace(/\/+$/, '');
+  const configured = (process.env.ADMIN_ORIGIN || 'https://admin.idilewa.com')
+    .split(',')
+    .map((value) => value.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
   const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-  return origin === configured || (process.env.NODE_ENV !== 'production' && local);
+  return configured.includes(origin) || (process.env.NODE_ENV !== 'production' && local);
 }
 
 export function errorResponse(res, error) {
