@@ -181,6 +181,7 @@ test('the overview shows who, when and the two links, and nothing private', asyn
   assert.equal(overview.upcoming.length, 1, 'the later one is upcoming');
   assert.equal(overview.recordings.length, 1);
   assert.equal(overview.observersConfigured, true);
+  assert.equal(overview.meetingRoomConfigured, false, 'no SDK key in this fake environment');
   assert.equal(overview.live[0].state, 'live');
   assert.equal(overview.live[0].tutor.name, 'Bisi');
   assert.equal(overview.live[0].learner.name, 'Adé');
@@ -198,6 +199,7 @@ test('a missing observer secret is reported instead of shipping a dead link', as
   });
   const overview = await getSafeguardingOverview(admin, { days: 7, now: new Date('2027-01-01T10:00:00.000Z'), env: {} });
   assert.equal(overview.observersConfigured, false);
+  assert.equal(overview.meetingRoomConfigured, false, 'a deployment with no SDK key says so');
   assert.equal(overview.live[0].observerUrl, '');
   assert.match(overview.live[0].familyUrl, /lesson-room\?room=/, 'the family link still works');
 });

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { GuardianConsentError, readJsonBody, sendApiFailure, sendApiJson } from './authenticatedRequest.js';
 import { requireSafeguardingAdmin } from './safeguardingAccess.js';
 import { observerLinkConfigured, observerRoomUrl } from './zoomObserver.js';
+import { isZoomSdkConfigured } from './zoomSdk.js';
 
 const PUBLIC_ORIGIN = 'https://idilewa.com';
 const RANGE_DAYS = new Set([1, 7, 30, 90]);
@@ -123,6 +124,7 @@ export async function getSafeguardingOverview(admin, { days = 7, now = new Date(
     range: { days: rangeDays, since },
     generatedAt: now.toISOString(),
     observersConfigured: observerLinkConfigured(env),
+    meetingRoomConfigured: isZoomSdkConfigured(env),
     live: lessons.filter((lesson) => lesson.state === 'live' || lesson.state === 'waiting'),
     upcoming: lessons.filter((lesson) => lesson.state === 'scheduled'),
     recordings: (Array.isArray(noticeResult.data) ? noticeResult.data : []).map(recordingNoticeView),

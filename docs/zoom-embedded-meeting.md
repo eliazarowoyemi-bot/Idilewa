@@ -110,6 +110,17 @@ Adding or changing any of them needs a new deployment: Vercel injects variables 
    enforced at Zoom level too, the host can switch off "Start video" under Host tools → Participant
    permissions during a lesson.
 
+### Where each value comes from
+
+| Value | Where it comes from |
+| --- | --- |
+| `ZOOM_MEETING_SDK_KEY` / `ZOOM_MEETING_SDK_SECRET` | Zoom Marketplace → **Develop → Build App → Meeting SDK** → *Basic Information* → **Client ID** and **Client Secret**. In the app's *Embed* tab, allow the domain `https://idilewa.com`. The app must sit in the same Zoom account that owns the lessons, or the room will refuse to join them. |
+| `ZOOM_OBSERVER_SECRET` | Not from Zoom. Any random string of 32+ characters, for example `openssl rand -hex 32`. It signs the watch links, so changing it invalidates every link already emailed. |
+| `ZOOM_ACCOUNT_ID` / `ZOOM_CLIENT_ID` / `ZOOM_CLIENT_SECRET` | A separate **Server-to-Server OAuth** app on the same account. This one creates the meetings; the Meeting SDK app joins them. |
+| `ZOOM_WEBHOOK_SECRET_KEY` | The **Secret Token** shown on the app's *Feature → Event Subscriptions* page, after you point the subscription at `https://idilewa.com/api/zoom/webhook` and tick the `recording.*` events. |
+
+Add all of them in Vercel → the `idilewa` project → *Settings → Environment Variables* → **Production**, then redeploy. Vercel freezes environment variables into a build, so an existing deployment keeps the old (or missing) value until a new one is made. The safeguarding desk says which of the three is missing, so open `/safeguarding` to confirm.
+
 ## Verification
 
 ```bash

@@ -118,10 +118,19 @@ function rangeBar() {
     </div>`;
 }
 
+function setupWarnings(overview) {
+  const warnings = [];
+  if (!overview.meetingRoomConfigured) {
+    warnings.push('The meeting room has no Zoom key yet, so this deployment cannot open a lesson. Add ZOOM_MEETING_SDK_KEY and ZOOM_MEETING_SDK_SECRET, then redeploy.');
+  }
+  if (!overview.observersConfigured) {
+    warnings.push('Watch links have no signing secret yet. Add ZOOM_OBSERVER_SECRET, then redeploy. The family link still works.');
+  }
+  return warnings.map((line) => `<p class="sg-warn">${escapeHtml(line)}</p>`).join('');
+}
+
 function stats(overview) {
-  const notice = overview.observersConfigured
-    ? ''
-    : `<p class="sg-warn">Watching is not switched on for this deployment yet. The team can still open the family link.</p>`;
+  const notice = setupWarnings(overview);
   return `
     <div class="sg-stats">
       <div class="sg-stat"><span class="sg-stat__value">${overview.live.length}</span><span class="sg-stat__label">Live or waiting now</span></div>
