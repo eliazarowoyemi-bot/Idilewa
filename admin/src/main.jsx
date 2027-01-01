@@ -1271,6 +1271,15 @@ function Safeguarding({ role }) {
     return () => { live = false; };
   }, [days]);
 
+  async function copyFamilyLink(lesson) {
+    try {
+      await navigator.clipboard.writeText(lesson.familyUrl);
+      setNotice(`Copied the family link for ${lesson.topic}. Send it to a guardian who lost the email.`);
+    } catch (_) {
+      setNotice(lesson.familyUrl);
+    }
+  }
+
   async function openRoom(lesson) {
     setOpening(lesson.id);
     setNotice('');
@@ -1306,14 +1315,19 @@ function Safeguarding({ role }) {
               <td>{personName(lesson.learner, lesson.learnerName)}</td>
               <td><span className="status-chip">{lesson.state}</span></td>
               <td>
-                <button
-                  type="button"
-                  className="ghost-button small"
-                  onClick={() => openRoom(lesson)}
-                  disabled={opening === lesson.id || !lesson.monitorable}
-                >
-                  {opening === lesson.id ? 'Opening…' : 'Monitor lesson'}
-                </button>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="ghost-button small"
+                    onClick={() => openRoom(lesson)}
+                    disabled={opening === lesson.id || !lesson.monitorable}
+                  >
+                    {opening === lesson.id ? 'Opening…' : 'Monitor lesson'}
+                  </button>
+                  <button type="button" className="ghost-button small" onClick={() => copyFamilyLink(lesson)}>
+                    Copy family link
+                  </button>
+                </div>
               </td>
             </tr>
           ))}

@@ -53,6 +53,9 @@ and the role. It never carries `start_url`, `join_url`, the tutor id or the SDK 
   write a row to `lesson_recording_notices`, record `tutoring.recording_started` /
   `tutoring.recording_completed` in `activity_events`, and email safeguarding. The admin console
   shows them under **Safeguarding → Recording notices** with a link to the recording.
+- The same screen copies the family's own room link, so support can resend it to a guardian who
+  lost the email. That link is the plain `/lesson-room?room=<id>`; only a signed-in member of that
+  lesson can open it.
 
 ## Environment
 

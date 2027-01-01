@@ -65,8 +65,10 @@ test('the admin console has a safeguarding surface behind its own roles', () => 
   assert.match(page, /<Safeguarding role=\{admin\.role\} \/>/);
   assert.match(page, /Monitor lesson/);
   assert.match(page, /Recording notices/);
+  assert.match(page, /Copy family link/, 'the child\'s own link is one press away for support');
   const server = read('admin/server/monitor.js');
   assert.match(server, /observerRoomUrl\(/, 'the console mints a signed observer link');
+  assert.match(server, /familyUrl: `\$\{PUBLIC_ORIGIN\}\/lesson-room\?room=/, 'and names the link the family already holds');
   assert.match(server, /lesson_recording_notices/, 'and reads the recording trail');
 });
 

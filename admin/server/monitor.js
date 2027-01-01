@@ -1,6 +1,7 @@
 import { selectRows } from './supabase.js';
 import { observerRoomUrl, observerSecret } from './zoomObserver.js';
 
+const PUBLIC_ORIGIN = 'https://idilewa.com';
 const RANGE_DAYS = new Set([1, 7, 30, 90]);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // A lesson can run long, so a meeting stays monitorable for a while after its
@@ -56,6 +57,8 @@ export function monitorLessonView(row, profileById, { now = new Date(), secret =
     endedAt: row.ended_at,
     state,
     monitorable: state !== 'ended',
+    // The link the family already received, for a guardian who lost the email.
+    familyUrl: `${PUBLIC_ORIGIN}/lesson-room?room=${encodeURIComponent(row.id)}`,
     observerUrl: url,
   };
 }
