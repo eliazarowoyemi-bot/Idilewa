@@ -1,10 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
- * Admins watch a lesson from the admin console, which is a different deployment
- * with its own sign-in. The observer token is how one app proves to the other
- * that a real admin asked for this room: a short-lived HMAC over the room and a
- * display label, signed with a secret both deployments hold.
+ * The safeguarding desk watches a live lesson from `/safeguarding`, and the
+ * email that goes to the guardian carries the same link. The observer token is
+ * how a link proves a real admin asked for this room: a short-lived HMAC over
+ * the room and a display label, signed with ZOOM_OBSERVER_SECRET.
  */
 const PUBLIC_ORIGIN = 'https://idilewa.com';
 export const OBSERVER_LABEL = 'Safeguarding team';
