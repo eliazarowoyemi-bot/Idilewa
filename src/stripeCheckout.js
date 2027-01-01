@@ -67,11 +67,47 @@ export async function preloadStripe() {
   }
 }
 
-function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
+const RESTART_REASONS = /expired|no such checkout|resource_missing|session.*(ended|closed)|already (completed|used)/i;
+
+/** The error code Stripe attaches is the one worth keeping; the sentence can
+ *  change and is shown to the buyer, never stored. */
+function problemCode(error) {
+  const code = typeof error?.code === 'string' ? error.code : '';
+  const decline = typeof error?.decline_code === 'string' ? error.decline_code : '';
+  return [code, decline].filter(Boolean).join(':').slice(0, 64);
+}
+
+/** A failed payment must never be silent, so the reason is kept on the server
+ *  where an operator can read it without asking the buyer to describe what
+ *  they saw. No card data and no free text leaves the browser. */
+function reportCheckoutProblem(stage, error, message) {
+  try {
+    fetch('/api/payments/checkout-error', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        stage,
+        code: problemCode(error) || stage,
+        type: typeof error?.type === 'string' ? error.type.slice(0, 40) : '',
+        message: typeof message === 'string' ? message.slice(0, 200) : '',
+      }),
+      cache: 'no-store',
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Reporting is best effort; the buyer already sees the message.
+  }
+}
+
+function CheckoutForm({ amount, returnUrl, onComplete, onError, onRestart, method }) {
   const checkoutState = useCheckoutElements();
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [hint, setHint] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [elementEmpty, setElementEmpty] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   if (submitted) {
     return React.createElement('p', { className: 'stripe-loading', role: 'status' }, 'Payment submitted. Waiting for Stripe confirmation…');
@@ -80,21 +116,46 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
     return React.createElement('p', { className: 'stripe-loading', role: 'status' }, 'Loading secure payment options…');
   }
   if (checkoutState.type === 'error') {
-    return React.createElement('p', { className: 'stripe-error', role: 'alert' }, checkoutState.error.message);
+    const message = checkoutState.error?.message || 'The secure payment form could not be opened.';
+    return React.createElement('div', { className: 'stripe-recover' },
+      React.createElement('p', { className: 'stripe-error', role: 'alert' }, message),
+      onRestart ? React.createElement('button', {
+        className: 'btn green wide pay-secure',
+        type: 'button',
+        onClick: () => { onRestart(message); },
+      }, 'Start A New Payment Form') : null);
+  }
+
+  const checkout = checkoutState.checkout;
+
+  function incompleteMessage() {
+    if (loadError) return loadError;
+    if (elementEmpty) return 'Enter your card details to continue.';
+    return 'Some details are missing or invalid. Check the highlighted fields and try again.';
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!checkoutState.checkout.canConfirm) {
-      setErrorMessage('Enter your payment details before paying.');
+    setTouched(true);
+    if (!checkout.canConfirm) {
+      const message = incompleteMessage();
+      setHint(message);
+      reportCheckoutProblem('incomplete', null, message);
       return;
     }
     setSubmitting(true);
     setErrorMessage('');
+    setHint('');
     try {
-      const result = await checkoutState.checkout.confirm({ returnUrl, redirect: 'if_required' });
+      const result = await checkout.confirm({ returnUrl, redirect: 'if_required' });
       if (result.type === 'error') {
-        const message = result.error.message || 'The payment could not be completed. Check your details and try again.';
+        const message = result.error?.message || 'The payment could not be completed. Check your details and try again.';
+        reportCheckoutProblem('confirm', result.error, message);
+        if (onRestart && RESTART_REASONS.test(message)) {
+          setErrorMessage(message);
+          onRestart(message);
+          return;
+        }
         setErrorMessage(message);
         onError(message);
         return;
@@ -103,6 +164,7 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
       await onComplete();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The payment could not be completed. Please try again.';
+      reportCheckoutProblem('confirm-throw', error, message);
       setErrorMessage(message);
       onError(message);
     } finally {
@@ -113,6 +175,7 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
   const payLabel = method === 'bank'
     ? 'Pay by Bank Transfer'
     : method === 'link' ? 'Pay with Stripe' : 'Pay Securely';
+  const visibleHint = hint || (touched && !checkout.canConfirm ? incompleteMessage() : '');
   return React.createElement('form', {
     className: 'stripe-payment-form',
     onSubmit: handleSubmit,
@@ -120,7 +183,21 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
   },
   React.createElement(PaymentElement, {
     options: { layout: 'tabs' },
+    onChange: (event) => {
+      setElementEmpty(event.empty !== false);
+      if (event.complete) {
+        setHint('');
+      }
+    },
+    onLoadError: (event) => {
+      const message = event?.error?.message
+        ? `The secure card form could not load: ${event.error.message}`
+        : 'The secure card form could not load. A content blocker or a network filter may be stopping Stripe; turn it off and reload this page.';
+      setLoadError(message);
+      reportCheckoutProblem('load', event?.error, message);
+    },
   }),
+  visibleHint ? React.createElement('p', { className: 'stripe-hint', role: 'alert' }, visibleHint) : null,
   errorMessage ? React.createElement('p', {
     className: 'stripe-error',
     role: 'alert',
@@ -128,7 +205,9 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, method }) {
   React.createElement('button', {
     className: 'btn green wide pay-secure',
     type: 'submit',
-    disabled: submitting || !checkoutState.checkout.canConfirm,
+    // Never disabled: a disabled button cannot explain itself, which is how a
+    // buyer ends up pressing Pay and seeing nothing happen.
+    disabled: submitting,
   },
   React.createElement('svg', {
     'aria-hidden': 'true',
@@ -148,6 +227,7 @@ export async function mountStripeCheckout(container, {
   method = 'card',
   onComplete,
   onError,
+  onRestart,
 }) {
   const stripe = await getStripe();
   if (!stripe) {
@@ -216,6 +296,7 @@ export async function mountStripeCheckout(container, {
     returnUrl: returnUrl.href,
     onComplete,
     onError,
+    onRestart,
   })));
   return () => root.unmount();
 }

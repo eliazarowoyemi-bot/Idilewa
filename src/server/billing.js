@@ -502,7 +502,10 @@ export function buildStripeCheckoutSessionParams({ attempt, quote, origin, strip
       },
     }],
     customer: stripeCustomerId,
-    billing_address_collection: 'required',
+    // The page collects the buyer's contact details itself and has no address
+    // field of its own, so the element must decide when an address is needed.
+    // A hard requirement it does not render leaves the form unconfirmable.
+    billing_address_collection: 'auto',
     client_reference_id: attempt.parent_user_id,
     metadata,
     subscription_data: { metadata },
@@ -569,6 +572,52 @@ async function createStripeCheckout(stripe, attempt, quote, origin, contact, pay
     dedupeKey: `checkout-started:${attempt.id}:${readCheckoutPaymentMethod(paymentMethod)}`,
   });
   return { clientSecret: session.client_secret, sessionId: session.id };
+}
+
+const CHECKOUT_STAGES = new Set(['incomplete', 'load', 'confirm', 'confirm-throw', 'mount', 'verify']);
+
+function readProblemText(value, limit) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, limit);
+}
+
+/**
+ * A buyer whose card form goes quiet cannot describe the failure, so the page
+ * reports the stage and Stripe's error code here. Only the stage and the code
+ * are kept — never a card detail, never the buyer's words.
+ */
+export async function checkoutErrorHandler(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return sendApiJson(res, 405, { error: 'Method not allowed.' });
+  }
+  let admin;
+  let profile;
+  try {
+    ({ admin, profile } = await requireAuthenticatedProfile(req, ['parent']));
+  } catch (error) {
+    return sendApiJson(res, error?.status || 401, { error: 'Sign in to report a checkout problem.' });
+  }
+  let body;
+  try {
+    body = readJsonBody(req);
+  } catch {
+    return sendApiJson(res, 400, { error: 'Invalid JSON body.' });
+  }
+  const stage = CHECKOUT_STAGES.has(body.stage) ? body.stage : 'confirm';
+  const code = readProblemText(body.code, 64) || stage;
+  const type = readProblemText(body.type, 40);
+  await recordActivityEvent(admin, {
+    actorId: profile.id,
+    actorRole: 'parent',
+    eventType: 'payment.checkout_failed',
+    entityType: 'payment',
+    entityId: code,
+    route: '/api/payments/checkout-error',
+    source: 'server',
+    metadata: { stage, code, errorType: type || null },
+  });
+  return sendApiJson(res, 202, { ok: true });
 }
 
 export async function checkoutHandler(req, res) {

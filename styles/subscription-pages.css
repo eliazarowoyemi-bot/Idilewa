@@ -242,7 +242,11 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
 .stripe-checkout > p { margin: 7px 0 16px; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .stripe-payment-form { display: grid; gap: 18px; }
 .stripe-payment-form .wide { margin-top: 2px; }
-.stripe-loading, .stripe-error { margin: 0; font-size: 14px; line-height: 1.5; }
+.stripe-loading, .stripe-error, .stripe-hint { margin: 0; font-size: 14px; line-height: 1.5; }
+/* A hint explains why the pay button did nothing, so it sits above the button
+   and uses the same weight as an error without pretending to be one. */
+.stripe-hint { color: #7a4a12; background: #fff8ec; border: 1px solid #f0dcb4; border-radius: 12px; padding: 10px 12px; }
+.stripe-recover { display: grid; gap: 12px; }
 .stripe-loading { color: var(--muted); }
 .stripe-error { color: #77371f; }
 .stripe-payment-form button:focus-visible { outline: 3px solid #1e6a3d; outline-offset: 3px; }

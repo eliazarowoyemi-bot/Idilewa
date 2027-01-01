@@ -28,6 +28,7 @@ export const ACTIVITY_EVENT_TYPES = Object.freeze([
   'tutoring.recording_started',
   'tutoring.recording_completed',
   'payment.checkout_started',
+  'payment.checkout_failed',
   'payment.succeeded',
   'payment.failed',
   'payment.refunded',

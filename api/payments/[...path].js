@@ -1,6 +1,7 @@
 import {
   bookingOptionsHandler,
   cancelSubscriptionHandler,
+  checkoutErrorHandler,
   checkoutHandler,
   configHandler,
   historyHandler,
@@ -16,6 +17,7 @@ const handlers = {
   config: configHandler,
   cancel: cancelSubscriptionHandler,
   checkout: checkoutHandler,
+  'checkout-error': checkoutErrorHandler,
   history: historyHandler,
   quote: quoteHandler,
   verify: verifyHandler,

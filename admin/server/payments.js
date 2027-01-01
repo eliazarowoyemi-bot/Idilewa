@@ -3,6 +3,7 @@ import { countRows, selectRows } from './supabase.js';
 const RANGE_DAYS = new Set([1, 7, 30, 90]);
 const PAYMENT_EVENTS = [
   'payment.checkout_started',
+  'payment.checkout_failed',
   'payment.succeeded',
   'payment.failed',
   'payment.refunded',

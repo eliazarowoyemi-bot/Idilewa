@@ -561,6 +561,13 @@ async function startCheckout() {
       amount: formatMoney(quote.chargeAmountMinorUnits, quote.chargeCurrency),
       onComplete: () => verifyReturn(session.sessionId),
       onError: (message) => showStatus(message, 'error', 'verify'),
+      // An expired or already-used Stripe session cannot be revived, so the
+      // page mints a fresh one instead of leaving a dead form on screen.
+      onRestart: (reason) => {
+        showStatus(reason ? `${reason} A new payment form has been prepared — please enter your card again.` : 'Preparing a new secure payment form…', 'error');
+        clearStripeForm();
+        if (parentReady && !checkoutComplete) void startCheckout();
+      },
     });
     if (requestedMethod !== paymentMethod || requestKey !== checkoutSessionKey(requestedMethod)) {
       // The parent picked another method while the form was mounting. Drop this
