@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +71,17 @@ test('the admin console has a safeguarding surface behind its own roles', () => 
   assert.match(server, /observerRoomUrl\(/, 'the console mints a signed observer link');
   assert.match(server, /familyUrl: `\$\{PUBLIC_ORIGIN\}\/lesson-room\?room=/, 'and names the link the family already holds');
   assert.match(server, /lesson_recording_notices/, 'and reads the recording trail');
+});
+
+test('the admin console documents its own safeguarding surface', async () => {
+  const readme = await readFile(new URL('../admin/README.md', import.meta.url), 'utf8');
+  assert.match(readme, /## Safeguarding \(Phase 6\)/);
+  assert.match(readme, /\| `GET \/api\/monitor` \|/, 'the route is in the API table');
+  assert.match(readme, /`ZOOM_OBSERVER_SECRET` must be the same/, 'both deployments are told to share the key');
+  assert.match(readme, /Confirm the deploy, do not assume it/, 'a stale console build is named as the failure mode');
+
+  const adminConfig = JSON.parse(read('admin/vercel.json'));
+  assert.equal(adminConfig.rewrites, undefined, 'the catch-all serves /api/*; a health rewrite would swallow it');
 });
 
 test('both deployments read the same observer secret', () => {

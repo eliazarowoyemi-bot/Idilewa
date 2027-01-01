@@ -117,6 +117,12 @@ npm install
 npm run build
 ```
 
+7. Confirm the deploy, do not assume it. `admin/vercel.json` has no `/api/*` rewrite; the
+   catch-all `api/[...path].js` serves every route, `/api/health` included. Check the live
+   bundle by name: `curl -s https://admin.idilewa.com/assets/$(curl -s https://admin.idilewa.com/ | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1) | grep -c 'Monitor lesson'`
+   must print a number above zero once the Safeguarding screen has shipped. A zero means the
+   project is still serving an older build, whatever the dashboard badge says.
+
 ## API
 
 | Route | Access | Purpose |
@@ -139,8 +145,27 @@ npm run build
 | `GET /api/settings` | Super Admin | Read-only roles, policy and environment |
 | `GET /api/admins` | Super Admin | Admin allowlist |
 | `GET /api/audit` | Super Admin or Auditor | Append-only admin audit trail |
+| `GET /api/monitor` | Super Admin, Operations, Safeguarding or Auditor | Live lessons, observer links and recording notices |
+| `POST /api/monitor` | Super Admin, Operations, Safeguarding or Auditor | Mint a signed observer link for one lesson |
 
 Every admin view/action is written to `admin_audit_log`. `activity_events`, `system_events` and `admin_audit_log` reject UPDATE and DELETE at the database level.
+
+## Safeguarding (Phase 6)
+
+- The Safeguarding screen lists lessons from the last 1, 7, 30 or 90 days with their state, whether
+  the safeguarding email left the server, a signed observer link and the family's own room link.
+- "Monitor lesson" posts to `/api/monitor` and opens `https://idilewa.com/lesson-room?room=<id>&watch=<token>`
+  in a new tab. The token is an HMAC over the room and a label, signed with `ZOOM_OBSERVER_SECRET`, valid
+  for six hours and for that one lesson. Nothing else about the room is in the link.
+- `ZOOM_OBSERVER_SECRET` must be the same 32+ character value in the admin project and in the public
+  project, or the lesson room refuses the observer.
+- The observer joins with their camera off and their microphone muted, and the room hides Zoom's video
+  control from them. Their signature is participant-only, so the browser cannot promote them to host.
+- "Copy family link" copies the plain `/lesson-room?room=<id>` the guardian already received, for support
+  to resend when the email was lost.
+- The recording trail lists Zoom's `recording.*` webhooks with a link to the cloud recording.
+- The screen is read-only apart from minting an observer link, and every view writes `admin.view` with
+  resource type `safeguarding`.
 
 ## Isolation
 
