@@ -28,7 +28,8 @@ corner with the lesson topic, a "Recording for safeguarding" badge and, for an o
 - **Participant** — the learner the meeting names, the learner's own invited address when the lesson
   was created before their sign-in existed, or the guardian address the invitation was sent to.
   Any other account, including an unrelated tutor, is refused.
-- **Observer** — a signed admin link (see below). No learner profile is needed.
+- **Observer** — a signed watch link minted on the safeguarding desk at `idilewa.com/safeguarding`
+  (see below). No learner profile is needed.
 
 The response carries the SDK key, the signature, the meeting number, the passcode, the display name
 and the role. It never carries `start_url`, `join_url`, the tutor id or the SDK secret.
@@ -38,10 +39,9 @@ and the role. It never carries `start_url`, `join_url`, the tutor id or the SDK 
 - The tutor creates a lesson (`POST /api/dashboard/educator`, action `create-zoom-meeting`). The
   family gets the room link, and **safeguarding gets a copy** addressed to `ADMIN_ALERT_EMAIL`
   (falling back to `SUPPORT_EMAIL`). That copy carries the same room link with `&watch=<token>`.
-- The token is an HMAC over the room and a label, signed with `ZOOM_OBSERVER_SECRET`. It is minted
-  by `src/server/zoomObserver.js` on idilewa.com and by `admin/server/zoomObserver.js` in the admin
-  console; `tests/zoomObserverToken.test.js` proves the two produce the same bytes. It lasts six
-  hours and opens one room.
+- The token is an HMAC over the room and a label, signed with `ZOOM_OBSERVER_SECRET`, minted by
+  `src/server/zoomObserver.js`. It lasts six hours and opens one room. A stolen link cannot reach
+  any other lesson, and the signing secret never leaves the server.
 - The observer lands straight in the meeting (no prejoin card), arrives muted, and the room hides
   Zoom's video control for them. The server still owns the real gate: their signature is
   participant-only, so nothing they do in the browser can make them host.
@@ -51,24 +51,43 @@ and the role. It never carries `start_url`, `join_url`, the tutor id or the SDK 
 - Zoom's recording webhooks (`recording.started`, `recording.completed`,
   `recording.transcript_completed`, `recording.paused`, `recording.resumed`, `recording.deleted`)
   write a row to `lesson_recording_notices`, record `tutoring.recording_started` /
-  `tutoring.recording_completed` in `activity_events`, and email safeguarding. The admin console
-  shows them under **Safeguarding → Recording notices** with a link to the recording.
-- The same screen copies the family's own room link, so support can resend it to a guardian who
-  lost the email. That link is the plain `/lesson-room?room=<id>`; only a signed-in member of that
+  `tutoring.recording_completed` in `activity_events`, and email safeguarding. The desk shows them
+  under **Recording notices** with a link to the cloud recording.
+- The same desk copies the family's own room link, so support can resend it to a guardian who lost
+  the email. That link is the plain `/lesson-room?room=<id>`; only a signed-in member of that
   lesson can open it.
+
+## The safeguarding desk lives on idilewa.com
+
+`idilewa.com/safeguarding` is the team's surface. It is an ordinary page of the site, not a screen
+of the separate admin console, because the meeting, the room and the recordings are all on
+idilewa.com.
+
+- `GET /api/monitor?days=1|7|30|90` returns lessons running now or soon, the two links, and the
+  recording notices. `POST /api/monitor` with `{ meetingId }` mints one fresh watch link.
+- Both routes are rewrites onto `api/dashboard/[...path].js`, so no new serverless function is
+  needed. `api/dashboard/[...path].js` dispatches `monitor`.
+- The gate is `src/server/safeguardingAccess.js`: a valid bearer token **and** an `active` row in
+  `admin_users` whose role is `super_admin`, `operations`, `safeguarding` or `auditor`. A signed-in
+  learner, parent or tutor gets 403, and the page says so.
+- Every visit writes `safeguarding.overview_viewed` and every watch writes
+  `safeguarding.lesson_watched` to `admin_audit_log`, with the hashed address and the user agent.
+  A failed audit write is logged and swallowed so it can never block a watch.
+- The desk is not linked from public navigation. Share the URL with the team; the page hides
+  itself from search engines with `noindex`.
 
 ## Environment
 
-Both deployments need the observer secret; everything else lives on idilewa.com only.
+Only idilewa.com needs these now; the safeguarding desk is a page of the same site.
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `ZOOM_MEETING_SDK_KEY` / `ZOOM_MEETING_SDK_SECRET` | idilewa.com | Meeting SDK app credentials used to sign a join. Falls back to `ZOOM_SDK_KEY` / `ZOOM_SDK_SECRET`. |
 | `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` | idilewa.com | Server-to-Server OAuth that creates and updates the meetings. |
 | `ZOOM_WEBHOOK_SECRET_KEY` | idilewa.com | Verifies `POST /api/zoom/webhook`. Also accepts `ZOOM_WEBHOOK_SECRET_TOKEN`. |
-| `ZOOM_OBSERVER_SECRET` | idilewa.com **and** admin.idilewa.com | Signs the observer links. At least 32 characters, identical in both projects. |
+| `ZOOM_OBSERVER_SECRET` | idilewa.com | Signs the watch links. At least 32 characters. |
 | `ADMIN_ALERT_EMAIL` | idilewa.com | Safeguarding inbox for the observer link and the recording notices. Falls back to `SUPPORT_EMAIL`. |
-| `ADMIN_CONSOLE_URL` | idilewa.com | Link printed in those emails. Defaults to `https://admin.idilewa.com`. |
+| `ADMIN_CONSOLE_URL` | idilewa.com | Console link printed in those emails. Defaults to `https://admin.idilewa.com`. |
 | `ZOOM_AUTO_RECORDING` | idilewa.com | `cloud` (default) or `none`. |
 | `ZOOM_MEETING_SDK_VERSION` | idilewa.com | Pins the SDK build. Defaults to `6.10.5`. |
 
@@ -100,12 +119,13 @@ curl -s -o /dev/null -w '%{http_code}\n' "https://idilewa.com/api/zoom/session?r
 # An observer link opens the room, not a Zoom page.
 curl -s -I "https://idilewa.com/lesson-room?room=<uuid>&watch=<token>" | head -1                 # 200
 
-# The console can mint the same link.
-curl -s -X POST https://admin.idilewa.com/api/monitor -H 'Content-Type: application/json' \
-  -d '{"meetingId":"<uuid>"}' --cookie "<admin session>"
+# The desk mints the same link for a signed-in safeguarding admin.
+curl -s -X POST https://idilewa.com/api/monitor -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H 'Content-Type: application/json' -d '{"meetingId":"<uuid>"}'
 ```
 
-`tests/zoomSdk.test.js`, `tests/zoomSession.test.js`, `tests/zoomObserverToken.test.js`,
+`tests/safeguardingConsole.test.js`, `tests/zoomSdk.test.js`, `tests/zoomSession.test.js`,
+`tests/zoomObserverToken.test.js`,
 `tests/zoomRecordingNotices.test.js`, `tests/zoomAdminNotices.test.js`,
 `tests/zoomMeetingRoom.test.js` and `tests/zoomEmbeddedWiring.test.js` cover the signature, the role
 matrix, the observer token, the recording trail, the room's rules and the deployment wiring.

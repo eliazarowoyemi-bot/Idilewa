@@ -108,7 +108,6 @@ h2 { font-size: 19px; letter-spacing: -0.02em; }
 .ghost-button { height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: #c4d6c9; font-size: 12px; font-weight: 650; }
 .ghost-button:hover { background: rgba(255,255,255,.07); }
 .ghost-button.small { height: 30px; padding: 0 9px; font-size: 11px; }
-.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .content { padding: clamp(24px, 4vw, 48px) clamp(18px, 3vw, 38px) 64px; max-width: 1540px; margin: 0 auto; }
 .page-stack { display: grid; gap: 24px; }
 .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }

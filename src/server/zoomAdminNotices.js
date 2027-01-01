@@ -1,9 +1,9 @@
 import { sendBrevoEmail } from './brevoEmail.js';
-import { createObserverToken, observerLinkConfigured } from './zoomObserver.js';
+import { observerRoomUrl } from './zoomObserver.js';
+
+export { OBSERVER_LABEL, observerRoomUrl } from './zoomObserver.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PUBLIC_ORIGIN = 'https://idilewa.com';
-export const OBSERVER_LABEL = 'Safeguarding team';
 
 /**
  * Safeguarding watches a lesson, so the notice goes to a person who is expected
@@ -28,18 +28,6 @@ export function adminConsoleUrl(env = process.env) {
   } catch {
     return 'https://admin.idilewa.com';
   }
-}
-
-/**
- * The link an admin opens to sit in on a lesson: the ordinary lesson room with a
- * signed observer token, so the meeting still happens inside idilewa.com and the
- * admin never needs a learner account.
- */
-export function observerRoomUrl(room, { env = process.env, label = OBSERVER_LABEL, now } = {}) {
-  if (!observerLinkConfigured(env)) return '';
-  const token = createObserverToken({ room, label, secret: env, now });
-  if (!token) return '';
-  return `${PUBLIC_ORIGIN}/lesson-room?room=${encodeURIComponent(room)}&watch=${encodeURIComponent(token)}`;
 }
 
 function escapeHtml(value) {

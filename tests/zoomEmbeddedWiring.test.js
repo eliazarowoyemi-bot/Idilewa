@@ -57,36 +57,39 @@ test('the recording notice table is service-role only', () => {
   assert.match(migration, /ADD COLUMN IF NOT EXISTS admin_notified_at/);
 });
 
-test('the admin console has a safeguarding surface behind its own roles', () => {
-  const api = read('admin/api/[...path].js');
-  assert.match(api, /path === 'monitor'/, 'the monitor route exists');
-  assert.match(api, /authenticate\(req, \['super_admin', 'operations', 'safeguarding', 'auditor'\]\)/);
-  const page = read('admin/src/main.jsx');
-  assert.match(page, /id: 'safeguarding'/);
-  assert.match(page, /<Safeguarding role=\{admin\.role\} \/>/);
-  assert.match(page, /Monitor lesson/);
-  assert.match(page, /Recording notices/);
-  assert.match(page, /Copy family link/, 'the child\'s own link is one press away for support');
-  const server = read('admin/server/monitor.js');
-  assert.match(server, /observerRoomUrl\(/, 'the console mints a signed observer link');
-  assert.match(server, /familyUrl: `\$\{PUBLIC_ORIGIN\}\/lesson-room\?room=/, 'and names the link the family already holds');
-  assert.match(server, /lesson_recording_notices/, 'and reads the recording trail');
+test('the safeguarding desk is a page of idilewa.com, behind the admin_users list', () => {
+  const page = read('safeguarding.html');
+  assert.match(page, /src="\.\/src\/safeguardingConsole\.js"/);
+  assert.match(read('src/standaloneAppRoutes.js'), /'safeguarding',/);
+
+  const access = read('src/server/safeguardingAccess.js');
+  assert.match(access, /admin_users/, 'the list is the only source of truth');
+  assert.doesNotMatch(access, /'finance'/, 'finance has no business in a child lesson');
+
+  const monitor = read('src/server/safeguardingMonitor.js');
+  assert.match(monitor, /observerRoomUrl\(/, 'the desk mints a signed watch link');
+  assert.match(monitor, /familyUrl: `\$\{PUBLIC_ORIGIN\}\/lesson-room\?room=/, 'and names the link the family already holds');
+  assert.match(monitor, /lesson_recording_notices/, 'and reads the recording trail');
+  assert.match(monitor, /admin_audit_log/, 'and writes down who watched');
+
+  const adminApp = read('admin/src/main.jsx');
+  assert.doesNotMatch(adminApp, /function Safeguarding\(/, 'the console no longer keeps a copy');
+  assert.doesNotMatch(read('admin/api/[...path].js'), /monitor/);
 });
 
-test('the admin console documents its own safeguarding surface', async () => {
+test('the admin console keeps no claim on the safeguarding desk', async () => {
   const readme = await readFile(new URL('../admin/README.md', import.meta.url), 'utf8');
-  assert.match(readme, /## Safeguarding \(Phase 6\)/);
-  assert.match(readme, /\| `GET \/api\/monitor` \|/, 'the route is in the API table');
-  assert.match(readme, /`ZOOM_OBSERVER_SECRET` must be the same/, 'both deployments are told to share the key');
-  assert.match(readme, /Confirm the deploy, do not assume it/, 'a stale console build is named as the failure mode');
+  assert.doesNotMatch(readme, /## Safeguarding \(Phase 6\)/, 'the desk lives on idilewa.com');
+  assert.doesNotMatch(readme, /\/api\/monitor/);
+  assert.match(readme, /Confirm the deploy, do not assume it/, 'a stale console build is still named as the failure mode');
 
   const adminConfig = JSON.parse(read('admin/vercel.json'));
   assert.equal(adminConfig.rewrites, undefined, 'the catch-all serves /api/*; a health rewrite would swallow it');
 });
 
-test('both deployments read the same observer secret', () => {
-  assert.match(read('src/server/zoomObserver.js'), /ZOOM_OBSERVER_SECRET/);
-  assert.match(read('admin/server/zoomObserver.js'), /ZOOM_OBSERVER_SECRET/);
-  // The observer email is sent by the public deployment, the button by the console.
-  assert.match(read('src/server/zoomAdminNotices.js'), /observerRoomUrl\(/);
+test('one observer secret, one signer', () => {
+  const observer = read('src/server/zoomObserver.js');
+  assert.match(observer, /ZOOM_OBSERVER_SECRET/);
+  assert.match(observer, /export function observerRoomUrl/, 'the link is built in one place');
+  assert.match(read('src/server/zoomAdminNotices.js'), /export \{ OBSERVER_LABEL, observerRoomUrl \}/, 'the email borrows it');
 });

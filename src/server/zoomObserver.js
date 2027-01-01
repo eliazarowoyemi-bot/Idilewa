@@ -6,10 +6,12 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
  * that a real admin asked for this room: a short-lived HMAC over the room and a
  * display label, signed with a secret both deployments hold.
  */
+const PUBLIC_ORIGIN = 'https://idilewa.com';
+export const OBSERVER_LABEL = 'Safeguarding team';
 const DEFAULT_TTL_SECONDS = 6 * 60 * 60;
 const MAX_TTL_SECONDS = 12 * 60 * 60;
 const MAX_LABEL_LENGTH = 60;
-const DEFAULT_LABEL = 'Safeguarding team';
+const DEFAULT_LABEL = OBSERVER_LABEL;
 
 function readSecret(secretOrEnv) {
   if (typeof secretOrEnv === 'string') return secretOrEnv.trim();
@@ -82,4 +84,16 @@ export function verifyObserverToken(token, { room = '', secret, now = Date.now()
   const wanted = typeof room === 'string' ? room.trim().toLowerCase() : '';
   if (wanted && claims.r !== wanted) return null;
   return { room: claims.r, label: observerLabel(claims.n), expiresAt: claims.exp * 1000 };
+}
+
+/**
+ * The link the safeguarding team opens: the ordinary lesson room with a signed
+ * observer token, so the meeting stays inside idilewa.com and the watcher never
+ * needs a learner account. Empty when no secret is configured.
+ */
+export function observerRoomUrl(room, { env = process.env, label = OBSERVER_LABEL, now } = {}) {
+  if (!observerLinkConfigured(env)) return '';
+  const token = createObserverToken({ room, label, secret: env, now });
+  if (!token) return '';
+  return `${PUBLIC_ORIGIN}/lesson-room?room=${encodeURIComponent(room)}&watch=${encodeURIComponent(token)}`;
 }

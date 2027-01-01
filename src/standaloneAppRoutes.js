@@ -68,6 +68,7 @@ export const standalonePages = new Set([
   'mathematics-champions',
   'onboarding',
   'privacy',
+  'safeguarding',
   'terms',
 ]);
 
