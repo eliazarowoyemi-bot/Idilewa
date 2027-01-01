@@ -43,6 +43,8 @@ export const EVENT_TYPES = Object.freeze([
   'tutoring.lesson_started',
   'tutoring.lesson_ended',
   'tutoring.feedback_submitted',
+  'tutoring.recording_started',
+  'tutoring.recording_completed',
   'payment.checkout_started',
   'payment.succeeded',
   'payment.failed',

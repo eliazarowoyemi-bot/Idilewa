@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { sendApiJson } from './authenticatedRequest.js';
+import { isZoomSdkConfigured, zoomAutoRecording } from './zoomSdk.js';
+import { observerLinkConfigured } from './zoomObserver.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SITE_ORIGIN = 'https://idilewa.com';
@@ -152,12 +154,17 @@ export default async function handler(req, res) {
   const isLearner = await callerIsLearner(admin, userId);
 
   // The room never hands out an external meeting link or passcode: the lesson
-  // itself happens inside idilewa.com.
+  // itself happens inside idilewa.com, in the embedded Zoom meeting.
   return sendApiJson(res, 200, {
     room: {
       isHost,
       isTutor,
       isLearner,
+      zoom: {
+        enabled: Boolean(meeting.zoom_meeting_id) && isZoomSdkConfigured(),
+        autoRecording: zoomAutoRecording() === 'cloud',
+        observers: observerLinkConfigured(),
+      },
       id: meeting.id,
       topic: meeting.topic,
       details: meeting.details,

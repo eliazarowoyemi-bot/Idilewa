@@ -3,6 +3,7 @@ import parentDashboardHandler from '../../src/server/dashboardParent.js';
 import childDashboardHandler from '../../src/server/dashboardChild.js';
 import learningCreditsHandler from '../../src/server/learningCreditsHandler.js';
 import lessonRoomHandler from '../../src/server/lessonRoom.js';
+import zoomSessionHandler from '../../src/server/zoomSessionHandler.js';
 import activityHandler from '../../src/server/activityHandler.js';
 import tutorMarketplaceHandler from '../../src/server/tutorMarketplace.js';
 import tutorVerificationHandler from '../../src/server/tutorVerification.js';
@@ -15,6 +16,7 @@ const handlers = {
   parent: parentDashboardHandler,
   child: childDashboardHandler,
   'lesson-room': lessonRoomHandler,
+  zoom: zoomSessionHandler,
   activity: activityHandler,
 };
 

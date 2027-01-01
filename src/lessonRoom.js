@@ -2280,6 +2280,15 @@ async function boot() {
     });
     return;
   }
+  // The lesson itself runs in the embedded Zoom meeting: Zoom draws the room,
+  // and this page stays idilewa.com from the first tap to the last. The older
+  // in-browser room below is the fallback for a deployment without the Meeting
+  // SDK credentials.
+  if (state.room.zoom?.enabled) {
+    const { mountZoomRoom } = await import('./zoomMeetingRoom.js');
+    await mountZoomRoom({ room: state.roomId, root: node });
+    return;
+  }
   state.me.name = (await suggestedName()) || 'Guest';
   void sessionAccessToken();
   state.phase = 'prejoin';

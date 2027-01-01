@@ -14,6 +14,7 @@ import { countRows, isConfigured, selectRows, signInWithPassword } from '../serv
 import { getPersonDetail, isPersonId, listPeople } from '../server/people.js';
 import { getLearningOverview } from '../server/learning.js';
 import { getTutoringOverview } from '../server/tutoring.js';
+import { getMonitorOverview, monitorLink } from '../server/monitor.js';
 import { getPaymentsOverview } from '../server/payments.js';
 import { getFamiliesOverview } from '../server/families.js';
 import { getAiVoiceOverview } from '../server/aiVoice.js';
@@ -204,6 +205,24 @@ async function aiVoice(req, res) {
   return sendJson(res, 200, result);
 }
 
+/** Safeguarding: live lessons, observer links and the recording trail. */
+async function monitor(req, res) {
+  const { admin } = await authenticate(req, ['super_admin', 'operations', 'safeguarding', 'auditor']);
+  if (req.method === 'POST') {
+    const body = await readJson(req);
+    const link = await monitorLink(body?.meetingId);
+    await recordAudit(admin, req, 'admin.action', {
+      resourceType: 'lesson_monitor',
+      resourceId: typeof body?.meetingId === 'string' ? body.meetingId : null,
+    });
+    return sendJson(res, 200, link);
+  }
+  const url = new URL(req.url || '/', 'https://admin.invalid');
+  const result = await getMonitorOverview({ days: url.searchParams.get('days') || 7 });
+  await recordAudit(admin, req, 'admin.view', { resourceType: 'lesson_monitor' });
+  return sendJson(res, 200, result);
+}
+
 async function security(req, res) {
   const { admin } = await authenticate(req, ['super_admin', 'auditor']);
   const result = await getSecurityOverview();
@@ -287,6 +306,7 @@ export default async function handler(req, res) {
     if (path === 'people' && req.method === 'GET') return await people(req, res);
     if (path === 'learning' && req.method === 'GET') return await learning(req, res);
     if (path === 'tutoring' && req.method === 'GET') return await tutoring(req, res);
+    if (path === 'monitor' && (req.method === 'GET' || req.method === 'POST')) return await monitor(req, res);
     if (path === 'payments' && req.method === 'GET') return await payments(req, res);
     if (path === 'families' && req.method === 'GET') return await families(req, res);
     if (path === 'ai-voice' && req.method === 'GET') return await aiVoice(req, res);

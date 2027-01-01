@@ -1,0 +1,118 @@
+# The Embedded Zoom Lesson Room
+
+The lesson happens inside `idilewa.com`. `/lesson-room?room=<id>` mounts the Zoom Meeting SDK
+(Client View) in the page, so nobody is handed to `zoom.us`, `app.zoom.us/wc` or a second window
+when a lesson starts.
+
+## The room on screen
+
+The Zoom Client View opens in **speaker view** (`defaultView: 'speaker'`, dark theme), which is the
+layout the design asks for: whoever is teaching fills the wide stage in the middle of the room and
+the other faces wait in the vertical rail at the top right. The Idilewa mark sits over the top-left
+corner with the lesson topic, a "Recording for safeguarding" badge and, for an observer, a
+"Monitoring, camera off and muted" badge. Zoom's meeting header is off
+(`showMeetingHeader: false`) so the brand bar is the only header.
+
+## Who is in the room
+
+| Role | Signature | Camera | Microphone | Record | Host tools |
+| --- | --- | --- | --- | --- | --- |
+| Tutor who owns the lesson | `role: 1` | yes | yes | yes | yes |
+| Learner / guardian | `role: 0` | yes | yes | no | no |
+| Safeguarding observer | `role: 0` | **no** | muted on arrival | no | no |
+
+`GET /api/zoom/session` decides the role on the server and returns one short-lived signature:
+
+- **Host** — the caller's id is the meeting's `educator_id`, or the `educator_id` on a
+  `lesson_bookings` row for that meeting.
+- **Participant** — the learner the meeting names, the learner's own invited address when the lesson
+  was created before their sign-in existed, or the guardian address the invitation was sent to.
+  Any other account, including an unrelated tutor, is refused.
+- **Observer** — a signed admin link (see below). No learner profile is needed.
+
+The response carries the SDK key, the signature, the meeting number, the passcode, the display name
+and the role. It never carries `start_url`, `join_url`, the tutor id or the SDK secret.
+
+## Safeguarding: the observer link and the recording
+
+- The tutor creates a lesson (`POST /api/dashboard/educator`, action `create-zoom-meeting`). The
+  family gets the room link, and **safeguarding gets a copy** addressed to `ADMIN_ALERT_EMAIL`
+  (falling back to `SUPPORT_EMAIL`). That copy carries the same room link with `&watch=<token>`.
+- The token is an HMAC over the room and a label, signed with `ZOOM_OBSERVER_SECRET`. It is minted
+  by `src/server/zoomObserver.js` on idilewa.com and by `admin/server/zoomObserver.js` in the admin
+  console; `tests/zoomObserverToken.test.js` proves the two produce the same bytes. It lasts six
+  hours and opens one room.
+- The observer lands straight in the meeting (no prejoin card), arrives muted, and the room hides
+  Zoom's video control for them. The server still owns the real gate: their signature is
+  participant-only, so nothing they do in the browser can make them host.
+- Meetings are created with `auto_recording: 'cloud'`, so Zoom records the lesson from the moment it
+  starts and shows its own recording notice. `ZOOM_AUTO_RECORDING=none` turns that off for an
+  account without cloud recording capacity.
+- Zoom's recording webhooks (`recording.started`, `recording.completed`,
+  `recording.transcript_completed`, `recording.paused`, `recording.resumed`, `recording.deleted`)
+  write a row to `lesson_recording_notices`, record `tutoring.recording_started` /
+  `tutoring.recording_completed` in `activity_events`, and email safeguarding. The admin console
+  shows them under **Safeguarding → Recording notices** with a link to the recording.
+
+## Environment
+
+Both deployments need the observer secret; everything else lives on idilewa.com only.
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `ZOOM_MEETING_SDK_KEY` / `ZOOM_MEETING_SDK_SECRET` | idilewa.com | Meeting SDK app credentials used to sign a join. Falls back to `ZOOM_SDK_KEY` / `ZOOM_SDK_SECRET`. |
+| `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` | idilewa.com | Server-to-Server OAuth that creates and updates the meetings. |
+| `ZOOM_WEBHOOK_SECRET_KEY` | idilewa.com | Verifies `POST /api/zoom/webhook`. Also accepts `ZOOM_WEBHOOK_SECRET_TOKEN`. |
+| `ZOOM_OBSERVER_SECRET` | idilewa.com **and** admin.idilewa.com | Signs the observer links. At least 32 characters, identical in both projects. |
+| `ADMIN_ALERT_EMAIL` | idilewa.com | Safeguarding inbox for the observer link and the recording notices. Falls back to `SUPPORT_EMAIL`. |
+| `ADMIN_CONSOLE_URL` | idilewa.com | Link printed in those emails. Defaults to `https://admin.idilewa.com`. |
+| `ZOOM_AUTO_RECORDING` | idilewa.com | `cloud` (default) or `none`. |
+| `ZOOM_MEETING_SDK_VERSION` | idilewa.com | Pins the SDK build. Defaults to `6.10.5`. |
+
+Adding or changing any of them needs a new deployment: Vercel injects variables at build time.
+
+## Zoom Marketplace
+
+1. **Meeting SDK app** — add a Meeting SDK app to the same account. Copy its Client ID and Client
+   Secret into `ZOOM_MEETING_SDK_KEY` / `ZOOM_MEETING_SDK_SECRET`. The SDK is only usable by users
+   outside your account once the app is published; publish it before a family outside the account
+   joins.
+2. **Server-to-Server OAuth app** — already used for meeting creation (`ZOOM_*` above). It needs the
+   meeting scopes it already has.
+3. **Feature → Cloud Recording** must be on for the account, and the account needs cloud recording
+   storage. Recording disclaimers are on by default and are what the child sees in the room.
+4. **Event subscriptions** — point the webhook at `https://idilewa.com/api/zoom/webhook`, subscribe
+   to `meeting.started`, `meeting.ended` and the `recording.*` events, and put the signing secret in
+   `ZOOM_WEBHOOK_SECRET_KEY`. The endpoint answers Zoom's `endpoint.url_validation` handshake.
+5. **Participant video off for observers** is a UI guarantee in this repo. If the account wants it
+   enforced at Zoom level too, the host can switch off "Start video" under Host tools → Participant
+   permissions during a lesson.
+
+## Verification
+
+```bash
+# The signature endpoint refuses an anonymous caller.
+curl -s -o /dev/null -w '%{http_code}\n' "https://idilewa.com/api/zoom/session?room=<uuid>"   # 401
+
+# An observer link opens the room, not a Zoom page.
+curl -s -I "https://idilewa.com/lesson-room?room=<uuid>&watch=<token>" | head -1                 # 200
+
+# The console can mint the same link.
+curl -s -X POST https://admin.idilewa.com/api/monitor -H 'Content-Type: application/json' \
+  -d '{"meetingId":"<uuid>"}' --cookie "<admin session>"
+```
+
+`tests/zoomSdk.test.js`, `tests/zoomSession.test.js`, `tests/zoomObserverToken.test.js`,
+`tests/zoomRecordingNotices.test.js`, `tests/zoomAdminNotices.test.js`,
+`tests/zoomMeetingRoom.test.js` and `tests/zoomEmbeddedWiring.test.js` cover the signature, the role
+matrix, the observer token, the recording trail, the room's rules and the deployment wiring.
+
+## Known constraints
+
+- No `Cross-Origin-Embedder-Policy` is set, so the SDK runs without `SharedArrayBuffer`. Video and
+  audio work; some optional features (certain virtual backgrounds) do not.
+- The SDK bundle, stylesheet and codec payload load from `https://source.zoom.us/<version>`; the
+  version is pinned and listed in the Content Security Policy in `vercel.json`. A new Zoom origin
+  must be added there.
+- The old in-browser room in `src/lessonRoom.js` remains as the fallback for a deployment without
+  Meeting SDK credentials; it is not used when the credentials are present.

@@ -73,8 +73,12 @@ test('a family account never sees tutor tools', () => {
   assert.match(appSource, /href="\/parents\.html#\/parent-dashboard"/);
 });
 
-test('Start Zoom meeting opens the host link and keeps the tutor route', () => {
+test('Start opens the lesson inside idilewa.com, and the Zoom host page is only a fallback', () => {
+  assert.match(appSource, /data-zoom-room-url/);
   assert.match(appSource, /data-zoom-start-url/);
-  assert.match(appSource, /event\.preventDefault\(\);[\s\S]*?const zoomUrl = zoomStartLink\.dataset\.zoomStartUrl[\s\S]*?window\.open\(zoomUrl, '_blank'\)/);
+  // The tutor lands in the embedded room in this tab: no second window, no trip
+  // to zoom.us while the lesson is meant to be happening here.
+  assert.match(appSource, /const roomUrl = zoomStartLink\.dataset\.zoomRoomUrl[\s\S]*?window\.location\.assign\(roomUrl\)/);
   assert.doesNotMatch(appSource, /window\.location\.assign\(zoomUrl\)/);
+  assert.match(appSource, /Start the lesson here/, 'the button says where it takes the tutor');
 });

@@ -1,4 +1,5 @@
 import { toZoomLocalStartTime, ZOOM_TIME_ZONE } from './zoomScheduling.js';
+import { zoomAutoRecording } from './zoomSdk.js';
 
 const ZOOM_TOKEN_URL = 'https://zoom.us/oauth/token';
 const ZOOM_MEETINGS_URL = 'https://api.zoom.us/v2/users/me/meetings';
@@ -135,10 +136,14 @@ export async function createZoomMeeting({
         duration: durationMinutes,
         timezone: ZOOM_TIME_ZONE,
         settings: {
+          // A lesson starts the moment the tutor joins it: no waiting room to
+          // admit one child and a safeguarding observer separately.
           join_before_host: false,
-          waiting_room: true,
+          waiting_room: false,
           mute_upon_entry: true,
-          auto_recording: 'none',
+          // Cloud recording is the safeguarding record of every lesson, so it
+          // starts with the meeting instead of relying on a host pressing record.
+          auto_recording: zoomAutoRecording(),
           // A classroom lesson is one meeting several learners join together.
           // No registration step, no personal meeting room, so the single join
           // link works for every invited child until the host admits them.

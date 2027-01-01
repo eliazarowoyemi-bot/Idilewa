@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
 import { recordActivityEvent } from './activityEvents.js';
+import { handleRecordingEvent, isRecordingEvent } from './zoomRecordingNotices.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -155,6 +156,19 @@ export async function zoomWebhookHandler(req, res) {
     .maybeSingle();
 
   if (!meeting) {
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Recording webhooks are the safeguarding trail: the meeting records itself in
+  // the cloud, and every recording event lands in the admin console.
+  if (isRecordingEvent(body.event)) {
+    await handleRecordingEvent({
+      admin,
+      meeting,
+      event: body.event,
+      object: body?.payload?.object,
+      req,
+    });
     return sendJson(res, 200, { ok: true });
   }
 

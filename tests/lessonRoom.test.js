@@ -314,7 +314,10 @@ test('the room learns who the host is from the server, not from the browser', ()
   assert.match(server, /\.select\('id,topic,details,learner_name,start_at,duration_minutes,join_url,meeting_password,started_at,ended_at,educator_id'\)/);
   // The host id decides the answer; it is never handed to the browser.
   assert.doesNotMatch(server, /educator_id:\s*meeting\.educator_id/);
-  assert.match(server, /isHost,\n      isTutor,\n      isLearner,\n      id: meeting\.id,/);
+  assert.match(server, /isHost,\n      isTutor,\n      isLearner,\n      zoom: \{/);
+  assert.match(server, /\n      id: meeting\.id,\n      topic: meeting\.topic,/);
+  // The room says whether the embedded meeting can open at all.
+  assert.match(server, /enabled: Boolean\(meeting\.zoom_meeting_id\) && isZoomSdkConfigured\(\)/);
 });
 
 test('a shared screen is the big picture, even with the camera off', () => {

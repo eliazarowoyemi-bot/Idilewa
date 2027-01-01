@@ -10,6 +10,12 @@ const NAV = [
   { id: 'people', label: 'People', note: 'Learners, parents, tutors' },
   { id: 'learning', label: 'Learning', note: 'Progress and practice' },
   { id: 'tutoring', label: 'Tutoring & Zoom', note: 'Lessons and meetings' },
+  {
+    id: 'safeguarding',
+    label: 'Safeguarding',
+    note: 'Watch live lessons',
+    roles: ['super_admin', 'operations', 'safeguarding', 'auditor'],
+  },
   { id: 'payments', label: 'Payments', note: 'Checkout and plans', financeOnly: true },
   { id: 'families', label: 'Families', note: 'Tasks and rewards' },
   { id: 'ai', label: 'AI & Voice', note: 'Providers and usage' },
@@ -87,6 +93,7 @@ function Icon({ name }) {
     people: 'M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m6-9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7-1a3 3 0 0 0 0-6',
     learning: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Zm0 0V3m4 5h8m-8 4h6',
     tutoring: 'M4 6h16v10H4V6Zm5 14h6m-3-4v4M8 10h8',
+    safeguarding: 'M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Zm-2.5 9.5 2 2 4-4',
     payments: 'M3 6h18v12H3V6Zm0 4h18M7 15h3',
     families: 'M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z',
     ai: 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M18 6l-2 2M8 16l-2 2m8-8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
@@ -1245,6 +1252,155 @@ function Tutoring() {
 }
 
 
+function Safeguarding({ role }) {
+  const [days, setDays] = useState(7);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [opening, setOpening] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError('');
+    api(`monitor?days=${days}`)
+      .then((payload) => { if (live) setData(payload); })
+      .catch((requestError) => { if (live) setError(requestError.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [days]);
+
+  async function openRoom(lesson) {
+    setOpening(lesson.id);
+    setNotice('');
+    try {
+      const link = await api('monitor', {
+        method: 'POST',
+        body: JSON.stringify({ meetingId: lesson.id }),
+      });
+      // A new tab keeps the console in place while the lesson plays.
+      window.open(link.url, '_blank', 'noopener');
+      setNotice(`Opened the observer room for ${lesson.topic}. Your camera and microphone stay off.`);
+    } catch (requestError) {
+      setNotice(requestError.message);
+    } finally {
+      setOpening('');
+    }
+  }
+
+  if (error) return <SetupNotice error={error} />;
+  if (!data && loading) return <div className="loading-grid"><span /><span /><span /><span /></div>;
+
+  const personName = (person, fallback) => person?.name || fallback;
+  const lessonRows = (rows) => (
+    <div className="table-wrap">
+      <table>
+        <thead><tr><th>When</th><th>Lesson</th><th>Tutor</th><th>Learner</th><th>State</th><th>Room</th></tr></thead>
+        <tbody>
+          {rows.map((lesson) => (
+            <tr key={lesson.id}>
+              <td>{formatDate(lesson.startAt)}</td>
+              <td><strong>{lesson.topic}</strong><br /><span className="muted">{lesson.durationMinutes} min</span></td>
+              <td>{personName(lesson.tutor, 'Unknown tutor')}</td>
+              <td>{personName(lesson.learner, lesson.learnerName)}</td>
+              <td><span className="status-chip">{lesson.state}</span></td>
+              <td>
+                <button
+                  type="button"
+                  className="ghost-button small"
+                  onClick={() => openRoom(lesson)}
+                  disabled={opening === lesson.id || !lesson.monitorable}
+                >
+                  {opening === lesson.id ? 'Opening…' : 'Monitor lesson'}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Phase 6 · Safeguarding</p>
+          <h1>Sit in on a live lesson, and read the recording trail.</h1>
+          <p className="muted">
+            Every lesson records itself in the Zoom cloud. The observer room opens inside idilewa.com with your camera off and your
+            microphone muted, so you can see and hear the lesson without joining it.
+          </p>
+        </div>
+        <label className="range-control">
+          <span>Recordings from</span>
+          <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            {RANGE_OPTIONS.map((range) => <option key={range.days} value={range.days}>{range.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {data?.observersConfigured === false && (
+        <p className="setup-notice">
+          <strong>Observer links are not configured.</strong>
+          <span>Add ZOOM_OBSERVER_SECRET to the admin console and to idilewa.com, then redeploy both.</span>
+        </p>
+      )}
+
+      {notice && <p className="muted">{notice}</p>}
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div><p className="eyebrow">Happening now</p><h2>Live lessons</h2></div>
+          <span className="muted">{data?.live?.length || 0} in the room</span>
+        </div>
+        {data?.live?.length ? lessonRows(data.live) : <Empty text="No lesson is running right now." />}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div><p className="eyebrow">Next on the calendar</p><h2>Starting soon</h2></div>
+        </div>
+        {data?.upcoming?.length ? lessonRows(data.upcoming) : <Empty text="No lesson starts in the next few hours." />}
+      </section>
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div><p className="eyebrow">Recording trail</p><h2>Recording notices</h2></div>
+          <span className="muted">Arrives automatically from Zoom</span>
+        </div>
+        {data?.recordings?.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Received</th><th>Event</th><th>Lesson</th><th>Learner</th><th>Recording</th></tr></thead>
+              <tbody>
+                {data.recordings.map((recording) => (
+                  <tr key={recording.id}>
+                    <td>{formatDate(recording.createdAt)}</td>
+                    <td><span className="status-chip">{recording.event}</span></td>
+                    <td><strong>{recording.topic}</strong><br /><span className="muted">{recording.durationMinutes ? `${recording.durationMinutes} min` : '—'}</span></td>
+                    <td>{recording.learnerName}</td>
+                    <td>
+                      {recording.shareUrl || recording.playUrl
+                        ? <a href={recording.shareUrl || recording.playUrl} target="_blank" rel="noopener noreferrer">Open recording</a>
+                        : <span className="muted">Link arrives with the webhook</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty text="Zoom has not reported a recording in this range." />}
+      </section>
+
+      <p className="muted">
+        Signed in as {roleLabel(role)}. Observer links are signed for this lesson only and expire after six hours.
+      </p>
+    </div>
+  );
+}
+
 function Payments({ role }) {
   const canSeePayments = ['super_admin', 'finance'].includes(role);
   const [days, setDays] = useState(30);
@@ -2055,6 +2211,8 @@ function Shell({ admin, onLogout }) {
           ? <Learning />
           : active === 'tutoring'
             ? <Tutoring />
+            : active === 'safeguarding'
+              ? <Safeguarding role={admin.role} />
             : active === 'payments'
               ? <Payments role={admin.role} />
               : active === 'families'

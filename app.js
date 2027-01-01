@@ -8640,7 +8640,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       const live = Boolean(lesson.startedAt) && !lesson.endedAt;
       return `<article class="id-tutor-zoom-lesson">
       <div class="id-tutor-zoom-lesson-copy"><strong>${esc(lesson.topic || 'Idilewa lesson')}</strong><small>${esc(lesson.learner ? `${lesson.learner} · ` : '')}${esc(formatZoomLessonTime(lesson.startAt))} · ${Number(lesson.durationMinutes) || 30} min</small><small class="id-tutor-zoom-status${live ? ' is-live' : ''}">${esc(zoomLessonStatusText(lesson))}</small>${lesson.roomUrl ? `<small><a class="id-tutor-zoom-room" href="${esc(lesson.roomUrl)}" target="_blank" rel="noopener">Open lesson room</a></small>` : ''}</div>
-      <div class="id-tutor-zoom-lesson-actions">${hasFamily ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">${icon('send', 15)} <span>Email the link to children</span></button>` : '<span class="id-tutor-zoom-hint">Tick a child when you create the meeting to email the link.</span>'}<button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start</button></div>
+      <div class="id-tutor-zoom-lesson-actions">${hasFamily ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">${icon('send', 15)} <span>Email the link to children</span></button>` : '<span class="id-tutor-zoom-hint">Tick a child when you create the meeting to email the link.</span>'}<button type="button" class="id-tutor-primary" data-zoom-start data-zoom-room-url="${esc(lesson.roomUrl || '')}" data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start lesson</button></div>
     </article>`;
     }).join('')}</div></div>`;
   }
@@ -8765,8 +8765,8 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         ${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<div><dt>Emailed to</dt><dd>${esc(lesson.recipients.join(', '))}${lesson.emailSent ? ' · each got their own copy' : ' · email not sent'}</dd></div>` : ''}${Array.isArray(lesson.withoutEmail) && lesson.withoutEmail.length ? `<div><dt>No email yet</dt><dd>${esc(lesson.withoutEmail.map((entry) => entry.name || 'Learner').join(', '))} — ask the guardian to add one</dd></div>` : ''}
         <div><dt>Your copy</dt><dd>${lesson.tutorEmailSent ? 'Sent to your email' : 'Not sent'}</dd></div>
       </dl>
-      <p class="zoom-lesson-waiting"><span class="zoom-lesson-waiting-dot" aria-hidden="true"></span> Waiting for others to join. The lesson starts when you click Start as host.</p>
-      <div class="zoom-lesson-actions">${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">${icon('send', 15)} <span>Email the link again</span></button>` : ''}<button type="button" class="id-tutor-secondary" data-action="close-modal">Done</button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start as host ${icon('arrow', 15)}</button></div>
+      <p class="zoom-lesson-waiting"><span class="zoom-lesson-waiting-dot" aria-hidden="true"></span> Waiting for others to join. The lesson opens in the Idilewa room when you press Start the lesson here.</p>
+      <div class="zoom-lesson-actions">${Array.isArray(lesson.recipients) && lesson.recipients.length ? `<button type="button" class="id-tutor-secondary" data-action="send-zoom-meeting-email" data-meeting-id="${esc(lesson.meetingId)}" data-zoom-meeting-id="${esc(lesson.zoomMeetingId || lesson.id)}">${icon('send', 15)} <span>Email the link again</span></button>` : ''}<button type="button" class="id-tutor-secondary" data-action="close-modal">Done</button><button type="button" class="id-tutor-primary" data-zoom-start data-zoom-room-url="${esc(lesson.roomUrl || '')}" data-zoom-start-url="${esc(lesson.startUrl || lesson.joinUrl)}">Start the lesson here ${icon('arrow', 15)}</button></div>
       <p class="zoom-host-fallback">Each invited child got the meeting link in their own inbox, and their guardian got a copy. The link also shows on their dashboards.</p>
     </section></div>`;
   }
@@ -10181,15 +10181,21 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }
     const zoomStartLink = event.target.closest('[data-zoom-start]');
     if (zoomStartLink) {
-      // Open the Zoom host page ourselves. The tutor portal never changes route
-      // when a tutor starts a meeting.
       event.preventDefault();
+      // The lesson happens in the Idilewa room, so the tutor is taken there in
+      // this tab. The Zoom host page is only a fallback for a lesson saved
+      // before the room existed.
+      const roomUrl = zoomStartLink.dataset.zoomRoomUrl || '';
       const zoomUrl = zoomStartLink.dataset.zoomStartUrl || zoomStartLink.getAttribute('href') || '';
       closeModal();
+      if (roomUrl) {
+        window.location.assign(roomUrl);
+        return;
+      }
       if (zoomUrl) {
         const zoomWindow = window.open(zoomUrl, '_blank');
         if (zoomWindow) zoomWindow.opener = null;
-        else showToast('Allow pop-ups for this site, or copy the meeting link and open Zoom yourself.', 'error');
+        else showToast('Allow pop-ups for this site, or open the lesson room from your dashboard.', 'error');
       }
       return;
     }

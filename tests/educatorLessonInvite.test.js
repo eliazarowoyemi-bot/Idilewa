@@ -253,7 +253,11 @@ test('one meeting is created for several children and every child is emailed at 
 
     const meeting = backend.state.zoomCreates[0];
     assert.equal(meeting.type, 2);
-    assert.equal(meeting.settings.waiting_room, true);
+    // No admission step: the child, the tutor and the safeguarding observer all
+    // reach one lesson without the tutor stopping to admit each of them.
+    assert.equal(meeting.settings.waiting_room, false);
+    assert.equal(meeting.settings.join_before_host, false, 'the room opens when the tutor arrives');
+    assert.equal(meeting.settings.auto_recording, 'cloud', 'the lesson records itself for safeguarding');
     assert.equal(meeting.settings.approval_type, 2, 'no registration step blocks the second child');
     assert.equal(meeting.settings.use_pmi, false);
     assert.match(meeting.topic, /Ada/);

@@ -9,6 +9,7 @@ import { buildLearnerAnalytics } from './dashboardData.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { listRegisteredFamilies } from './familyDirectory.js';
 import { createZoomMeeting } from './zoom.js';
+import { sendAdminLessonInvite } from './zoomAdminNotices.js';
 import { recordActivityEvent, recordRecentSignIn } from './activityEvents.js';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
@@ -860,6 +861,18 @@ export default async function handler(req, res) {
         profile.email,
         { roomUrl, startUrl: zoomMeeting.start_url, sentTo: emailResult.recipients },
       );
+      // Safeguarding receives the same room link, signed for an observer who can
+      // watch and listen but has no camera of their own.
+      const adminInvite = await sendAdminLessonInvite({
+        meeting: {
+          id: persistedId,
+          topic: lessonTitle,
+          learnerName: learnerName || 'Learner',
+          startAt: startAt.toISOString(),
+          durationMinutes,
+        },
+        roomUrl,
+      });
       return sendApiJson(res, 200, {
         zoomMeeting,
         meetingId: persistedId,
@@ -868,6 +881,7 @@ export default async function handler(req, res) {
         failedRecipients: emailResult.failed,
         emailSent: emailResult.sent,
         tutorEmailSent: tutorEmailResult.sent,
+        adminNotified: adminInvite.sent,
         joinerCount,
         audience: audience.map((entry) => ({ childId: entry.childId, name: entry.name })),
         withoutEmail,
@@ -924,12 +938,23 @@ export default async function handler(req, res) {
         profile.email,
         { roomUrl, startUrl: meeting.start_url, sentTo: emailResult.recipients },
       );
+      const adminInvite = await sendAdminLessonInvite({
+        meeting: {
+          id: meeting.id,
+          topic: meeting.topic,
+          learnerName: meeting.learner_name || 'Learner',
+          startAt: meeting.start_at,
+          durationMinutes: meeting.duration_minutes,
+        },
+        roomUrl,
+      });
       return sendApiJson(res, 200, {
         sent: emailResult.sent,
         recipients: emailResult.recipients,
         failedRecipients: emailResult.failed,
         roomUrl,
         tutorEmailSent: tutorEmailResult.sent,
+        adminNotified: adminInvite.sent,
       });
     }
 
