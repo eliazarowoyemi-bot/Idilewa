@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { GuardianConsentError, readJsonBody, sendApiFailure, sendApiJson } from './authenticatedRequest.js';
 import { requireSafeguardingAdmin } from './safeguardingAccess.js';
 import { observerLinkConfigured, observerRoomUrl } from './zoomObserver.js';
-import { isZoomSdkConfigured } from './zoomSdk.js';
+import { isZoomSdkConfigured, readZoomSdkCredentials } from './zoomSdk.js';
 
 const PUBLIC_ORIGIN = 'https://idilewa.com';
 const RANGE_DAYS = new Set([1, 7, 30, 90]);
@@ -36,6 +36,12 @@ export function isWatchable(row, now = new Date()) {
   const start = new Date(row.start_at).getTime();
   if (!Number.isFinite(start)) return true;
   return start >= now.getTime() - MONITOR_WINDOW_HOURS * 60 * 60 * 1000;
+}
+
+export function sdkKeyReusesServerClientId(env = process.env) {
+  const clientId = typeof env?.ZOOM_CLIENT_ID === 'string' ? env.ZOOM_CLIENT_ID.trim() : '';
+  const credentials = readZoomSdkCredentials(env);
+  return Boolean(clientId && credentials && credentials.sdkKey === clientId);
 }
 
 function personRef(row) {
@@ -125,6 +131,11 @@ export async function getSafeguardingOverview(admin, { days = 7, now = new Date(
     generatedAt: now.toISOString(),
     observersConfigured: observerLinkConfigured(env),
     meetingRoomConfigured: isZoomSdkConfigured(env),
+    // The Server-to-Server OAuth client creates meetings; the Meeting SDK app
+    // joins them. They are two different apps, and their secrets are not
+    // interchangeable. Catching the copy-paste here is cheaper than a room that
+    // only fails once a child is waiting in it.
+    sdkKeyReusesServerClientId: sdkKeyReusesServerClientId(env),
     live: lessons.filter((lesson) => lesson.state === 'live' || lesson.state === 'waiting'),
     upcoming: lessons.filter((lesson) => lesson.state === 'scheduled'),
     recordings: (Array.isArray(noticeResult.data) ? noticeResult.data : []).map(recordingNoticeView),

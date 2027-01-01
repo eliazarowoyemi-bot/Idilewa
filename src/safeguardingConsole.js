@@ -118,12 +118,12 @@ function rangeBar() {
     </div>`;
 }
 
-function readinessRow(label, ready, fix) {
+function readinessRow(label, ready, fix, state = '') {
   return `
     <li class="sg-ready${ready ? ' is-ok' : ' is-missing'}">
       <span class="sg-ready__label">${escapeHtml(label)}</span>
-      <span class="sg-ready__state">${ready ? 'Ready' : 'Missing'}</span>
-      ${ready ? '' : `<span class="sg-ready__fix">${escapeHtml(fix)}</span>`}
+      <span class="sg-ready__state">${escapeHtml(state || (ready ? 'Ready' : 'Missing'))}</span>
+      ${ready && !state ? '' : `<span class="sg-ready__fix">${escapeHtml(fix)}</span>`}
     </li>`;
 }
 
@@ -131,7 +131,9 @@ function readinessRow(label, ready, fix) {
 function readiness(overview) {
   return `
     <ul class="sg-readiness" aria-label="Zoom readiness">
-      ${readinessRow('Lesson room', overview.meetingRoomConfigured, 'Add ZOOM_MEETING_SDK_KEY and ZOOM_MEETING_SDK_SECRET to this deployment, then redeploy.')}
+      ${overview.sdkKeyReusesServerClientId
+        ? readinessRow('Lesson room', false, 'ZOOM_MEETING_SDK_KEY holds the OAuth client id. Zoom needs a Meeting SDK app, which has its own key and secret; copy those instead.', 'Wrong key')
+        : readinessRow('Lesson room', overview.meetingRoomConfigured, 'Add ZOOM_MEETING_SDK_KEY and ZOOM_MEETING_SDK_SECRET to this deployment. They come from a Meeting SDK app, not the OAuth client, then redeploy.')}
       ${readinessRow('Watch links', overview.observersConfigured, 'Add ZOOM_OBSERVER_SECRET to this deployment, then redeploy. The family link still works.')}
     </ul>`;
 }

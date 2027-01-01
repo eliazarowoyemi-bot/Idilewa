@@ -194,6 +194,15 @@ test('the overview shows who, when and the two links, and nothing private', asyn
   assert.equal(ended, undefined, 'a lesson that ended is history, not a live row');
 });
 
+test('an OAuth client id borrowed as the SDK key is named as the mistake it is', async () => {
+  const { sdkKeyReusesServerClientId } = await import('../src/server/safeguardingMonitor.js');
+  const clientId = 'aBcDeFgHiJkLmNoPqRsTuV';
+  assert.equal(sdkKeyReusesServerClientId({ ZOOM_CLIENT_ID: clientId, ZOOM_MEETING_SDK_KEY: clientId, ZOOM_MEETING_SDK_SECRET: 'x' }), true);
+  assert.equal(sdkKeyReusesServerClientId({ ZOOM_CLIENT_ID: clientId, ZOOM_MEETING_SDK_KEY: 'sdk-own-key', ZOOM_MEETING_SDK_SECRET: 'x' }), false);
+  assert.equal(sdkKeyReusesServerClientId({ ZOOM_CLIENT_ID: clientId }), false, 'no SDK pair is a different problem');
+  assert.equal(sdkKeyReusesServerClientId({ ZOOM_MEETING_SDK_KEY: clientId, ZOOM_MEETING_SDK_SECRET: 'x' }), false);
+});
+
 test('a missing observer secret is reported instead of shipping a dead link', async () => {
   const { getSafeguardingOverview } = await import('../src/server/safeguardingMonitor.js');
   const admin = fakeAdmin({
