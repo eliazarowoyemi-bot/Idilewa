@@ -123,6 +123,18 @@ Add all of them in Vercel → the `idilewa` project → *Settings → Environmen
 
 ## Verification
 
+The deployment says what it can do, in booleans, without signing in:
+
+```bash
+curl -s https://idilewa.com/api/zoom/ready
+# {"meetingApi":true,"meetingRoom":true,"watchLinks":true,"sdkKeyIsOAuthClientId":false,
+#  "cloudRecording":true,"webhookSigning":true,"sdkVersion":"6.10.5"}
+```
+
+`meetingRoom: false` means the embedded meeting has no credentials. `sdkKeyIsOAuthClientId: true`
+means `ZOOM_MEETING_SDK_KEY` holds the OAuth client id, which Zoom will refuse with
+"Signature is invalid". Neither value is a secret; no key, room or email appears in the answer.
+
 ```bash
 # The signature endpoint refuses an anonymous caller.
 curl -s -o /dev/null -w '%{http_code}\n' "https://idilewa.com/api/zoom/session?room=<uuid>"   # 401

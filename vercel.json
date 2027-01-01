@@ -178,6 +178,10 @@
       "destination": "/api/dashboard/monitor"
     },
     {
+      "source": "/api/zoom/ready",
+      "destination": "/api/dashboard/zoom-ready"
+    },
+    {
       "source": "/api/zoom/session",
       "destination": "/api/dashboard/zoom"
     },

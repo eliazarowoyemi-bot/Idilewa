@@ -23,13 +23,45 @@ test('the browser asks Idilewa for a signature through one small public route', 
   assert.match(router, /zoom: zoomSessionHandler/, 'the route rides the existing dashboard function');
 });
 
+test('the readiness probe answers with booleans and never with a secret', async () => {
+  const rewrites = new Map((JSON.parse(read('vercel.json')).rewrites || []).map(({ source, destination }) => [source, destination]));
+  assert.equal(rewrites.get('/api/zoom/ready'), '/api/dashboard/zoom-ready');
+
+  const { resolveRoute } = await import('../api/dashboard/[...path].js');
+  assert.equal(resolveRoute({ url: '/api/dashboard/zoom-ready' }), 'zoom-ready');
+
+  const { zoomReadiness } = await import('../src/server/zoomReadiness.js');
+  const env = {
+    ZOOM_ACCOUNT_ID: 'account-id',
+    ZOOM_CLIENT_ID: 'client-id',
+    ZOOM_CLIENT_SECRET: 'client-secret',
+    ZOOM_MEETING_SDK_KEY: 'client-id',
+    ZOOM_MEETING_SDK_SECRET: 'sdk-secret',
+    ZOOM_WEBHOOK_SECRET_TOKEN: 'webhook-secret',
+    ZOOM_OBSERVER_SECRET: 'o'.repeat(40),
+  };
+  const report = zoomReadiness(env);
+  assert.deepEqual(Object.keys(report).sort(), [
+    'cloudRecording', 'meetingApi', 'meetingRoom', 'sdkKeyIsOAuthClientId', 'sdkVersion', 'watchLinks', 'webhookSigning',
+  ]);
+  assert.equal(report.meetingApi, true);
+  assert.equal(report.webhookSigning, true, 'the token name Zoom shows is accepted');
+  assert.equal(report.watchLinks, true);
+  assert.equal(report.sdkKeyIsOAuthClientId, true, 'the borrowed client id is named');
+
+  const serialised = JSON.stringify(report);
+  for (const secret of ['account-id', 'client-id', 'client-secret', 'sdk-secret', 'webhook-secret', 'o'.repeat(40)]) {
+    assert.equal(serialised.includes(secret), false, 'no value leaves the server');
+  }
+});
+
 test('the meeting route rides the existing function instead of adding one', async () => {
   const { resolveRoute } = await import('../api/dashboard/[...path].js');
   assert.equal(resolveRoute({ url: '/api/dashboard/zoom' }), 'zoom');
   // The public URL collapses onto one segment, which is all the catch-all matches.
   const files = read('vercel.json').matchAll(/"source": "\/api\/zoom\/([a-z]+)"/g);
   for (const [, action] of files) {
-    assert.ok(['session', 'webhook'].includes(action), `${action} is a known Zoom URL`);
+    assert.ok(['session', 'webhook', 'ready'].includes(action), `${action} is a known Zoom URL`);
   }
 });
 
