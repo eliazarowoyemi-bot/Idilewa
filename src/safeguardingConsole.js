@@ -118,19 +118,26 @@ function rangeBar() {
     </div>`;
 }
 
-function setupWarnings(overview) {
-  const warnings = [];
-  if (!overview.meetingRoomConfigured) {
-    warnings.push('The meeting room has no Zoom key yet, so this deployment cannot open a lesson. Add ZOOM_MEETING_SDK_KEY and ZOOM_MEETING_SDK_SECRET, then redeploy.');
-  }
-  if (!overview.observersConfigured) {
-    warnings.push('Watch links have no signing secret yet. Add ZOOM_OBSERVER_SECRET, then redeploy. The family link still works.');
-  }
-  return warnings.map((line) => `<p class="sg-warn">${escapeHtml(line)}</p>`).join('');
+function readinessRow(label, ready, fix) {
+  return `
+    <li class="sg-ready${ready ? ' is-ok' : ' is-missing'}">
+      <span class="sg-ready__label">${escapeHtml(label)}</span>
+      <span class="sg-ready__state">${ready ? 'Ready' : 'Missing'}</span>
+      ${ready ? '' : `<span class="sg-ready__fix">${escapeHtml(fix)}</span>`}
+    </li>`;
+}
+
+/** What this deployment can actually do, so silence is never the only signal. */
+function readiness(overview) {
+  return `
+    <ul class="sg-readiness" aria-label="Zoom readiness">
+      ${readinessRow('Lesson room', overview.meetingRoomConfigured, 'Add ZOOM_MEETING_SDK_KEY and ZOOM_MEETING_SDK_SECRET to this deployment, then redeploy.')}
+      ${readinessRow('Watch links', overview.observersConfigured, 'Add ZOOM_OBSERVER_SECRET to this deployment, then redeploy. The family link still works.')}
+    </ul>`;
 }
 
 function stats(overview) {
-  const notice = setupWarnings(overview);
+  const notice = readiness(overview);
   return `
     <div class="sg-stats">
       <div class="sg-stat"><span class="sg-stat__value">${overview.live.length}</span><span class="sg-stat__label">Live or waiting now</span></div>

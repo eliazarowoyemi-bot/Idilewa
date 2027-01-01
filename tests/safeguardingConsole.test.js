@@ -106,6 +106,8 @@ test('the browser sends its bearer token and handles a closed door', () => {
   assert.match(page, /belongs to the safeguarding team/, 'a non-admin is told, not left guessing');
   assert.match(page, /data-sg-watch/, 'a watch button exists');
   assert.match(page, /Copy family link/);
+  assert.match(page, /readinessRow\('Lesson room'/, 'readiness is stated, not implied by silence');
+  assert.match(page, /readinessRow\('Watch links'/);
 });
 
 test('the gate needs a live admin_users row, not just a session', async () => {
