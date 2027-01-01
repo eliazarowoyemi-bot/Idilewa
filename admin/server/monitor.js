@@ -55,6 +55,8 @@ export function monitorLessonView(row, profileById, { now = new Date(), secret =
     durationMinutes: row.duration_minutes,
     startedAt: row.started_at,
     endedAt: row.ended_at,
+    // Whether the safeguarding email left the server when the lesson was made.
+    adminNotifiedAt: row.admin_notified_at || null,
     state,
     monitorable: state !== 'ended',
     // The link the family already received, for a guardian who lost the email.
@@ -90,7 +92,7 @@ export async function getMonitorOverview({ days = 7 } = {}) {
   const [lessonRows, noticeRows] = await Promise.all([
     selectRows(
       'educator_zoom_meetings',
-      `select=id,educator_id,child_id,topic,learner_name,start_at,duration_minutes,started_at,ended_at&start_at=gte.${encodeURIComponent(windowStart)}&order=start_at.asc&limit=50`,
+      `select=id,educator_id,child_id,topic,learner_name,start_at,duration_minutes,started_at,ended_at,admin_notified_at&start_at=gte.${encodeURIComponent(windowStart)}&order=start_at.asc&limit=50`,
     ),
     selectRows(
       'lesson_recording_notices',

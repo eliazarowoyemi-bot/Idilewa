@@ -161,3 +161,24 @@ export async function sendAdminRecordingNotice({
     return { sent: false, recipients };
   }
 }
+
+/**
+ * Marks the lesson as announced. The column is what the admin console reads to
+ * say whether safeguarding was told; a failed write costs the badge, not the
+ * lesson, so it is logged and swallowed.
+ */
+export async function markAdminNotified(admin, meetingId, invite) {
+  const id = typeof meetingId === 'string' ? meetingId.trim() : '';
+  if (!admin || !id || invite?.sent !== true) return false;
+  try {
+    const { error } = await admin
+      .from('educator_zoom_meetings')
+      .update({ admin_notified_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) throw error;
+    return true;
+  } catch (error) {
+    console.warn('[zoom/admin] The safeguarding stamp could not be stored.', { message: error?.message });
+    return false;
+  }
+}

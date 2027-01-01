@@ -1137,7 +1137,12 @@ function Tutoring() {
                     <td><strong>{lesson.topic}</strong><br /><span className="muted">{lesson.durationMinutes} min</span></td>
                     <td>{personName(lesson.tutor, 'Unassigned tutor')}</td>
                     <td>{personName(lesson.learner, lesson.learnerName)}</td>
-                    <td><span className="status-chip">{lesson.state}</span></td>
+                    <td>
+                <span className="status-chip">{lesson.state}</span>
+                {lesson.adminNotifiedAt
+                  ? <><br /><span className="muted">Safeguarding told</span></>
+                  : <><br /><span className="muted">Not announced</span></>}
+              </td>
                   </tr>
                 ))}
               </tbody>

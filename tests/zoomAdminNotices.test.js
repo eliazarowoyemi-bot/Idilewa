@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import {
   adminAlertRecipients,
+  markAdminNotified,
   adminConsoleUrl,
   buildAdminLessonEmail,
   buildRecordingNoticeEmail,
@@ -108,4 +109,30 @@ test('the webhook and the educator dashboard are wired to the notifier', async (
   const educator = await readFile(new URL('../src/server/dashboardEducator.js', import.meta.url), 'utf8');
   assert.equal((educator.match(/sendAdminLessonInvite\(/g) || []).length, 2, 'create and resend both tell safeguarding');
   assert.match(educator, /adminNotified: adminInvite\.sent/);
+});
+
+test('a lesson is stamped once safeguarding has been told, and a failed stamp is harmless', async () => {
+  const updates = [];
+  const admin = {
+    from(table) {
+      return {
+        update(patch) {
+          updates.push({ table, patch });
+          return { eq: async (column, value) => { updates.push({ column, value }); return { error: null }; } };
+        },
+      };
+    },
+  };
+  assert.equal(await markAdminNotified(admin, '6f1d6a3e-0e4e-4a4c-9d0e-3f3d6a5b7c11', { sent: true }), true);
+  assert.equal(updates[0].table, 'educator_zoom_meetings');
+  assert.ok(updates[0].patch.admin_notified_at);
+  assert.equal(updates[1].column, 'id');
+
+  assert.equal(await markAdminNotified(admin, 'x', { sent: false }), false, 'a failed email is not a stamp');
+  assert.equal(await markAdminNotified(admin, '', { sent: true }), false);
+
+  const broken = {
+    from: () => ({ update: () => ({ eq: async () => { throw new Error('permission denied'); } }) }),
+  };
+  assert.equal(await markAdminNotified(broken, '6f1d6a3e-0e4e-4a4c-9d0e-3f3d6a5b7c11', { sent: true }), false);
 });

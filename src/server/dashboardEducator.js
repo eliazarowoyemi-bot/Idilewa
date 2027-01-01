@@ -9,7 +9,7 @@ import { buildLearnerAnalytics } from './dashboardData.js';
 import { avatarUrlFor, signProfileAvatars } from './profileDirectory.js';
 import { listRegisteredFamilies } from './familyDirectory.js';
 import { createZoomMeeting } from './zoom.js';
-import { sendAdminLessonInvite } from './zoomAdminNotices.js';
+import { markAdminNotified, sendAdminLessonInvite } from './zoomAdminNotices.js';
 import { recordActivityEvent, recordRecentSignIn } from './activityEvents.js';
 import { sendBrevoEmail } from './brevoEmail.js';
 import { lessonRoomUrl } from './lessonRoom.js';
@@ -873,6 +873,7 @@ export default async function handler(req, res) {
         },
         roomUrl,
       });
+      await markAdminNotified(admin, persistedId, adminInvite);
       return sendApiJson(res, 200, {
         zoomMeeting,
         meetingId: persistedId,
@@ -948,6 +949,7 @@ export default async function handler(req, res) {
         },
         roomUrl,
       });
+      await markAdminNotified(admin, meeting.id, adminInvite);
       return sendApiJson(res, 200, {
         sent: emailResult.sent,
         recipients: emailResult.recipients,
