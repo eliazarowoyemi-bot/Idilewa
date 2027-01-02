@@ -1,0 +1,1126 @@
+/*
+ * The lesson room toolbar: the bar, the panels and the More sheet that sit over
+ * the embedded Zoom meeting. The room is dark, so this chrome is dark too, and
+ * every part of it is a real control: 44px or more, with a visible focus ring.
+ */
+
+.zrd-of {
+  display: contents;
+  --zrd-bar: rgba(13, 20, 34, 0.9);
+  --zrd-panel: rgba(13, 20, 34, 0.96);
+  --zrd-line: rgba(255, 255, 255, 0.1);
+  --zrd-ink: #f8fafc;
+  --zrd-muted: rgba(248, 250, 252, 0.68);
+  --zrd-forest: #2f855a;
+  --zrd-danger: #f87171;
+  --zrd-radius: 20px;
+  --zrd-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: "Nunito", system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- the bar */
+
+.zrd__bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483001;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+  max-width: min(1040px, calc(100vw - 24px));
+  padding: 6px 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--zrd-line);
+  border-radius: var(--zrd-radius);
+  background: var(--zrd-bar);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 44px rgba(0, 0, 0, 0.42);
+  transform: translateX(-50%);
+  backdrop-filter: blur(16px);
+}
+
+.zrd__slot {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: stretch;
+  min-width: 64px;
+}
+
+.zrd__btn {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 56px;
+  padding: 8px 8px 6px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background 150ms var(--zrd-ease), transform 150ms var(--zrd-ease), color 150ms var(--zrd-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.zrd__btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zrd__btn:active {
+  transform: scale(0.97);
+}
+
+.zrd__btn:focus-visible,
+.zrd__chev:focus-visible,
+.zrd__round:focus-visible,
+.zrd-sheet__item:focus-visible,
+.zrd-sheet__emoji:focus-visible,
+.zrd-sheet__hand:focus-visible,
+.zrd-react__btn:focus-visible,
+.zrd-switch:focus-visible,
+.zrd-ghost:focus-visible,
+.zrd-explain-row:focus-visible,
+.zrd-compose__send:focus-visible,
+.zrd-person:focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 2px;
+}
+
+.zrd__glyph {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--zrd-ink);
+}
+
+.zrd__label {
+  max-width: 112px;
+  overflow: hidden;
+  color: var(--zrd-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The phone names the state, the desktop names the subject. One is hidden. */
+.zrd__label--mobile {
+  display: none;
+}
+
+.zrd__slot.is-off .zrd__glyph {
+  color: var(--zrd-danger);
+}
+
+.zrd__slot.is-off .zrd__label {
+  color: rgba(248, 113, 113, 0.86);
+}
+
+.zrd__slot.is-on .zrd__glyph,
+.zrd__slot.is-open .zrd__glyph {
+  color: var(--zrd-ink);
+}
+
+.zrd__slot.is-open {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+}
+
+/* Sharing and recording are running states, not failures: red dot, white label. */
+.zrd__slot.is-live .zrd__glyph {
+  color: var(--zrd-danger);
+}
+
+.zrd__slot.is-blocked .zrd__glyph {
+  color: rgba(248, 250, 252, 0.4);
+}
+
+.zrd__slot.is-blocked .zrd__label {
+  color: rgba(248, 250, 252, 0.4);
+}
+
+.zrd__slot.is-danger .zrd__glyph,
+.zrd__slot.is-danger .zrd__label {
+  color: var(--zrd-danger);
+}
+
+.zrd__slot.is-danger .zrd__btn:hover {
+  background: rgba(248, 113, 113, 0.16);
+}
+
+.zrd__badge {
+  position: absolute;
+  top: 2px;
+  right: 12px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--zrd-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.zrd__badge--alert {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.zrd__badge--hand {
+  background: #f59e0b;
+  color: #1f2937;
+}
+
+/* The small chevron beside Audio and Video opens device settings. */
+.zrd__chev {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--zrd-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.zrd__chev:hover {
+  color: var(--zrd-ink);
+}
+
+/* ------------------------------------------------------------- top corner */
+
+.zrd__top {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 2147483001;
+  display: flex;
+  gap: 8px;
+}
+
+.zrd__round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--zrd-line);
+  border-radius: 9999px;
+  background: rgba(13, 20, 34, 0.72);
+  color: var(--zrd-ink);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: background 150ms var(--zrd-ease), transform 150ms var(--zrd-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.zrd__round:hover {
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.zrd__round:active {
+  transform: scale(0.96);
+}
+
+.zrd__round--small {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+}
+
+/* --------------------------------------------------------------- reactions */
+
+.zrd-react {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483003;
+  width: min(420px, calc(100vw - 24px));
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--zrd-line);
+  border-radius: 18px;
+  background: var(--zrd-panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  animation: zrd-pop 220ms var(--zrd-ease);
+}
+
+.zrd-react__title {
+  margin: 0 0 8px;
+  color: var(--zrd-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.zrd-react__row {
+  display: flex;
+  gap: 4px;
+}
+
+.zrd-react__btn {
+  flex: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Nunito", sans-serif;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 150ms var(--zrd-ease), background 150ms var(--zrd-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.zrd-react__btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.zrd-react__btn:active {
+  transform: scale(0.9);
+}
+
+/* ------------------------------------------------------------------ panels */
+
+.zrd-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2147483006;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 100vw);
+  box-sizing: border-box;
+  border-left: 1px solid var(--zrd-line);
+  background: var(--zrd-panel);
+  box-shadow: -18px 0 44px rgba(0, 0, 0, 0.42);
+  animation: zrd-slide-in 240ms var(--zrd-ease);
+  backdrop-filter: blur(18px);
+}
+
+.zrd-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px 20px;
+  border-bottom: 1px solid var(--zrd-line);
+}
+
+.zrd-panel__head h2 {
+  margin: 0;
+  color: var(--zrd-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.zrd-panel__body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ------------------------------------------------------------------ people */
+
+.zrd-people {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.zrd-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.zrd-person__face {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--zrd-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.zrd-person__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.zrd-person__text strong {
+  overflow: hidden;
+  color: var(--zrd-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zrd-person__text small {
+  color: var(--zrd-muted);
+  font-size: 0.75rem;
+}
+
+.zrd-person__hand {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgba(250, 204, 21, 0.22);
+  color: #facc15;
+}
+
+.zrd-person.is-hand .zrd-person__text strong {
+  color: #fde68a;
+}
+
+/* -------------------------------------------------------------------- chat */
+
+.zrd-chat {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.zrd-chat__line {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.zrd-chat__line + .zrd-chat__line {
+  margin-top: 8px;
+}
+
+.zrd-chat__line.is-mine {
+  background: rgba(47, 133, 90, 0.28);
+}
+
+.zrd-chat__who {
+  color: var(--zrd-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.zrd-chat__time {
+  margin-left: 8px;
+  color: var(--zrd-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.zrd-chat__line p {
+  margin: 4px 0 0;
+  color: var(--zrd-ink);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.zrd-compose {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.zrd-compose input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--zrd-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.zrd-compose input::placeholder {
+  color: rgba(248, 250, 252, 0.45);
+}
+
+.zrd-compose__send {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--zrd-forest);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* -------------------------------------------------------------- host tools */
+
+.zrd-section + .zrd-section {
+  margin-top: 20px;
+}
+
+.zrd-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.zrd-section__head h3 {
+  margin: 0;
+  color: var(--zrd-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.zrd-section__rows {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.zrd-toggle-row,
+.zrd-explain-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 2px;
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.zrd-explain-row {
+  cursor: pointer;
+  color: var(--zrd-muted);
+}
+
+.zrd-explain-row:hover {
+  color: var(--zrd-ink);
+}
+
+.zrd-switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: background 180ms var(--zrd-ease), border-color 180ms var(--zrd-ease);
+}
+
+.zrd-switch__dot {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: rgba(248, 250, 252, 0.8);
+  transition: transform 180ms var(--zrd-ease), background 180ms var(--zrd-ease);
+}
+
+.zrd-switch.is-on {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: #2563eb;
+}
+
+.zrd-switch.is-on .zrd-switch__dot {
+  background: #ffffff;
+  transform: translateX(18px);
+}
+
+/* --------------------------------------------------------------- info etc. */
+
+.zrd-info {
+  margin: 0 0 16px;
+}
+
+.zrd-info__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.zrd-info dt {
+  color: var(--zrd-muted);
+  font-size: 0.8125rem;
+}
+
+.zrd-info dd {
+  margin: 0;
+  color: var(--zrd-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.zrd-devices {
+  margin-bottom: 14px;
+}
+
+.zrd-devices h3 {
+  margin: 0 0 6px;
+  color: var(--zrd-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.zrd-devices ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--zrd-ink);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.zrd-rename {
+  margin-bottom: 16px;
+}
+
+.zrd-rename label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--zrd-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.zrd-rename__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.zrd-rename input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--zrd-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.zrd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.zrd-ghost {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--zrd-line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms var(--zrd-ease), transform 150ms var(--zrd-ease);
+}
+
+.zrd-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zrd-ghost:active {
+  transform: scale(0.98);
+}
+
+.zrd-ghost:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.zrd-ghost--small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.75rem;
+}
+
+.zrd-note {
+  margin: 14px 0 0;
+  color: var(--zrd-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.zrd-empty {
+  margin: 0 0 16px;
+  color: var(--zrd-muted);
+  font-size: 0.9375rem;
+}
+
+/* -------------------------------------------------------------- more sheet */
+
+.zrd-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483002;
+  background: rgba(3, 7, 18, 0.55);
+  animation: zrd-fade 200ms var(--zrd-ease);
+}
+
+.zrd-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 2147483005;
+  width: min(560px, 100vw);
+  max-height: calc(100dvh - 64px);
+  padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--zrd-line);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--zrd-panel);
+  box-shadow: 0 -20px 48px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+  animation: zrd-sheet-in 260ms var(--zrd-ease);
+  backdrop-filter: blur(20px);
+}
+
+.zrd-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+
+.zrd-sheet__head h2 {
+  flex: 1;
+  margin: 0;
+  color: var(--zrd-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.zrd-sheet__grab {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateX(-50%);
+}
+
+.zrd-sheet__reactions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.zrd-sheet__hand {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms var(--zrd-ease), transform 150ms var(--zrd-ease);
+}
+
+.zrd-sheet__hand:active {
+  transform: scale(0.98);
+}
+
+.zrd-sheet__hand.is-raised {
+  background: rgba(250, 204, 21, 0.24);
+  color: #fde68a;
+}
+
+.zrd-sheet__hand-glyph {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+.zrd-sheet__quick {
+  display: flex;
+  gap: 4px;
+}
+
+.zrd-sheet__emoji {
+  display: grid;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Nunito", sans-serif;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 1.375rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms var(--zrd-ease), transform 150ms var(--zrd-ease);
+}
+
+.zrd-sheet__emoji:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.zrd-sheet__emoji:active {
+  transform: scale(0.9);
+}
+
+.zrd-sheet__emoji--more {
+  color: var(--zrd-muted);
+}
+
+.zrd-sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 14px;
+}
+
+.zrd-sheet__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 84px;
+  padding: 12px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: background 150ms var(--zrd-ease), transform 150ms var(--zrd-ease);
+}
+
+.zrd-sheet__item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zrd-sheet__item:active {
+  transform: scale(0.97);
+}
+
+.zrd-sheet__item.is-blocked {
+  color: rgba(248, 250, 252, 0.42);
+}
+
+.zrd-sheet__item.is-live {
+  color: var(--zrd-danger);
+}
+
+.zrd-sheet__glyph {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.zrd-sheet__text {
+  display: block;
+}
+
+/* ----------------------------------------------------------- toast, emoji */
+
+.zrd-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483007;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 12px 18px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: rgba(13, 20, 34, 0.96);
+  border: 1px solid var(--zrd-line);
+  color: var(--zrd-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  transform: translateX(-50%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  animation: zrd-pop 200ms var(--zrd-ease);
+}
+
+.zrd-floaters {
+  position: fixed;
+  right: 18px;
+  bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483008;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.zrd-floater {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Nunito", sans-serif;
+  font-size: 1.75rem;
+  line-height: 1;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+  animation: zrd-float-up 3200ms var(--zrd-ease) forwards;
+}
+
+@keyframes zrd-pop {
+  from { opacity: 0; transform: translateX(-50%) scale(0.96); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+@keyframes zrd-sheet-in {
+  from { opacity: 0; transform: translate(-50%, 100%); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes zrd-slide-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes zrd-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes zrd-float-up {
+  0% { opacity: 0; transform: translateY(12px) scale(0.9); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  75% { opacity: 1; transform: translateY(-28px) scale(1); }
+  100% { opacity: 0; transform: translateY(-56px) scale(0.95); }
+}
+
+/* ---------------------------------------------------------------- the phone */
+
+@media (max-width: 759px) {
+  .zrd__bar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    max-width: none;
+    justify-content: space-around;
+    gap: 0;
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-right: 0;
+    border-left: 0;
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    transform: none;
+  }
+
+  .zrd__slot:not([data-mobile]) {
+    display: none;
+  }
+
+  .zrd__slot {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .zrd__btn {
+    min-height: 58px;
+    padding: 8px 4px 6px;
+  }
+
+  .zrd__label {
+    display: none;
+    max-width: 100%;
+    font-size: 0.6875rem;
+  }
+
+  .zrd__label--mobile {
+    display: inline;
+    max-width: 100%;
+    font-size: 0.6875rem;
+  }
+
+  .zrd__chev {
+    display: none;
+  }
+
+  .zrd__top {
+    top: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+
+  .zrd__round {
+    width: 40px;
+    height: 40px;
+  }
+
+  .zrd-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    max-height: 82dvh;
+    border-top: 1px solid var(--zrd-line);
+    border-left: 0;
+    border-radius: 22px 22px 0 0;
+    animation: zrd-sheet-in 240ms var(--zrd-ease);
+    transform: none;
+  }
+
+  .zrd-panel__body {
+    padding: 16px 18px calc(26px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .zrd-sheet {
+    padding: 12px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .zrd-sheet__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .zrd-sheet__reactions {
+    flex-wrap: wrap;
+  }
+
+  .zrd-toast {
+    bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .zrd-react {
+    bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zrd__btn,
+  .zrd__round,
+  .zrd-react__btn,
+  .zrd-sheet__item,
+  .zrd-sheet__emoji,
+  .zrd-sheet__hand,
+  .zrd-ghost,
+  .zrd-switch,
+  .zrd-switch__dot {
+    transition: none;
+  }
+
+  .zrd-react,
+  .zrd-panel,
+  .zrd-sheet,
+  .zrd-scrim,
+  .zrd-toast {
+    animation: none;
+  }
+
+  .zrd-floater {
+    animation: none;
+  }
+}
+
+/*
+ * The room owns the bottom of the screen now. Zoom's own footer stays in the
+ * document, because the dock presses its controls for video, share and record,
+ * but it is painted out so two toolbars never stack on a phone.
+ */
+body[data-zoom-dock="on"] #zmmtg-root .footer,
+body[data-zoom-dock="on"] #zmmtg-root [class*="meeting-footer"],
+body[data-zoom-dock="on"] #zmmtg-root [class*="footer-container"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body[data-zoom-dock="on"] #zmmtg-root [class*="footer-button"] {
+  opacity: 0;
+}
+
+/*
+ * The safety valve: when a Zoom build renames its footer and the dock cannot
+ * press a native control, the footer comes back and the dock lifts clear of it.
+ */
+body[data-zoom-dock-fallback="on"] #zmmtg-root .footer,
+body[data-zoom-dock-fallback="on"] #zmmtg-root [class*="meeting-footer"],
+body[data-zoom-dock-fallback="on"] #zmmtg-root [class*="footer-container"],
+body[data-zoom-dock-fallback="on"] #zmmtg-root [class*="footer-button"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body[data-zoom-dock-fallback="on"] .zrd__bar {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}

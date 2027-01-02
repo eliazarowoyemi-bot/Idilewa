@@ -1,4 +1,5 @@
 import '../styles/zoomRoom.css';
+import '../styles/zoomControlDock.css';
 import { isSupabaseConfigured, supabase } from './supabaseClient.js';
 import {
   joinErrorMessage,
@@ -12,32 +13,79 @@ import {
   zoomInitOptions,
   zoomJoinOptions,
 } from './zoomRoom.js';
+import {
+  DEFAULT_PERMISSIONS,
+  REACTION_LIFETIME_MS,
+  appendMessage,
+  chatLine,
+  cleanChat,
+  cleanName,
+  controlAllowed,
+  dockControl,
+  foldName,
+  nextPanel,
+  noticeFor,
+  participantRows,
+  reactionById,
+  roomRole,
+  setPermission,
+  turnAllOff,
+} from './zoomControlDock.js';
+import { dockMarkup, escapeHtml } from './zoomDockUi.js';
+import { openRoomChannel } from './zoomRoomChannel.js';
 
 const ROOT_ID = 'lesson-room-root';
 const BRAND_ID = 'id-zoom-brand';
+const DOCK_ID = 'id-zoom-dock';
 const SDK_SCRIPT_ID = 'id-zoom-sdk-script';
 const SDK_STYLE_ID = 'id-zoom-sdk-style';
+const TOAST_MS = 4600;
 
 const state = {
   room: null,
   session: null,
   observer: false,
+  isHost: false,
   phase: 'loading',
   error: '',
   joining: false,
 };
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+/**
+ * Everything the toolbar shows. The room re-renders the dock from this object,
+ * so a state change never leaves a stale button behind.
+ */
+const dock = {
+  role: 'learner',
+  mounted: false,
+  muted: false,
+  videoOn: true,
+  sharing: false,
+  recording: false,
+  panel: '',
+  handRaised: false,
+  permissions: { ...DEFAULT_PERMISSIONS },
+  messages: [],
+  unread: 0,
+  roster: [],
+  hands: new Map(),
+  selfId: '',
+  selfName: '',
+  channelStatus: 'connecting',
+  devices: { microphones: [], cameras: [], speakers: [] },
+  toast: '',
+  floaters: [],
+};
+
+let channel = null;
+let toastTimer = 0;
 
 function root() {
   return document.getElementById(ROOT_ID);
+}
+
+function dockNode() {
+  return document.getElementById(DOCK_ID);
 }
 
 async function accessToken() {
@@ -109,6 +157,7 @@ function renderPrejoin() {
   const rows = [
     capabilities.camera ? 'Your camera and microphone start when you join' : '',
     capabilities.screenShare ? 'You can share your screen to work through an activity' : '',
+    'The lesson bar carries chat, reactions and a raised hand',
     state.session?.autoRecord ? 'This lesson records automatically for safeguarding' : '',
   ].filter(Boolean);
   renderCard({
@@ -212,6 +261,551 @@ function showMeetingShell() {
   renderBrand();
 }
 
+/* ------------------------------------------------------------------ */
+/* The toolbar                                                         */
+/* ------------------------------------------------------------------ */
+
+function showToast(message) {
+  const text = String(message || '').trim();
+  if (!text) return;
+  window.clearTimeout(toastTimer);
+  dock.toast = text;
+  renderDock();
+  toastTimer = window.setTimeout(() => {
+    dock.toast = '';
+    renderDock();
+  }, TOAST_MS);
+}
+
+function viewState() {
+  return {
+    role: dock.role,
+    muted: dock.muted,
+    videoOn: dock.videoOn,
+    sharing: dock.sharing,
+    recording: dock.recording,
+    panel: dock.panel,
+    permissions: dock.permissions,
+    messages: dock.messages,
+    unread: dock.unread,
+    hands: dock.hands,
+    handRaised: dock.handRaised,
+    rosterRows: participantRows({ roster: dock.roster, selfId: dock.selfId, hands: dock.hands }),
+    participantCount: Math.max(dock.roster.length, 1),
+    channelStatus: dock.channelStatus,
+    devices: dock.devices,
+    selfName: dock.selfName,
+    session: state.session,
+    topic: topic(),
+    toast: dock.toast,
+    floaters: dock.floaters,
+  };
+}
+
+/** A re-render must not steal the caret from a message being written. */
+function renderDock() {
+  const node = dockNode();
+  if (!node) return;
+  const active = document.activeElement;
+  const focusId = active && node.contains(active) ? active.id : '';
+  const caret = typeof active?.selectionStart === 'number' ? active.selectionStart : null;
+  node.innerHTML = dockMarkup(viewState());
+  if (focusId) {
+    const again = document.getElementById(focusId);
+    if (again) {
+      again.focus({ preventScroll: true });
+      if (caret !== null && typeof again.setSelectionRange === 'function') {
+        try { again.setSelectionRange(caret, caret); } catch { /* not a text field */ }
+      }
+    }
+  }
+  const chat = document.getElementById('zrdChat');
+  if (chat) chat.scrollTop = chat.scrollHeight;
+}
+
+function mountDock() {
+  if (dock.mounted) return;
+  dock.mounted = true;
+  dock.role = roomRole({ isHost: state.isHost, observer: state.observer });
+  dock.selfName = cleanName(state.session?.userName) || 'Guest';
+  dock.muted = state.observer;
+  dock.videoOn = !state.observer;
+  dock.recording = Boolean(state.session?.autoRecord);
+  const node = document.createElement('div');
+  node.id = DOCK_ID;
+  node.className = 'zrd';
+  document.body.append(node);
+  renderDock();
+  // Only now is the room's own toolbar on screen, so Zoom's footer can step back.
+  document.body.dataset.zoomDock = 'on';
+  bindDockEvents();
+  void connectRoomChannel();
+  void loadDevices();
+}
+
+/** The channel that carries a raised hand, a reaction, a chat line and permissions. */
+async function connectRoomChannel() {
+  const roomId = state.session?.room?.id || state.room?.id || '';
+  const role = dock.role === 'observer' ? 'observer' : dock.role === 'host' ? 'host' : 'learner';
+  channel = openRoomChannel({
+    roomId,
+    name: dock.selfName,
+    role,
+    onEvent: handleRoomEvent,
+    onRoster: (roster) => {
+      dock.roster = roster;
+      renderDock();
+    },
+    onStatus: (status) => {
+      dock.channelStatus = status;
+      renderDock();
+    },
+  });
+  dock.selfId = channel.id;
+  const connected = await channel.ready;
+  if (!connected) {
+    dock.channelStatus = 'offline';
+    renderDock();
+    return;
+  }
+  channel.track({ hand: dock.handRaised, role });
+}
+
+function handleRoomEvent(event) {
+  if (!event) return;
+  if (event.kind === 'chat') {
+    dock.messages = appendMessage(dock.messages, chatLine(event, { selfName: dock.selfName }));
+    if (dock.panel !== 'chat') dock.unread += 1;
+    renderDock();
+    return;
+  }
+  if (event.kind === 'reaction') {
+    const reaction = reactionById(event.reaction);
+    if (reaction) floatReaction(reaction);
+    return;
+  }
+  if (event.kind === 'hand') {
+    setHandState(event.from, event.raised);
+    if (event.raised) showToast(`${event.from || 'Someone'} raised a hand`);
+    return;
+  }
+  if (event.kind === 'permissions') {
+    dock.permissions = event.permissions;
+    renderDock();
+    return;
+  }
+  if (event.kind === 'mute-all') {
+    setMuted(true);
+    showToast('Your tutor muted everyone for a moment');
+    return;
+  }
+  if (event.kind === 'lower-hands') {
+    dock.hands.clear();
+    dock.handRaised = false;
+    renderDock();
+  }
+}
+
+function setHandState(name, raised) {
+  const key = foldName(name);
+  if (!key) return;
+  if (raised) dock.hands.set(key, true);
+  else dock.hands.delete(key);
+  renderDock();
+}
+
+function floatReaction(reaction) {
+  const floater = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, emoji: reaction.emoji };
+  dock.floaters = dock.floaters.concat([floater]).slice(-6);
+  renderDock();
+  window.setTimeout(() => {
+    dock.floaters = dock.floaters.filter((item) => item.id !== floater.id);
+    renderDock();
+  }, REACTION_LIFETIME_MS);
+}
+
+function setMuted(muted) {
+  dock.muted = Boolean(muted);
+  try { window.ZoomMtg?.mute({ mute: dock.muted }); } catch { /* the toolbar still shows the state */ }
+  renderDock();
+}
+
+/**
+ * Zoom keeps video, share and record behind its own footer buttons. The dock
+ * presses the same control, so there is exactly one implementation of each.
+ */
+const NATIVE_TARGETS = {
+  video: [
+    '#zmmtg-root .footer-button-video',
+    '#zmmtg-root .footer-button__video-container button',
+    '#zmmtg-root [class*="footer-button"][class*="video"]',
+    '#zmmtg-root button[aria-label*="video" i]',
+  ],
+  share: [
+    '#zmmtg-root .footer-button-share',
+    '#zmmtg-root .footer-button__share-container button',
+    '#zmmtg-root [class*="footer-button"][class*="share"]',
+    '#zmmtg-root button[aria-label*="share" i]',
+  ],
+  record: [
+    '#zmmtg-root .footer-button-record',
+    '#zmmtg-root [class*="footer-button"][class*="record"]',
+    '#zmmtg-root button[aria-label*="record" i]',
+  ],
+};
+
+/**
+ * A new SDK build may rename its footer classes. If no selector answers, Zoom's
+ * own bar comes back and the dock steps up out of its way: a person is never
+ * left with a hidden control and a button that cannot reach it.
+ */
+function restoreZoomFooter() {
+  if (document.body.dataset.zoomDockFallback === 'on') return;
+  document.body.dataset.zoomDockFallback = 'on';
+  showToast('Zoom\u2019s own control bar is showing for that button.');
+}
+
+function pressNative(kind) {
+  for (const selector of NATIVE_TARGETS[kind] || []) {
+    const element = document.querySelector(selector);
+    if (element instanceof HTMLElement) {
+      try {
+        element.click();
+        return true;
+      } catch {
+        /* try the next selector */
+      }
+    }
+  }
+  restoreZoomFooter();
+  return false;
+}
+
+function canUse(id) {
+  return controlAllowed({ id, role: dock.role, permissions: dock.permissions });
+}
+
+function pressControl(id) {
+  const control = dockControl(id);
+  if (!control) return;
+  if (!canUse(id)) {
+    showToast(noticeFor('permission'));
+    return;
+  }
+  switch (id) {
+    case 'audio':
+      setMuted(!dock.muted);
+      return;
+    case 'video':
+      if (!pressNative('video')) {
+        showToast(noticeFor('native'));
+        return;
+      }
+      dock.videoOn = !dock.videoOn;
+      renderDock();
+      return;
+    case 'share':
+      if (!pressNative('share')) {
+        showToast(noticeFor('share'));
+        return;
+      }
+      dock.sharing = !dock.sharing;
+      dock.panel = '';
+      renderDock();
+      return;
+    case 'record':
+      if (!state.session?.autoRecord) {
+        showToast(noticeFor('recordUnavailable'));
+        return;
+      }
+      if (!pressNative('record')) {
+        showToast(noticeFor('native'));
+        return;
+      }
+      dock.recording = !dock.recording;
+      renderDock();
+      return;
+    case 'breakout':
+      showToast(noticeFor('breakout'));
+      return;
+    case 'participants':
+    case 'chat':
+    case 'hostTools':
+    case 'info':
+    case 'settings':
+    case 'react':
+    case 'more':
+      dock.panel = nextPanel(dock.panel, id);
+      if (id === 'chat') dock.unread = 0;
+      if (id === 'settings') void loadDevices();
+      renderDock();
+      return;
+    case 'end':
+      leaveRoom();
+      return;
+    default:
+      showToast(noticeFor(id));
+  }
+}
+
+/** Entries in the More sheet that are one of the toolbar controls keep one path. */
+function pressMore(id) {
+  if (id === 'raiseHand') {
+    toggleHand();
+    return;
+  }
+  if (id === 'settings' || id === 'info' || id === 'participants' || id === 'chat') {
+    dock.panel = nextPanel(dock.panel === 'more' ? '' : dock.panel, id);
+    if (id === 'settings') void loadDevices();
+    if (id === 'chat') dock.unread = 0;
+    renderDock();
+    return;
+  }
+  if (id === 'share' || id === 'record') {
+    dock.panel = '';
+    renderDock();
+    pressControl(id);
+    return;
+  }
+  showToast(noticeFor(id));
+}
+
+function toggleHand() {
+  if (!canUse('raiseHand')) {
+    showToast(noticeFor('permission'));
+    return;
+  }
+  dock.handRaised = !dock.handRaised;
+  setHandState(dock.selfName, dock.handRaised);
+  channel?.send('hand', { raised: dock.handRaised });
+  channel?.track({ hand: dock.handRaised });
+  showToast(dock.handRaised ? 'Your hand is up' : 'Your hand is down');
+}
+
+function sendReaction(id) {
+  const reaction = reactionById(id);
+  if (!reaction) return;
+  channel?.send('reaction', { reaction: reaction.id });
+  floatReaction(reaction);
+  dock.panel = '';
+  renderDock();
+}
+
+function sendChat(text) {
+  const clean = cleanChat(text);
+  if (!clean) return;
+  if (!canUse('chat')) {
+    showToast(noticeFor('permission'));
+    return;
+  }
+  const line = chatLine({ from: dock.selfName, text: clean }, { selfName: dock.selfName });
+  if (line) dock.messages = appendMessage(dock.messages, { ...line, mine: true });
+  const sent = channel?.send('chat', { text: clean });
+  if (sent === false) showToast(noticeFor('chatOffline'));
+  renderDock();
+}
+
+function muteAll() {
+  try { window.ZoomMtg?.muteAll?.({ muteAll: true, mute: true }); } catch { /* best effort */ }
+  channel?.send('mute-all', { muted: true });
+  showToast('Everyone was asked to mute');
+}
+
+function lowerAllHands() {
+  dock.hands.clear();
+  dock.handRaised = false;
+  channel?.send('lower-hands', {});
+  renderDock();
+}
+
+function updatePermission(id, value) {
+  dock.permissions = setPermission(dock.permissions, id, value);
+  channel?.send('permissions', { permissions: dock.permissions });
+  renderDock();
+}
+
+function turnEveryPermissionOff() {
+  dock.permissions = turnAllOff(dock.permissions);
+  channel?.send('permissions', { permissions: dock.permissions });
+  renderDock();
+}
+
+async function copyLessonLink() {
+  const url = window.location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('The lesson link is copied');
+  } catch {
+    showToast(url);
+  }
+}
+
+async function testSpeaker() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) {
+      showToast('This browser cannot play a test tone.');
+      return;
+    }
+    const context = new AudioContextClass();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 440;
+    gain.gain.value = 0.08;
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start();
+    window.setTimeout(() => {
+      try { oscillator.stop(); void context.close(); } catch { /* already closed */ }
+    }, 700);
+    showToast('A short tone is playing');
+  } catch {
+    showToast('This browser cannot play a test tone.');
+  }
+}
+
+async function loadDevices() {
+  try {
+    const list = await navigator.mediaDevices.enumerateDevices();
+    const pick = (kind) => list.filter((device) => device.kind === kind).map((device) => ({ id: device.deviceId, label: device.label }));
+    dock.devices = { microphones: pick('audioinput'), cameras: pick('videoinput'), speakers: pick('audiooutput') };
+  } catch {
+    dock.devices = { microphones: [], cameras: [], speakers: [] };
+  }
+  renderDock();
+}
+
+async function goFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    await document.documentElement.requestFullscreen();
+  } catch {
+    showToast(noticeFor('fullscreen'));
+  }
+}
+
+function renameSelf(name) {
+  const clean = cleanName(name);
+  if (!clean || clean === dock.selfName) return;
+  const wasRaised = dock.handRaised;
+  if (wasRaised) dock.hands.delete(foldName(dock.selfName));
+  dock.selfName = clean;
+  channel?.track({ name: clean, hand: wasRaised });
+  if (wasRaised) dock.hands.set(foldName(clean), true);
+  showToast('Your name is updated in this room');
+  renderDock();
+}
+
+function leaveRoom() {
+  const roomId = state.session?.room?.id || state.room?.id || '';
+  dock.panel = '';
+  renderDock();
+  channel?.close();
+  channel = null;
+  try {
+    window.ZoomMtg?.leaveMeeting?.({ success: () => {} });
+  } catch {
+    /* leaving anyway */
+  }
+  window.location.assign(leavingUrl(roomId));
+}
+
+function bindDockEvents() {
+  const node = dockNode();
+  if (!node) return;
+  node.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('[data-dock-action]') : null;
+    if (!target || !node.contains(target)) return;
+    const action = target.dataset.dockAction;
+    switch (action) {
+      case 'press':
+        event.preventDefault();
+        pressControl(target.dataset.dockId || '');
+        return;
+      case 'more':
+        event.preventDefault();
+        pressMore(target.dataset.moreId || '');
+        return;
+      case 'reaction':
+        event.preventDefault();
+        sendReaction(target.dataset.reaction || '');
+        return;
+      case 'hand':
+        event.preventDefault();
+        toggleHand();
+        return;
+      case 'close':
+        event.preventDefault();
+        dock.panel = '';
+        renderDock();
+        return;
+      case 'explain':
+        event.preventDefault();
+        showToast(noticeFor(target.dataset.explain || ''));
+        return;
+      case 'permission': {
+        event.preventDefault();
+        const id = target.dataset.permission || '';
+        updatePermission(id, !dock.permissions[id]);
+        return;
+      }
+      case 'permissions-off':
+        event.preventDefault();
+        turnEveryPermissionOff();
+        return;
+      case 'mute-all':
+        event.preventDefault();
+        muteAll();
+        return;
+      case 'lower-hands':
+        event.preventDefault();
+        lowerAllHands();
+        return;
+      case 'copy-link':
+        event.preventDefault();
+        void copyLessonLink();
+        return;
+      case 'test-speaker':
+        event.preventDefault();
+        void testSpeaker();
+        return;
+      case 'refresh-devices':
+        event.preventDefault();
+        void loadDevices();
+        return;
+      case 'fullscreen':
+        event.preventDefault();
+        void goFullscreen();
+        return;
+      default:
+    }
+  });
+  node.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    event.preventDefault();
+    const data = new FormData(form);
+    if (form.dataset.dockForm === 'chat') {
+      sendChat(String(data.get('message') || ''));
+      return;
+    }
+    if (form.dataset.dockForm === 'rename') renameSelf(String(data.get('name') || ''));
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dock.panel) {
+      dock.panel = '';
+      renderDock();
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Joining                                                             */
+/* ------------------------------------------------------------------ */
+
 /**
  * Joining is one gesture: load the pinned SDK, hand it a short-lived signature,
  * and let Zoom draw the room inside this page.
@@ -240,6 +834,7 @@ async function joinMeeting() {
                 if (state.observer) {
                   try { ZoomMtg.mute({ mute: true }); } catch (_) { /* the toolbar still has the control */ }
                 }
+                mountDock();
                 resolve();
               },
               error: (error) => reject(error),
@@ -294,6 +889,7 @@ async function boot({ room, watch }) {
     return;
   }
   state.observer = state.session.observer === true;
+  state.isHost = state.session.room?.isHost === true;
   state.room = { id: state.session.room?.id || roomId, topic: state.session.room?.topic };
 
   if (state.observer) {
@@ -326,6 +922,7 @@ export async function mountZoomRoom({ room = '', root: container } = {}) {
     }
   });
   window.addEventListener('pagehide', () => {
+    channel?.close();
     try { window.ZoomMtg?.leaveMeeting?.({ success: () => {} }); } catch (_) { /* the page is closing */ }
   });
   await boot({ room, watch });

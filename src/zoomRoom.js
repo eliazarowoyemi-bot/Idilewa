@@ -39,6 +39,9 @@ export function sessionEndpoint(room, watch = '') {
  * What each role may do in the room. An observer watches and listens: no
  * camera, no screen share, no recording control. The tutor owns the meeting;
  * the learner joins it as a normal participant.
+ *
+ * The same answers drive the lesson toolbar (src/zoomControlDock.js), so a
+ * control is never offered to a role that cannot use it.
  */
 export function roomCapabilities({ isHost = false, observer = false } = {}) {
   if (observer) {
@@ -50,6 +53,11 @@ export function roomCapabilities({ isHost = false, observer = false } = {}) {
       participants: true,
       chat: true,
       hostTools: false,
+      reactions: true,
+      raiseHand: false,
+      breakoutRooms: false,
+      captions: false,
+      apps: false,
     };
   }
   return {
@@ -60,6 +68,11 @@ export function roomCapabilities({ isHost = false, observer = false } = {}) {
     participants: true,
     chat: true,
     hostTools: Boolean(isHost),
+    reactions: true,
+    raiseHand: true,
+    breakoutRooms: false,
+    captions: false,
+    apps: false,
   };
 }
 

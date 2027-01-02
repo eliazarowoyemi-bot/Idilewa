@@ -414,6 +414,20 @@ One bar exists for the whole app, built in `renderMobileNav()` (`app.js`) and st
 - The old in-browser room (`src/liveRoomSignaling.js`, `src/lessonRecorder.js`, `src/lessonMedia.js`) is the fallback for a deployment without Meeting SDK credentials. Metered/TURN stays retired: `VITE_TURN_*` is not read, not bundled and must not be re-added.
 - No `Cross-Origin-Embedder-Policy` is set, so the SDK runs without `SharedArrayBuffer`. Anything that needs a new Zoom origin (script, style, socket, frame) must be added to the Content Security Policy in `vercel.json`; `tests/zoomEmbeddedWiring.test.js` checks the three that exist.
 
+## The Lesson Room Toolbar
+
+The embedded Meeting SDK draws the meeting but not the toolbar, so the room builds its own and owes every button an action.
+
+- `src/zoomControlDock.js` is the data: `DOCK_CONTROLS` (Audio, Video, Breakout rooms, Participants, Chat, React, Share, Host tools, Record, More, End), `MORE_ITEMS` (Raise hand, Participants, Start share, Record, Show captions, My notes, Whiteboards, Polls and quizzes, Docs, Apps, Livestream, Disconnect audio, Meeting info, Settings), `HOST_TOOL_SECTIONS`, `REACTIONS`, `PERMISSION_KEYS` and the three roles `host`/`learner`/`observer`. A control is added there, never in a page.
+- The phone bar is the five slots a thumb reaches (`mobileControls`): Mute, Stop video, Chat, More, Leave. Everything else lives in the More sheet on a phone and on the bar on a desktop. One bar serves both: CSS hides the slots without `data-mobile` below 759px and swaps the label pair (`Audio`/`Mute`, `End`/`Leave`).
+- `src/zoomDockUi.js` is the markup (stroked SVG at 1.75px, both labels, the panels, the sheet); `styles/zoomControlDock.css` is the dark chrome; `src/zoomMeetingRoom.js` mounts it on the join success path and owns the Zoom calls.
+- **A button is never dead.** Where Zoom keeps the setting in the account (breakout rooms, waiting room, lock meeting, captions, apps, polls, whiteboards, docs, livestream, disconnect audio) the control still appears and a tap answers with a sentence from `noticeFor`. That is the same rule the fallback room uses for a browser without screen capture.
+- **The dock replaces Zoom's footer.** `body[data-zoom-dock="on"]` paints it out and stops it taking taps, but it stays in the document: video, share and record press Zoom's own controls through `pressNative`, because the SDK exposes no API for them. Mute is `ZoomMtg.mute`; mute-all is `ZoomMtg.muteAll`. Never `display: none` the footer.
+- **The room has its own channel.** `src/zoomRoomChannel.js` opens the Supabase Realtime channel `lesson-room:<id>` for chat, reactions, raised hands and permissions. `parseRoomEvent` normalises and caps everything that arrives, invisible characters and unknown kinds included. A provider outage leaves the meeting running and the chat says it is offline.
+- **The tutor's panel reaches the learner.** `HOST_TOOL_SECTIONS` participant permissions gate the learner's dock through `controlAllowed`: unmute self, start video, chat, rename self, share, recording, my notes, captions and apps. `Turn all off` closes all nine. `recording` starts **off**, because a child may not record a lesson; every other seat starts open. The host and the observer are never slowed down by the panel.
+- The observer keeps Participants, Chat, React, More and Leave and nothing else, matching `roomCapabilities`.
+- `tests/zoomControlDock.test.js` holds the control lists, the permission gates, the event sanitiser, the participant sort, the 44px tap targets, the transform/opacity-only keyframes and the footer hand-off. Changing a list means changing that test in the same commit.
+
 ## Shipping To Production
 
 `main` is the only deploy branch. Vercel builds every push to it and points `idilewa.com` at the result — project `idilewa`, team `idilewa1`, `prj_5fqiqzVLmDyVhIiieubEKiJJ7Tj7`. There is no GitHub Pages or Netlify deploy for the domain; the Cloudflare Workers and Netlify integrations build but do not serve it.

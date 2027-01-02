@@ -8412,8 +8412,12 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     document.body.classList.remove('parent-drawer-open');
     const location = parseLocation();
     // Plans, checkout and the Heritage Library are standalone pages; the app shell must not draw its own.
-    if (location.page === 'pricing' || location.page === 'payment' || location.page === 'heritage-library') {
-      window.location.replace(location.page === 'payment' ? '/payment.html' : location.page === 'heritage-library' ? '/heritage-library' : '/pricing.html');
+    if (location.page === 'pricing' || location.page === 'payment') {
+      window.location.replace(location.page === 'payment' ? '/payment.html' : '/pricing.html');
+      return;
+    }
+    if (location.page === 'heritage-library') {
+      window.location.replace('/heritage-library');
       return;
     }
     if (location.removedRoute) {
