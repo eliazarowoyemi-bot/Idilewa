@@ -111,7 +111,13 @@ test('the attached catalogue lists every visible book with its exact details', (
     ['the-children-of-the-water-garden', 'The Children of the Water Garden', '9–12', 8, 'Animals, Nature & Environment', ['English']],
     ['the-young-inventors-of-eko', 'The Young Inventors of Èkó', '9–12', 8, 'Science & Innovation', ['English']],
     ['the-musicians-archive', "The Musician's Archive", '16+', 12, 'Culture, Festivals & Traditions', ['English']],
-    ['the-weavers-unexpected-tale', "The Weaver's Unexpected Tale", '13–15', 10, 'Folktales & Legends', ['English']],
+    ['the-code-that-changed-our-town', 'The Code That Changed Our Town', '13–15', 10, 'Science & Innovation', ['English']],
+    ['the-climate-of-home', 'The Climate of Home', '16+', 12, 'Animals, Nature & Environment', ['English']],
+    ['grandmothers-story-basket', "Grandmother's Story Basket", '3–5', 4, 'Folktales & Legends', ['English']],
+    ['the-little-palace-gardener', 'The Little Palace Gardener', '3–5', 4, 'Kings, Queens & Kingdoms', ['English']],
+    ['the-mystery-of-the-missing-bracelet', 'The Mystery of the Missing Bracelet', '6–8', 6, 'Mysteries & Great Adventures', ['English']],
+    ['the-little-inventor-of-lagos', 'The Little Inventor of Lagos', '6–8', 6, 'Science & Innovation', ['English']],
+    ['a-little-tortoises-big-promise', "A Little Tortoise's Big Promise", '3–5', 4, 'Folktales & Legends', ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili']],
   ];
   for (const [id, title, age, chapters, category, languages] of expected) {
     const book = findBook(id);
@@ -136,11 +142,11 @@ test('filters combine age and reader language and fall back safely', () => {
   assert.equal(filterHeritageBooks(BOOKS, { age: '9–12' }).length, 4);
   assert.equal(filterHeritageBooks(BOOKS, { age: '16+' }).length, 4);
   assert.equal(filterHeritageBooks(BOOKS, { language: 'en' }).length, 21);
-  assert.equal(filterHeritageBooks(BOOKS, { language: 'yo' }).length, 17);
-  assert.equal(filterHeritageBooks(BOOKS, { language: 'ig' }).length, 5);
-  assert.equal(filterHeritageBooks(BOOKS, { language: 'ha' }).length, 4);
-  assert.equal(filterHeritageBooks(BOOKS, { language: 'sw' }).length, 5);
-  assert.equal(filterHeritageBooks(BOOKS, { age: '3–5', language: 'ig' }).length, 4);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'yo' }).length, 11);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'ig' }).length, 3);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'ha' }).length, 3);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'sw' }).length, 4);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '3–5', language: 'ig' }).length, 3);
   assert.equal(filterHeritageBooks(BOOKS, { age: '9–12', language: 'ig' }).length, 0);
   assert.equal(filterHeritageBooks(BOOKS, { age: '6–8', language: 'sw' }).length, 1);
   assert.equal(filterHeritageBooks(BOOKS, { age: '99–100' }).length, 21);
@@ -176,10 +182,18 @@ test('the page ships the V22.0 layout, reader dialog and no old library markup',
   assert.match(html, /<h2 id="reading-adventure-title">Choose a reading adventure<\/h2>/);
   assert.match(html, /Heritage, character, science, technology and future skills\./);
   assert.match(html, /Only show books available in my language/);
+  assert.match(html, /<h2>Culture &amp; wisdom<\/h2>/);
+  assert.match(html, /Explore stories, wisdom and cultural learning activities\./);
+  assert.match(html, /id="explore-collections">Explore collections<\/button>/);
+  assert.match(html, /<h2>Build your bookshelf<\/h2>/);
+  assert.match(html, /Save favourite stories on this device\./);
+  assert.match(html, /id="open-bookshelf">My bookshelf<\/button>/);
+  assert.match(html, /id="bookshelf"[\s\S]*?id="bookshelf-body"/);
+  assert.match(html, /v5-m-about-800_d709fba7\.webp/);
   assert.match(html, /v5-m-heritage-800_c52efde9\.webp/);
   assert.match(html, /alt="An elder reading a story book to a young girl on a bench"/);
   assert.match(html, /fetchpriority="high"/);
-  for (const id of ['age-grid', 'book-grid', 'reader', 'reader-body', 'library-stats', 'library-catalogue-link', 'library-status', 'library-empty', 'my-language']) {
+  for (const id of ['age-grid', 'book-grid', 'reader', 'reader-body', 'bookshelf', 'bookshelf-body', 'library-stats', 'library-catalogue-link', 'library-status', 'library-empty', 'my-language', 'explore-collections', 'open-bookshelf']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} is present`);
   }
   assert.doesNotMatch(html, /Heritage &amp; Stories Library|Most Read Stories|300-concept|Editorial status|age journey/i);
@@ -211,6 +225,9 @@ test('the page renders age cards, favourites and the reader from the catalogue',
   assert.match(pageSource, /dialog\.showModal\(\)/);
   assert.match(pageSource, /idilewa-site-language/);
   assert.match(pageSource, /idilewa-heritage-favourites/);
+  assert.match(pageSource, /function openBookshelf/);
+  assert.match(pageSource, /dataset\.action = 'heritage-shelf-remove'/);
+  assert.match(pageSource, /scrollToLibrary\('age-groups'\)/);
 });
 
 test('the page builds as a standalone route and the old library is gone', async () => {

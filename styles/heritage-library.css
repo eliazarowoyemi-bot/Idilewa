@@ -464,6 +464,93 @@ html body.lib-page {
 .lib-empty p { margin: 8px auto 16px; max-width: 42ch; color: var(--lib-ink-soft); font-size: .95rem; }
 
 /* --------------------------------------------------------------------------
+   Culture & wisdom and bookshelf cards
+   -------------------------------------------------------------------------- */
+
+.lib-extras {
+  display: grid;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.lib-extra {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.lib-extra--culture {
+  border: 1px solid #dcebe2;
+  background: #e9f5ee;
+}
+
+.lib-extra--culture img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  background: #dcefe4;
+}
+
+.lib-extra--shelf {
+  justify-content: center;
+  border: 1px solid #f6e5c8;
+  background: #fff4e0;
+}
+
+.lib-extra-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 22px 20px 26px;
+}
+
+.lib-extra--shelf .lib-extra-body {
+  justify-content: center;
+  padding: 28px 22px 30px;
+}
+
+.lib-extra h2 {
+  font-size: clamp(1.5rem, 5.4vw, 2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.lib-extra p {
+  max-width: 36ch;
+  color: var(--lib-ink-soft);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.lib-extra-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 22px;
+  border: 1px solid #cfe0d6;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--lib-green-dark);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 0 1px 2px rgba(15, 40, 28, .04);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.lib-extra-btn:hover { border-color: #b7d4c2; background: #fbfefc; }
+.lib-extra-btn:active { transform: scale(.98); }
+
+/* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
 
@@ -610,6 +697,116 @@ html body.lib-page {
 .lib-reader-back:hover { background: var(--lib-mint-strong); }
 
 /* --------------------------------------------------------------------------
+   Bookshelf dialog
+   -------------------------------------------------------------------------- */
+
+.lib-shelf-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 14px;
+}
+
+.lib-shelf-title {
+  font-size: clamp(1.35rem, 4.8vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.lib-shelf-copy {
+  margin-top: 4px;
+  color: var(--lib-ink-soft);
+  font-size: .92rem;
+}
+
+.lib-shelf-close {
+  position: static;
+  flex: 0 0 auto;
+  border: 1px solid var(--lib-line);
+  box-shadow: none;
+}
+
+.lib-shelf-empty {
+  margin: 0 20px 20px;
+  padding: 24px 18px;
+  border: 1px dashed #cfdfd5;
+  border-radius: 16px;
+  background: var(--lib-bg);
+  color: var(--lib-ink-soft);
+  font-size: .95rem;
+  text-align: center;
+}
+
+.lib-shelf-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 20px;
+  list-style: none;
+}
+
+.lib-shelf-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--lib-line);
+}
+
+.lib-shelf-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #eaf3ee;
+}
+
+.lib-shelf-book-title {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.lib-shelf-meta {
+  margin-top: 2px;
+  color: var(--lib-ink-soft);
+  font-size: .82rem;
+  line-height: 1.45;
+}
+
+.lib-shelf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  grid-column: 1 / -1;
+}
+
+.lib-shelf-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #e6d6db;
+  border-radius: 10px;
+  background: #fff;
+  color: #93405a;
+  font-size: .94rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.lib-shelf-remove:hover { background: #fff5f8; }
+.lib-shelf-remove:active { transform: scale(.98); }
+
+.lib-shelf-back {
+  align-self: flex-start;
+  margin: 14px 20px 22px;
+}
+
+/* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
 
@@ -633,6 +830,13 @@ html body.lib-page {
   .lib-age--wide { grid-column: span 2; grid-template-columns: 42% minmax(0, 1fr); }
   .lib-book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .lib-filter { margin-bottom: 20px; }
+  .lib-extras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 48px; }
+  .lib-extra-body { padding: 26px 26px 30px; }
+  .lib-extra--shelf .lib-extra-body { padding: 30px 28px; }
+  .lib-shelf-head { padding: 22px 24px 14px; }
+  .lib-shelf-list { padding: 0 24px; }
+  .lib-shelf-empty { margin: 0 24px 22px; }
+  .lib-shelf-back { margin: 14px 24px 24px; }
 }
 
 @media (min-width: 1040px) {

@@ -236,9 +236,89 @@ function renderBooks() {
   }
 }
 
-function closeDialog() {
-  const dialog = byId('reader');
+function closeDialog(id = 'reader') {
+  const dialog = byId(id);
   if (dialog?.open) dialog.close();
+}
+
+function closeButton(label, onClick) {
+  const close = el('button', 'lib-reader-close');
+  close.type = 'button';
+  close.setAttribute('aria-label', label);
+  close.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  close.addEventListener('click', onClick);
+  return close;
+}
+
+function renderBookshelf() {
+  const dialog = byId('bookshelf');
+  const body = byId('bookshelf-body');
+  if (!dialog || !body) return;
+
+  body.replaceChildren();
+  const head = el('div', 'lib-shelf-head');
+  const heading = el('div');
+  const title = el('h2', 'lib-shelf-title', 'My bookshelf');
+  title.id = 'bookshelf-title';
+  heading.append(title, el('p', 'lib-shelf-copy', 'Save favourite stories on this device.'));
+  const close = closeButton('Close bookshelf', () => closeDialog('bookshelf'));
+  close.classList.add('lib-shelf-close');
+  head.append(heading, close);
+  body.append(head);
+
+  const books = BOOKS.filter((book) => state.favourites.has(book.id));
+  if (books.length === 0) {
+    body.append(el('div', 'lib-shelf-empty', 'Tap the heart on a story to save it here.'));
+  } else {
+    const list = el('ul', 'lib-shelf-list');
+    for (const book of books) {
+      const item = el('li', 'lib-shelf-item');
+      const img = el('img', 'lib-shelf-img');
+      img.src = book.image.src;
+      img.srcset = book.image.srcset;
+      img.sizes = '64px';
+      img.width = 64;
+      img.height = 64;
+      img.alt = book.image.alt;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+
+      const info = el('div', 'lib-shelf-info');
+      info.append(el('h3', 'lib-shelf-book-title', book.title));
+      info.append(el('p', 'lib-shelf-meta', `Ages ${book.age} · ${bookMetaLabel(book)}`));
+
+      const actions = el('div', 'lib-shelf-actions');
+      const read = el('button', 'lib-read', 'Read now');
+      read.type = 'button';
+      read.dataset.action = 'heritage-read';
+      read.dataset.id = book.id;
+      read.setAttribute('aria-label', `Read ${book.title} now`);
+      const remove = el('button', 'lib-shelf-remove', 'Remove');
+      remove.type = 'button';
+      remove.dataset.action = 'heritage-shelf-remove';
+      remove.dataset.id = book.id;
+      remove.setAttribute('aria-label', `Remove ${book.title} from your bookshelf`);
+      actions.append(read, remove);
+
+      item.append(img, info, actions);
+      list.append(item);
+    }
+    body.append(list);
+  }
+
+  const back = el('button', 'lib-reader-back lib-shelf-back', 'Back to the library');
+  back.type = 'button';
+  back.addEventListener('click', () => closeDialog('bookshelf'));
+  body.append(back);
+}
+
+function openBookshelf(trigger) {
+  const dialog = byId('bookshelf');
+  if (!dialog) return;
+  lastTrigger = trigger;
+  renderBookshelf();
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector('.lib-shelf-close')?.focus();
 }
 
 function openReader(book, trigger) {
@@ -249,11 +329,7 @@ function openReader(book, trigger) {
   lastTrigger = trigger;
   body.replaceChildren();
 
-  const close = el('button', 'lib-reader-close');
-  close.type = 'button';
-  close.setAttribute('aria-label', 'Close book');
-  close.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  close.addEventListener('click', closeDialog);
+  const close = closeButton('Close book', () => closeDialog('reader'));
 
   const hero = el('div', 'lib-reader-hero');
   const image = el('img');
@@ -295,7 +371,7 @@ function openReader(book, trigger) {
 
   const back = el('button', 'lib-reader-back', 'Back to the library');
   back.type = 'button';
-  back.addEventListener('click', closeDialog);
+  back.addEventListener('click', () => closeDialog('reader'));
   content.append(back);
 
   body.append(hero, content);
@@ -351,6 +427,14 @@ function boot() {
     checkbox?.focus();
   });
 
+  byId('explore-collections')?.addEventListener('click', () => {
+    resetFilters();
+    scrollToLibrary('age-groups');
+  });
+
+  const shelfTrigger = byId('open-bookshelf');
+  shelfTrigger?.addEventListener('click', () => openBookshelf(shelfTrigger));
+
   document.addEventListener('click', (event) => {
     const trigger = event.target instanceof Element
       ? event.target.closest('[data-action]')
@@ -385,18 +469,33 @@ function boot() {
       return;
     }
 
+    if (action === 'heritage-shelf-remove') {
+      const id = trigger.dataset.id;
+      if (!id) return;
+      state.favourites.delete(id);
+      saveFavourites();
+      renderBooks();
+      renderBookshelf();
+      byId('bookshelf')?.querySelector('.lib-shelf-close')?.focus();
+      return;
+    }
+
     if (action === 'heritage-read') {
       const book = findBook(trigger.dataset.id);
-      openReader(book, trigger);
+      if (byId('bookshelf')?.open) closeDialog('bookshelf');
+      openReader(book, trigger.closest('#bookshelf') ? shelfTrigger : trigger);
     }
   });
 
-  dialog?.addEventListener('click', (event) => {
-    if (event.target === dialog) closeDialog();
-  });
-  dialog?.addEventListener('close', () => {
-    lastTrigger?.focus({ preventScroll: true });
-  });
+  for (const id of ['reader', 'bookshelf']) {
+    const layer = byId(id);
+    layer?.addEventListener('click', (event) => {
+      if (event.target === layer) closeDialog(id);
+    });
+    layer?.addEventListener('close', () => {
+      lastTrigger?.focus({ preventScroll: true });
+    });
+  }
 }
 
 if (document.readyState === 'loading') {

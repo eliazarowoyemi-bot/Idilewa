@@ -55,6 +55,29 @@
           <button type="button" class="lib-read" id="library-empty-reset">Reset filters</button>
         </div>
       </section>
+
+      <section class="lib-extras" aria-label="More from the library">
+        <article class="lib-extra lib-extra--culture">
+          <img
+            src="/assets/aistudio/v5-m-about-800_d709fba7.webp"
+            srcset="/assets/aistudio/v5-m-about-800_d709fba7.webp 800w, /assets/aistudio/v5-m-about_2ff618e3.webp 1600w"
+            sizes="(max-width: 760px) 100vw, 560px"
+            alt="A family in green and gold attire reading a story book together"
+            width="800" height="450" loading="lazy" decoding="async">
+          <div class="lib-extra-body">
+            <h2>Culture &amp; wisdom</h2>
+            <p>Explore stories, wisdom and cultural learning activities.</p>
+            <button type="button" class="lib-extra-btn" id="explore-collections">Explore collections</button>
+          </div>
+        </article>
+        <article class="lib-extra lib-extra--shelf">
+          <div class="lib-extra-body">
+            <h2>Build your bookshelf</h2>
+            <p>Save favourite stories on this device.</p>
+            <button type="button" class="lib-extra-btn" id="open-bookshelf">My bookshelf</button>
+          </div>
+        </article>
+      </section>
     </main>
 
     <footer class="lib-footer">
@@ -67,6 +90,9 @@
 
     <dialog id="reader" class="lib-dialog" aria-labelledby="reader-title">
       <div class="lib-dialog-card" id="reader-body"></div>
+    </dialog>
+    <dialog id="bookshelf" class="lib-dialog" aria-labelledby="bookshelf-title">
+      <div class="lib-dialog-card" id="bookshelf-body"></div>
     </dialog>
     <script type="module" src="/src/heritageLibraryPage.js"></script>
   </body>

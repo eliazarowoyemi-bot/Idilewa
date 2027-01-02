@@ -369,8 +369,8 @@ export const BOOKS = [
     category: 'Culture, Festivals & Traditions',
     languages: ['English'],
     image: landscape(
-      'v5-m-about-800_d709fba7.webp', 'v5-m-about_2ff618e3.webp',
-      'A family reading a story book together',
+      'v5-m-heritage-800_c52efde9.webp', 'v5-m-heritage_00b3c117.webp',
+      'An elder sharing a story with a young girl',
     ),
     story: {
       en: [
@@ -386,10 +386,9 @@ export const BOOKS = [
     passages: 31,
     category: 'Folktales & Legends',
     languages: ['English'],
-    image: scene(
-      'v5-scene-heritage-beads-480_7884b8f0.webp', 480, 475,
-      'v5-scene-heritage-beads_7884b8f0.webp', 626,
-      'A mother and daughter threading a beaded bracelet together in a courtyard',
+    image: landscape(
+      'v5-m-creative-800_d796c447.webp', 'v5-m-creative_5e10a71d.webp',
+      'A girl painting a colourful pattern with a brush and palette',
     ),
     story: {
       en: [
@@ -398,129 +397,130 @@ export const BOOKS = [
     },
   },
   {
-    id: 'kola-and-the-kind-stranger',
-    title: 'Kola and the Kind Stranger',
-    age: '3–5',
-    chapters: 4,
-    passages: 13,
-    category: 'Character, Morals & Wisdom',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'],
-    image: landscape(
-      'v5-m-parent-800_02cb6c64.webp', 'v5-m-parent_bffdd6f6.webp',
-      'A mother reading with two children at home',
-    ),
-    story: {
-      en: [
-        ['The lost sandal', 'Kola\'s sandal fell off at the busy bus stop. A kind stranger picked it up and brushed off the dust. Kola said thank you and waved goodbye. The next morning, Kola helped a smaller child find her missing shoe at school.'],
-      ],
-    },
-  },
-  {
-    id: 'the-rainy-day-drum',
-    title: 'The Rainy Day Drum',
-    age: '3–5',
-    chapters: 4,
-    passages: 13,
-    category: 'Music & Feelings',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa'],
-    image: scene(
-      'v5-scene-play-beads-480_c4e3a024.webp', 480, 475,
-      'v5-scene-play-beads_c4e3a024.webp', 626,
-      'A mother and daughter playing a bead game outdoors',
-    ),
-    story: {
-      en: [
-        ['A beat for the rain', 'Rain drummed on the roof of the house. Ada picked up her small drum and tapped the same rhythm. Her little brother laughed and clapped along. When the sun came out, they played the rain beat one more time for the garden.'],
-      ],
-    },
-  },
-  {
-    id: 'ngozis-little-seed',
-    title: "Ngozi's Little Seed",
-    age: '3–5',
-    chapters: 4,
-    passages: 13,
-    category: 'Nature & Growing',
-    languages: ['English', 'Yorùbá', 'Kiswahili'],
-    image: landscape(
-      'v5-dest-life-800_30c69279.webp', 'v5-dest-life_d90d276b.webp',
-      'Two children packing fruit and vegetables into a basket',
-    ),
-    story: {
-      en: [
-        ['One small seed', 'Ngozi planted one bean seed in a cup beside the window. She watered it every morning. First came a green shoot, then two leaves, then a tiny flower. On the day it opened, Ngozi invited her friends to see what one small seed could do.'],
-      ],
-    },
-  },
-  {
-    id: 'the-day-the-lights-went-out',
-    title: 'The Day the Lights Went Out',
-    age: '6–8',
-    chapters: 6,
-    passages: 19,
-    category: 'Science & Discovery',
-    languages: ['English', 'Yorùbá', 'Igbo'],
-    image: landscape(
-      'v5-m-faq-800_4523187f.webp', 'v5-m-faq_69318154.webp',
-      'A mother and son sharing a big question',
-    ),
-    story: {
-      en: [
-        ['The dark classroom', 'The lights went out during maths class. The teacher reached for a torch and asked a question. Why did the bulbs stop working? The pupils checked the switch, the wires and the power box. They found a loose fuse and called the caretaker. Light returned, and so did their maths lesson.'],
-      ],
-    },
-  },
-  {
-    id: 'the-talking-parrot-of-calabar',
-    title: 'The Talking Parrot of Calabar',
-    age: '6–8',
-    chapters: 6,
-    passages: 19,
-    category: 'Folktales & Legends',
-    languages: ['English', 'Yorùbá'],
-    image: landscape(
-      'v5-m-conversation-800_f3de3dd1.webp', 'v5-m-conversation_8c923bc2.webp',
-      'Two friends talking with speech bubbles above them',
-    ),
-    story: {
-      en: [
-        ['A message from the tree', 'A grey parrot lived in the big tree near the market in Calabar. It repeated everything it heard, until a careless trader told it a secret. The bird called the secret across the whole square. From that day, the parrot listened first and spoke only what was kind.'],
-      ],
-    },
-  },
-  {
-    id: 'the-debate-that-changed-the-town',
-    title: 'The Debate That Changed the Town',
+    id: 'the-code-that-changed-our-town',
+    title: 'The Code That Changed Our Town',
     age: '13–15',
     chapters: 10,
     passages: 31,
-    category: 'Leadership & Citizenship',
-    languages: ['English', 'Yorùbá'],
+    category: 'Science & Innovation',
+    languages: ['English'],
     image: landscape(
-      'v5-role-tutor-800_e8b802fd.webp', 'v5-role-tutor_f7aaa9f4.webp',
-      'A young woman reading beside a laptop',
+      'v5-m-discover-800_0911f85c.webp', 'v5-m-discover_f34d5e43.webp',
+      'A young woman testing an app on a tablet beside large interface screens',
     ),
     story: {
       en: [
-        ['Two plans for the square', 'The town could build either a car park or a reading park beside the market. At the youth debate, both sides spoke with passion. The students listened carefully and added one promise: every plan would be costed and tested. The council adopted the idea, and the town chose its future with clear facts.'],
+        ['The library code', 'The three friends built a small program for their school library. It reminded pupils when a book was due. Soon every class used it. The town council asked them to share the code with the new community centre.'],
       ],
     },
   },
   {
-    id: 'the-engineers-promise',
-    title: "The Engineer's Promise",
+    id: 'the-climate-of-home',
+    title: 'The Climate of Home',
     age: '16+',
     chapters: 12,
     passages: 37,
-    category: 'Leadership & Innovation',
-    languages: ['English', 'Yorùbá'],
+    category: 'Animals, Nature & Environment',
+    languages: ['English'],
     image: landscape(
-      'v5-m-design-800_f1137b9e.webp', 'v5-m-design_34a93fc2.webp',
-      'A young woman reviewing a design at a desk',
+      'v5-m-family-800_e9df5c13.webp', 'v5-m-family_c21992c8.webp',
+      'A father and daughter placing a star on a nature chart beside a small plant',
     ),
     story: {
       en: [
-        ['The bridge that had to last', 'The young engineer promised a bridge that would stand for fifty years. A supplier offered cheaper steel that would save money. She tested both samples and showed the results to the council. They chose the stronger steel. Years later, children still crossed the bridge to school.'],
+        ['The weather diary', 'Aisha wrote down the weather every morning for a term. She drew the rain, the heat and the trees near her school. Her chart showed that the stream ran low in the hot months. Her class planted shade trees beside it and promised to keep watch.'],
+      ],
+    },
+  },
+  {
+    id: 'grandmothers-story-basket',
+    title: "Grandmother's Story Basket",
+    age: '3–5',
+    chapters: 4,
+    passages: 13,
+    category: 'Folktales & Legends',
+    languages: ['English'],
+    image: landscape(
+      'v5-role-parent-800_bc870750.webp', 'v5-role-parent_c1abcc2e.webp',
+      'A mother and father reading a story with their daughter beside a woven basket',
+    ),
+    story: {
+      en: [
+        ['The basket of tales', 'Every evening, Grandmother opened her woven basket and chose one small object from inside. A seed told of patience. A feather told of kindness. Ada listened closely. One day, she would place a new story in the basket for the children who came after her.'],
+      ],
+    },
+  },
+  {
+    id: 'the-little-palace-gardener',
+    title: 'The Little Palace Gardener',
+    age: '3–5',
+    chapters: 4,
+    passages: 13,
+    category: 'Kings, Queens & Kingdoms',
+    languages: ['English'],
+    image: scene(
+      'v5-scene-play-beads-480_c4e3a024.webp', 480, 475,
+      'v5-scene-play-beads_c4e3a024.webp', 626,
+      'A mother and daughter playing a counting game in a sunny courtyard garden',
+    ),
+    story: {
+      en: [
+        ['The boy who watered the roses', 'Tayo helped the palace gardener every morning. He carried water to the roses near the gate. When the king passed by, he stopped to smell them. He asked who cared for the garden. "The boy who keeps his promise," said the gardener.'],
+      ],
+    },
+  },
+  {
+    id: 'the-mystery-of-the-missing-bracelet',
+    title: 'The Mystery of the Missing Bracelet',
+    age: '6–8',
+    chapters: 6,
+    passages: 19,
+    category: 'Mysteries & Great Adventures',
+    languages: ['English'],
+    image: scene(
+      'v5-scene-heritage-beads-480_7884b8f0.webp', 480, 475,
+      'v5-scene-heritage-beads_7884b8f0.webp', 626,
+      'A mother and daughter threading a beaded bracelet together in a courtyard',
+    ),
+    story: {
+      en: [
+        ['The beads on the floor', 'Mummy\'s bracelet was missing from the table. Kemi saw three red beads near the door. She followed the trail behind the curtain and found the cat playing with it. The bracelet was safe. Kemi asked the cat to share, but the cat just purred.'],
+      ],
+    },
+  },
+  {
+    id: 'the-little-inventor-of-lagos',
+    title: 'The Little Inventor of Lagos',
+    age: '6–8',
+    chapters: 6,
+    passages: 19,
+    category: 'Science & Innovation',
+    languages: ['English'],
+    image: landscape(
+      'v5-dest-maths-800_44dbbf17.webp', 'v5-dest-maths_9d4ff62e.webp',
+      'Two children building shapes and blocks together on a table',
+    ),
+    story: {
+      en: [
+        ['The windy window', 'The window in Funke\'s classroom would not stay open. On hot days, the class felt sleepy. Funke built a small wooden holder with a pin and two wheels. The window stayed open all morning. Her teacher placed it on the science shelf.'],
+      ],
+    },
+  },
+  {
+    id: 'a-little-tortoises-big-promise',
+    title: "A Little Tortoise's Big Promise",
+    age: '3–5',
+    chapters: 4,
+    passages: 13,
+    category: 'Folktales & Legends',
+    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'],
+    image: landscape(
+      'v5-m-games-800_6da25d57.webp', 'v5-m-games_8c917f97.webp',
+      'A boy placing a stone on a miniature storybook landscape with a tree and stream',
+    ),
+    story: {
+      en: [
+        ['The slowest promise', 'Tortoise promised to bring water to the other animals before the sun went down. He walked slowly, one step at a time. He did not stop to rest or play. When he arrived at the well, the sun was still high. Everyone drank and thanked the slow, steady tortoise.'],
       ],
     },
   },
