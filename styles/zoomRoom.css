@@ -147,7 +147,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(520px, calc(100vw - 24px));
+  /* The top-right round controls live where this pill would grow, so the name
+     of the lesson stops short of them and ellipses instead of colliding. */
+  max-width: min(520px, calc(100vw - 170px));
   padding: 8px 14px 8px 10px;
   border-radius: 9999px;
   background: rgba(15, 23, 42, 0.72);
@@ -220,8 +222,8 @@
 
 /*
  * An observer watches and listens. The server gives them a participant-only
- * signature and the room offers no camera control; this hides Zoom's own video
- * toggle so the restriction is visible, not just theoretical.
+ * signature and the toolbar offers no camera control; this hides Zoom's own
+ * video toggle as well, so the restriction is visible, not just theoretical.
  */
 body[data-zoom-observer="true"] #zmmtg-root .footer-button-video,
 body[data-zoom-observer="true"] #zmmtg-root .footer-button__video-container,

@@ -25,8 +25,11 @@ test('the first paint no longer waits on the session check', () => {
 });
 
 test('every page except the homepage shell loads the dashboard skin', () => {
+  // The catalogue pages are standalone: AGENTS.md keeps styles.css and
+  // dashboardSkin.css off them on purpose, and their own stylesheets stand in.
+  const standalone = new Set(['courses.html', 'heritage-library.html']);
   const missing = pages.filter((file) => {
-    if (file === 'index.html') return false;
+    if (file === 'index.html' || standalone.has(file)) return false;
     const html = readFileSync(path.join(root, file), 'utf8');
     if (!html.includes('</head>')) return false;
     return !html.includes('dashboardSkin.css');
