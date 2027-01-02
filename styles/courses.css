@@ -1,7 +1,9 @@
 /* The course catalogue at /courses. Colours come from the tokens in
    design-system.css; nothing here introduces a new hue. */
 
-/* The page is its own surface, so the cream runs edge to edge. */
+/* The page is its own surface, so the cream runs edge to edge, under the
+   centred column as well. */
+html,
 body {
   margin: 0;
   background: var(--id-surface-canvas, #FAFAF9);
