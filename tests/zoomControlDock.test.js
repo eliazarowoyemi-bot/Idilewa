@@ -49,13 +49,18 @@ test('the tutor bar carries every control the reference room shows', () => {
   ]);
 });
 
-test('a learner keeps the meeting controls and loses the host ones', () => {
+test('a child keeps five controls and gains Share only when the tutor asks', () => {
+  // The child's room is deliberately smaller than the tutor's: Mute, Stop video,
+  // Chat, More and Leave, and Share only while a request is open.
+  assert.deepEqual(dockControls(learner).map((control) => control.id), [
+    'audio', 'video', 'chat', 'more', 'end',
+  ]);
+  assert.deepEqual(dockControls({ ...learner, shareRequested: true }).map((control) => control.id), [
+    'audio', 'video', 'chat', 'share', 'more', 'end',
+  ]);
   const ids = dockControls(learner).map((control) => control.id);
-  for (const id of ['audio', 'video', 'participants', 'chat', 'react', 'share', 'more', 'end']) {
-    assert.ok(ids.includes(id), `a learner keeps ${id}`);
-  }
-  for (const id of ['breakout', 'hostTools', 'record']) {
-    assert.equal(ids.includes(id), false, `a learner does not get ${id}`);
+  for (const id of ['breakout', 'participants', 'react', 'hostTools', 'record']) {
+    assert.equal(ids.includes(id), false, `a child never gets ${id}`);
   }
 });
 
@@ -77,9 +82,13 @@ test('the phone bar is the five controls a thumb can reach', () => {
 test('the bar names the subject on a desktop and the state on a phone', () => {
   const markup = dockMarkup({ role: 'learner', permissions: DEFAULT_PERMISSIONS });
   assert.match(markup, /data-dock-id="more"[\s\S]*More/, 'the More button is on the bar');
-  assert.deepEqual(labelsIn(markup), [
-    'Audio', 'Video', 'Participants', 'Chat', 'React', 'Share', 'More', 'End',
-  ]);
+  assert.deepEqual(labelsIn(markup), ['Audio', 'Video', 'Chat', 'More', 'End']);
+  const requested = dockMarkup({
+    role: 'learner',
+    permissions: DEFAULT_PERMISSIONS,
+    shareRequest: { status: 'asked' },
+  });
+  assert.deepEqual(labelsIn(requested), ['Audio', 'Video', 'Chat', 'Share', 'More', 'End'], 'the request adds Share');
   // The phone labels ride beside them and CSS shows one set at a time.
   assert.match(markup, /class="zrd__label zrd__label--mobile">Mute</);
   assert.match(markup, /class="zrd__label zrd__label--mobile">Stop video</);
@@ -101,16 +110,25 @@ test('the phone-only slots are the ones a phone keeps', () => {
 
 test('the More sheet lists every action the reference room puts behind it', () => {
   assert.deepEqual(moreItems(host).map((item) => item.id), [
-    'raiseHand', 'participants', 'share', 'record', 'captions', 'notes', 'whiteboard',
-    'polls', 'docs', 'apps', 'livestream', 'audioOut', 'info', 'settings',
+    'raiseHand', 'participants', 'share', 'requestShare', 'record', 'captions', 'notes', 'whiteboard',
+    'polls', 'docs', 'apps', 'livestream', 'audioOut', 'customise', 'reset', 'info', 'settings',
   ]);
-  const learnerIds = moreItems(learner).map((item) => item.id);
-  assert.equal(learnerIds.includes('polls'), false);
-  assert.equal(learnerIds.includes('record'), false);
-  assert.ok(learnerIds.includes('raiseHand'));
+  // A child gets a raised hand and the meeting number, and nothing that could
+  // record, poll, broadcast or open an app.
+  assert.deepEqual(moreItems(learner).map((item) => item.id), ['raiseHand', 'info']);
+  for (const id of ['polls', 'record', 'livestream', 'apps', 'settings', 'share', 'docs', 'whiteboard']) {
+    assert.equal(moreItems(learner).map((item) => item.id).includes(id), false, `a child never gets ${id}`);
+  }
   const observerIds = moreItems(observer).map((item) => item.id);
   assert.equal(observerIds.includes('raiseHand'), false, 'an observer does not speak in the lesson');
   assert.ok(observerIds.includes('captions'));
+});
+
+test('a child never records, whatever the permission panel says', () => {
+  const withRecording = { ...DEFAULT_PERMISSIONS, recording: true };
+  assert.equal(controlAllowed({ id: 'record', role: 'learner', permissions: withRecording }), false);
+  assert.equal(controlAllowed({ id: 'record', role: 'host', permissions: DEFAULT_PERMISSIONS }), true);
+  assert.equal(controlAllowed({ id: 'chat', role: 'learner', permissions: { ...DEFAULT_PERMISSIONS, chat: false } }), false);
 });
 
 test('every action the room cannot run answers with a sentence, not silence', () => {
@@ -179,7 +197,15 @@ test('the room messages are typed, trimmed and capped', () => {
   assert.equal(roomEvent('hand', { raised: true }).raised, true);
   assert.equal(roomEvent('mute-all', {}).muted, true);
   assert.equal(roomEvent('lower-hands', {}).kind, 'lower-hands');
-  assert.deepEqual(ROOM_EVENT_KINDS.slice().sort(), ['chat', 'hand', 'lower-hands', 'mute-all', 'permissions', 'reaction']);
+  assert.deepEqual(ROOM_EVENT_KINDS.slice().sort(), [
+    'chat', 'end-all', 'hand', 'lower-hands', 'mute-all', 'mute-child', 'permissions',
+    'reaction', 'remove-child', 'share-request', 'share-response', 'share-stop', 'video-child',
+  ]);
+  assert.equal(roomEvent('share-request', { from: 'Tutor', target: 'Adé' }).target, 'Adé');
+  assert.equal(roomEvent('share-response', { allowed: 'yes' }).allowed, false, 'only a real boolean allows');
+  assert.equal(roomEvent('share-response', { allowed: true, sharing: true }).sharing, true);
+  assert.equal(roomEvent('mute-child', {}).muted, true);
+  assert.equal(roomEvent('video-child', { videoOn: false }).videoOn, false);
 });
 
 test('a message the room did not write never reaches the screen', () => {

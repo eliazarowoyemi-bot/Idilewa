@@ -142,4 +142,9 @@ test('a participant is labelled with their own name, never somebody else', () =>
   assert.equal(zoomUserName({ access: 'participant', profileName: '', learnerName: 'Adé' }), 'Adé');
   assert.equal(zoomUserName({ access: 'observer', observer: true, label: '' }), 'Safeguarding team');
   assert.equal(zoomUserName({ access: 'participant', profileName: 'x'.repeat(200) }).length, 60);
+  // A child is introduced with the platform beside their name.
+  assert.equal(zoomUserName({ access: 'participant', profileName: 'Adé', child: true }), 'Adé · Idilewa Technologies');
+  assert.equal(zoomUserName({ access: 'participant', profileName: '', learnerName: 'Adé', child: true }), 'Adé · Idilewa Technologies');
+  assert.equal(zoomUserName({ access: 'participant', profileName: 'x'.repeat(200), child: true }).length, 60, 'the suffix never pushes past the cap');
+  assert.match(zoomUserName({ access: 'participant', profileName: 'x'.repeat(200), child: true }), /Idilewa Technologies$/);
 });

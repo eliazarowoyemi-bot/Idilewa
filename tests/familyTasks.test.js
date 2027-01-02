@@ -182,7 +182,12 @@ test('family task API authenticates every request and scopes task writes by veri
   const pageSource = await readFile(new URL('../family-tasks.html', import.meta.url), 'utf8');
   const serviceWorkerSource = await readFile(new URL('../public/family-tasks-sw.js', import.meta.url), 'utf8');
   const manifestSource = await readFile(new URL('../public/family-tasks.webmanifest', import.meta.url), 'utf8');
-  const serverAuthSource = await readFile(new URL('../src/server/guardianConsent.js', import.meta.url), 'utf8');
+  // The service credentials are read in one module of their own, so a route that
+  // only needs them does not drag the mail transport in with them.
+  const serverAuthSource = [
+    await readFile(new URL('../src/server/supabaseAdminConfig.js', import.meta.url), 'utf8'),
+    await readFile(new URL('../src/server/guardianConsent.js', import.meta.url), 'utf8'),
+  ].join('\n');
   const supabaseClientSource = await readFile(new URL('../src/supabaseClient.js', import.meta.url), 'utf8');
   assert.match(apiSource, /requireAuthenticatedProfile\(req, \['parent', 'child', 'adult', 'educator'\]\)/);
   assert.match(apiSource, /resolveFamilyContext\(admin, profile\)/);

@@ -61,7 +61,7 @@ test('the meeting route rides the existing function instead of adding one', asyn
   // The public URL collapses onto one segment, which is all the catch-all matches.
   const files = read('vercel.json').matchAll(/"source": "\/api\/zoom\/([a-z]+)"/g);
   for (const [, action] of files) {
-    assert.ok(['session', 'webhook', 'ready'].includes(action), `${action} is a known Zoom URL`);
+    assert.ok(['session', 'webhook', 'ready', 'control'].includes(action), `${action} is a known Zoom URL`);
   }
 });
 

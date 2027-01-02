@@ -186,6 +186,10 @@
       "destination": "/api/dashboard/zoom"
     },
     {
+      "source": "/api/zoom/control",
+      "destination": "/api/dashboard/zoom-control"
+    },
+    {
       "source": "/api/zoom/webhook",
       "destination": "/api/payments/webhook?provider=zoom"
     }
