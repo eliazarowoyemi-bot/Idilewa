@@ -6,23 +6,53 @@
     <meta name="theme-color" content="#124f37">
     <meta name="description" content="Explore African languages, mathematics, other languages and enriching learning experiences for the whole family with Ìdíléwa.">
     <title>Explore courses | Ìdíléwa</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/design-system.css">
     <link rel="stylesheet" href="./src/ui-polish.css">
     <link rel="stylesheet" href="./src/brand.css">
     <link rel="stylesheet" href="./src/ui-motion.css">
+    <link rel="stylesheet" href="./src/catalogueHeader.css">
     <link rel="stylesheet" href="/styles/courses.css">
   </head>
   <body>
     <a class="skip" href="#catalogue">Skip to courses</a>
-    <header class="top">
-      <div class="shell nav">
-        <a class="brand" href="/">Ìdíléwa<small>African Heritage · Digital Innovation</small></a>
-        <nav aria-label="Main navigation" class="nav-links">
-          <a href="/">Home</a>
-          <a href="#catalogue">Courses</a>
-          <a href="#catalogue" data-mode="Live classes">Live Classes</a>
-          <a href="#catalogue" data-mode="Tutor-led">Find a Tutor</a>
-          <a href="#catalogue" data-category="Explore More Learning">More Learning</a>
+    <header class="idch" data-idch>
+      <div class="idch__bar">
+        <a class="idch__brand" href="/" aria-label="Ìdíléwa home">
+          <span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span>
+        </a>
+        <div class="idch__actions">
+          <a class="idch__cta" href="/kids-signup.html">Get started</a>
+          <button class="idch__toggle" type="button" data-idch-toggle aria-expanded="false" aria-controls="siteMenu" aria-label="Open site menu">
+            <span class="idch__bars" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="idch__toggle-text">Menu</span>
+          </button>
+        </div>
+        <nav class="idch__menu" id="siteMenu" data-idch-menu aria-label="Site menu" hidden>
+          <section class="idch__group" aria-labelledby="menu-learn">
+            <h2 id="menu-learn">Learn</h2>
+            <a href="/">Home</a>
+            <a href="/courses" aria-current="page">Courses</a>
+            <a href="/heritage-library">Heritage Library</a>
+            <a href="/?view=academy">Language Academy</a>
+            <a href="/voice_lessons.html">Voice Lessons</a>
+          </section>
+          <section class="idch__group" aria-labelledby="menu-find">
+            <h2 id="menu-find">Find a class</h2>
+            <a href="#catalogue" data-mode="Live classes">Live classes</a>
+            <a href="#catalogue" data-mode="Tutor-led">Find a tutor</a>
+            <a href="/ai-conversation.html">AI Conversation</a>
+          </section>
+          <section class="idch__group" aria-labelledby="menu-explore">
+            <h2 id="menu-explore">Explore</h2>
+            <a href="#catalogue" data-category="Explore More Learning">More learning</a>
+            <a href="/pricing.html">Plans and pricing</a>
+            <a href="/parents.html#/parent-login">Parents</a>
+          </section>
+          <div class="idch__foot">
+            <a class="idch__cta" href="/kids-signup.html">Get started</a>
+            <a class="idch__link" href="/parents.html#/parent-login">Sign in</a>
+          </div>
         </nav>
       </div>
     </header>
@@ -67,6 +97,7 @@
       </div>
     </footer>
     <dialog id="details" aria-labelledby="detail-title"><div class="detail" id="detail-body"></div></dialog>
+    <script type="module" src="/src/catalogueHeader.js"></script>
     <script type="module" src="/src/coursesPage.js"></script>
     <script type="module" src="/src/motion.js"></script>
   </body>

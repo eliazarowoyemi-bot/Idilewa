@@ -1,0 +1,211 @@
+/* The catalogue header: one bar, one menu.
+   Courses and the Heritage Library are standalone pages with no app shell, so
+   they carry this instead of a row of links that wraps on a narrow screen. The
+   bar holds the brand lockup and a hamburger; every destination lives inside
+   the panel it opens. Prefix is .idch so it never meets a page's own .nav or
+   .brand rule. */
+
+.idch {
+  --idch-max: 1200px;
+  --idch-ink: #0f172a;
+  --idch-muted: #475569;
+  --idch-forest: #1b4332;
+  --idch-forest-dark: #122e22;
+  --idch-line: rgba(15, 23, 42, 0.08);
+  --idch-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --idch-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 10px 0 6px;
+  /* Opaque, in the page's own canvas colour: a translucent strip let the
+     heading underneath show through the bar while scrolling. */
+  background: var(--idch-canvas, #fff);
+}
+
+.idch__bar {
+  position: relative;
+  width: min(var(--idch-max), calc(100% - 32px));
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--idch-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--idch-shadow);
+}
+
+.idch .idch__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  color: var(--idch-ink);
+  text-decoration: none;
+}
+
+.idch .idch__brand:hover { text-decoration: none; }
+.idch .idch__brand .idilewa-brand-lockup > .idilewa-brand-word { color: var(--idch-ink); }
+
+.idch__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.idch .idch__cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--idch-forest);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition: background-color 150ms var(--idch-ease), transform 150ms var(--idch-ease);
+}
+
+.idch .idch__cta:hover { background: var(--idch-forest-dark); text-decoration: none; }
+.idch .idch__cta:active { transform: scale(0.98); }
+
+.idch .idch__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px 0 14px;
+  border: 1px solid var(--idch-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--idch-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color 150ms var(--idch-ease), border-color 150ms var(--idch-ease);
+}
+
+.idch .idch__toggle:hover { background: #f3f4f6; border-color: rgba(15, 23, 42, 0.16); }
+
+.idch__bars {
+  display: grid;
+  gap: 4px;
+  width: 18px;
+}
+
+.idch__bars span {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 200ms var(--idch-ease), opacity 150ms var(--idch-ease);
+}
+
+.idch__toggle[aria-expanded="true"] .idch__bars span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.idch__toggle[aria-expanded="true"] .idch__bars span:nth-child(2) { opacity: 0; }
+.idch__toggle[aria-expanded="true"] .idch__bars span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+.idch__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(72dvh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 14px 0;
+  border: 1px solid var(--idch-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 24px 60px rgba(15, 23, 42, 0.16);
+  color: var(--idch-ink);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.idch__menu[hidden] { display: none; }
+
+.idch :focus-visible { outline: 3px solid #14643a; outline-offset: 3px; }
+
+.idch__group { display: grid; gap: 2px; }
+.idch__group + .idch__group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--idch-line); }
+
+.idch__group h2 {
+  margin: 0 10px 4px;
+  color: var(--idch-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.idch .idch__group a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: 12px;
+  color: var(--idch-ink);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 120ms var(--idch-ease);
+}
+
+.idch .idch__group a:hover { background: #f3f4f6; text-decoration: none; }
+.idch .idch__group a[aria-current="page"] { color: var(--idch-forest); }
+.idch .idch__group a small { color: var(--idch-muted); font-size: 12px; font-weight: 700; }
+
+.idch__foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px -14px 0;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--idch-line);
+  background: #fff;
+}
+
+.idch__foot .idch__cta { flex: 1 1 auto; justify-content: center; }
+.idch .idch__foot .idch__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--idch-line);
+  border-radius: 999px;
+  color: var(--idch-ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.idch .idch__foot .idch__link:hover { background: #f3f4f6; text-decoration: none; }
+
+@media (max-width: 560px) {
+  .idch { padding-top: 8px; }
+  .idch__bar { width: calc(100% - 20px); padding: 6px 8px 6px 12px; border-radius: 14px; }
+  .idch__menu { width: calc(100vw - 20px); right: -8px; }
+  .idch .idch__cta { display: none; }
+  .idch__toggle { padding: 0 14px 0 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idch__toggle,
+  .idch__bars span,
+  .idch__cta,
+  .idch__group a { transition: none; }
+}

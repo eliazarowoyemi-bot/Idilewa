@@ -88,6 +88,8 @@ test('the page ships the discovery layout, filters and detail dialog', async () 
   assert.match(html, /data-mode="Live classes"/);
   assert.match(html, /data-mode="Tutor-led"/);
   assert.match(html, /data-category="Explore More Learning"/);
+  assert.match(html, /<header class="idch" data-idch>/, 'the shared header replaces the old nav row');
+  assert.doesNotMatch(html, /class="nav-links"/);
   for (const id of ['catalogue', 'search', 'format', 'audience', 'tabs', 'results', 'course-list', 'details', 'detail-body']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} is present`);
   }
@@ -99,7 +101,7 @@ test('the stylesheet carries the V1.1 palette, breakpoints and reduced motion', 
   const css = await read('styles/courses.css');
   assert.match(css, /--green: #124f37/);
   assert.match(css, /--cream: #f8f7f0/);
-  assert.match(css, /\.cards \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.cards \{[\s\S]*?grid-template-columns: repeat\(auto-fill, minmax\(300px, 1fr\)\)/);
   assert.match(css, /@media \(max-width: 960px\)/);
   assert.match(css, /@media \(max-width: 650px\)/);
   assert.match(css, /@media \(max-width: 350px\)/);

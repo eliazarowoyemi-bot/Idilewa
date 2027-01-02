@@ -101,7 +101,7 @@ function renderAgeGroups() {
   const counts = ageBookCounts();
   grid.replaceChildren();
   for (const group of AGE_GROUPS) {
-    const card = el('article', `lib-age lib-age--${group.tone}${group.age === '16+' ? ' lib-age--wide' : ''}`);
+    const card = el('article', `lib-age lib-age--${group.tone}`);
     card.append(ageImage(group.image));
 
     const body = el('div', 'lib-age-body');
