@@ -67,6 +67,8 @@ test('the endpoint is tutor-only, POST-only, and behind the shared guard', async
 
   const router = await read('api/dashboard/[...path].js');
   assert.match(router, /'zoom-control': zoomControlHandler/, 'it rides the existing function');
+  const { resolveRoute } = await import('../api/dashboard/[...path].js');
+  assert.equal(resolveRoute({ url: '/api/dashboard/zoom-control' }), 'zoom-control', 'the rewritten URL lands on the handler');
   const vercel = JSON.parse(await read('vercel.json'));
   const rewrite = vercel.rewrites.find((entry) => entry.source === '/api/zoom/control');
   assert.equal(rewrite?.destination, '/api/dashboard/zoom-control', 'the public URL stays one segment');
