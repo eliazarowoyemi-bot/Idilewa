@@ -1,5 +1,5 @@
 // Heritage Library V22.0 catalogue.
-// One source of truth for the age groups, the books, the reader passages and
+// One source of truth for the age groups, the 21 books, the reader passages and
 // the filters. The page (src/heritageLibraryPage.js) renders from this file.
 
 function landscape(small, full, alt) {
@@ -39,9 +39,9 @@ export const AGE_GROUPS = [
     name: 'Young Adventurers',
     tone: 'sky',
     image: scene(
-      'v5-scene-garden-lab-480_ea6bdc69.webp', 480, 239,
-      'v5-scene-garden-lab_ea6bdc69.webp', 883,
-      'Three school children exploring a garden together',
+      'v5-scene-craft-proud-480_04f9454c.webp', 480, 475,
+      'v5-scene-craft-proud_04f9454c.webp', 626,
+      'A girl proudly holding a model windmill she built with her mother',
     ),
   },
   {
@@ -50,8 +50,8 @@ export const AGE_GROUPS = [
     name: 'Curious Champions',
     tone: 'leaf',
     image: landscape(
-      'v5-m-faq-800_4523187f.webp', 'v5-m-faq_69318154.webp',
-      'A mother and son sharing a big question',
+      'v5-m-market-maths-800_7c352c79.webp', 'v5-m-market-maths_d86ccea8.webp',
+      'A boy counting coins beside bowls of fruit at a market',
     ),
   },
   {
@@ -107,6 +107,8 @@ export function languageLabelFor(value) {
   return LANGUAGE_LABELS[languageCodeFor(value)];
 }
 
+// Book order follows the V22.0 catalogue grid: the four launch titles, the
+// five age journeys, then the rest of the collection.
 export const BOOKS = [
   {
     id: 'ade-and-the-fallen-books',
@@ -128,79 +130,6 @@ export const BOOKS = [
       yo: [
         ['Òwúrọ̀ kan', 'Ní òwúrọ̀ kan, Adé ń lọ sí ilé ẹ̀kọ́. “Ẹ káàárọ̀!” ni Adé sọ. Títí gbé ìwé mẹ́ta lọ́wọ́. Lójijì, ìwé méjì ṣubú. “Áà, àwọn ìwé mi!” ni Títí sọ. Adé dúró. “Ṣé kí n ràn ẹ́ lọ́wọ́?” ni ó béèrè. Wọ́n jọ kó àwọn ìwé náà wọ yàrá ìkẹ́kọ̀ọ́.'],
         ['Inú rere', '“Ẹ ṣé, Adé!” ni Títí sọ. Olùkọ́ wọn rẹ́rìn-ín músẹ́. Nígbà tó yá, Títí tún ran ọmọ kékeré kan lọ́wọ́. Olùkọ́ sọ pé, “Ìwà l\'ẹwà.” Adé kọ́ pé ìwà rere ṣe pàtàkì. Ní òwúrọ̀ ọjọ́ kejì, ó tún pinnu láti ran ẹlòmíràn lọ́wọ́.'],
-      ],
-    },
-  },
-  {
-    id: 'the-little-lantern',
-    title: 'The Little Lantern',
-    age: '3–5',
-    chapters: 4,
-    passages: 13,
-    category: 'Kindness & Everyday Heroes',
-    languages: ['English', 'Yorùbá', 'Igbo'],
-    image: landscape(
-      'v5-m-parent-800_02cb6c64.webp', 'v5-m-parent_bffdd6f6.webp',
-      'A mother reading with two children at home',
-    ),
-    story: {
-      en: [
-        ['A light in the rain', 'Rain fell over the village. Ngozi held her small lantern high so her little brother could see the puddles. A neighbour waved from her doorway. Ngozi shared her light with her. Together they walked the wet path, and the lantern seemed to shine twice as bright.'],
-      ],
-    },
-  },
-  {
-    id: 'market-day-with-mummy',
-    title: 'Market Day with Mummy',
-    age: '3–5',
-    chapters: 5,
-    passages: 16,
-    category: 'Family & Community',
-    languages: ['English', 'Yorùbá', 'Hausa'],
-    image: landscape(
-      'v5-m-market-maths-800_7c352c79.webp', 'v5-m-market-maths_d86ccea8.webp',
-      'A boy counting coins beside bowls of fruit at a market',
-    ),
-    story: {
-      en: [
-        ['The missing basket', 'Tunde and his mother carried mangoes to the market. One basket did not arrive. Tunde helped count the fruit and asked each trader kindly. At last they found the basket behind the cloth stall. Mummy smiled. “A kind question opens many doors.”'],
-      ],
-    },
-  },
-  {
-    id: 'the-slow-little-snail',
-    title: 'The Slow Little Snail',
-    age: '3–5',
-    chapters: 5,
-    passages: 16,
-    category: 'Animal Tales',
-    languages: ['English', 'Yorùbá', 'Kiswahili'],
-    image: scene(
-      'v5-scene-play-beads-480_c4e3a024.webp', 480, 475,
-      'v5-scene-play-beads_c4e3a024.webp', 626,
-      'A mother and daughter playing a bead game outdoors',
-    ),
-    story: {
-      en: [
-        ['The race in the garden', 'Snail moved slowly along the wet leaves. “Hurry!” called the beetles. Snail smiled and kept going. By evening, the others were tired and had stopped to play. Snail passed them one careful step at a time and reached the mango tree. Slow and steady still finishes.'],
-      ],
-    },
-  },
-  {
-    id: 'who-took-the-mango',
-    title: 'Who Took the Mango?',
-    age: '3–5',
-    chapters: 5,
-    passages: 16,
-    category: 'Early Mysteries',
-    languages: ['English', 'Yorùbá', 'Igbo'],
-    image: landscape(
-      'v5-role-explore-800_1768aafa.webp', 'v5-role-explore_f970cf9f.webp',
-      'Two children following a map on an exploration',
-    ),
-    story: {
-      en: [
-        ['A sticky clue', 'Grandma\'s ripe mango was gone from the bowl. Ada looked for clues. There was a small sticky footprint on the table and a trail of crumbs to the window. Ada followed the trail. Behind the curtain, her little cousin was sharing the mango with a goat. Everyone laughed.'],
       ],
     },
   },
@@ -230,68 +159,13 @@ export const BOOKS = [
     },
   },
   {
-    id: 'the-talking-drums-message',
-    title: "The Talking Drum's Message",
-    age: '6–8',
-    chapters: 6,
-    passages: 19,
-    category: 'Culture, Festivals & Traditions',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa'],
-    image: landscape(
-      'v5-m-conversation-800_f3de3dd1.webp', 'v5-m-conversation_8c923bc2.webp',
-      'Two friends talking with speech bubbles above them',
-    ),
-    story: {
-      en: [
-        ['A drum across the valley', 'Sade heard the talking drum from the next valley. She did not know the words, so she asked her grandmother. Grandma explained that the drum called the village to the festival. Sade practised the pattern until she could answer back. That evening, two villages danced to the same message.'],
-      ],
-    },
-  },
-  {
-    id: 'rain-rain-come-our-way',
-    title: 'Rain, Rain, Come Our Way',
-    age: '6–8',
-    chapters: 6,
-    passages: 19,
-    category: 'Science & Discovery',
-    languages: ['English', 'Yorùbá', 'Igbo'],
-    image: scene(
-      'v5-scene-rain-measure-480_4eb70158.webp', 480, 474,
-      'v5-scene-rain-measure_4eb70158.webp', 627,
-      'Two schoolgirls measuring rainwater in a clear gauge',
-    ),
-    story: {
-      en: [
-        ['Measuring the sky', 'The class built a rain gauge from a clear bottle. Each morning, Tobi wrote the water level on a chart. Some days were dry and some were stormy. By Friday, the chart showed a pattern. The children could tell which week brought the most rain for the garden.'],
-      ],
-    },
-  },
-  {
-    id: 'the-missing-goat-of-ile',
-    title: 'The Missing Goat of Ilé',
-    age: '6–8',
-    chapters: 7,
-    passages: 22,
-    category: 'Mysteries & Great Adventures',
-    languages: ['English', 'Yorùbá', 'Hausa'],
-    image: landscape(
-      'v5-m-games-800_6da25d57.webp', 'v5-m-games_8c917f97.webp',
-      'A boy studying an adventure game board',
-    ),
-    story: {
-      en: [
-        ['Footprints in the dust', 'Bisi\'s goat was missing. The gate was open and fresh footprints led toward the stream. Bisi and her father followed them carefully, reading the path together. Near the baobab tree, they found the goat drinking with a small kid. The gate now has a new latch.'],
-      ],
-    },
-  },
-  {
     id: 'the-mystery-of-the-missing-market-money',
     title: 'The Mystery of the Missing Market Money',
     age: '9–12',
     chapters: 8,
     passages: 25,
     category: 'Mysteries & Great Adventures',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa'],
+    languages: ['English', 'Yorùbá'],
     image: landscape(
       'v5-m-money-800_be4d2c5e.webp', 'v5-m-money_2f77e8ce.webp',
       'A young girl saving coins in a glass jar',
@@ -314,68 +188,13 @@ export const BOOKS = [
     },
   },
   {
-    id: 'the-girl-who-counted-stars',
-    title: 'The Girl Who Counted Stars',
-    age: '9–12',
-    chapters: 7,
-    passages: 22,
-    category: 'Science & Discovery',
-    languages: ['English', 'Yorùbá', 'Kiswahili'],
-    image: landscape(
-      'v5-m-world-800_1d75e6a1.webp', 'v5-m-world_9470a577.webp',
-      'A girl planning a miniature model town on a table',
-    ),
-    story: {
-      en: [
-        ['A sky full of questions', 'Zuri lay on the mat outside her house and counted the stars. Why did some shine brighter? She drew the brightest group in her notebook each night. Her teacher borrowed the drawings for the science fair. Zuri learned that patience turns a question into a discovery.'],
-      ],
-    },
-  },
-  {
-    id: 'the-drummer-of-ibadan',
-    title: 'The Drummer of Ìbàdàn',
-    age: '9–12',
-    chapters: 8,
-    passages: 25,
-    category: 'Heritage & History',
-    languages: ['English', 'Yorùbá', 'Hausa'],
-    image: landscape(
-      'v5-m-about-800_d709fba7.webp', 'v5-m-about_2ff618e3.webp',
-      'A family reading a story book together',
-    ),
-    story: {
-      en: [
-        ['The festival procession', 'The drums began at sunrise. Ade followed his grandfather through the streets of Ìbàdàn, past the old market and the hills. Grandfather named each place and told its story. Ade held the small drum proudly. That day he learned that history is carried in voices as well as in books.'],
-      ],
-    },
-  },
-  {
-    id: 'the-garden-beneath-the-baobab',
-    title: 'The Garden beneath the Baobab',
-    age: '9–12',
-    chapters: 9,
-    passages: 28,
-    category: 'Nature & Environment',
-    languages: ['English', 'Yorùbá', 'Igbo'],
-    image: scene(
-      'v5-scene-craft-proud-480_04f9454c.webp', 480, 475,
-      'v5-scene-craft-proud_04f9454c.webp', 626,
-      'A girl proudly holding the model windmill she built',
-    ),
-    story: {
-      en: [
-        ['Seeds in the shade', 'The children found a sunny corner under the baobab tree. They planted vegetables and watered them every morning before school. When the leaves wilted, they asked the gardener for help. He showed them how to protect the soil. Soon the garden grew green and strong.'],
-      ],
-    },
-  },
-  {
     id: 'the-festival-that-nearly-failed',
     title: 'The Festival That Nearly Failed',
     age: '13–15',
     chapters: 10,
     passages: 31,
     category: 'Culture, Festivals & Traditions',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'],
+    languages: ['English', 'Yorùbá'],
     image: landscape(
       'v5-m-presentation-800_14ea2b55.webp', 'v5-m-presentation_29f038c4.webp',
       'Three young people presenting their ideas to a group',
@@ -391,71 +210,16 @@ export const BOOKS = [
     },
   },
   {
-    id: 'the-archive-of-forgotten-voices',
-    title: 'The Archive of Forgotten Voices',
-    age: '13–15',
-    chapters: 9,
-    passages: 28,
-    category: 'Technology & Future Skills',
-    languages: ['English', 'Yorùbá', 'Kiswahili'],
-    image: landscape(
-      'v5-dest-create-800_03bfdfe3.webp', 'v5-dest-create_cc9343cf.webp',
-      'Two young people building with a laptop and a friendly robot',
-    ),
-    story: {
-      en: [
-        ['Recordings in a box', 'Kemi found old cassette tapes in the community centre. The voices on them told stories she had never heard. With her friend, she recorded the tapes into a digital archive and wrote down each speaker\'s name. Now the stories are easy to find and safe to hear.'],
-      ],
-    },
-  },
-  {
-    id: 'the-bridge-across-the-river',
-    title: 'The Bridge Across the River',
-    age: '13–15',
-    chapters: 10,
-    passages: 31,
-    category: 'Leadership & Responsibility',
-    languages: ['English', 'Yorùbá', 'Igbo'],
-    image: scene(
-      'v5-scene-craft-build-480_7902af9f.webp', 480, 475,
-      'v5-scene-craft-build_7902af9f.webp', 626,
-      'A girl and her mother building a model windmill together',
-    ),
-    story: {
-      en: [
-        ['A promise to the village', 'The old bridge wobbled whenever it rained. The students asked the council to repair it, but the meeting kept being delayed. Chidi wrote down every promise and invited the elders to a public forum. After the bridge was mended, Chidi learned that leadership means following through.'],
-      ],
-    },
-  },
-  {
-    id: 'the-code-in-the-talking-drum',
-    title: 'The Code in the Talking Drum',
-    age: '13–15',
-    chapters: 11,
-    passages: 34,
-    category: 'Science, Technology & Innovation',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Kiswahili'],
-    image: landscape(
-      'v5-m-coding-800_dbf6bafc.webp', 'v5-m-coding_8ca10227.webp',
-      'A boy learning to code beside a small robot',
-    ),
-    story: {
-      en: [
-        ['Patterns in sound', 'The drummer repeated a short rhythm, then added a second line. Ada noticed the rhythms worked like a code: each pattern meant a name or a warning. She wrote the patterns in a notebook and tested them with her team. Their small app now teaches the drum\'s language to new learners.'],
-      ],
-    },
-  },
-  {
     id: 'the-price-of-a-good-name',
     title: 'The Price of a Good Name',
     age: '16+',
-    chapters: 10,
-    passages: 31,
-    category: 'Ethics & Leadership',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'],
+    chapters: 12,
+    passages: 37,
+    category: 'Character, Morals & Wisdom',
+    languages: ['English', 'Yorùbá'],
     image: landscape(
-      'v5-role-tutor-800_e8b802fd.webp', 'v5-role-tutor_f7aaa9f4.webp',
-      'A young woman reading beside a laptop',
+      'v5-role-learn-800_cd745a13.webp', 'v5-role-learn_dbe4ed4e.webp',
+      'A young woman studying with a book',
     ),
     story: {
       en: [
@@ -468,56 +232,295 @@ export const BOOKS = [
     },
   },
   {
-    id: 'the-keeper-of-the-archive',
-    title: 'The Keeper of the Archive',
-    age: '16+',
-    chapters: 11,
-    passages: 34,
-    category: 'Culture, Heritage & Stewardship',
-    languages: ['English', 'Yorùbá', 'Hausa'],
+    id: 'the-little-robot-who-learnt-to-share',
+    title: 'The Little Robot Who Learnt to Share',
+    age: '3–5',
+    chapters: 4,
+    passages: 13,
+    category: 'Robotics & Technology',
+    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'],
     image: landscape(
-      'v5-role-parent-800_bc870750.webp', 'v5-role-parent_c1abcc2e.webp',
-      'A family reading a story together on the floor',
+      'v5-dest-create-800_03bfdfe3.webp', 'v5-dest-create_cc9343cf.webp',
+      'Two young children building with a laptop and a friendly robot',
     ),
     story: {
       en: [
-        ['A box of letters', 'Mr Bello had kept his grandfather\'s letters for sixty years. The paper was fading, and the ink was breaking. He invited the young librarian to help him copy each page and record him reading the words aloud. The letters stayed in the family, and their stories reached the whole town.'],
+        ['One toy, two hands', 'Tami brought her little robot to playgroup. The robot carried blocks in its tray. When another child reached for a red block, the robot held on tight. Tami showed it how to pass the block gently. The robot rolled forward and placed it in the waiting hands. Everyone clapped.'],
       ],
     },
   },
   {
-    id: 'the-founders-compass',
-    title: "The Founder's Compass",
-    age: '16+',
-    chapters: 11,
-    passages: 34,
-    category: 'Future Skills & Innovation',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Kiswahili'],
-    image: landscape(
-      'v5-m-pricing-800_5d985be2.webp', 'v5-m-pricing_edcb14cf.webp',
-      'A young woman comparing two plans at a table',
+    id: 'grandmas-solar-powered-garden',
+    title: "Grandma's Solar-Powered Garden",
+    age: '6–8',
+    chapters: 6,
+    passages: 19,
+    category: 'Science & Nature',
+    languages: ['English', 'Yorùbá', 'Kiswahili'],
+    image: scene(
+      'v5-scene-craft-build-480_7902af9f.webp', 480, 475,
+      'v5-scene-craft-build_7902af9f.webp', 626,
+      'A girl and her mother building a model windmill together',
     ),
     story: {
       en: [
-        ['A business that listens', 'Ifeoma started a small sewing business with two friends. Customers wanted bright patterns and quick repairs. Ifeoma listened, kept records, and changed the shop accordingly. When a large order arrived, the team divided the work fairly and delivered on time. Their compass was simple: serve people well.'],
+        ['The sunny garden', 'Grandma\'s tomatoes stopped growing when the rainy season was late. Her grandson Jide had an idea. They fitted a small solar panel beside the water tank. Each morning, sunlight charged the pump and water trickled to the plants. By harvest time, the garden was full of red and green again.'],
       ],
     },
   },
   {
-    id: 'the-last-storyteller',
-    title: 'The Last Storyteller',
+    id: 'anike-and-the-ai-mystery',
+    title: 'Ànìké and the AI Mystery',
+    age: '9–12',
+    chapters: 8,
+    passages: 25,
+    category: 'AI & Digital Literacy',
+    languages: ['English', 'Yorùbá'],
+    image: landscape(
+      'v5-m-coding-800_dbf6bafc.webp', 'v5-m-coding_8ca10227.webp',
+      'A boy learning to code beside a small robot',
+    ),
+    story: {
+      en: [
+        ['The answer that sounded sure', 'The classroom helper answered every question in a confident voice. Ànìké asked it who won the school spelling cup. It named someone who had never entered. She checked the school newsletter and found the real winner. From then on, Ànìké asked the helper to show its sources.'],
+      ],
+    },
+  },
+  {
+    id: 'mission-to-mars',
+    title: 'Mission to Mars',
+    age: '13–15',
+    chapters: 10,
+    passages: 31,
+    category: 'Space & Engineering',
+    languages: ['English', 'Yorùbá'],
+    image: landscape(
+      'v5-dest-games-800_02b444b7.webp', 'v5-dest-games_04a8f79d.webp',
+      'A girl planning an island route with a map and compass',
+    ),
+    story: {
+      en: [
+        ['The long waiting list', 'Six students were chosen for the Mars habitat challenge. They had to plan a journey with limited water and power. Kofa wanted to rush ahead and collect rocks. Ada suggested making a map of every stop first. Their careful plan kept the whole team safe until the last signal.'],
+      ],
+    },
+  },
+  {
+    id: 'the-scientists-ethical-dilemma',
+    title: "The Scientist's Ethical Dilemma",
     age: '16+',
     chapters: 12,
     passages: 37,
-    category: 'Heritage, Identity & Legacy',
-    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'],
-    image: landscape(
-      'v5-m-heritage-800_c52efde9.webp', 'v5-m-heritage_00b3c117.webp',
-      'An elder reading a story book to a young girl on a bench',
+    category: 'Science & Ethics',
+    languages: ['English', 'Yorùbá'],
+    image: scene(
+      'v5-scene-rain-measure-480_4eb70158.webp', 480, 474,
+      'v5-scene-rain-measure_4eb70158.webp', 627,
+      'Two schoolgirls measuring rainwater in a clear gauge',
     ),
     story: {
       en: [
-        ['The night of stories', 'The village storyteller was retiring, and the children worried the stories would leave with her. They asked her to teach them one tale each week. By the harvest festival, every child could tell a story and answer questions about it. The storyteller smiled: the fire had been passed on.'],
+        ['A result too neat', 'Dr Ayo had almost finished the water study when one set of readings looked perfectly even. The junior researcher admitted she had filled the gaps from memory. Dr Ayo paused publication and repeated the tests. The new numbers were less tidy, but they were true.'],
+      ],
+    },
+  },
+  {
+    id: 'the-children-of-the-water-garden',
+    title: 'The Children of the Water Garden',
+    age: '9–12',
+    chapters: 8,
+    passages: 25,
+    category: 'Animals, Nature & Environment',
+    languages: ['English'],
+    image: scene(
+      'v5-scene-garden-lab-480_ea6bdc69.webp', 480, 239,
+      'v5-scene-garden-lab_ea6bdc69.webp', 883,
+      'Three school children exploring a garden together',
+    ),
+    story: {
+      en: [
+        ['Frogs in the vegetables', 'The children watered the school garden every morning. One day, tiny frogs appeared between the lettuce leaves. The teacher explained that clean water had brought them back. The class built a shallow pond at the edge of the beds and kept the water clear all term.'],
+      ],
+    },
+  },
+  {
+    id: 'the-young-inventors-of-eko',
+    title: 'The Young Inventors of Èkó',
+    age: '9–12',
+    chapters: 8,
+    passages: 25,
+    category: 'Science & Innovation',
+    languages: ['English'],
+    image: landscape(
+      'v5-m-world-800_1d75e6a1.webp', 'v5-m-world_9470a577.webp',
+      'A girl planning a miniature model town on a table',
+    ),
+    story: {
+      en: [
+        ['A ramp for everyone', 'The inventors club in Èkó met every Thursday. Their school steps were hard for a classmate using crutches. The club measured the slope and built a wooden ramp. On Monday, everyone in the class reached the library without help.'],
+      ],
+    },
+  },
+  {
+    id: 'the-musicians-archive',
+    title: "The Musician's Archive",
+    age: '16+',
+    chapters: 12,
+    passages: 37,
+    category: 'Culture, Festivals & Traditions',
+    languages: ['English'],
+    image: landscape(
+      'v5-m-about-800_d709fba7.webp', 'v5-m-about_2ff618e3.webp',
+      'A family reading a story book together',
+    ),
+    story: {
+      en: [
+        ['Songs on old tapes', 'Baba Kola kept a bag of old recordings from his touring days. His granddaughter asked to hear them. She set up a microphone and asked him to tell the story behind each song. The recordings are now part of the town library archive.'],
+      ],
+    },
+  },
+  {
+    id: 'the-weavers-unexpected-tale',
+    title: "The Weaver's Unexpected Tale",
+    age: '13–15',
+    chapters: 10,
+    passages: 31,
+    category: 'Folktales & Legends',
+    languages: ['English'],
+    image: scene(
+      'v5-scene-heritage-beads-480_7884b8f0.webp', 480, 475,
+      'v5-scene-heritage-beads_7884b8f0.webp', 626,
+      'A mother and daughter threading a beaded bracelet together in a courtyard',
+    ),
+    story: {
+      en: [
+        ['The pattern that told a story', 'Every cloth on the loom carried a pattern, but nobody knew what the oldest one meant. The weaver\'s granddaughter looked through her notebooks and found a faded sketch beside a short verse. She wove them together. At the festival, elders read the pattern aloud.'],
+      ],
+    },
+  },
+  {
+    id: 'kola-and-the-kind-stranger',
+    title: 'Kola and the Kind Stranger',
+    age: '3–5',
+    chapters: 4,
+    passages: 13,
+    category: 'Character, Morals & Wisdom',
+    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili'],
+    image: landscape(
+      'v5-m-parent-800_02cb6c64.webp', 'v5-m-parent_bffdd6f6.webp',
+      'A mother reading with two children at home',
+    ),
+    story: {
+      en: [
+        ['The lost sandal', 'Kola\'s sandal fell off at the busy bus stop. A kind stranger picked it up and brushed off the dust. Kola said thank you and waved goodbye. The next morning, Kola helped a smaller child find her missing shoe at school.'],
+      ],
+    },
+  },
+  {
+    id: 'the-rainy-day-drum',
+    title: 'The Rainy Day Drum',
+    age: '3–5',
+    chapters: 4,
+    passages: 13,
+    category: 'Music & Feelings',
+    languages: ['English', 'Yorùbá', 'Igbo', 'Hausa'],
+    image: scene(
+      'v5-scene-play-beads-480_c4e3a024.webp', 480, 475,
+      'v5-scene-play-beads_c4e3a024.webp', 626,
+      'A mother and daughter playing a bead game outdoors',
+    ),
+    story: {
+      en: [
+        ['A beat for the rain', 'Rain drummed on the roof of the house. Ada picked up her small drum and tapped the same rhythm. Her little brother laughed and clapped along. When the sun came out, they played the rain beat one more time for the garden.'],
+      ],
+    },
+  },
+  {
+    id: 'ngozis-little-seed',
+    title: "Ngozi's Little Seed",
+    age: '3–5',
+    chapters: 4,
+    passages: 13,
+    category: 'Nature & Growing',
+    languages: ['English', 'Yorùbá', 'Kiswahili'],
+    image: landscape(
+      'v5-dest-life-800_30c69279.webp', 'v5-dest-life_d90d276b.webp',
+      'Two children packing fruit and vegetables into a basket',
+    ),
+    story: {
+      en: [
+        ['One small seed', 'Ngozi planted one bean seed in a cup beside the window. She watered it every morning. First came a green shoot, then two leaves, then a tiny flower. On the day it opened, Ngozi invited her friends to see what one small seed could do.'],
+      ],
+    },
+  },
+  {
+    id: 'the-day-the-lights-went-out',
+    title: 'The Day the Lights Went Out',
+    age: '6–8',
+    chapters: 6,
+    passages: 19,
+    category: 'Science & Discovery',
+    languages: ['English', 'Yorùbá', 'Igbo'],
+    image: landscape(
+      'v5-m-faq-800_4523187f.webp', 'v5-m-faq_69318154.webp',
+      'A mother and son sharing a big question',
+    ),
+    story: {
+      en: [
+        ['The dark classroom', 'The lights went out during maths class. The teacher reached for a torch and asked a question. Why did the bulbs stop working? The pupils checked the switch, the wires and the power box. They found a loose fuse and called the caretaker. Light returned, and so did their maths lesson.'],
+      ],
+    },
+  },
+  {
+    id: 'the-talking-parrot-of-calabar',
+    title: 'The Talking Parrot of Calabar',
+    age: '6–8',
+    chapters: 6,
+    passages: 19,
+    category: 'Folktales & Legends',
+    languages: ['English', 'Yorùbá'],
+    image: landscape(
+      'v5-m-conversation-800_f3de3dd1.webp', 'v5-m-conversation_8c923bc2.webp',
+      'Two friends talking with speech bubbles above them',
+    ),
+    story: {
+      en: [
+        ['A message from the tree', 'A grey parrot lived in the big tree near the market in Calabar. It repeated everything it heard, until a careless trader told it a secret. The bird called the secret across the whole square. From that day, the parrot listened first and spoke only what was kind.'],
+      ],
+    },
+  },
+  {
+    id: 'the-debate-that-changed-the-town',
+    title: 'The Debate That Changed the Town',
+    age: '13–15',
+    chapters: 10,
+    passages: 31,
+    category: 'Leadership & Citizenship',
+    languages: ['English', 'Yorùbá'],
+    image: landscape(
+      'v5-role-tutor-800_e8b802fd.webp', 'v5-role-tutor_f7aaa9f4.webp',
+      'A young woman reading beside a laptop',
+    ),
+    story: {
+      en: [
+        ['Two plans for the square', 'The town could build either a car park or a reading park beside the market. At the youth debate, both sides spoke with passion. The students listened carefully and added one promise: every plan would be costed and tested. The council adopted the idea, and the town chose its future with clear facts.'],
+      ],
+    },
+  },
+  {
+    id: 'the-engineers-promise',
+    title: "The Engineer's Promise",
+    age: '16+',
+    chapters: 12,
+    passages: 37,
+    category: 'Leadership & Innovation',
+    languages: ['English', 'Yorùbá'],
+    image: landscape(
+      'v5-m-design-800_f1137b9e.webp', 'v5-m-design_34a93fc2.webp',
+      'A young woman reviewing a design at a desk',
+    ),
+    story: {
+      en: [
+        ['The bridge that had to last', 'The young engineer promised a bridge that would stand for fifty years. A supplier offered cheaper steel that would save money. She tested both samples and showed the results to the council. They chose the stronger steel. Years later, children still crossed the bridge to school.'],
       ],
     },
   },

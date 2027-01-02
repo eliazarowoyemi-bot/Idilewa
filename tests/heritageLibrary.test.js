@@ -96,16 +96,53 @@ test('age group cards each use their own artwork file', () => {
   }
 });
 
+test('the attached catalogue lists every visible book with its exact details', () => {
+  const expected = [
+    ['ade-and-the-fallen-books', 'Adé and the Fallen Books', '3–5', 4, 'Character, Morals & Wisdom', ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili']],
+    ['the-colourful-kite', 'The Colourful Kite', '6–8', 6, 'Character, Morals & Wisdom', ['English', 'Yorùbá']],
+    ['the-mystery-of-the-missing-market-money', 'The Mystery of the Missing Market Money', '9–12', 8, 'Mysteries & Great Adventures', ['English', 'Yorùbá']],
+    ['the-festival-that-nearly-failed', 'The Festival That Nearly Failed', '13–15', 10, 'Culture, Festivals & Traditions', ['English', 'Yorùbá']],
+    ['the-price-of-a-good-name', 'The Price of a Good Name', '16+', 12, 'Character, Morals & Wisdom', ['English', 'Yorùbá']],
+    ['the-little-robot-who-learnt-to-share', 'The Little Robot Who Learnt to Share', '3–5', 4, 'Robotics & Technology', ['English', 'Yorùbá', 'Igbo', 'Hausa', 'Kiswahili']],
+    ['grandmas-solar-powered-garden', "Grandma's Solar-Powered Garden", '6–8', 6, 'Science & Nature', ['English', 'Yorùbá', 'Kiswahili']],
+    ['anike-and-the-ai-mystery', 'Ànìké and the AI Mystery', '9–12', 8, 'AI & Digital Literacy', ['English', 'Yorùbá']],
+    ['mission-to-mars', 'Mission to Mars', '13–15', 10, 'Space & Engineering', ['English', 'Yorùbá']],
+    ['the-scientists-ethical-dilemma', "The Scientist's Ethical Dilemma", '16+', 12, 'Science & Ethics', ['English', 'Yorùbá']],
+    ['the-children-of-the-water-garden', 'The Children of the Water Garden', '9–12', 8, 'Animals, Nature & Environment', ['English']],
+    ['the-young-inventors-of-eko', 'The Young Inventors of Èkó', '9–12', 8, 'Science & Innovation', ['English']],
+    ['the-musicians-archive', "The Musician's Archive", '16+', 12, 'Culture, Festivals & Traditions', ['English']],
+    ['the-weavers-unexpected-tale', "The Weaver's Unexpected Tale", '13–15', 10, 'Folktales & Legends', ['English']],
+  ];
+  for (const [id, title, age, chapters, category, languages] of expected) {
+    const book = findBook(id);
+    assert.ok(book, `${id} is in the catalogue`);
+    assert.equal(book.title, title);
+    assert.equal(book.age, age);
+    assert.equal(book.chapters, chapters);
+    assert.equal(book.category, category);
+    assert.deepEqual(book.languages, languages);
+  }
+  assert.deepEqual(BOOKS.slice(0, 4).map((book) => book.id), [
+    'ade-and-the-fallen-books',
+    'the-colourful-kite',
+    'the-mystery-of-the-missing-market-money',
+    'the-festival-that-nearly-failed',
+  ], 'the launch row order matches the attached grid');
+});
+
 test('filters combine age and reader language and fall back safely', () => {
   assert.equal(filterHeritageBooks(BOOKS, { age: '3–5' }).length, 5);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '6–8' }).length, 4);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '9–12' }).length, 4);
   assert.equal(filterHeritageBooks(BOOKS, { age: '16+' }).length, 4);
   assert.equal(filterHeritageBooks(BOOKS, { language: 'en' }).length, 21);
-  assert.equal(filterHeritageBooks(BOOKS, { language: 'yo' }).length, 21);
-  assert.equal(filterHeritageBooks(BOOKS, { language: 'ig' }).length, 13);
-  assert.equal(filterHeritageBooks(BOOKS, { language: 'ha' }).length, 10);
-  assert.equal(filterHeritageBooks(BOOKS, { language: 'sw' }).length, 9);
-  assert.equal(filterHeritageBooks(BOOKS, { age: '3–5', language: 'ig' }).length, 3);
-  assert.equal(filterHeritageBooks(BOOKS, { age: '6–8', language: 'sw' }).length, 0);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'yo' }).length, 17);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'ig' }).length, 5);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'ha' }).length, 4);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'sw' }).length, 5);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '3–5', language: 'ig' }).length, 4);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '9–12', language: 'ig' }).length, 0);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '6–8', language: 'sw' }).length, 1);
   assert.equal(filterHeritageBooks(BOOKS, { age: '99–100' }).length, 21);
   assert.equal(filterHeritageBooks(BOOKS, {}).length, BOOKS.length);
 });
@@ -122,7 +159,10 @@ test('reader language resolves by code, name and fallback', () => {
   assert.equal(readingFor(findBook('ade-and-the-fallen-books'), 'yo').passages.length, 2);
   assert.equal(readingFor(findBook('ade-and-the-fallen-books'), 'ig').label, 'English');
   assert.equal(readingFor(findBook('the-festival-that-nearly-failed'), 'yo').label, 'English');
+  assert.equal(readingFor(findBook('the-children-of-the-water-garden'), 'yo').label, 'English');
   assert.equal(bookMetaLabel(findBook('ade-and-the-fallen-books')), '4 Chapters · Character, Morals & Wisdom');
+  assert.equal(bookMetaLabel(findBook('the-little-robot-who-learnt-to-share')), '4 Chapters · Robotics & Technology');
+  assert.equal(bookMetaLabel(findBook('the-price-of-a-good-name')), '12 Chapters · Character, Morals & Wisdom');
 });
 
 test('the page ships the V22.0 layout, reader dialog and no old library markup', () => {
