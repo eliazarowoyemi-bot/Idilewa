@@ -33,6 +33,7 @@ import {
   recorderSupported,
 } from './lessonRecorder.js';
 import { ensureTracks, mostUsefulError, releaseTracks, trackOf, videoInputs } from './lessonMedia.js';
+import { roomMode, zoomRoomSupported } from './zoomRoom.js';
 
 // The bundler only inlines import.meta.env.VITE_* when each name is read
 // statically. Handing the whole import.meta.env object to iceServers() ships an
@@ -64,6 +65,8 @@ const state = {
   isLearner: false,
   shareAsk: null,
   shareSource: '',
+  browserNote: '',
+  browserReason: '',
   hostRequest: null,
   devices: { video: [], audio: [] },
   deviceIds: storedDeviceIds(),
@@ -923,6 +926,18 @@ function attachPreview() {
   video.style.visibility = show ? 'visible' : 'hidden';
 }
 
+/**
+ * Why this lesson is in the browser room, plus the way back to the meeting for
+ * a tutor who wants the full room (or wants to join a child who is here).
+ */
+function browserNoteMarkup() {
+  if (!state.browserNote) return '';
+  const back = state.isHost && state.room?.zoom?.enabled
+    ? `<a class="btn" style="min-height:40px;padding:0 14px;margin-left:10px" href="/lesson-room?room=${encodeURIComponent(state.roomId)}&mode=zoom">Open the meeting room</a>`
+    : '';
+  return `<p class="hint" role="status">${escapeHtml(state.browserNote)}${back}</p>`;
+}
+
 function renderPrejoin(hint = '') {
   const room = state.room || {};
   const node = root();
@@ -944,6 +959,7 @@ function renderPrejoin(hint = '') {
             <button type="button" class="ctrl ${state.me.cam ? 'is-on' : 'is-off'}" data-room-action="preview-cam" aria-pressed="${state.me.cam}" ${state.me.pending.includes('video') ? 'disabled' : ''}>${state.me.cam ? ICONS.cam : ICONS.camOff}<span class="label">${state.me.pending.includes('video') ? 'Starting camera…' : state.me.cam ? 'Camera on' : 'Camera off'}</span></button>
           </div>
           <div data-device-slot="prejoin">${deviceRow()}</div>
+          ${browserNoteMarkup()}
           ${hint ? `<p class="hint warn">${escapeHtml(hint)}<button type="button" class="btn" data-room-action="retry-media" style="min-height:40px;padding:0 14px;margin-left:10px">Try again</button></p>` : ''}
           <div class="room-actions">
             <button type="button" class="btn primary" data-room-action="join">Join lesson</button>
@@ -2281,14 +2297,97 @@ async function boot() {
     return;
   }
   // The lesson itself runs in the embedded Zoom meeting: Zoom draws the room,
-  // and this page stays idilewa.com from the first tap to the last. The older
+  // and this page stays idilewa.com from the first tap to the last. The
   // in-browser room below is the fallback for a deployment without the Meeting
-  // SDK credentials.
-  if (state.room.zoom?.enabled) {
-    const { mountZoomRoom } = await import('./zoomMeetingRoom.js');
-    await mountZoomRoom({ room: state.roomId, root: node });
+  // SDK credentials, and for any browser the SDK cannot run in — a lesson a
+  // child can open with their own camera and microphone beats a dead card.
+  if (state.room.zoom?.enabled && roomMode(window.location.search) !== 'browser') {
+    const support = zoomRoomSupported({
+      userAgent: navigator.userAgent || '',
+      hasWebRTC: typeof window.RTCPeerConnection === 'function',
+      isWebView: inAppBrowser(),
+    });
+    if (support.supported) {
+      let handedOver = false;
+      try {
+        const { mountZoomRoom } = await import('./zoomMeetingRoom.js');
+        await mountZoomRoom({
+          room: state.roomId,
+          root: node,
+          onUnavailable: ({ reason }) => {
+            handedOver = true;
+            startBrowserRoom(reason);
+          },
+        });
+        return;
+      } catch (error) {
+        if (await recoverStalePage()) return;
+        console.warn('[lesson-room] The meeting bundle could not be loaded; using the browser room.', error);
+        if (!handedOver) startBrowserRoom('chunk');
+        return;
+      }
+    }
+    startBrowserRoom(support.reason);
     return;
   }
+  startBrowserRoom(roomMode(window.location.search) === 'browser' ? 'chosen' : '');
+}
+
+/**
+ * A page left open across a deploy asks for a bundle name that no longer
+ * exists, which is the "Failed to fetch" a child sees days after a lesson was
+ * booked. One reload with a fresh URL fixes it, once, without a loop.
+ */
+async function recoverStalePage() {
+  const key = 'idilewa-lesson-room-reload';
+  try {
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    return false;
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set('r', String(Date.now()));
+  window.location.replace(url.toString());
+  return true;
+}
+
+/** An in-app browser: a link opened from a message rather than a real browser. */
+function inAppBrowser() {
+  return /; wv\)|WebView|FBAN|FBAV|Instagram|Line\/|Snapchat|MicroMessenger/i.test(navigator.userAgent || '');
+}
+
+/**
+ * The reason the lesson is in the browser room, in words a parent or a child
+ * can act on. An empty reason is the ordinary path: no meeting was configured.
+ */
+function browserRoomNote(reason) {
+  switch (reason) {
+    case 'webview':
+      return 'This link opened inside another app, so the meeting could not start. Your camera and microphone work here. For the full lesson room, open idilewa.com in Chrome or Safari.';
+    case 'no-webrtc':
+      return 'This browser cannot use a camera or microphone, so the lesson cannot run here. Open idilewa.com in Chrome, Edge, Firefox or Safari.';
+    case 'sdk':
+      return 'The meeting could not start in this browser, so your lesson is open here instead. Your camera and microphone work in this room.';
+    case 'session':
+      return 'The meeting server could not be reached from this browser, so your lesson is open here instead. Your camera and microphone work in this room.';
+    case 'chunk':
+      return 'Part of the page did not load, so your lesson is open in the browser room. Your camera and microphone work here.';
+    case 'chosen':
+      return 'You opened the browser room for this lesson. Your camera and microphone work here, and your tutor can join you from their lesson page.';
+    default:
+      return '';
+  }
+}
+
+/**
+ * The built-in room: WebRTC between the people in the lesson, with the
+ * browser's own camera and microphone. It needs no meeting server, which is why
+ * it is the answer when the embedded meeting cannot run.
+ */
+async function startBrowserRoom(reason = '') {
+  state.browserNote = browserRoomNote(reason);
+  state.browserReason = reason;
   state.me.name = (await suggestedName()) || 'Guest';
   void sessionAccessToken();
   state.phase = 'prejoin';

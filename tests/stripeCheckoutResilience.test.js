@@ -30,9 +30,26 @@ test('the pay button explains an incomplete form instead of going quiet', async 
   const source = await read('src/stripeCheckout.js');
   assert.doesNotMatch(source, /disabled: submitting \|\| !checkoutState\.checkout\.canConfirm/,
     'a disabled button can never reach the message that explains why');
-  assert.match(source, /if \(!checkout\.canConfirm\)/);
   assert.match(source, /Enter your card details to continue\./);
   assert.match(source, /role: 'alert'/);
+
+  // A buyer whose card was filled in by Link saw "Some details are missing or
+  // invalid" and no request was ever made, so nothing could say which field
+  // Stripe still wanted. An empty form is the only case worth refusing.
+  assert.match(source, /if \(elementEmpty\) \{/, 'only an empty form is refused');
+  assert.doesNotMatch(source, /if \(!checkout\.canConfirm\) \{\s*const message = incompleteMessage\(\);/,
+    'a filled form is sent to Stripe, which names the field it wants');
+  assert.match(source, /Check the payment details above: the card number, expiry, security code, name or billing address/);
+
+  // The banner and the spinner never share the screen.
+  assert.match(source, /const visibleHint = submitting \? '' :/);
+});
+
+test('a stale payment form asks for a fresh one instead of showing a Stripe internal', async () => {
+  const source = await read('src/stripeCheckout.js');
+  assert.match(source, /RETURN_URL_CONFLICT/);
+  assert.match(source, /This payment form was out of date, so Stripe did not take the payment/);
+  assert.match(source, /onRestart\(friendly\)/, 'the buyer is handed a form that can charge');
 });
 
 test('a dead or expired payment session is replaced, not left on screen', async () => {
@@ -103,7 +120,10 @@ test('the confirm call never sends a return URL the session already carries', as
   // Stripe throws "You cannot provide returnUrl to confirm() when return_url was
   // already provided when creating the Checkout Session", which is what stopped
   // every card at the Pay button with the money never moving.
-  assert.doesNotMatch(source, /returnUrl/);
+  // The session owns the return URL; the confirm call must carry none. The
+  // constant below only recognises Stripe's refusal of a second one.
+  const confirmCall = source.slice(source.indexOf('checkout.confirm('), source.indexOf('checkout.confirm(') + 60);
+  assert.doesNotMatch(confirmCall, /returnUrl/i);
   assert.match(source, /checkout\.confirm\(\{ redirect: 'if_required' \}\)/);
 
   const params = buildStripeCheckoutSessionParams({

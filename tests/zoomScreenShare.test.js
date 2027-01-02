@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  canShareScreen,
   displayVideoTrack,
+  isDisplayConstraints,
   shareCoverCopy,
   stopDisplayStream,
   watchDisplayCapture,
@@ -101,5 +103,52 @@ test('the cover says what it is doing and offers a way out', () => {
   assert.match(copy.body, /everyone still sees/i);
   assert.equal(copy.stop, 'Stop sharing');
   assert.equal(copy.show, 'Show the room anyway');
-  assert.match(copy.hint, /hidden/i);
+  // Sharing slides must not mean losing sight of the class.
+  assert.match(copy.hint, /show the room/i);
+});
+
+test('the SDK also captures through getUserMedia, so that path is watched too', async () => {
+  // Zoom's older builds ask getUserMedia for the desktop instead of calling
+  // getDisplayMedia. A watch that only knew getDisplayMedia never saw the share
+  // and the cover never came up, which is how the room ended up sharing itself.
+  assert.equal(isDisplayConstraints({ video: { chromeMediaSource: 'desktop' } }), true);
+  assert.equal(isDisplayConstraints({ video: { mandatory: { chromeMediaSource: 'desktop' } } }), true);
+  assert.equal(isDisplayConstraints({ video: { displaySurface: 'window' } }), true);
+  assert.equal(isDisplayConstraints({ video: { mediaSource: 'screen' } }), true);
+  assert.equal(isDisplayConstraints({ video: true }), false, 'a camera is not a screen');
+  assert.equal(isDisplayConstraints({ audio: true }), false);
+  assert.equal(isDisplayConstraints(null), false);
+
+  const track = fakeTrack();
+  const stream = fakeStream(track);
+  const devices = { getUserMedia: async () => stream };
+  const started = [];
+  watchDisplayCapture(devices, { onStart: () => started.push('display') });
+
+  // The camera is not a share and must not cover the room.
+  await devices.getUserMedia({ video: true });
+  assert.deepEqual(started, []);
+  await devices.getUserMedia({ video: { chromeMediaSource: 'desktop' } });
+  assert.deepEqual(started, ['display'], 'the legacy desktop capture counts as a share');
+});
+
+test('a phone can watch a share but is never offered one it cannot start', () => {
+  const devices = { getDisplayMedia: async () => fakeStream() };
+  assert.equal(canShareScreen(devices, { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120' }).allowed, true);
+
+  const android = canShareScreen(devices, {
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/120 Mobile Safari/537.36',
+  });
+  assert.equal(android.allowed, false);
+  assert.equal(android.reason, 'mobile');
+  assert.match(android.message, /computer/i);
+
+  const iphone = canShareScreen(devices, { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604' });
+  assert.equal(iphone.allowed, false);
+  assert.equal(iphone.reason, 'mobile');
+
+  const noApi = canShareScreen({}, { userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/120' });
+  assert.equal(noApi.allowed, false);
+  assert.equal(noApi.reason, 'unsupported');
+  assert.match(noApi.message, /Chrome, Edge, Firefox and Safari/);
 });

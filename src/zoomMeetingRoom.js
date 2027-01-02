@@ -16,6 +16,7 @@ import {
   zoomJoinOptions,
 } from './zoomRoom.js';
 import {
+  canShareScreen,
   shareCoverCopy,
   stopDisplayStream,
   watchDisplayCapture,
@@ -105,10 +106,16 @@ let channel = null;
 let toastTimer = 0;
 
 /**
- * The screen this page is capturing, plus the watch that reports it. The SDK
- * never tells the page a share started, so the capture is watched directly.
+ * The screen this page is capturing, plus the watch that reports it.
+ *
+ * `phase` is the whole state of a share: `arming` from the press until the
+ * capture is seen, `active` while it runs, `dismissed` when the tutor asked to
+ * see the room anyway. The cover is armed by the press, not by an event,
+ * because the SDK captures from its own frame and never tells this page.
  */
-const share = { stream: null, release: null, sheetTimer: 0 };
+const share = { stream: null, release: null, sheetTimer: 0, phase: '', guardTimer: 0, watch: 0 };
+const SHARE_GUARD_MS = 30000;
+const SHARE_WATCH_MS = 500;
 
 function root() {
   return document.getElementById(ROOT_ID);
@@ -480,6 +487,14 @@ function handleRoomEvent(event) {
   }
   if (event.kind === 'share-request') {
     if (dock.role !== 'learner' || !fromTutor(event)) return;
+    const device = shareDeviceCheck();
+    if (!device.allowed) {
+      // A phone can watch a shared screen but cannot start one. The tutor is
+      // told at once, and the child is never shown a button that cannot work.
+      channel?.send('share-response', { allowed: false, reason: device.reason });
+      showToast(device.message);
+      return;
+    }
     dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'request', tutorName: event.from });
     renderDock();
     return;
@@ -501,6 +516,9 @@ function handleRoomEvent(event) {
     } else if (event.allowed) {
       dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
       showToast(copy.stoppedNotice);
+    } else if (event.reason === 'device' || event.reason === 'mobile' || event.reason === 'unsupported') {
+      dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
+      showToast(copy.deviceNotice);
     } else {
       dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'decline', childName: event.from });
       showToast(copy.declinedNotice);
@@ -575,7 +593,12 @@ function renderEnded({ reason = 'left' } = {}) {
   // finished class.
   document.getElementById(DOCK_ID)?.remove();
   dock.mounted = false;
+  share.phase = '';
+  window.clearTimeout(share.guardTimer);
+  stopDisplayStream(share.stream);
+  share.stream = null;
   delete document.body.dataset.zoomSharing;
+  delete document.body.dataset.zoomShare;
   const first = node.querySelector('.zoom-end__actions a');
   if (first instanceof HTMLElement) first.focus({ preventScroll: true });
 }
@@ -661,15 +684,28 @@ function pressNative(kind) {
  * Without it the menu opened invisibly and no share ever started.
  */
 function openShareSheet() {
+  const device = shareDeviceCheck();
+  if (!device.allowed) {
+    // A phone can watch a share but cannot start one, so the button says why
+    // instead of opening a picker the browser will refuse.
+    showToast(device.message);
+    return;
+  }
+  // The guard starts before the picker opens, so the capture is caught the
+  // moment it begins whichever surface is chosen: the whole screen, a desktop
+  // or one window. Zoom's menu stays clickable because the cover waits for the
+  // capture instead of covering the press.
+  beginShareGuard();
   document.body.dataset.zoomShare = 'open';
   if (!pressNative('share')) {
     delete document.body.dataset.zoomShare;
+    releaseShareGuard();
     // A child has no share button at all until the tutor's Zoom settings allow
     // participants to share, so say that rather than leaving a dead tap.
     showToast(noticeFor(dock.role === 'learner' ? 'shareBlocked' : 'native'));
     return;
   }
-  showToast('Choose Screen in Zoom\u2019s menu to share your whole screen.');
+  showToast('Choose your whole screen, a desktop or a window in the browser window.');
   window.clearTimeout(share.sheetTimer);
   share.sheetTimer = window.setTimeout(closeShareSheet, SHARE_SHEET_MS);
 }
@@ -679,32 +715,132 @@ function closeShareSheet() {
   delete document.body.dataset.zoomShare;
 }
 
+/** Can this device share a screen? A phone can watch one but not start one. */
+function shareDeviceCheck() {
+  return canShareScreen(navigator.mediaDevices, {
+    maxTouchPoints: navigator.maxTouchPoints || 0,
+    userAgent: navigator.userAgent || '',
+  });
+}
+
 /**
  * A shared screen that holds the room shows the room inside itself, and that
- * copy shows it again. The stage is covered while a capture is live, which is
- * the browser's version of Zoom minimising itself.
+ * copy shows it again. The stage is therefore covered from the press, before
+ * the browser's picker opens, which is the browser's version of Zoom minimising
+ * itself — and the only version that also covers a whole-screen capture.
  */
-function setShareCover(on) {
-  if (on) {
-    document.body.dataset.zoomSharing = 'on';
+function setSharePhase(phase) {
+  share.phase = phase;
+  window.clearTimeout(share.guardTimer);
+  // Arming raises no cover: Zoom's own share menu lives in this page, and a
+  // cover over it would leave the tutor unable to choose a source. The cover is
+  // raised the instant the capture starts, which is before the browser picker
+  // hands back a stream, so a capture still begins covered.
+  if (phase === 'active' || phase === 'dismissed') {
+    document.body.dataset.zoomSharing = phase;
   } else {
     delete document.body.dataset.zoomSharing;
   }
-  dock.sharing = Boolean(on);
+  dock.sharing = Boolean(phase);
+  renderShareCover(phase);
   renderDock();
-  if (!on) return;
+  if (!phase) return;
   // The cover is the only thing on screen, so it takes the reading order; the
   // dock below it stays reachable and nothing is trapped.
   const card = document.querySelector(`#${SHARE_COVER_ID} .zrs__card`);
   if (card instanceof HTMLElement) card.focus({ preventScroll: true });
 }
 
+/**
+ * The press starts the watch. The cover waits for the capture, so the tutor can
+ * still use Zoom's own menu, and a picker they close leaves the room uncovered.
+ * Nothing is guessed: half a minute later the room is asked whether a share is
+ * really running before anything is covered.
+ */
+function beginShareGuard() {
+  setSharePhase('arming');
+  startShareWatch();
+  window.clearTimeout(share.guardTimer);
+  share.guardTimer = window.setTimeout(() => {
+    if (share.phase !== 'arming') return;
+    // Nothing was captured in half a minute: the tutor closed the picker, or a
+    // share started that this page cannot see. A cover is only right when a
+    // share is really running, so ask the room before deciding.
+    if (sdkIsSharing()) markShareActive();
+    else releaseShareGuard();
+  }, SHARE_GUARD_MS);
+}
+
+/**
+ * Zoom paints its own stop control only while it shares, which makes it the one
+ * signal that survives a capture this page never saw: the SDK can cache
+ * `getDisplayMedia` before the room wraps it. Polling is one selector match
+ * twice a second, and it stops with the share.
+ */
+function startShareWatch() {
+  stopShareWatch();
+  share.watch = window.setInterval(() => {
+    if (share.phase !== 'arming') return;
+    if (sdkIsSharing()) markShareActive();
+  }, SHARE_WATCH_MS);
+}
+
+function stopShareWatch() {
+  window.clearInterval(share.watch);
+  share.watch = 0;
+}
+
+function sdkIsSharing() {
+  return nativeControlSelectors('shareStop').some((selector) => {
+    try {
+      return Boolean(document.querySelector(selector));
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** The capture is real: the cover says so and stops asking. */
+function markShareActive() {
+  stopShareWatch();
+  if (share.phase === 'dismissed') return;
+  setSharePhase('active');
+}
+
+function releaseShareGuard() {
+  stopShareWatch();
+  if (!share.phase) return;
+  setSharePhase('');
+}
+
+/**
+ * The way out. Zoom owns the capture, so the SDK's own stop control is pressed
+ * first; the stream is stopped as well when this page started it. An armed but
+ * unstarted share is only cancelled: pressing the share trigger then would open
+ * a second picker.
+ */
 function stopSharing() {
+  const phase = share.phase;
+  closeShareSheet();
+  if (phase && phase !== 'arming') {
+    // Zoom paints its own stop control while it shares; pressing that ends the
+    // capture the SDK owns. The share trigger is the fallback for a build that
+    // turns the same button into a toggle.
+    if (!pressNative('shareStop')) pressNative('share');
+  }
   const stream = share.stream;
   share.stream = null;
   stopDisplayStream(stream);
-  setShareCover(false);
+  releaseShareGuard();
 }
+
+/** "Show the room anyway": the share continues, the cover steps aside. */
+function dismissShareCover() {
+  if (!share.phase) return;
+  setSharePhase('dismissed');
+}
+
+
 
 /**
  * A host action, sent where the role can be proved.
@@ -778,6 +914,14 @@ function stopChildShare() {
  */
 function allowShareRequest() {
   if (dock.role !== 'learner') return;
+  const device = shareDeviceCheck();
+  if (!device.allowed) {
+    dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
+    renderDock();
+    channel?.send('share-response', { allowed: false, reason: device.reason });
+    showToast(device.message);
+    return;
+  }
   dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'allow', childName: dock.selfName });
   renderDock();
   channel?.send('share-response', { allowed: true });
@@ -799,7 +943,7 @@ function watchShare() {
     onStart: (stream) => {
       share.stream = stream;
       closeShareSheet();
-      setShareCover(true);
+      markShareActive();
       if (dock.role === 'learner') {
         dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'start' });
         renderDock();
@@ -810,7 +954,7 @@ function watchShare() {
     },
     onEnd: () => {
       share.stream = null;
-      setShareCover(false);
+      releaseShareGuard();
       if (dock.role === 'learner' && dock.shareRequest.status === SHARE_REQUEST_STATUS.sharing) {
         dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
         channel?.send('share-response', { allowed: true, sharing: false });
@@ -818,31 +962,24 @@ function watchShare() {
       }
       showToast('Screen sharing stopped.');
     },
-    // The picker was cancelled, so the footer steps back out of the way.
-    onCancel: () => closeShareSheet(),
+    // The picker was cancelled, so the footer steps back out of the way and the
+    // room comes back: nothing was shared.
+    onCancel: () => {
+      closeShareSheet();
+      if (share.phase === 'arming') releaseShareGuard();
+    },
   });
 }
 
 function mountShareCover() {
   if (document.getElementById(SHARE_COVER_ID)) return;
-  const copy = shareCoverCopy();
   const node = document.createElement('section');
   node.id = SHARE_COVER_ID;
   node.className = 'zrs';
   node.setAttribute('role', 'dialog');
-  node.setAttribute('aria-label', copy.title);
-  node.innerHTML = `
-    <div class="zrs__card" tabindex="-1">
-      <p class="zrs__eyebrow">${escapeHtml(copy.eyebrow)}</p>
-      <h2 class="zrs__title">${escapeHtml(copy.title)}</h2>
-      <p class="zrs__body">${escapeHtml(copy.body)}</p>
-      <div class="zrs__actions">
-        <button type="button" class="zrs__btn zrs__btn--primary" data-share-action="stop">${escapeHtml(copy.stop)}</button>
-        <button type="button" class="zrs__btn" data-share-action="show">${escapeHtml(copy.show)}</button>
-      </div>
-      <p class="zrs__hint">${escapeHtml(copy.hint)}</p>
-    </div>
-  `;
+  node.setAttribute('aria-hidden', 'true');
+  node.innerHTML = '<div class="zrs__card" tabindex="-1"></div>'
+    + '<button type="button" class="zrs__pill" id="id-zoom-share-pill" data-share-action="stop"></button>';
   node.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest('[data-share-action]') : null;
     if (!button) return;
@@ -851,9 +988,34 @@ function mountShareCover() {
       stopSharing();
       return;
     }
-    if (button.dataset.shareAction === 'show') document.body.dataset.zoomSharing = 'dismissed';
+    if (button.dataset.shareAction === 'show') dismissShareCover();
   });
   document.body.append(node);
+}
+
+/** The cover follows the share: the words change, the buttons do not. */
+function renderShareCover(phase) {
+  mountShareCover();
+  const node = document.getElementById(SHARE_COVER_ID);
+  if (!node) return;
+  const copy = shareCoverCopy();
+  node.setAttribute('aria-label', copy.title);
+  node.setAttribute('aria-hidden', phase && phase !== 'dismissed' ? 'false' : 'true');
+  const card = node.querySelector('.zrs__card');
+  if (card instanceof HTMLElement) {
+    card.innerHTML = `
+      <p class="zrs__eyebrow">${escapeHtml(copy.eyebrow)}</p>
+      <h2 class="zrs__title">${escapeHtml(copy.title)}</h2>
+      <p class="zrs__body">${escapeHtml(copy.body)}</p>
+      <div class="zrs__actions">
+        <button type="button" class="zrs__btn zrs__btn--primary" data-share-action="stop">${escapeHtml(copy.stop)}</button>
+        <button type="button" class="zrs__btn" data-share-action="show">${escapeHtml(copy.show)}</button>
+      </div>
+      <p class="zrs__hint">${escapeHtml(copy.hint)}</p>
+    `;
+  }
+  const pill = node.querySelector('#id-zoom-share-pill');
+  if (pill instanceof HTMLElement) pill.textContent = copy.stop;
 }
 
 function canUse(id) {
@@ -947,6 +1109,17 @@ function pressMore(id) {
   }
   if (id === 'requestShare') {
     requestChildShare();
+    return;
+  }
+  if (id === 'browserRoom') {
+    // The built-in room needs the browser's own camera and microphone, so it
+    // opens in this tab rather than a second window the browser may block.
+    const roomId = state.room?.id || '';
+    if (!roomId) {
+      showToast('This lesson room is not loaded yet. Try again in a moment.');
+      return;
+    }
+    window.location.assign(`/lesson-room?room=${encodeURIComponent(roomId)}&mode=browser`);
     return;
   }
   if (id === 'captions') {
@@ -1275,13 +1448,26 @@ async function joinMeeting() {
     console.error('[lesson-room] The embedded meeting could not start.', error);
     state.joining = false;
     document.body.dataset.zoomRoom = 'error';
+    // The SDK script is fetched from Zoom's CDN. When that fetch fails — a
+    // blocked CDN, a content blocker, an in-app browser — no retry helps, so the
+    // lesson moves to the browser room rather than ending on an error card.
+    if (isSdkLoadFailure(error) && typeof state.onUnavailable === 'function') {
+      state.onUnavailable({ reason: 'sdk', error });
+      return;
+    }
     renderError(joinErrorMessage(error));
     return;
   }
   state.joining = false;
 }
 
-async function boot({ room, watch }) {
+/** A blocked or missing SDK is a transport failure, not a meeting refusal. */
+function isSdkLoadFailure(error) {
+  const message = String(error?.message || '');
+  return /failed to fetch|networkerror|error loading|load failed|importing a module|not defined/i.test(message);
+}
+
+async function boot({ room, watch, onUnavailable }) {
   const roomId = room || readRoomQuery(window.location.search).room;
   if (!roomId) {
     renderError('Open the lesson room link your tutor sent you.', { retry: false });
@@ -1299,6 +1485,12 @@ async function boot({ room, watch }) {
   try {
     state.session = await requestSession(roomId, watch);
   } catch (error) {
+    if (!error.status && typeof onUnavailable === 'function') {
+      // A network failure, not a refusal: the room cannot be reached from this
+      // browser, and the browser room needs no meeting server.
+      onUnavailable({ reason: 'session', error });
+      return;
+    }
     if (error.status === 401) {
       // The room belongs to one account. A child who opened the email on a new
       // device signs in first; the lesson is waiting on their dashboard too.
@@ -1325,8 +1517,20 @@ async function boot({ room, watch }) {
   renderPrejoin();
 }
 
-export async function mountZoomRoom({ room = '', root: container } = {}) {
+/**
+ * `onUnavailable` hands the lesson to the built-in browser room. It is called
+ * when the meeting cannot run here for a reason the person cannot fix by
+ * tapping Try again: the SDK's script is blocked, the meeting server cannot be
+ * reached, or this browser cannot run the SDK at all. A lesson that opens with
+ * the browser's own camera and microphone beats a card that only offers a retry.
+ */
+export async function mountZoomRoom({ room = '', root: container, onUnavailable } = {}) {
   if (container) container.id = ROOT_ID;
+  state.onUnavailable = typeof onUnavailable === 'function' ? onUnavailable : null;
+  // Installed before the SDK script is fetched: an SDK that grabs
+  // `navigator.mediaDevices.getDisplayMedia` while it loads would otherwise keep
+  // the unwrapped function, and the room would never learn a share had started.
+  watchShare();
   const { watch } = readRoomQuery(window.location.search);
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target.closest('[data-zoom-action]') : null;
@@ -1342,7 +1546,7 @@ export async function mountZoomRoom({ room = '', root: container } = {}) {
     }
     if (action === 'retry') {
       state.joining = false;
-      void boot({ room: state.room?.id || '', watch });
+      void boot({ room: state.room?.id || '', watch, onUnavailable: state.onUnavailable });
     }
   });
   window.addEventListener('pagehide', () => {
@@ -1351,5 +1555,5 @@ export async function mountZoomRoom({ room = '', root: container } = {}) {
     stopDisplayStream(share.stream);
     try { window.ZoomMtg?.leaveMeeting?.({ success: () => {} }); } catch (_) { /* the page is closing */ }
   });
-  await boot({ room, watch });
+  await boot({ room, watch, onUnavailable });
 }

@@ -68,6 +68,13 @@ export async function preloadStripe() {
 }
 
 const RESTART_REASONS = /expired|no such checkout|resource_missing|session.*(ended|closed)|already (completed|used)/i;
+/**
+ * A page left open across a deploy can still hold a payment bundle that passes
+ * its own return URL to `confirm()`. Stripe refuses that outright, and the
+ * sentence it returns reads like an internal error, so it is turned into the
+ * one thing the buyer can act on: start a fresh form.
+ */
+const RETURN_URL_CONFLICT = /returnUrl[\s\S]{0,40}return_url|return_url[\s\S]{0,40}returnUrl/i;
 
 /** The error code Stripe attaches is the one worth keeping; the sentence can
  *  change and is shown to the buyer, never stored. */
@@ -131,29 +138,41 @@ function CheckoutForm({ amount, onComplete, onError, onRestart, method }) {
   function incompleteMessage() {
     if (loadError) return loadError;
     if (elementEmpty) return 'Enter your card details to continue.';
-    return 'Some details are missing or invalid. Check the highlighted fields and try again.';
+    return 'Check the payment details above: the card number, expiry, security code, name or billing address is not complete yet.';
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setTouched(true);
-    if (!checkout.canConfirm) {
+    if (elementEmpty) {
+      // Nothing has been typed, so there is nothing for Stripe to check and no
+      // request worth making.
       const message = incompleteMessage();
       setHint(message);
-      reportCheckoutProblem('incomplete', null, message);
+      reportCheckoutProblem('empty', null, message);
       return;
     }
     setSubmitting(true);
+    // The banner and the spinner never share the screen: a buyer who pressed
+    // Pay must not read "some details are missing" underneath "Confirming…".
     setErrorMessage('');
     setHint('');
     try {
-      // The return URL belongs to the Checkout Session, which the server creates
-      // with one. Stripe throws if confirm() is handed a second one, and that
-      // throw is what stopped every card payment dead on the Pay button.
+      // The return URL belongs to the Checkout Session the server created, so
+      // confirm() is never handed a second one. Stripe checks every element and
+      // names the field it wants: refusing to submit on `canConfirm` showed
+      // "some details are missing" to a buyer whose details were filled in for
+      // them, and never said which field was wrong.
       const result = await checkout.confirm({ redirect: 'if_required' });
       if (result.type === 'error') {
         const message = result.error?.message || 'The payment could not be completed. Check your details and try again.';
         reportCheckoutProblem('confirm', result.error, message);
+        if (onRestart && RETURN_URL_CONFLICT.test(message)) {
+          const friendly = 'This payment form was out of date, so Stripe did not take the payment.';
+          setErrorMessage(friendly);
+          onRestart(friendly);
+          return;
+        }
         if (onRestart && RESTART_REASONS.test(message)) {
           setErrorMessage(message);
           onRestart(message);
@@ -168,6 +187,12 @@ function CheckoutForm({ amount, onComplete, onError, onRestart, method }) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The payment could not be completed. Please try again.';
       reportCheckoutProblem('confirm-throw', error, message);
+      if (onRestart && RETURN_URL_CONFLICT.test(message)) {
+        const friendly = 'This payment form was out of date, so Stripe did not take the payment.';
+        setErrorMessage(friendly);
+        onRestart(friendly);
+        return;
+      }
       setErrorMessage(message);
       onError(message);
     } finally {
@@ -178,7 +203,7 @@ function CheckoutForm({ amount, onComplete, onError, onRestart, method }) {
   const payLabel = method === 'bank'
     ? 'Pay by Bank Transfer'
     : method === 'link' ? 'Pay with Stripe' : 'Pay Securely';
-  const visibleHint = hint || (touched && !checkout.canConfirm ? incompleteMessage() : '');
+  const visibleHint = submitting ? '' : hint || (touched && !checkout.canConfirm && elementEmpty ? incompleteMessage() : '');
   return React.createElement('form', {
     className: 'stripe-payment-form',
     onSubmit: handleSubmit,

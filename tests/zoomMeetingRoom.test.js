@@ -125,7 +125,7 @@ test('the room stays inside idilewa.com from the link to the last tap', async ()
 
   const lessonRoom = await readFile(new URL('../src/lessonRoom.js', import.meta.url), 'utf8');
   assert.match(lessonRoom, /state\.room\.zoom\?\.enabled/, 'the room hands over to the embedded meeting');
-  assert.match(lessonRoom, /mountZoomRoom\(\{ room: state\.roomId/, 'and stays on the same page');
+  assert.match(lessonRoom, /mountZoomRoom\(\{\s*room: state\.roomId/, 'and stays on the same page');
 
   const css = await readFile(new URL('../styles/zoomRoom.css', import.meta.url), 'utf8');
   assert.match(css, /data-zoom-observer="true"[\s\S]*footer-button-video/, 'the video control is hidden from an observer');
@@ -133,18 +133,18 @@ test('the room stays inside idilewa.com from the link to the last tap', async ()
   assert.match(css, /min-height: 48px/, 'the join control is a full tap target');
 });
 
-test('the tutor shares the whole screen, not the window that holds the lesson', () => {
+test('a tutor can share the whole screen, a desktop or one window', () => {
   const options = zoomInitOptions({ session: { room: { isHost: true } }, leaveUrl: 'x' });
-  // Zoom captures window-only when the meeting's owner disabled desktop sharing:
-  // it sets `controls.monitorTypeSurfaces = 'exclude'` and `displaySurface =
-  // 'window'` unless a sharingType is named. A window that holds the lesson puts
-  // the lesson inside itself, so the whole screen is asked for by name.
-  assert.equal(options.sharingType, 'monitor');
+  // Pinning `sharingType` to the monitor narrowed the picker without stopping
+  // the room from being captured, so a tutor who wanted to share one document
+  // could not, and the tutor who shared the lesson window still looped. Every
+  // surface stays available and the loop is closed by the cover instead.
+  assert.equal('sharingType' in options, false, 'the picker is not narrowed to one surface');
   assert.equal(options.screenShare, true);
   assert.equal(options.isSupportSharing, true);
 
   const learner = zoomInitOptions({ session: { room: { isHost: false } }, leaveUrl: 'x' });
-  assert.equal(learner.sharingType, 'monitor', 'a learner presenting shares the screen too');
+  assert.equal('sharingType' in learner, false, 'a learner presenting picks their own surface too');
 });
 
 test('the dock presses the share control this SDK build actually renders', () => {
@@ -181,14 +181,29 @@ test('an icon inside the share control is never mistaken for the control', () =>
 test('a shared screen covers the room so it cannot show itself', async () => {
   const module = await readFile(new URL('../src/zoomMeetingRoom.js', import.meta.url), 'utf8');
   assert.match(module, /watchDisplayCapture\(navigator\.mediaDevices/, 'the room watches the capture it starts');
-  assert.match(module, /dataset\.zoomSharing = 'on'/, 'a live capture covers the stage');
+  assert.match(module, /dataset\.zoomSharing = phase/, 'the cover follows the share state');
+  // The SDK captures from its own frame, so a cover that waited for a capture
+  // event never appeared and the tutor shared the lesson inside itself. The
+  // guard is armed by the press, before the picker opens.
+  const open = module.slice(module.indexOf('function openShareSheet'), module.indexOf('function closeShareSheet'));
+  assert.match(open, /beginShareGuard\(\);/, 'the press arms the guard');
+  assert.ok(open.indexOf('beginShareGuard()') < open.indexOf("pressNative('share')"),
+    'the guard is watching before the browser picker can capture the room');
+  // Zoom's own share menu is drawn in this page, so the cover must wait for the
+  // capture: covering the press hid the menu and left the tutor unable to pick.
+  assert.match(module, /if \(phase === 'active' \|\| phase === 'dismissed'\) \{/,
+    'arming never raises the cover');
   assert.match(module, /dataset\.zoomShare = 'open'/, 'the native share menu is revealed to be picked');
   assert.match(module, /id-zoom-share-cover|SHARE_COVER_ID/, 'the cover exists as a page element');
   assert.match(module, /stopDisplayStream\(share\.stream\)/, 'leaving the page stops the capture');
   assert.match(module, /if \(dock\.sharing\) \{\s*stopSharing\(\)/, 'the dock button stops a live share');
+  // A share the SDK owns is stopped through the SDK's own control.
+  const stop = module.slice(module.indexOf('function stopSharing'), module.indexOf('function dismissShareCover'));
+  assert.match(stop, /pressNative\('share'\)/, 'the SDK stop control ends the capture it started');
 
   const css = await readFile(new URL('../styles/zoomRoom.css', import.meta.url), 'utf8');
-  assert.match(css, /body\[data-zoom-sharing="on"\] #id-zoom-share-cover\s*\{\s*display: grid/, 'the cover is shown while sharing');
+  assert.match(css, /body\[data-zoom-sharing="active"\] #id-zoom-share-cover\s*\{\s*display: grid/, 'the cover is shown while sharing');
+  assert.match(css, /body\[data-zoom-sharing="dismissed"\] #id-zoom-share-pill\s*\{\s*display: inline-flex/, 'a dismissed cover leaves a stop pill behind');
   assert.match(css, /#id-zoom-share-cover \{[\s\S]*?z-index: 2147482999/, 'it sits over the meeting and under the dock');
   assert.match(css, /\.zrs__btn \{[\s\S]*?min-height: 48px/, 'the way out is a full tap target');
 

@@ -111,11 +111,14 @@ test('the phone-only slots are the ones a phone keeps', () => {
 test('the More sheet lists every action the reference room puts behind it', () => {
   assert.deepEqual(moreItems(host).map((item) => item.id), [
     'raiseHand', 'participants', 'share', 'requestShare', 'record', 'captions', 'notes', 'whiteboard',
-    'polls', 'docs', 'apps', 'livestream', 'audioOut', 'customise', 'reset', 'info', 'settings',
+    'polls', 'docs', 'apps', 'livestream', 'audioOut', 'customise', 'reset', 'browserRoom', 'info', 'settings',
   ]);
   // A child gets a raised hand and the meeting number, and nothing that could
   // record, poll, broadcast or open an app.
   assert.deepEqual(moreItems(learner).map((item) => item.id), ['raiseHand', 'info']);
+  // The browser room is the tutor's way to reach a child whose device cannot
+  // run the meeting, so a child never sees it.
+  assert.equal(moreItems(learner).map((item) => item.id).includes('browserRoom'), false);
   for (const id of ['polls', 'record', 'livestream', 'apps', 'settings', 'share', 'docs', 'whiteboard']) {
     assert.equal(moreItems(learner).map((item) => item.id).includes(id), false, `a child never gets ${id}`);
   }

@@ -101,6 +101,7 @@ const MORE_ICONS = {
   apps: 'grid',
   livestream: 'live',
   audioOut: 'headphoneOff',
+  browserRoom: 'monitor',
   info: 'info',
   settings: 'settings',
 };
