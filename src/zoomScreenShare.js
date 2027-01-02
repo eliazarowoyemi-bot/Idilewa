@@ -66,19 +66,11 @@ export function watchDisplayCapture(mediaDevices, { onStart, onEnd, onCancel } =
 
   try {
     mediaDevices.getDisplayMedia = wrapped;
-    Object.defineProperty(mediaDevices, HOOK_FLAG, {
-      value: { restore, current: () => current },
-      configurable: true,
-    });
+    Object.defineProperty(mediaDevices, HOOK_FLAG, { value: { restore }, configurable: true });
   } catch {
     return noop;
   }
   return restore;
-}
-
-/** The stream this page is currently sharing, if the watch saw one. */
-export function watchingStream(mediaDevices) {
-  return mediaDevices?.[HOOK_FLAG]?.current?.() || null;
 }
 
 /** Stop a capture from our own button, which also fires the track's `ended`. */

@@ -6,7 +6,6 @@ import {
   shareCoverCopy,
   stopDisplayStream,
   watchDisplayCapture,
-  watchingStream,
 } from '../src/zoomScreenShare.js';
 
 function fakeTrack() {
@@ -49,13 +48,11 @@ test('a capture tells the room it started and stopped, with no SDK event', async
   const shared = await devices.getDisplayMedia();
   assert.equal(shared, stream);
   assert.deepEqual(started, [[stream, track]]);
-  assert.equal(watchingStream(devices), stream);
 
   // Chrome's own "Stop sharing" bar ends the track; our button stops it.
   stopDisplayStream(stream);
   assert.equal(track.stopped, true);
   assert.deepEqual(ended, [stream]);
-  assert.equal(watchingStream(devices), null);
 });
 
 test('cancelling the picker is reported so the hidden footer can step back', async () => {
