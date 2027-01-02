@@ -99,7 +99,7 @@ function reportCheckoutProblem(stage, error, message) {
   }
 }
 
-function CheckoutForm({ amount, returnUrl, onComplete, onError, onRestart, method }) {
+function CheckoutForm({ amount, onComplete, onError, onRestart, method }) {
   const checkoutState = useCheckoutElements();
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -147,7 +147,10 @@ function CheckoutForm({ amount, returnUrl, onComplete, onError, onRestart, metho
     setErrorMessage('');
     setHint('');
     try {
-      const result = await checkout.confirm({ returnUrl, redirect: 'if_required' });
+      // The return URL belongs to the Checkout Session, which the server creates
+      // with one. Stripe throws if confirm() is handed a second one, and that
+      // throw is what stopped every card payment dead on the Pay button.
+      const result = await checkout.confirm({ redirect: 'if_required' });
       if (result.type === 'error') {
         const message = result.error?.message || 'The payment could not be completed. Check your details and try again.';
         reportCheckoutProblem('confirm', result.error, message);
@@ -237,9 +240,6 @@ export async function mountStripeCheckout(container, {
     throw new Error('The secure payment form could not be initialized. Please restart checkout.');
   }
 
-  const returnUrl = new URL(window.location.href);
-  returnUrl.searchParams.set('checkout', 'success');
-  returnUrl.searchParams.set('session_id', sessionId);
   const root = createRoot(container);
   root.render(React.createElement(CheckoutElementsProvider, {
     stripe,
@@ -293,7 +293,6 @@ export async function mountStripeCheckout(container, {
   }, React.createElement(CheckoutForm, {
     amount,
     method,
-    returnUrl: returnUrl.href,
     onComplete,
     onError,
     onRestart,

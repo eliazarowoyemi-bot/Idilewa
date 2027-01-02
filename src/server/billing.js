@@ -309,14 +309,28 @@ function paymentAttemptCurrency(attempt) {
   return typeof attempt.currency === 'string' ? attempt.currency.toLowerCase() : 'ngn';
 }
 
+/**
+ * Stripe reports `no_payment_required` when a discount covers the first invoice.
+ * Treating it as unpaid would leave a parent who owes nothing stuck on a wait.
+ */
+export function sessionIsSettled(session) {
+  return session?.payment_status === 'paid' || session?.payment_status === 'no_payment_required';
+}
+
 function verifyStripeSession(session, attempt, { requirePaid = true } = {}) {
   const currency = paymentAttemptCurrency(attempt);
   const amountMinorUnits = paymentAttemptAmount(attempt);
   const metadataAmount = session?.metadata?.amount_minor_units
     ?? (currency === 'ngn' ? session?.metadata?.amount_kobo : undefined);
+  // A caller that only wants to learn whether the payment is still moving passes
+  // requirePaid: false, which also accepts an unpaid session. Every owner, plan,
+  // amount and currency check below still applies.
+  const acceptedStatus = requirePaid
+    ? sessionIsSettled(session)
+    : sessionIsSettled(session) || session?.payment_status === 'unpaid';
   if (!session || session.mode !== 'subscription'
     || session.status !== 'complete'
-    || (requirePaid ? session.payment_status !== 'paid' : !['paid', 'unpaid'].includes(session.payment_status))
+    || !acceptedStatus
     || session.currency?.toLowerCase() !== currency
     || amountMinorUnits === null
     || session.amount_total !== amountMinorUnits
@@ -329,15 +343,16 @@ function verifyStripeSession(session, attempt, { requirePaid = true } = {}) {
     || (attempt.zoom_session_id && session.metadata?.zoom_session_id !== attempt.zoom_session_id)) {
     throw new GuardianConsentError(409, 'Stripe has not confirmed the expected payment. Your subscription is not active.');
   }
+  // Stripe attaches the subscription a beat after the payment clears, so a session
+  // that is complete and paid but not yet linked is a wait, not a refusal. Every
+  // owner, plan, amount and currency mismatch above is still refused outright.
   const subscriptionId = typeof session.subscription === 'string'
     ? session.subscription
     : session.subscription?.id;
-  if (!subscriptionId) {
-    throw new GuardianConsentError(409, 'Stripe has not confirmed a subscription for this payment.');
-  }
-  return subscriptionId;
+  return typeof subscriptionId === 'string' && subscriptionId ? subscriptionId : null;
 }
 
+/** The verified subscription id, or null while Stripe has not attached it yet. */
 export function verifyCompletedStripeSession(session, attempt) {
   return verifyStripeSession(session, attempt);
 }
@@ -893,6 +908,20 @@ function dateFromUnixSeconds(value) {
   return Number.isInteger(value) && value > 0 ? new Date(value * 1_000).toISOString() : null;
 }
 
+/**
+ * Stripe creates the subscription just after the payment clears, so the first
+ * look can miss it. A missing subscription is a wait; anything else is a real
+ * fault and is raised.
+ */
+async function retrieveSubscription(stripe, subscriptionId) {
+  try {
+    return await stripe.subscriptions.retrieve(subscriptionId);
+  } catch (error) {
+    if (error?.code === 'resource_missing' || error?.statusCode === 404) return null;
+    throw error;
+  }
+}
+
 function getSubscriptionPeriod(subscription) {
   const item = subscription.items?.data?.[0];
   return {
@@ -1058,7 +1087,9 @@ async function keepCheckoutPending(admin, attempt, session, subscriptionId, book
   const { error: paymentError } = await admin.from('payments')
     .update({
       stripe_checkout_session_id: session.id,
-      stripe_subscription_id: subscriptionId,
+      ...(typeof subscriptionId === 'string' && subscriptionId
+        ? { stripe_subscription_id: subscriptionId }
+        : {}),
       status: 'pending',
       updated_at: updatedAt,
     })
@@ -1078,7 +1109,8 @@ async function keepCheckoutPending(admin, attempt, session, subscriptionId, book
   return { status: 'pending', attempt, subscriptionId };
 }
 
-async function persistCompletedSession(admin, stripe, session) {
+/** The single fulfilment path, shared by /api/payments/verify and the webhook. */
+export async function persistCompletedSession(admin, stripe, session) {
   const attemptId = session.metadata?.payment_attempt_id;
   if (typeof attemptId !== 'string' || !UUID_PATTERN.test(attemptId)) {
     throw new GuardianConsentError(400, 'The Stripe session is not associated with a valid checkout.');
@@ -1103,14 +1135,20 @@ async function persistCompletedSession(admin, stripe, session) {
     stripe_checkout_session_id: session.id,
     ...(booking ? { zoom_session_id: booking.id } : {}),
   };
-  const subscriptionId = verifyStripeSession(session, verifiedAttempt, { requirePaid: false });
-  if (session.payment_status !== 'paid') {
-    return keepCheckoutPending(admin, attempt, session, subscriptionId, booking);
+  // A card that is still inside a 3DS challenge, or a session Stripe has not
+  // closed yet, is a wait. Answering with a refusal here is how a charged card
+  // ends up with no subscription and a parent who has paid for nothing.
+  if (session.status !== 'complete' || !sessionIsSettled(session)) {
+    return keepCheckoutPending(admin, attempt, session, null, booking);
   }
-  const subscription = typeof session.subscription === 'object'
+  const subscriptionId = verifyStripeSession(session, verifiedAttempt, { requirePaid: false });
+  if (!subscriptionId) {
+    return keepCheckoutPending(admin, attempt, session, null, booking);
+  }
+  const subscription = typeof session.subscription === 'object' && session.subscription
     ? session.subscription
-    : await stripe.subscriptions.retrieve(subscriptionId);
-  if (subscription.status !== 'active' && subscription.status !== 'trialing') {
+    : await retrieveSubscription(stripe, subscriptionId);
+  if (!subscription || (subscription.status !== 'active' && subscription.status !== 'trialing')) {
     return keepCheckoutPending(admin, attempt, session, subscriptionId, booking);
   }
 
@@ -1246,7 +1284,14 @@ async function storeWebhookEvent(admin, event) {
 async function processStripeEvent(admin, stripe, event) {
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const session = await stripe.checkout.sessions.retrieve(event.data.object.id);
-    await persistCompletedSession(admin, stripe, session);
+    const result = await persistCompletedSession(admin, stripe, session);
+    if (result.status !== 'paid' && sessionIsSettled(session) && !result.subscriptionId) {
+      // The money is in and Stripe has not attached the subscription yet. A
+      // non-2xx answer is the only thing that makes Stripe deliver this event
+      // again, and that retry is what activates the plan when the buyer has
+      // already closed the tab. The event is not stored, so nothing is lost.
+      throw new GuardianConsentError(503, 'Stripe is still completing this subscription.');
+    }
     return;
   }
 

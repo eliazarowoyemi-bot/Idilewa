@@ -12,6 +12,7 @@ import {   readStripePublishableKey, readStripeSecretKey, stripeSecretKeyStatus,
   readCheckoutPaymentMethod,
   validateCheckoutContact,
   verifyCompletedStripeSession,
+  sessionIsSettled,
 } from '../src/server/billing.js';
 import { GuardianConsentError } from '../src/server/guardianConsent.js';
 
@@ -166,6 +167,48 @@ test('checkout verification rejects any owner, plan, amount, or payment mismatch
     }, attempt),
     GuardianConsentError,
   );
+});
+
+test('a paid session whose subscription is not attached yet is a wait, not a refusal', () => {
+  const attempt = {
+    id: 'attempt-1',
+    parent_user_id: 'parent-1',
+    plan: 'premium',
+    billing_period: 'monthly',
+    amount_minor_units: 1_299,
+    currency: 'usd',
+    stripe_checkout_session_id: 'cs_test_checkout',
+  };
+  const session = {
+    id: attempt.stripe_checkout_session_id,
+    mode: 'subscription',
+    status: 'complete',
+    payment_status: 'paid',
+    currency: 'usd',
+    amount_total: attempt.amount_minor_units,
+    metadata: {
+      payment_attempt_id: attempt.id,
+      parent_user_id: attempt.parent_user_id,
+      plan_id: attempt.plan,
+      billing_period: attempt.billing_period,
+      amount_minor_units: String(attempt.amount_minor_units),
+    },
+    subscription: null,
+  };
+
+  // Stripe creates the subscription just after the card clears. Reporting a
+  // failure here would leave a charged parent locked out of what they bought.
+  assert.equal(verifyCompletedStripeSession(session, attempt), null);
+  assert.equal(verifyCompletedStripeSession({ ...session, subscription: { id: 'sub_1' } }, attempt), 'sub_1');
+
+  // A wrong amount is still refused, even while the subscription is missing.
+  assert.throws(() => verifyCompletedStripeSession({ ...session, amount_total: 1 }, attempt), GuardianConsentError);
+
+  assert.equal(sessionIsSettled({ payment_status: 'paid' }), true);
+  assert.equal(sessionIsSettled({ payment_status: 'no_payment_required' }), true);
+  assert.equal(sessionIsSettled({ payment_status: 'unpaid' }), false);
+  assert.equal(sessionIsSettled({ payment_status: 'partial' }), false);
+  assert.equal(sessionIsSettled(undefined), false);
 });
 
 test('embedded subscription checkout uses USD and allows card, US bank account, and Link', () => {
