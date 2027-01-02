@@ -115,8 +115,9 @@ function render() {
       art.setAttribute('aria-hidden', 'true');
       art.append(el('div', 'symbol', course.symbol));
       const body = el('div', 'card-body');
-      const button = el('button', 'card-link', 'View programme →');
+      const button = el('button', 'card-link');
       button.type = 'button';
+      button.append(el('span', 'card-link-label', 'View programme'), el('span', 'card-link-arrow', '→'));
       button.setAttribute('aria-label', `View ${course.title}`);
       button.addEventListener('click', () => openDetail(course, button));
       body.append(el('span', 'format', course.format), el('h3', '', course.title), el('p', '', course.description), button);

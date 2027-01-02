@@ -28,7 +28,11 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+
+/* The shared catalogue header (src/catalogueHeader.css) holds the brand and the
+   menu; this page only sets its bar to the library shell. */
+.idch { --idch-max: 1120px; --idch-canvas: var(--lib-bg); }
 
 html body.lib-page {
   margin: 0;
@@ -80,29 +84,64 @@ html body.lib-page {
    -------------------------------------------------------------------------- */
 
 .lib-hero {
-  margin: 14px 0 16px;
+  position: relative;
+  margin: 14px 0 14px;
   overflow: hidden;
-  border-radius: 20px;
-  background: #dcefe4;
+  border: 1px solid var(--lib-line);
+  border-radius: 22px;
+  background: var(--lib-card);
   box-shadow: 0 1px 2px rgba(15, 40, 28, .04);
+  isolation: isolate;
 }
 
 .lib-hero img {
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
-  object-position: center 44%;
+  object-position: center 42%;
+}
+
+.lib-hero-copy {
+  position: relative;
+  padding: 18px 18px 20px;
+}
+
+.lib-hero-eyebrow {
+  color: var(--lib-green-dark);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+
+.lib-hero-title {
+  margin: 8px 0 0;
+  color: var(--lib-ink);
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+
+.lib-hero-lede {
+  margin-top: 10px;
+  max-width: 56ch;
+  color: var(--lib-ink-soft);
+  font-size: .96rem;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .lib-stats {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 14px 18px;
   border: 1px solid var(--lib-line);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--lib-card);
   box-shadow: 0 1px 2px rgba(15, 40, 28, .03);
 }
@@ -161,7 +200,7 @@ html body.lib-page {
 
 .lib-age-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
 }
 
@@ -228,6 +267,8 @@ html body.lib-page {
 .lib-age .lib-age-pill { background: var(--tone-soft); color: var(--tone); }
 
 .lib-age-name {
+  /* Two lines of room so the counts and buttons line up across the row. */
+  min-height: 2.5em;
   margin-top: 10px;
   font-size: 1rem;
   font-weight: 800;
@@ -261,25 +302,6 @@ html body.lib-page {
 .lib-age-action:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lib-age-action:active { transform: scale(.98); }
 
-/* Ages 16+ fills the row with the picture beside the copy. */
-.lib-age--wide {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 46% minmax(0, 1fr);
-}
-
-.lib-age--wide .lib-age-img {
-  width: 100%;
-  height: 100%;
-  min-height: 168px;
-  aspect-ratio: auto;
-  object-fit: cover;
-}
-
-.lib-age--wide .lib-age-body {
-  padding: 14px 14px 10px 12px;
-}
-
 /* --------------------------------------------------------------------------
    Reading adventure filter and book cards
    -------------------------------------------------------------------------- */
@@ -310,7 +332,7 @@ html body.lib-page {
 
 .lib-book-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 12px;
 }
 
@@ -320,25 +342,30 @@ html body.lib-page {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--lib-line);
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--lib-card);
-  box-shadow: 0 1px 2px rgba(15, 40, 28, .03);
-  transition: transform 180ms var(--lib-ease), box-shadow 180ms var(--lib-ease), border-color 180ms ease;
+  box-shadow: 0 1px 2px rgba(15, 40, 28, .04), 0 10px 24px rgba(15, 40, 28, .05);
+  transition: transform 220ms var(--lib-ease), box-shadow 220ms var(--lib-ease), border-color 220ms ease;
 }
 
 .lib-book:hover {
-  transform: translateY(-2px);
+  transform: translateY(-4px);
   border-color: #cfe2d7;
-  box-shadow: var(--lib-shadow);
+  box-shadow: 0 2px 6px rgba(15, 40, 28, .05), 0 22px 44px rgba(15, 40, 28, .12);
 }
+
+.lib-book:focus-within { border-color: var(--lib-green); }
 
 .lib-book-img {
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
   background: #eaf3ee;
+  transition: transform 320ms var(--lib-ease);
 }
+
+.lib-book:hover .lib-book-img { transform: scale(1.03); }
 
 .lib-book-body {
   display: flex;
@@ -382,6 +409,7 @@ html body.lib-page {
 .lib-fav[aria-pressed="true"] svg path { fill: currentColor; }
 
 .lib-book-title {
+  min-height: 2.6em;
   margin-top: 6px;
   font-size: clamp(.98rem, 2.7vw, 1.08rem);
   font-weight: 800;
@@ -823,12 +851,33 @@ html body.lib-page {
 
 @media (min-width: 760px) {
   .lib-shell { padding: 0 24px; }
-  .lib-hero { margin-top: 20px; border-radius: 22px; }
-  .lib-stats { padding: 20px 24px; }
+  .lib-hero { margin-top: 20px; margin-bottom: 18px; }
+  /* The title sits on the photograph once there is room for it. */
+  .lib-hero img { aspect-ratio: 21 / 9; }
+  .lib-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(180deg, rgba(8, 26, 18, 0) 30%, rgba(8, 26, 18, .58) 72%, rgba(8, 26, 18, .86) 100%);
+  }
+  .lib-hero-copy {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 1;
+    padding: 28px 30px 26px;
+  }
+  .lib-hero-eyebrow { color: #cfe8d7; }
+  .lib-hero-title {
+    max-width: 22ch;
+    color: #fff;
+    font-size: clamp(1.85rem, 3.1vw, 2.6rem);
+  }
+  .lib-hero-lede { max-width: 52ch; color: #e2efe7; }
+  .lib-stats { padding: 16px 22px; }
   .lib-section { margin-top: 42px; }
-  .lib-age-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .lib-age--wide { grid-column: span 2; grid-template-columns: 42% minmax(0, 1fr); }
-  .lib-book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .lib-age-grid { gap: 14px; }
+  .lib-book-grid { gap: 14px; }
   .lib-filter { margin-bottom: 20px; }
   .lib-extras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 48px; }
   .lib-extra-body { padding: 26px 26px 30px; }
@@ -840,22 +889,10 @@ html body.lib-page {
 }
 
 @media (min-width: 1040px) {
-  .lib-age-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .lib-age--wide {
-    grid-column: auto;
-    display: flex;
-    flex-direction: column;
-    grid-template-columns: none;
-  }
-  .lib-age--wide .lib-age-img {
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 16 / 9;
-  }
-  .lib-age--wide .lib-age-body { padding: 14px 14px 8px; }
-  .lib-book-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .lib-heading h2 { font-size: 2.35rem; }
+  .lib-age-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .lib-book-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .lib-heading h2 { font-size: 1.95rem; }
+  .lib-section { margin-top: 48px; }
 }
 
 @media (max-width: 380px) {
@@ -874,6 +911,8 @@ html body.lib-page {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .lib-book:hover { transform: none; }
+  .lib-book:hover .lib-book-img { transform: none; }
   .lib-page *,
   .lib-page *::before,
   .lib-page *::after {

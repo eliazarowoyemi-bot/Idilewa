@@ -86,8 +86,10 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Prevent horizontal overflow on mobile */
-html, body { overflow-x: hidden; }
+/* Prevent horizontal overflow on mobile.
+   clip, not hidden: hidden turns the root into a scroll container and a
+   position: sticky header inside the page stops sticking. */
+html, body { overflow-x: clip; }
 
 /* ==========================================================================
    Ìdíléwa Design System 2.0

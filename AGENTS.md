@@ -239,10 +239,21 @@ Three exceptions keep their own form: the Ìdíléwa wordmark stays as drawn, pr
 - `src/coursesCatalog.js` owns the data and the filtering: `COURSE_CATEGORIES`, `COURSE_CATEGORY_TABS`, `COURSE_CATEGORY_SUBTITLES`, `COURSE_FORMATS`, `COURSE_AUDIENCES`, `COURSES`, `foldCourseText`, `filterCourses`, `groupCourses` and `courseCountLabel`. A page must not keep a parallel programme list.
 - `src/coursesPage.js` renders the tabs, filters and cards from the catalogue and opens one native `<dialog>` per "View programme" button. An unknown category, format or audience falls back to everything rather than an empty page.
 - Search folds case and diacritics, so a parent who types `yoruba` still finds `Yorùbá` and `Global Yorùbá Kids Academy`.
-- The header shortcuts (Live Classes, Find a Tutor, More Learning, Explore live classes) set the matching filter; they do not carry a second list.
+- The header shortcuts (Live classes, Find a tutor, More learning, Explore live classes) live inside the shared menu and set the matching filter; they do not carry a second list.
 - The app's More grid carries the entry point (`src/homeAppShell.js`, a `p1-more-card` linking to `/courses`); `journey.html` links it from its footer. Nothing else advertises the catalogue, so adding a surface means adding a link.
-- The pay-off is a programme card per course, not a marketing tile: tinted art panel with the subject symbol, the format badge, the title, one sentence and a "View programme" button that opens the details dialog.
+- The pay-off is a programme card per course, not a marketing tile: tinted art panel with the subject symbol, the format badge, the title, one sentence and a "View programme" button that opens the details dialog. Three cards a row (`repeat(auto-fill, minmax(300px, 1fr))`): a four-up grid left one lonely card under a five-course category.
 - `tests/coursesPage.test.js` holds the catalogue shape, the filters, the page wiring, the V1.1 palette, the breakpoints and both entry points.
+
+## The Catalogue Header (courses and the Heritage Library)
+
+Courses and the Heritage Library are standalone pages with no app shell, so they carry one shared header instead of their own link rows: `src/catalogueHeader.css` (the `.idch` block) plus `src/catalogueHeader.js` (the behaviour).
+
+- The bar holds the brand lockup and a hamburger. Every destination — Learn, Find a class, Explore, and the Get started / Sign in pair — lives inside the panel it opens, so nothing wraps on a narrow screen. A page that reuses `.nav`, `.brand` or `.nav-links` for its own row is doing it wrong.
+- The brand is the site-wide lockup (`.idilewa-brand-lockup` from `src/brand.css`: `/assets/idilewa-mark.png` plus `.idilewa-brand-word`), never a re-typed wordmark.
+- `wireCatalogueHeader` owns the state: `aria-expanded`, an `aria-label` that flips between "Open site menu" and "Close site menu", `hidden` on the panel, close on a chosen link, close on a click outside the bar, and Escape closes and returns focus to the button. Controls are 44px tall.
+- The page sets only two variables: `--idch-max` (the shell width) and `--idch-canvas` (its own background), so the sticky strip hides scrolling content cleanly. The strip is opaque on purpose — a translucent one let headings show through while scrolling.
+- Colour rules are written as `.idch .idch__cta` and friends: a page rule such as `.lib-page a { color: inherit }` outranks a single class and would otherwise paint the button label dark green on dark green.
+- **`html, body { overflow-x: clip }` is load-bearing.** `overflow-x: hidden` turns the root into a scroll container and the sticky bar then scrolls away. `design-system.css` used `hidden` and, because the build emits it last, every built standalone page lost the sticky header. `tests/catalogueHeader.test.js` fails if either `design-system.css` or `src/ui-polish.css` goes back to `hidden`.
 
 ## The Pricing Page
 
@@ -496,4 +507,6 @@ Stacked pull requests cannot be squash-merged one after another: the first squas
 - `src/heritageLibraryPage.js` renders the age cards, book grid, language filter, favourites and one `<dialog>` reader from the catalogue. Favourites live in `localStorage` under `idilewa-heritage-favourites`; the reader's language comes from `idilewa-site-language` / `idilewa-app-language` and falls back to English when a book has no passage in that language.
 - Every card maps to an existing high-quality `/assets/aistudio/` photograph with sentence-case alt text. Do not reintroduce the old `public/assets/heritage-library/` thumbnails.
 - "Explore the library" filters the catalogue to that age group and scrolls to the reading section; clicking the selected age again clears it. The "21 · Catalogue" link resets both filters.
+- The page opens with the shared catalogue header and an `<h1>` on the hero photograph (`lib-hero-copy`: "Stories that carry our heritage forward."). Before that it had no header and no `h1`, which is why it did not look like the rest of the site. Below 760px the copy sits under the picture instead of on it.
+- The age row is `repeat(auto-fit, minmax(150px, 1fr))`, so all five cards are the same width; the old `lib-age--wide` rule that stretched Ages 16+ across the row is gone. Titles reserve two lines so the counts and buttons line up.
 - `tests/heritageLibrary.test.js` holds the V22.0 totals, age counts, filters, reader language rules, image checks, breakpoints and the removal of the old page.

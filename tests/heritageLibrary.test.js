@@ -177,6 +177,8 @@ test('the page ships the V22.0 layout, reader dialog and no old library markup',
   assert.match(html, /<link rel="stylesheet" href="\/styles\/heritage-library\.css">/);
   assert.match(html, /<script type="module" src="\/src\/heritageLibraryPage\.js"><\/script>/);
   assert.doesNotMatch(html, /styles\.css|dashboardSkin\.css|app\.js/);
+  assert.match(html, /<header class="idch" data-idch>/, 'the page now opens with the shared header');
+  assert.match(html, /<h1 class="lib-hero-title" id="library-title">Stories that carry our heritage forward\.<\/h1>/);
   assert.match(html, /<h2 id="age-groups-title">Choose your age group<\/h2>/);
   assert.match(html, /Find stories made for your learning stage\./);
   assert.match(html, /<h2 id="reading-adventure-title">Choose a reading adventure<\/h2>/);
@@ -208,11 +210,12 @@ test('the stylesheet keeps the attached palette, breakpoints and reduced motion'
   assert.match(css, /--lib-sky: #0e6ba8/);
   assert.match(css, /--lib-violet: #6b3fb5/);
   assert.match(css, /--lib-amber: #966109/);
-  assert.match(css, /\.lib-age-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.lib-age-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(auto-fit, minmax\(150px, 1fr\)\)/);
   assert.match(css, /@media \(min-width: 760px\)/);
   assert.match(css, /@media \(min-width: 1040px\)/);
   assert.match(css, /@media \(max-width: 380px\)/);
-  assert.match(css, /\.lib-book-grid\s*\{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.lib-book-grid\s*\{[\s\S]*?grid-template-columns: repeat\(auto-fill, minmax\(210px, 1fr\)\)/);
+  assert.match(css, /@media \(min-width: 1040px\) \{[\s\S]*?\.lib-book-grid \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); gap: 16px; \}/);
   assert.match(css, /prefers-reduced-motion/);
 });
 

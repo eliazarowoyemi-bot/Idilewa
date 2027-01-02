@@ -33,30 +33,9 @@ h1, h2 { letter-spacing: -0.035em; line-height: 1.14; }
 
 .shell { max-width: 1240px; margin: auto; padding: 0 26px; }
 
-.top { background: #fff; border-bottom: 1px solid var(--line); }
-.nav {
-  min-height: 76px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-.brand {
-  text-decoration: none;
-  font: 800 2.1rem/1 Georgia, serif;
-  color: var(--green);
-  white-space: nowrap;
-}
-.brand small {
-  font: 600 0.64rem system-ui;
-  display: block;
-  letter-spacing: 0.05em;
-  margin-top: 0.38rem;
-  color: var(--muted);
-}
-.nav-links { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-.nav-links a { text-decoration: none; font-weight: 650; font-size: 0.91rem; }
-.nav-links a:hover { text-decoration: underline; }
+/* The shared catalogue header (src/catalogueHeader.css) holds the brand and the
+   menu; this page only widens its bar to the courses shell. */
+.idch { --idch-max: 1240px; --idch-canvas: var(--cream); }
 
 .hero {
   display: grid;
@@ -70,7 +49,7 @@ h1, h2 { letter-spacing: -0.035em; line-height: 1.14; }
   min-height: 350px;
 }
 .hero-copy { padding: clamp(28px, 4vw, 56px); align-self: center; }
-.hero h1 { font-size: clamp(2.25rem, 4.1vw, 3.75rem); max-width: 13ch; color: #fff; }
+.hero h1 { font-size: clamp(2.15rem, 3.6vw, 3.4rem); max-width: 22ch; color: #fff; }
 .hero p { color: #e3ede3; margin-top: 16px; max-width: 44ch; font-size: 1.04rem; }
 .hero img { width: 100%; height: 100%; object-fit: cover; min-height: 310px; }
 .eyebrow {
@@ -105,14 +84,14 @@ h1, h2 { letter-spacing: -0.035em; line-height: 1.14; }
   gap: 15px;
   align-items: end;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
-.section-header h2 { font-size: clamp(1.6rem, 3vw, 2.15rem); }
-.section-header p { color: var(--muted); margin-top: 6px; }
+.section-header h2 { font-size: clamp(1.35rem, 2.1vw, 1.6rem); letter-spacing: -0.025em; }
+.section-header p { color: var(--muted); margin-top: 4px; font-size: 0.94rem; }
 
-.browse { margin-bottom: 22px; }
-.browse h2 { font-size: clamp(1.9rem, 3vw, 2.6rem); }
-.browse p { margin-top: 8px; color: var(--muted); }
+.browse { margin-bottom: 20px; }
+.browse h2 { font-size: clamp(1.6rem, 2.4vw, 2.05rem); }
+.browse p { margin-top: 6px; color: var(--muted); }
 
 .filters {
   background: white;
@@ -151,67 +130,116 @@ h1, h2 { letter-spacing: -0.035em; line-height: 1.14; }
 
 .results { font-size: 0.85rem; color: var(--muted); margin: 0 0 26px; }
 
-.course-section { margin: 32px 0 44px; }
-.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.course-section { margin: 32px 0 46px; }
+/* Three generous cards a row. Four-up left one lonely card under a five-course
+   category, and a 300px floor keeps the copy on two lines. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
 .course {
+  position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  overflow: hidden;
-  background: white;
-  box-shadow: 0 4px 12px #1b3e2610;
   min-width: 0;
-}
-.art {
-  height: 104px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
   overflow: hidden;
-  background: #dbe9d5;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 24px rgba(24, 55, 45, 0.05);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease;
+}
+.course:hover {
+  transform: translateY(-4px);
+  border-color: #cfded4;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 22px 44px rgba(24, 55, 45, 0.12);
+}
+.course:focus-within { border-color: var(--green); }
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 148px;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(150deg, #e6f0e1, #d2e6cf);
   color: #164f38;
 }
-.art:before,
+.art:before {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, currentColor, transparent 68%);
+  opacity: 0.14;
+}
 .art:after {
   content: "";
   position: absolute;
-  width: 124px;
-  height: 124px;
+  left: -34px;
+  bottom: -74px;
+  width: 150px;
+  height: 150px;
   border-radius: 50%;
   border: 1px solid currentColor;
-  opacity: 0.13;
+  opacity: 0.16;
 }
-.art:before { left: -28px; top: -48px; }
-.art:after { right: -30px; bottom: -57px; }
-.art.gold { background: #f6e9bf; color: #76530b; }
-.art.rust { background: #f4dfd2; color: #8b472c; }
-.art.teal { background: #d6eae8; color: #1d625e; }
-.symbol { font: 750 3.1rem Georgia, serif; letter-spacing: -0.04em; }
-.card-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.art.gold { background: linear-gradient(150deg, #fbf1d6, #f2e0ae); color: #7a5710; }
+.art.rust { background: linear-gradient(150deg, #fae7db, #f2d6c6); color: #8b472c; }
+.art.teal { background: linear-gradient(150deg, #e0f0ee, #cbe7e4); color: #1d625e; }
+.symbol {
+  position: relative;
+  font: 750 2.9rem Georgia, serif;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.card-body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 18px 18px 16px; }
 .format {
-  font-size: 0.73rem;
-  color: #224e38;
-  font-weight: 730;
   align-self: flex-start;
-  background: #edf3e9;
-  border-radius: 6px;
-  padding: 4px 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eef4ea;
+  color: #20492f;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
 }
-.course h3 { font-size: 1.12rem; line-height: 1.3; }
-.course p { font-size: 0.9rem; color: var(--muted); margin-bottom: 5px; }
+.course h3 { font-size: 1.14rem; line-height: 1.28; letter-spacing: -0.02em; }
+.course p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
 .course .card-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
   margin-top: auto;
-  border: 0;
-  background: none;
-  padding: 8px 0;
-  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fafcf9;
   color: var(--green);
-  font-weight: 750;
-  min-height: 42px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: left;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-.course .card-link:hover { text-decoration: underline; }
+.course .card-link-arrow { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+.course .card-link:hover { background: var(--green); border-color: var(--green); color: #fff; }
+.course .card-link:hover .card-link-arrow { transform: translateX(3px); }
+.course .card-link:active { transform: scale(0.99); }
 
 .empty {
   padding: 32px;
@@ -266,23 +294,12 @@ dialog::backdrop { background: #102e25b5; }
 .skip:focus { top: 8px; }
 
 @media (max-width: 960px) {
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .hero h1 { font-size: 2.6rem; }
-  .nav-links { gap: 12px; }
 }
 
 @media (max-width: 650px) {
   .shell { padding: 0 16px; }
-  .nav {
-    align-items: flex-start;
-    gap: 10px;
-    padding-top: 15px;
-    padding-bottom: 15px;
-    flex-direction: column;
-  }
-  .nav-links { width: 100%; gap: 14px; }
-  .nav-links a { font-size: 0.85rem; }
-  .brand { font-size: 1.8rem; }
   .hero { grid-template-columns: 1fr; margin-top: 18px; margin-bottom: 30px; }
   .hero-copy { padding: 24px; }
   .hero h1 { font-size: 2.35rem; }
@@ -291,13 +308,13 @@ dialog::backdrop { background: #102e25b5; }
   .filters label:first-child { grid-column: 1 / -1; }
   .tabs { gap: 6px; }
   .tab { font-size: 0.8rem; padding: 8px 12px; }
-  .cards { gap: 10px; }
-  .art { height: 82px; }
-  .symbol { font-size: 2.5rem; }
-  .card-body { padding: 12px; }
-  .course h3 { font-size: 1rem; }
-  .course p { font-size: 0.85rem; }
-  .format { font-size: 0.68rem; }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .art { height: 116px; }
+  .symbol { font-size: 2.6rem; }
+  .card-body { padding: 16px; }
+  .course h3 { font-size: 1.05rem; }
+  .course p { font-size: 0.9rem; }
+  .format { font-size: 0.7rem; }
   .course-section { margin: 26px 0 34px; }
 }
 
@@ -309,4 +326,8 @@ dialog::backdrop { background: #102e25b5; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .course,
+  .course .card-link,
+  .course .card-link-arrow { transition: none; }
+  .course:hover { transform: none; }
 }

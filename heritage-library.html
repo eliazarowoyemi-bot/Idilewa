@@ -11,18 +11,64 @@
     <link rel="stylesheet" href="./src/ui-polish.css">
     <link rel="stylesheet" href="./src/brand.css">
     <link rel="stylesheet" href="./src/ui-motion.css">
+    <link rel="stylesheet" href="./src/catalogueHeader.css">
     <link rel="stylesheet" href="/styles/heritage-library.css">
   </head>
   <body class="lib-page">
+    <header class="idch" data-idch>
+      <div class="idch__bar">
+        <a class="idch__brand" href="/" aria-label="Ìdíléwa home">
+          <span class="idilewa-brand-lockup"><img src="/assets/idilewa-mark.png" alt="" width="34" height="34"><span class="idilewa-brand-word">Ìdíléwa</span></span>
+        </a>
+        <div class="idch__actions">
+          <a class="idch__cta" href="/kids-signup.html">Get started</a>
+          <button class="idch__toggle" type="button" data-idch-toggle aria-expanded="false" aria-controls="siteMenu" aria-label="Open site menu">
+            <span class="idch__bars" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="idch__toggle-text">Menu</span>
+          </button>
+        </div>
+        <nav class="idch__menu" id="siteMenu" data-idch-menu aria-label="Site menu" hidden>
+          <section class="idch__group" aria-labelledby="menu-learn">
+            <h2 id="menu-learn">Learn</h2>
+            <a href="/">Home</a>
+            <a href="/courses">Courses</a>
+            <a href="/heritage-library" aria-current="page">Heritage Library</a>
+            <a href="/?view=academy">Language Academy</a>
+            <a href="/voice_lessons.html">Voice Lessons</a>
+          </section>
+          <section class="idch__group" aria-labelledby="menu-find">
+            <h2 id="menu-find">Find a class</h2>
+            <a href="/courses#catalogue">Live classes</a>
+            <a href="/courses#catalogue">Find a tutor</a>
+            <a href="/ai-conversation.html">AI Conversation</a>
+          </section>
+          <section class="idch__group" aria-labelledby="menu-explore">
+            <h2 id="menu-explore">Explore</h2>
+            <a href="/courses#catalogue">More learning</a>
+            <a href="/pricing.html">Plans and pricing</a>
+            <a href="/parents.html#/parent-login">Parents</a>
+          </section>
+          <div class="idch__foot">
+            <a class="idch__cta" href="/kids-signup.html">Get started</a>
+            <a class="idch__link" href="/parents.html#/parent-login">Sign in</a>
+          </div>
+        </nav>
+      </div>
+    </header>
     <main class="lib-shell" id="top">
-      <figure class="lib-hero">
+      <section class="lib-hero" aria-labelledby="library-title">
         <img
           src="/assets/aistudio/v5-m-heritage-800_c52efde9.webp"
           srcset="/assets/aistudio/v5-m-heritage-800_c52efde9.webp 800w, /assets/aistudio/v5-m-heritage_00b3c117.webp 1600w"
           sizes="(max-width: 1152px) 100vw, 1120px"
           alt="An elder reading a story book to a young girl on a bench"
           width="1600" height="900" loading="eager" fetchpriority="high" decoding="async">
-      </figure>
+        <div class="lib-hero-copy">
+          <p class="lib-hero-eyebrow">Heritage Library · V22.0</p>
+          <h1 class="lib-hero-title" id="library-title">Stories that carry our heritage forward.</h1>
+          <p class="lib-hero-lede">Twenty-one books, 164 chapters and 512 passages for five age groups, in English, Yorùbá, Igbo, Hausa and Kiswahili.</p>
+        </div>
+      </section>
 
       <section class="lib-stats" aria-label="Library summary">
         <p id="library-stats"></p>
@@ -94,6 +140,7 @@
     <dialog id="bookshelf" class="lib-dialog" aria-labelledby="bookshelf-title">
       <div class="lib-dialog-card" id="bookshelf-body"></div>
     </dialog>
+    <script type="module" src="/src/catalogueHeader.js"></script>
     <script type="module" src="/src/heritageLibraryPage.js"></script>
     <script type="module" src="/src/motion.js"></script>
   </body>
