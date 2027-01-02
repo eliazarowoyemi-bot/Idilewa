@@ -3,103 +3,70 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#1b4332">
-    <meta name="description" content="Explore African languages, mathematics and live tutoring programmes with Ìdíléwa — tutor-led classes for children, adults and the whole family.">
-    <title>Courses — Discover What You Can Learn With Ìdíléwa</title>
+    <meta name="theme-color" content="#124f37">
+    <meta name="description" content="Explore African languages, mathematics, other languages and enriching learning experiences for the whole family with Ìdíléwa.">
+    <title>Explore courses | Ìdíléwa</title>
     <link rel="stylesheet" href="/design-system.css">
     <link rel="stylesheet" href="./src/ui-polish.css">
     <link rel="stylesheet" href="./src/brand.css">
     <link rel="stylesheet" href="./src/ui-motion.css">
-    <link rel="stylesheet" href="./src/dashboardSkin.css">
     <link rel="stylesheet" href="/styles/courses.css">
   </head>
   <body>
-    <a class="courses-skip" href="#catalogue">Skip to the catalogue</a>
-    <main class="courses" id="main">
-      <header class="courses-bar">
-        <a class="courses-bar__brand" href="/" aria-label="Ìdíléwa home">
-          <span class="courses-bar__word">Ìdíléwa</span>
-          <span class="courses-bar__tag">African Heritage · Digital Innovation</span>
-        </a>
-        <nav class="courses-bar__nav" aria-label="Learn with Ìdíléwa">
+    <a class="skip" href="#catalogue">Skip to courses</a>
+    <header class="top">
+      <div class="shell nav">
+        <a class="brand" href="/">Ìdíléwa<small>African Heritage · Digital Innovation</small></a>
+        <nav aria-label="Main navigation" class="nav-links">
           <a href="/">Home</a>
-          <a href="/courses" aria-current="page">Courses</a>
-          <a href="#catalogue" data-live-classes>Live Classes</a>
-          <a href="/tutor-login">Find a Tutor</a>
-          <a href="/journey">More Learning</a>
+          <a href="#catalogue">Courses</a>
+          <a href="#catalogue" data-mode="Live classes">Live Classes</a>
+          <a href="#catalogue" data-mode="Tutor-led">Find a Tutor</a>
+          <a href="#catalogue" data-category="Explore More Learning">More Learning</a>
         </nav>
-      </header>
-
-      <section class="courses-hero" aria-labelledby="coursesHeroTitle">
-        <div class="courses-hero__copy">
-          <p class="courses-hero__eyebrow">Learn with Ìdíléwa</p>
-          <h1 id="coursesHeroTitle">Discover what you can learn.</h1>
-          <p class="courses-hero__body">Explore African languages, mathematics, other languages and enriching learning experiences for the whole family.</p>
-          <div class="courses-hero__actions">
-            <a class="courses-hero__primary" href="#catalogue">Explore Courses <span aria-hidden="true">↗</span></a>
-            <a class="courses-hero__ghost" href="#catalogue" data-live-classes>Explore live classes</a>
+      </div>
+    </header>
+    <main class="shell" id="top">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">Learn with Ìdíléwa</div>
+          <h1>Discover what you can learn.</h1>
+          <p>Explore African languages, mathematics, other languages and enriching learning experiences for the whole family.</p>
+          <div class="actions">
+            <a class="button primary" href="#catalogue" data-category="All">Explore Courses ↗</a>
+            <a class="button secondary" href="#catalogue" data-mode="Live classes">Explore live classes</a>
           </div>
         </div>
-        <figure class="courses-hero__media">
-          <img
-            src="/assets/aistudio/v5-m-family-800_e9df5c13.webp"
-            srcset="/assets/aistudio/v5-m-family-800_e9df5c13.webp 800w, /assets/aistudio/v5-m-family_c21992c8.webp 1600w"
-            sizes="(max-width: 720px) 100vw, 720px"
-            alt="A mother and her daughter reading a picture book together at home."
-            width="1600" height="900" loading="eager" decoding="async">
-        </figure>
+        <img
+          src="/assets/aistudio/v5-m-family-800_e9df5c13.webp"
+          srcset="/assets/aistudio/v5-m-family-800_e9df5c13.webp 800w, /assets/aistudio/v5-m-family_c21992c8.webp 1600w"
+          sizes="(max-width: 650px) 100vw, 620px"
+          alt="A father and daughter enjoying a learning activity together"
+          width="1600" height="900" loading="eager" fetchpriority="high" decoding="async">
       </section>
-
-      <section class="courses-find" id="catalogue" aria-labelledby="coursesFindTitle">
-        <h2 id="coursesFindTitle">Find your next learning adventure</h2>
-        <p class="courses-find__lead">Choose a subject, learning format or audience.</p>
-
-        <form class="courses-filters" id="coursesFilters" role="search" autocomplete="off">
-          <div class="courses-field courses-field--wide">
-            <label for="coursesQuery">Search courses</label>
-            <input id="coursesQuery" name="q" type="search" placeholder="e.g. Arabic or mathematics" enterkeyhint="search">
-          </div>
-          <div class="courses-field">
-            <label for="coursesFormat">Learning format</label>
-            <span class="courses-select">
-              <select id="coursesFormat" name="format"></select>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-          </div>
-          <div class="courses-field">
-            <label for="coursesAudience">Who is learning?</label>
-            <span class="courses-select">
-              <select id="coursesAudience" name="audience"></select>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-          </div>
-        </form>
-
-        <div class="courses-chips" id="coursesChips" role="group" aria-label="Filter by subject"></div>
-
-        <p class="courses-count" id="coursesCount" role="status" aria-live="polite"></p>
-        <div class="courses-groups" id="coursesGroups"></div>
-        <div class="courses-empty" id="coursesEmpty" hidden>
-          <h3>Nothing matches those filters yet</h3>
-          <p>Try a different subject, or clear the search to see every programme.</p>
-          <button type="button" class="courses-empty__reset" id="coursesReset">Show every programme</button>
+      <section id="catalogue" aria-labelledby="catalogue-title">
+        <div class="browse">
+          <h2 id="catalogue-title">Find your next learning adventure</h2>
+          <p>Choose a subject, learning format or audience.</p>
         </div>
+        <div class="filters">
+          <label>Search courses<input id="search" type="search" placeholder="e.g. Arabic or mathematics"></label>
+          <label>Learning format<select id="format"></select></label>
+          <label>Who is learning?<select id="audience"></select></label>
+        </div>
+        <div class="tabs" id="tabs" aria-label="Course categories"></div>
+        <p class="results" id="results" role="status" aria-live="polite"></p>
+        <div id="course-list"></div>
       </section>
-
-      <footer class="courses-foot">
-        <div class="courses-foot__brand">
-          <strong>Ìdíléwa</strong>
-          <p>Èdè Wa, Àsà Wa, Ìdílé Wa.</p>
-        </div>
-        <nav class="courses-foot__links" aria-label="More about Ìdíléwa">
-          <a href="/about">Our Story</a>
-          <a href="/pricing">Membership</a>
-          <a href="/faq">FAQ</a>
-          <a href="/support">Help</a>
-        </nav>
-      </footer>
     </main>
-    <script type="module" src="/src/motion.js"></script>
+    <footer>
+      <div class="shell">
+        <strong>Ìdíléwa</strong>
+        <span>Èdè wa, àṣà wa, ìdílé wa.</span>
+        <span>African Heritage · Digital Innovation</span>
+      </div>
+    </footer>
+    <dialog id="details" aria-labelledby="detail-title"><div class="detail" id="detail-body"></div></dialog>
     <script type="module" src="/src/coursesPage.js"></script>
   </body>
 </html>

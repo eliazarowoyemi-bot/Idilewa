@@ -234,14 +234,15 @@ Three exceptions keep their own form: the Ìdíléwa wordmark stays as drawn, pr
 
 ## The Courses Page
 
-`courses.html` (`/courses`) is the discovery catalogue: a hero that says what the academy teaches, then one filter card, subject chips and a section per subject. It is a standalone page, so it is listed in `standalonePages` and in the native-page list in `tests/standaloneAppRoutes.test.js`, and it loads `design-system.css` plus the shared layers, never `styles.css`.
+`courses.html` (`/courses`) is the Course Discovery V1.1 catalogue: a two-column forest hero, then the filter card (search, learning format, who is learning), category tabs, the live count and a section per category. It is a standalone page, so it is listed in `standalonePages` and in the native-page list in `tests/standaloneAppRoutes.test.js`, and it loads `design-system.css` plus the shared layers and `styles/courses.css`, never `styles.css` or `dashboardSkin.css`.
 
-- `src/coursesCatalog.js` owns the data and the filtering: `COURSE_SUBJECTS`, `COURSE_FORMATS`, `COURSE_AUDIENCES`, `COURSES`, `filterCourses`, `groupCourses` and `courseCountLabel`. A page must not keep a parallel programme list.
-- `src/coursesPage.js` renders from the query string (`q`, `subject`, `format`, `audience`) and writes the filters back with `replaceState`, so a tutor can send one link. An unknown subject, format or audience falls back to everything rather than an empty page.
-- Search folds diacritics, so a parent who types `yoruba` still finds `Global Yorùbá Kids Academy`.
+- `src/coursesCatalog.js` owns the data and the filtering: `COURSE_CATEGORIES`, `COURSE_CATEGORY_TABS`, `COURSE_CATEGORY_SUBTITLES`, `COURSE_FORMATS`, `COURSE_AUDIENCES`, `COURSES`, `foldCourseText`, `filterCourses`, `groupCourses` and `courseCountLabel`. A page must not keep a parallel programme list.
+- `src/coursesPage.js` renders the tabs, filters and cards from the catalogue and opens one native `<dialog>` per "View programme" button. An unknown category, format or audience falls back to everything rather than an empty page.
+- Search folds case and diacritics, so a parent who types `yoruba` still finds `Yorùbá` and `Global Yorùbá Kids Academy`.
+- The header shortcuts (Live Classes, Find a Tutor, More Learning, Explore live classes) set the matching filter; they do not carry a second list.
 - The app's More grid carries the entry point (`src/homeAppShell.js`, a `p1-more-card` linking to `/courses`); `journey.html` links it from its footer. Nothing else advertises the catalogue, so adding a surface means adding a link.
-- The pay-off is a programme card per course, not a marketing tile: sage art panel with the subject glyph, the format badge, the title, one sentence and a "View programme" link that goes to the real destination.
-- `tests/coursesPage.test.js` holds the catalogue shape, the filters, the page wiring, the token palette and both entry points.
+- The pay-off is a programme card per course, not a marketing tile: tinted art panel with the subject symbol, the format badge, the title, one sentence and a "View programme" button that opens the details dialog.
+- `tests/coursesPage.test.js` holds the catalogue shape, the filters, the page wiring, the V1.1 palette, the breakpoints and both entry points.
 
 ## The Pricing Page
 

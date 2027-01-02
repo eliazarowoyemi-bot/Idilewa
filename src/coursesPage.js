@@ -1,181 +1,187 @@
 import {
   COURSES,
   COURSE_AUDIENCES,
+  COURSE_AUDIENCE_LABELS,
+  COURSE_CATEGORIES,
+  COURSE_CATEGORY_TABS,
   COURSE_FORMATS,
-  COURSE_SUBJECTS,
+  COURSE_FORMAT_LABELS,
   courseCountLabel,
   filterCourses,
-  foldCourseText,
   groupCourses,
 } from './coursesCatalog.js';
 
 const byId = (id) => document.getElementById(id);
 
-const state = {
-  query: '',
-  subject: 'all',
-  format: 'all',
-  audience: 'everyone',
+const el = (name, className, content) => {
+  const node = document.createElement(name);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
 };
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+let lastTrigger = null;
 
-const subjectIds = new Set(COURSE_SUBJECTS.map((subject) => subject.id));
-const formatIds = new Set(COURSE_FORMATS.map((format) => format.id));
-const audienceIds = new Set(COURSE_AUDIENCES.map((audience) => audience.id));
-
-/** A shared link keeps its filters, so a tutor can send one address. */
-function readState() {
-  const params = new URLSearchParams(window.location.search);
-  const query = params.get('q') || '';
-  const subject = params.get('subject') || 'all';
-  const format = params.get('format') || 'all';
-  const audience = params.get('audience') || 'everyone';
-  state.query = foldCourseText(query) ? query : '';
-  state.subject = subjectIds.has(subject) ? subject : 'all';
-  state.format = formatIds.has(format) ? format : 'all';
-  state.audience = audienceIds.has(audience) ? audience : 'everyone';
-}
-
-function writeState() {
-  const params = new URLSearchParams();
-  if (state.query.trim()) params.set('q', state.query.trim());
-  if (state.subject !== 'all') params.set('subject', state.subject);
-  if (state.format !== 'all') params.set('format', state.format);
-  if (state.audience !== 'everyone') params.set('audience', state.audience);
-  const search = params.toString();
-  const url = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
-  window.history.replaceState(null, '', url);
-}
-
-function fillSelect(select, options, selected) {
+function fillSelect(select, options, labels) {
   if (!select) return;
-  select.innerHTML = options
-    .map((option) => `<option value="${escapeHtml(option.id)}"${option.id === selected ? ' selected' : ''}>${escapeHtml(option.label)}</option>`)
-    .join('');
+  for (const value of options) {
+    const option = el('option', '', labels[value] || value);
+    option.value = value;
+    select.append(option);
+  }
 }
 
-function renderChips() {
-  const container = byId('coursesChips');
-  if (!container) return;
-  const chips = [{ id: 'all', label: 'All' }, ...COURSE_SUBJECTS.map(({ id, label }) => ({ id, label }))];
-  container.innerHTML = chips
-    .map((chip) => {
-      const selected = chip.id === state.subject;
-      return `<button type="button" class="courses-chip${selected ? ' is-selected' : ''}" data-subject="${escapeHtml(chip.id)}" aria-pressed="${selected}">${escapeHtml(chip.label)}</button>`;
-    })
-    .join('');
+function readFilters() {
+  const search = byId('search');
+  const format = byId('format');
+  const audience = byId('audience');
+  return {
+    query: search ? search.value : '',
+    format: format ? format.value : 'All',
+    audience: audience ? audience.value : 'All',
+  };
 }
 
-function courseCard(course) {
-  return `
-    <article class="course-card">
-      <div class="course-card__art" aria-hidden="true">
-        <span class="course-card__glyph">${escapeHtml(course.glyph)}</span>
-      </div>
-      <div class="course-card__body">
-        <p class="course-card__badge">${escapeHtml(course.format === 'live' ? 'Live classes' : 'Self-paced')}</p>
-        <h3 class="course-card__title">${escapeHtml(course.title)}</h3>
-        <p class="course-card__summary">${escapeHtml(course.summary)}</p>
-        <a class="course-card__link" href="${escapeHtml(course.href)}">View programme <span aria-hidden="true">→</span></a>
-      </div>
-    </article>`;
+function openDetail(course, trigger) {
+  const dialog = byId('details');
+  const body = byId('detail-body');
+  if (!dialog || !body) return;
+  lastTrigger = trigger;
+  body.replaceChildren();
+
+  const close = el('button', 'close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Close programme details');
+  close.addEventListener('click', () => dialog.close());
+
+  const title = el('h2', '', course.title);
+  title.id = 'detail-title';
+
+  body.append(close, el('span', 'format', course.format), title, el('p', '', course.description));
+  if (course.age) body.append(el('p', '', `Age: ${course.age}`));
+  if (course.duration) body.append(el('p', '', `Duration: ${course.duration}`));
+
+  const list = el('ul');
+  for (const outcome of course.outcomes) list.append(el('li', '', outcome));
+  body.append(el('h3', '', 'What you will learn'), list);
+  if (course.note) body.append(el('p', '', course.note));
+
+  const back = el('button', 'button', 'Back to courses');
+  back.type = 'button';
+  back.addEventListener('click', () => dialog.close());
+  body.append(back);
+
+  dialog.showModal();
+  close.focus();
 }
 
-function renderGroups(courses) {
-  const container = byId('coursesGroups');
-  if (!container) return;
-  container.innerHTML = groupCourses(courses)
-    .map(({ subject, courses: group }) => `
-      <section class="courses-group" aria-labelledby="subject-${escapeHtml(subject.id)}">
-        <h3 class="courses-group__title" id="subject-${escapeHtml(subject.id)}">${escapeHtml(subject.label)}</h3>
-        <p class="courses-group__blurb">${escapeHtml(subject.blurb)}</p>
-        <div class="courses-grid">${group.map(courseCard).join('')}</div>
-      </section>`)
-    .join('');
+const state = { category: 'All' };
+
+function resetFilters() {
+  state.category = 'All';
+  const search = byId('search');
+  const format = byId('format');
+  const audience = byId('audience');
+  if (search) search.value = '';
+  if (format) format.value = 'All';
+  if (audience) audience.value = 'All';
 }
 
 function render() {
-  const courses = filterCourses(state);
-  renderChips();
-  renderGroups(courses);
-  const count = byId('coursesCount');
-  if (count) count.textContent = courseCountLabel(courses.length);
-  const empty = byId('coursesEmpty');
-  if (empty) empty.hidden = courses.length > 0;
-  writeState();
-}
+  const tabs = byId('tabs');
+  const results = byId('results');
+  const list = byId('course-list');
+  if (!tabs || !results || !list) return;
 
-function bind() {
-  const query = byId('coursesQuery');
-  const format = byId('coursesFormat');
-  const audience = byId('coursesAudience');
-  const form = byId('coursesFilters');
+  const items = filterCourses({ ...readFilters(), category: state.category });
+  results.textContent = courseCountLabel(items.length);
+  for (const tab of tabs.children) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.category === state.category));
+  }
 
-  fillSelect(format, COURSE_FORMATS, state.format);
-  fillSelect(audience, COURSE_AUDIENCES, state.audience);
-  if (query) query.value = state.query;
+  list.replaceChildren();
+  for (const group of groupCourses(items)) {
+    const section = el('section', 'course-section');
+    const header = el('div', 'section-header');
+    const headingText = el('div');
+    headingText.append(el('h2', '', group.category), el('p', '', group.subtitle));
+    header.append(headingText);
+    section.append(header);
 
-  form?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    render();
-  });
+    const grid = el('div', 'cards');
+    for (const course of group.courses) {
+      const card = el('article', 'course');
+      const art = el('div', `art ${course.colour}`);
+      art.setAttribute('aria-hidden', 'true');
+      art.append(el('div', 'symbol', course.symbol));
+      const body = el('div', 'card-body');
+      const button = el('button', 'card-link', 'View programme →');
+      button.type = 'button';
+      button.setAttribute('aria-label', `View ${course.title}`);
+      button.addEventListener('click', () => openDetail(course, button));
+      body.append(el('span', 'format', course.format), el('h3', '', course.title), el('p', '', course.description), button);
+      card.append(art, body);
+      grid.append(card);
+    }
+    section.append(grid);
+    list.append(section);
+  }
 
-  query?.addEventListener('input', () => {
-    state.query = query.value;
-    render();
-  });
-
-  format?.addEventListener('change', () => {
-    state.format = formatIds.has(format.value) ? format.value : 'all';
-    render();
-  });
-
-  audience?.addEventListener('change', () => {
-    state.audience = audienceIds.has(audience.value) ? audience.value : 'everyone';
-    render();
-  });
-
-  byId('coursesChips')?.addEventListener('click', (event) => {
-    const chip = event.target instanceof Element ? event.target.closest('[data-subject]') : null;
-    if (!chip) return;
-    const next = chip.dataset.subject;
-    state.subject = subjectIds.has(next) ? next : 'all';
-    render();
-  });
-
-  byId('coursesReset')?.addEventListener('click', () => {
-    state.query = '';
-    state.subject = 'all';
-    state.format = 'all';
-    state.audience = 'everyone';
-    if (query) query.value = '';
-    if (format) format.value = 'all';
-    if (audience) audience.value = 'everyone';
-    render();
-  });
-
-  // "Live classes" is a filter, not a second catalogue.
-  for (const link of document.querySelectorAll('[data-live-classes]')) {
-    link.addEventListener('click', () => {
-      state.format = 'live';
-      state.subject = 'all';
-      if (format) format.value = 'live';
+  if (!items.length) {
+    const empty = el('div', 'empty');
+    empty.append(el('h3', '', 'No matching programmes'), el('p', '', 'Try another search or reset the filters.'));
+    const button = el('button', 'button', 'Reset filters');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      resetFilters();
       render();
     });
+    empty.append(button);
+    list.append(empty);
   }
 }
 
 function boot() {
-  readState();
-  bind();
+  const tabs = byId('tabs');
+  const dialog = byId('details');
+  if (!tabs) return;
+
+  fillSelect(byId('format'), COURSE_FORMATS, COURSE_FORMAT_LABELS);
+  fillSelect(byId('audience'), COURSE_AUDIENCES, COURSE_AUDIENCE_LABELS);
+
+  for (const name of COURSE_CATEGORY_TABS) {
+    const button = el('button', 'tab', name);
+    button.type = 'button';
+    button.dataset.category = name;
+    button.setAttribute('aria-pressed', String(name === 'All'));
+    button.addEventListener('click', () => {
+      state.category = name;
+      render();
+    });
+    tabs.append(button);
+  }
+
+  for (const field of ['search', 'format', 'audience']) {
+    byId(field)?.addEventListener(field === 'search' ? 'input' : 'change', render);
+  }
+
+  // Header shortcuts are filters, not a second catalogue.
+  for (const link of document.querySelectorAll('a[data-mode], a[data-category]')) {
+    link.addEventListener('click', () => {
+      resetFilters();
+      if (link.dataset.mode) {
+        const format = byId('format');
+        if (format) format.value = link.dataset.mode;
+      }
+      if (link.dataset.category) {
+        state.category = COURSE_CATEGORIES.includes(link.dataset.category) ? link.dataset.category : 'All';
+      }
+      render();
+    });
+  }
+
+  dialog?.addEventListener('close', () => lastTrigger?.focus());
+
   render();
 }
 
