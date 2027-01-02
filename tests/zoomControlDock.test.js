@@ -312,7 +312,10 @@ test('Zoom keeps its footer in the document and the dock paints over it', async 
   const module = await readFile(new URL('../src/zoomMeetingRoom.js', import.meta.url), 'utf8');
   assert.match(module, /document\.body\.dataset\.zoomDock = 'on'/, 'the footer only steps back once the dock is up');
   assert.match(module, /restoreZoomFooter\(\);/, 'a missed native control brings the footer back instead of failing silently');
-  assert.match(module, /button\[aria-label\*="video" i\]/, 'a renamed class is still found by its label');
+  // The selectors moved beside the SDK build they target, so a renamed class is
+  // still found by its label from there.
+  const selectors = await readFile(new URL('../src/zoomRoom.js', import.meta.url), 'utf8');
+  assert.match(selectors, /button\[aria-label\*="video" i\]/, 'a renamed class is still found by its label');
   assert.match(module, /mountDock\(\);/, 'the dock is mounted on the join success path');
   assert.match(module, /import '\.\.\/styles\/zoomControlDock\.css'/, 'the stylesheet travels with the room');
 });

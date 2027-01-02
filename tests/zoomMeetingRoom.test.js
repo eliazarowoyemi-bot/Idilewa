@@ -9,6 +9,8 @@ import {
   readRoomQuery,
   roomBadges,
   roomCapabilities,
+  nativeControlSelectors,
+  pressableControl,
   sessionEndpoint,
   zoomAssetUrls,
   zoomInitOptions,
@@ -129,4 +131,69 @@ test('the room stays inside idilewa.com from the link to the last tap', async ()
   assert.match(css, /data-zoom-observer="true"[\s\S]*footer-button-video/, 'the video control is hidden from an observer');
   assert.match(css, /prefers-reduced-motion/, 'the frame respects a reduced-motion preference');
   assert.match(css, /min-height: 48px/, 'the join control is a full tap target');
+});
+
+test('the tutor shares the whole screen, not the window that holds the lesson', () => {
+  const options = zoomInitOptions({ session: { room: { isHost: true } }, leaveUrl: 'x' });
+  // Zoom captures window-only when the meeting's owner disabled desktop sharing:
+  // it sets `controls.monitorTypeSurfaces = 'exclude'` and `displaySurface =
+  // 'window'` unless a sharingType is named. A window that holds the lesson puts
+  // the lesson inside itself, so the whole screen is asked for by name.
+  assert.equal(options.sharingType, 'monitor');
+  assert.equal(options.screenShare, true);
+  assert.equal(options.isSupportSharing, true);
+
+  const learner = zoomInitOptions({ session: { room: { isHost: false } }, leaveUrl: 'x' });
+  assert.equal(learner.sharingType, 'monitor', 'a learner presenting shares the screen too');
+});
+
+test('the dock presses the share control this SDK build actually renders', () => {
+  const share = nativeControlSelectors('share');
+  const joined = share.join(' ');
+  // Zoom 6.x renders share as the `sharing-entry-button-container` dropdown.
+  assert.match(joined, /sharing-entry-button-container-dropdown/);
+  assert.match(joined, /\[feature-type="share"\]/);
+  // The dead selectors from the broken build must not come back: they matched
+  // nothing, so pressing Share opened no menu and no share ever started.
+  assert.doesNotMatch(joined, /footer-button-share/);
+  assert.doesNotMatch(joined, /footer-button__share-container/);
+
+  assert.deepEqual(nativeControlSelectors('nope'), []);
+  assert.ok(nativeControlSelectors('video').length > 0, 'video and record keep working');
+  assert.ok(nativeControlSelectors('record').length > 0);
+});
+
+test('an icon inside the share control is never mistaken for the control', () => {
+  const asElement = (props) => ({
+    className: '',
+    matches: (selector) => (selector.includes('button') ? props.button === true : false),
+    ...props,
+  });
+  // `footer-button__share-icon` is a decorative <i>: clicking it reported a
+  // share that had not started.
+  assert.equal(pressableControl(asElement({ className: 'footer-button__share-icon' })), false);
+  assert.equal(pressableControl(asElement({ button: true })), true);
+  assert.equal(pressableControl({ className: 'footer-button__button ax-outline', matches: () => false }), true);
+  assert.equal(pressableControl(null), false);
+  assert.equal(pressableControl({}), false);
+});
+
+test('a shared screen covers the room so it cannot show itself', async () => {
+  const module = await readFile(new URL('../src/zoomMeetingRoom.js', import.meta.url), 'utf8');
+  assert.match(module, /watchDisplayCapture\(navigator\.mediaDevices/, 'the room watches the capture it starts');
+  assert.match(module, /dataset\.zoomSharing = 'on'/, 'a live capture covers the stage');
+  assert.match(module, /dataset\.zoomShare = 'open'/, 'the native share menu is revealed to be picked');
+  assert.match(module, /id-zoom-share-cover|SHARE_COVER_ID/, 'the cover exists as a page element');
+  assert.match(module, /stopDisplayStream\(share\.stream\)/, 'leaving the page stops the capture');
+  assert.match(module, /if \(dock\.sharing\) \{\s*stopSharing\(\)/, 'the dock button stops a live share');
+
+  const css = await readFile(new URL('../styles/zoomRoom.css', import.meta.url), 'utf8');
+  assert.match(css, /body\[data-zoom-sharing="on"\] #id-zoom-share-cover\s*\{\s*display: grid/, 'the cover is shown while sharing');
+  assert.match(css, /#id-zoom-share-cover \{[\s\S]*?z-index: 2147482999/, 'it sits over the meeting and under the dock');
+  assert.match(css, /\.zrs__btn \{[\s\S]*?min-height: 48px/, 'the way out is a full tap target');
+
+  const dock = await readFile(new URL('../styles/zoomControlDock.css', import.meta.url), 'utf8');
+  // The share menu is drawn inside the footer the dock paints out, so the footer
+  // must come back while a source is being chosen.
+  assert.match(dock, /body\[data-zoom-dock="on"\]\[data-zoom-share="open"\] #zmmtg-root \[class\*="footer-button"\]\s*\{\s*opacity: 1/, 'the share menu is visible');
 });
