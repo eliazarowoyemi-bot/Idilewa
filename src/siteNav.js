@@ -779,19 +779,6 @@ function setupReveal() {
   }, 1200);
 }
 
-function setupSlideshowControl() {
-  const control = document.getElementById('testPause');
-  if (!control) return;
-
-  const sync = () => {
-    const label = control.textContent.trim().toLowerCase();
-    control.dataset.state = label.startsWith('play') ? 'paused' : 'running';
-  };
-
-  sync();
-  new MutationObserver(sync).observe(control, { childList: true, characterData: true, subtree: true });
-}
-
 function setupFooterFaq() {
   if (typeof window.openFooterInfo !== 'function') return;
   const openFooterInfo = window.openFooterInfo;
@@ -816,7 +803,6 @@ function init() {
   setupActionPopover();
   setupStickyHeader();
   setupReveal();
-  setupSlideshowControl();
   setupFooterFaq();
   setupAccountNavigation();
 }

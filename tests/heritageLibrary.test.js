@@ -249,3 +249,12 @@ test('the page builds as a standalone route and the old library is gone', async 
   assert.match(nav, /'\/heritage-library'/);
   assert.match(footer, /'\/heritage-library'/);
 });
+
+test('the More grid carries a Heritage Library card', async () => {
+  const shell = await read('src/homeAppShell.js');
+  assert.match(shell, /<a class="p1-more-card" href="\/heritage-library">.*?<strong>Heritage Library<\/strong><span>Stories, wisdom &amp; culture<\/span><\/a>/s);
+});
+
+test('the learner stories slideshow has no pause control', () => {
+  assert.doesNotMatch(appSource, /Pause Slideshow|Play Slideshow|toggleTestAuto|testPause/);
+});

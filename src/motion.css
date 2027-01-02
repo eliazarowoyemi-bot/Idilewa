@@ -126,15 +126,15 @@
   /* ------------------------------------------------------------------------
      04. Press + follow-through — squash, then an elastic release.
      ------------------------------------------------------------------------ */
-  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .testPause, .p2-btn) {
+  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .p2-btn) {
     transform-origin: 50% 70%;
     transition:
       transform var(--motion-dur-control) var(--motion-ease),
       opacity var(--motion-dur-control) var(--motion-ease-control);
   }
 
-  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .testPause, .p2-btn):active,
-  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .testPause, .p2-btn).is-motion-pressing {
+  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .p2-btn):active,
+  html.id-motion :where(button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .p2-btn).is-motion-pressing {
     transform: var(--motion-press);
     transition-duration: 80ms;
   }
@@ -186,12 +186,12 @@
   /* ------------------------------------------------------------------------
      07. Fitts's law — frequent controls are 48px and answer in 120ms.
      ------------------------------------------------------------------------ */
-  html.id-motion :where(.sakuga-hero-primary, .sakuga-hero-secondary, .pv-cta, .mk-btn, .testNav, .testPause, [data-motion-cta], #testPause) {
+  html.id-motion :where(.sakuga-hero-primary, .sakuga-hero-secondary, .pv-cta, .mk-btn, .testNav, [data-motion-cta]) {
     min-width: 48px;
     min-height: 48px;
   }
 
-  html.id-motion :where(.sakuga-hero-primary, .sakuga-hero-secondary, .pv-cta, .mk-btn, .testNav, .testPause):hover {
+  html.id-motion :where(.sakuga-hero-primary, .sakuga-hero-secondary, .pv-cta, .mk-btn, .testNav):hover {
     transition-duration: var(--motion-dur-tap);
   }
 

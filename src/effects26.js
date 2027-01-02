@@ -430,19 +430,6 @@ function setupTestimonials() {
     sync();
   }
 
-  const pause = byId('testPause');
-  if (pause) {
-    pause.classList.add('fx-pause-btn');
-    const syncPause = () => {
-      pause.dataset.state = /^pause/i.test(pause.textContent.trim()) ? 'playing' : 'paused';
-    };
-    new MutationObserver(syncPause).observe(pause, {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
-    syncPause();
-  }
 }
 
 /* ------------------------------------------------------------------ */

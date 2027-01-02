@@ -358,7 +358,7 @@ export function bindScrollProgress(doc = globalThis.document) {
 /** Bind a visible press, then an interruptible elastic release. */
 export function bindPressAtlas(root = globalThis.document) {
   if (!root?.querySelectorAll) return;
-  const selector = 'button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav, .testPause';
+  const selector = 'button, .btn, [role="button"], .pv-cta, .mk-btn, .sakuga-button, sakuga-button, .testNav';
   root.querySelectorAll(selector).forEach((el) => {
     if (el.dataset.motionPressAtlas === 'bound') return;
     el.dataset.motionPressAtlas = 'bound';

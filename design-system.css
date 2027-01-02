@@ -1219,49 +1219,6 @@ body {
 
 .tutorFilters button:focus-visible { outline: 2px solid var(--id-forest); outline-offset: 2px; }
 
-/* Testimonial slideshow controls ------------------------------------------ */
-.testPause {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid rgba(19, 42, 31, 0.12);
-  border-radius: 999px;
-  background: #FFFFFF;
-  color: var(--id-ink);
-  font-size: 0;
-  line-height: 0;
-  cursor: pointer;
-  transition:
-    background-color var(--id-dur) var(--id-ease),
-    border-color var(--id-dur) var(--id-ease),
-    color var(--id-dur) var(--id-ease);
-}
-
-.testPause::before {
-  content: "";
-  width: 15px;
-  height: 15px;
-  background: currentColor;
-  -webkit-mask-image: var(--id-i-pause);
-  mask-image: var(--id-i-pause);
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-
-.testPause[data-state="paused"]::before {
-  -webkit-mask-image: var(--id-i-play);
-  mask-image: var(--id-i-play);
-}
-
-.testPause:hover { background: var(--id-forest); border-color: var(--id-forest); color: #FFFFFF; }
-.testPause:focus-visible { outline: 2px solid var(--id-forest); outline-offset: 3px; }
-
 .testDisclosure {
   max-width: 64ch;
   font-size: 11.5px;
@@ -1353,7 +1310,6 @@ body {
   .tutorCard,
   .tutorChat,
   .tutorChat::after,
-  .testPause { transition-duration: 1ms !important; }
   .id-btn--primary:hover,
   .featureTile:hover,
   .tutorCard:hover { transform: none; }

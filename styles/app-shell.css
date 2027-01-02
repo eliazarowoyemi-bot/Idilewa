@@ -1887,16 +1887,6 @@ html body.id-app.app-ready .testDots button.active {
   background: var(--app-leaf);
 }
 
-html body.id-app.app-ready .testPause {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  font-size: 13px !important;
-  letter-spacing: 0.02em !important;
-  text-transform: none !important;
-  color: var(--app-ink-soft) !important;
-}
-
 /* ==========================================================================
    Profile view
    ========================================================================== */
