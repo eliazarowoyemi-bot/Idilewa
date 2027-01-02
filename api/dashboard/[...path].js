@@ -4,6 +4,7 @@ import childDashboardHandler from '../../src/server/dashboardChild.js';
 import learningCreditsHandler from '../../src/server/learningCreditsHandler.js';
 import lessonRoomHandler from '../../src/server/lessonRoom.js';
 import zoomSessionHandler from '../../src/server/zoomSessionHandler.js';
+import zoomControlHandler from '../../src/server/zoomControl.js';
 import activityHandler from '../../src/server/activityHandler.js';
 import safeguardingHandler from '../../src/server/safeguardingMonitor.js';
 import zoomReadinessHandler from '../../src/server/zoomReadiness.js';
@@ -19,6 +20,7 @@ const handlers = {
   child: childDashboardHandler,
   'lesson-room': lessonRoomHandler,
   zoom: zoomSessionHandler,
+  'zoom-control': zoomControlHandler,
   activity: activityHandler,
   monitor: safeguardingHandler,
   'zoom-ready': zoomReadinessHandler,

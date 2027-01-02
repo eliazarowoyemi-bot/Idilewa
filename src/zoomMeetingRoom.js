@@ -25,11 +25,13 @@ import {
   REACTION_LIFETIME_MS,
   appendMessage,
   chatLine,
+  childRoomLabel,
   cleanChat,
   cleanName,
   controlAllowed,
   dockControl,
   foldName,
+  isHostControlKind,
   nextPanel,
   noticeFor,
   participantRows,
@@ -38,6 +40,14 @@ import {
   setPermission,
   turnAllOff,
 } from './zoomControlDock.js';
+import {
+  EMPTY_SHARE_REQUEST,
+  SHARE_REQUEST_STATUS,
+  childIsSharing,
+  shareRequestCopy,
+  shareRequestReducer,
+} from './zoomShareRequest.js';
+import { sendHostControl } from './zoomControlClient.js';
 import { dockMarkup, escapeHtml } from './zoomDockUi.js';
 import { openRoomChannel } from './zoomRoomChannel.js';
 
@@ -84,6 +94,11 @@ const dock = {
   devices: { microphones: [], cameras: [], speakers: [] },
   toast: '',
   floaters: [],
+  // The tutor asks, the child answers, and both sides read the same record.
+  shareRequest: { ...EMPTY_SHARE_REQUEST },
+  childName: '',
+  tutorName: '',
+  zoomPro: false,
 };
 
 let channel = null;
@@ -310,6 +325,11 @@ function viewState() {
     channelStatus: dock.channelStatus,
     devices: dock.devices,
     selfName: dock.selfName,
+    shareRequest: dock.shareRequest,
+    childName: dock.childName,
+    tutorName: dock.tutorName,
+    zoomPro: dock.zoomPro,
+    recording: dock.recording || state.session?.autoRecord === true,
     session: state.session,
     topic: topic(),
     toast: dock.toast,
@@ -336,13 +356,27 @@ function renderDock() {
   }
   const chat = document.getElementById('zrdChat');
   if (chat) chat.scrollTop = chat.scrollHeight;
+  // A share request is a question the room is waiting on, so the answer is where
+  // the keyboard already is.
+  const allow = node.querySelector('[data-dock-action="allow-share"]');
+  if (allow instanceof HTMLElement && document.activeElement !== allow && !focusId) {
+    allow.focus({ preventScroll: true });
+  }
 }
 
 function mountDock() {
   if (dock.mounted) return;
   dock.mounted = true;
   dock.role = roomRole({ isHost: state.isHost, observer: state.observer });
-  dock.selfName = cleanName(state.session?.userName) || 'Guest';
+  const roomUser = cleanName(state.session?.userName);
+  // A child is introduced to the room as the platform's learner, not as a bare
+  // first name: "Adé · Idilewa Technologies", as the lesson copy promises.
+  dock.selfName = dock.role === 'learner' ? childRoomLabel(roomUser) : (roomUser || 'Guest');
+  dock.tutorName = dock.role === 'host' ? dock.selfName : 'Your tutor';
+  dock.childName = cleanName(state.session?.room?.learnerName) || 'Your learner';
+  // Cloud recording is the paid Zoom capability this room can see, so it is the
+  // honest signal for whether an upgrade offer is worth showing at all.
+  dock.zoomPro = state.session?.autoRecord === true;
   dock.muted = state.observer;
   dock.videoOn = !state.observer;
   dock.recording = Boolean(state.session?.autoRecord);
@@ -388,6 +422,25 @@ async function connectRoomChannel() {
   channel.track({ hand: dock.handRaised, role });
 }
 
+/**
+ * The tutor is the only person whose word changes what a child may do. A peer
+ * could type a tutor's name into their own broadcast, which is exactly why the
+ * host's commands travel through `POST /api/zoom/control` and arrive from the
+ * server instead. This name check is the second belt: an event whose author is
+ * not the tutor in the room is dropped before it can move a button.
+ */
+function fromTutor(event) {
+  const name = foldName(event?.from);
+  if (!name) return false;
+  if (dock.role === 'host') return true;
+  const known = foldName(dock.tutorName);
+  if (known && known !== foldName('Your tutor') && known === name) return true;
+  const host = dock.roster.find((person) => person.role === 'host' && foldName(person.name) === name);
+  if (!host) return false;
+  dock.tutorName = host.name;
+  return true;
+}
+
 function handleRoomEvent(event) {
   if (!event) return;
   if (event.kind === 'chat') {
@@ -407,20 +460,131 @@ function handleRoomEvent(event) {
     return;
   }
   if (event.kind === 'permissions') {
+    if (!fromTutor(event)) return;
     dock.permissions = event.permissions;
     renderDock();
     return;
   }
   if (event.kind === 'mute-all') {
+    if (!fromTutor(event)) return;
     setMuted(true);
     showToast('Your tutor muted everyone for a moment');
     return;
   }
   if (event.kind === 'lower-hands') {
+    if (!fromTutor(event)) return;
     dock.hands.clear();
     dock.handRaised = false;
     renderDock();
+    return;
   }
+  if (event.kind === 'share-request') {
+    if (dock.role !== 'learner' || !fromTutor(event)) return;
+    dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'request', tutorName: event.from });
+    renderDock();
+    return;
+  }
+  if (event.kind === 'share-stop') {
+    if (dock.role !== 'learner' || !fromTutor(event)) return;
+    if (dock.sharing) stopSharing();
+    dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
+    renderDock();
+    showToast('Your tutor stopped the screen share.');
+    return;
+  }
+  if (event.kind === 'share-response') {
+    if (dock.role !== 'host') return;
+    const copy = shareRequestCopy({ childName: event.from }, { childName: dock.childName });
+    if (event.sharing) {
+      dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'allow', childName: event.from });
+      showToast(copy.sharingNotice);
+    } else if (event.allowed) {
+      dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
+      showToast(copy.stoppedNotice);
+    } else {
+      dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'decline', childName: event.from });
+      showToast(copy.declinedNotice);
+    }
+    renderDock();
+    return;
+  }
+  if (event.kind === 'mute-child') {
+    if (dock.role !== 'learner' || !fromTutor(event)) return;
+    if (event.muted !== false) {
+      setMuted(true);
+      showToast('Your tutor muted your microphone.');
+    }
+    return;
+  }
+  if (event.kind === 'video-child') {
+    if (dock.role !== 'learner' || !fromTutor(event)) return;
+    if (event.videoOn === false && dock.videoOn) {
+      pressNative('video');
+      dock.videoOn = false;
+      renderDock();
+      showToast('Your tutor turned your camera off.');
+    }
+    return;
+  }
+  if (event.kind === 'remove-child') {
+    if (dock.role !== 'learner' || !fromTutor(event)) return;
+    renderEnded({ reason: 'removed' });
+    return;
+  }
+  if (event.kind === 'end-all') {
+    if (dock.role === 'host' || !fromTutor(event)) return;
+    renderEnded({ reason: 'host' });
+  }
+}
+
+/**
+ * The peak-end screen. A lesson should finish on something warm rather than on
+ * the meeting simply disappearing, so the last thing a family sees is the end
+ * card with the class behind them.
+ */
+function renderEnded({ reason = 'left' } = {}) {
+  state.phase = 'ended';
+  dock.panel = '';
+  dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
+  renderDock();
+  channel?.close();
+  channel = null;
+  stopSharing();
+  try { window.ZoomMtg?.leaveMeeting?.({ success: () => {} }); } catch { /* already gone */ }
+  const node = root();
+  if (!node) return;
+  const title = reason === 'removed' ? 'Your part of this lesson is finished' : 'Class ended — great job!';
+  const body = reason === 'removed'
+    ? 'Your tutor finished the lesson. Everything you worked on today is saved on your dashboard.'
+    : 'You stayed to the end and did the work. Everything from today is saved, and your next stage is waiting.';
+  node.innerHTML = `
+    <section class="zoom-end" aria-live="polite">
+      <p class="zoom-end__spark" aria-hidden="true">✦</p>
+      <p class="zoom-end__eyebrow">Ìdíléwa live lesson</p>
+      <h1>${escapeHtml(title)}</h1>
+      <p class="zoom-end__body">${escapeHtml(body)}</p>
+      <p class="zoom-end__topic">${escapeHtml(topic())}</p>
+      <div class="zoom-end__actions">
+        <a class="zoom-btn zoom-btn--primary" href="${dock.role === 'host' ? '/educator-portal.html#/tutor-dashboard' : '/learner-portal.html'}">Go to my dashboard</a>
+        <a class="zoom-btn zoom-btn--ghost" href="/journey">Back to Ìdíléwa</a>
+      </div>
+    </section>`;
+  document.body.dataset.zoomRoom = 'ended';
+  delete document.body.dataset.zoomDock;
+  // The toolbar belongs to a live lesson; on the end card it would float over a
+  // finished class.
+  document.getElementById(DOCK_ID)?.remove();
+  dock.mounted = false;
+  delete document.body.dataset.zoomSharing;
+  const first = node.querySelector('.zoom-end__actions a');
+  if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+}
+
+/** A tutor's End closes the lesson for everyone; a child's Leave only leaves. */
+function endForAll() {
+  if (dock.role !== 'host') return;
+  void sendControl('end-all', {});
+  renderEnded({ reason: 'host' });
 }
 
 function setHandState(name, raised) {
@@ -500,6 +664,9 @@ function openShareSheet() {
   document.body.dataset.zoomShare = 'open';
   if (!pressNative('share')) {
     delete document.body.dataset.zoomShare;
+    // A child has no share button at all until the tutor's Zoom settings allow
+    // participants to share, so say that rather than leaving a dead tap.
+    showToast(noticeFor(dock.role === 'learner' ? 'shareBlocked' : 'native'));
     return;
   }
   showToast('Choose Screen in Zoom\u2019s menu to share your whole screen.');
@@ -539,6 +706,93 @@ function stopSharing() {
   setShareCover(false);
 }
 
+/**
+ * A host action, sent where the role can be proved.
+ *
+ * `POST /api/zoom/control` re-reads the lesson and refuses anyone who is not its
+ * tutor, and it writes the event into the room itself. Only when that endpoint
+ * cannot answer does the room fall back to its own channel, so the lesson keeps
+ * moving without ever trusting a peer's claim to be the tutor.
+ */
+async function sendControl(kind, payload = {}) {
+  if (dock.role !== 'host') return false;
+  const roomId = state.session?.room?.id || state.room?.id || '';
+  const token = await accessToken();
+  const result = await sendHostControl({ roomId, kind, payload, token });
+  if (result.delivered) return true;
+  if (result.reason === 'not-host') {
+    showToast('Only the tutor of this lesson can change the room.');
+    return false;
+  }
+  const sent = channel?.send(kind, payload) !== false;
+  if (!sent) showToast(noticeFor('chatOffline'));
+  return sent;
+}
+
+/**
+ * The tutor's hand on one learner. The child's own room applies the command and
+ * reports back through the same channel, so the panel never claims something it
+ * did not send.
+ */
+function childCommand(action, name) {
+  if (dock.role !== 'host') return;
+  const who = cleanName(name) || dock.childName;
+  if (action === 'mute') {
+    void sendControl('mute-child', { muted: true });
+    showToast(`${who} was asked to mute.`);
+    return;
+  }
+  if (action === 'video') {
+    void sendControl('video-child', { videoOn: false });
+    showToast(`${who} was asked to stop their camera.`);
+    return;
+  }
+  if (action === 'remove') {
+    void sendControl('remove-child', {});
+    showToast(`${who} was removed from this lesson.`);
+  }
+}
+
+/** Step 1 of the share flow: the tutor asks, nothing else happens. */
+function requestChildShare() {
+  if (dock.role !== 'host') return;
+  dock.panel = '';
+  dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'request', tutorName: dock.selfName });
+  renderDock();
+  showToast(shareRequestCopy(dock.shareRequest, { childName: dock.childName }).waiting);
+  void sendControl('share-request', { target: dock.childName });
+}
+
+/** Step 5: the tutor stops the child's share, wherever it is. */
+function stopChildShare() {
+  if (dock.role !== 'host') return;
+  dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
+  renderDock();
+  showToast('Screen sharing stopped.');
+  void sendControl('share-stop', {});
+}
+
+/**
+ * Step 3, on the child's side, and it must stay synchronous: the browser only
+ * opens a capture picker inside the click that asked for it.
+ */
+function allowShareRequest() {
+  if (dock.role !== 'learner') return;
+  dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'allow', childName: dock.selfName });
+  renderDock();
+  channel?.send('share-response', { allowed: true });
+  openShareSheet();
+}
+
+/** Step 4: the child says no, and the tutor is told so. */
+function declineShareRequest() {
+  if (dock.role !== 'learner') return;
+  dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'decline', childName: dock.selfName });
+  renderDock();
+  channel?.send('share-response', { allowed: false });
+  showToast('You did not share your screen. Your tutor knows.');
+}
+
 function watchShare() {
   if (share.release) return;
   share.release = watchDisplayCapture(navigator.mediaDevices, {
@@ -546,11 +800,22 @@ function watchShare() {
       share.stream = stream;
       closeShareSheet();
       setShareCover(true);
+      if (dock.role === 'learner') {
+        dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'start' });
+        renderDock();
+        // The tutor asked for this share, so they are told it started.
+        channel?.send('share-response', { allowed: true, sharing: true });
+      }
       showToast('You are sharing your whole screen.');
     },
     onEnd: () => {
       share.stream = null;
       setShareCover(false);
+      if (dock.role === 'learner' && dock.shareRequest.status === SHARE_REQUEST_STATUS.sharing) {
+        dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
+        channel?.send('share-response', { allowed: true, sharing: false });
+        renderDock();
+      }
       showToast('Screen sharing stopped.');
     },
     // The picker was cancelled, so the footer steps back out of the way.
@@ -650,6 +915,10 @@ function pressControl(id) {
       renderDock();
       return;
     case 'end':
+      if (dock.role === 'host') {
+        endForAll();
+        return;
+      }
       leaveRoom();
       return;
     default:
@@ -674,6 +943,18 @@ function pressMore(id) {
     dock.panel = '';
     renderDock();
     pressControl(id);
+    return;
+  }
+  if (id === 'requestShare') {
+    requestChildShare();
+    return;
+  }
+  if (id === 'captions') {
+    showToast(noticeFor('captions'));
+    return;
+  }
+  if (id === 'customise' || id === 'reset') {
+    showToast(noticeFor(id));
     return;
   }
   showToast(noticeFor(id));
@@ -799,6 +1080,12 @@ async function goFullscreen() {
 function renameSelf(name) {
   const clean = cleanName(name);
   if (!clean || clean === dock.selfName) return;
+  if (dock.role === 'learner') {
+    // A child's room name carries the platform; the tutor's rename panel edits
+    // nothing else, so there is no second path around this.
+    showToast('Your tutor keeps names as they are for this lesson.');
+    return;
+  }
   const wasRaised = dock.handRaised;
   if (wasRaised) dock.hands.delete(foldName(dock.selfName));
   dock.selfName = clean;
@@ -890,6 +1177,32 @@ function bindDockEvents() {
       case 'fullscreen':
         event.preventDefault();
         void goFullscreen();
+        return;
+      case 'request-share':
+        event.preventDefault();
+        requestChildShare();
+        return;
+      case 'stop-child-share':
+        event.preventDefault();
+        stopChildShare();
+        return;
+      case 'allow-share':
+        event.preventDefault();
+        allowShareRequest();
+        return;
+      case 'decline-share':
+        event.preventDefault();
+        declineShareRequest();
+        return;
+      case 'stop-share':
+        event.preventDefault();
+        stopSharing();
+        dock.shareRequest = shareRequestReducer(dock.shareRequest, { type: 'stop' });
+        renderDock();
+        return;
+      case 'child':
+        event.preventDefault();
+        childCommand(target.dataset.childAction || '', target.dataset.childName || '');
         return;
       default:
     }

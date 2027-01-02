@@ -19,8 +19,10 @@ import {
   moreItems,
   permissionsAllOff,
   roleLabel,
+  topActions,
   unreadLabel,
 } from './zoomControlDock.js';
+import { childIsSharing, shareRequestCopy, shareRequestOpen } from './zoomShareRequest.js';
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -106,6 +108,7 @@ const MORE_ICONS = {
 const PANEL_TITLES = {
   participants: 'Participants',
   chat: 'Chat',
+  share: 'Share',
   hostTools: 'Host tools',
   info: 'Meeting info',
   settings: 'Settings',
@@ -162,7 +165,7 @@ function badgeMarkup(control, state) {
 export function dockBarMarkup(state = {}) {
   const { isHost, observer } = flags(state);
   const role = state.role === 'observer' ? 'observer' : isHost ? 'host' : 'learner';
-  const controls = dockControls({ isHost, observer });
+  const controls = dockControls({ isHost, observer, shareRequested: shareRequestOpen(state.shareRequest) });
   const slots = controls.map((control) => {
     const { text, action } = dockControlLabel(control, state);
     // A phone names the state ("Mute", "Leave"); a desktop names the subject
@@ -197,9 +200,23 @@ export function dockBarMarkup(state = {}) {
   return `<div class="zrd__bar" role="toolbar" aria-label="Lesson controls" data-role="${escapeHtml(role)}">${slots}</div>`;
 }
 
-/** The three round controls in the top corner of the reference room. */
+/**
+ * The top corner: the display controls everyone has, and the tutor's own row
+ * (AI Notes, Meeting info, and the upgrade offer only when the account cannot
+ * record). A child never sees a tutor action here.
+ */
 export function dockTopMarkup(state = {}) {
+  const { isHost, observer } = flags(state);
+  const actions = topActions({ isHost, observer, zoomPro: state.zoomPro === true })
+    .map((action) => {
+      const actionAttr = action.kind === 'info'
+        ? `data-dock-action="press" data-dock-id="info"`
+        : `data-dock-action="explain" data-explain="${escapeHtml(action.id)}"`;
+      return `<button type="button" class="zrd__pill" ${actionAttr} aria-label="${escapeHtml(action.label)}" title="${escapeHtml(action.label)}">${escapeHtml(action.label)}</button>`;
+    })
+    .join('');
   return `
+    ${actions ? `<div class="zrd__top-actions" role="group" aria-label="Tutor actions">${actions}</div>` : ''}
     <div class="zrd__top" role="group" aria-label="Room display">
       <button type="button" class="zrd__round" data-dock-action="fullscreen" aria-label="Fill the screen" title="Fill the screen">${icon('expand', 18)}</button>
       <button type="button" class="zrd__round" data-dock-action="press" data-dock-id="settings" aria-label="Speaker settings" title="Speaker settings">${icon('speaker', 18)}</button>
@@ -263,7 +280,15 @@ export function moreSheetMarkup(state = {}) {
     </section>`;
 }
 
-function participantRowMarkup(row) {
+function participantRowMarkup(row, { hostActions = false } = {}) {
+  const hand = row.hand ? `<span class="zrd-person__hand" title="Hand raised">${icon('hand', 16)}</span>` : '';
+  const controls = hostActions && row.role === 'learner'
+    ? `<div class="zrd-person__controls">
+        <button type="button" class="zrd-ghost zrd-ghost--tiny" data-dock-action="child" data-child-action="mute" data-child-name="${escapeHtml(row.name)}">Mute</button>
+        <button type="button" class="zrd-ghost zrd-ghost--tiny" data-dock-action="child" data-child-action="video" data-child-name="${escapeHtml(row.name)}">Stop video</button>
+        <button type="button" class="zrd-ghost zrd-ghost--tiny" data-dock-action="child" data-child-action="remove" data-child-name="${escapeHtml(row.name)}">Remove</button>
+      </div>`
+    : '';
   return `
     <li class="zrd-person${row.self ? ' is-self' : ''}${row.hand ? ' is-hand' : ''}">
       <span class="zrd-person__face" aria-hidden="true">${escapeHtml(initialsFor(row.name))}</span>
@@ -271,22 +296,24 @@ function participantRowMarkup(row) {
         <strong>${escapeHtml(row.name)}${row.self ? ' (you)' : ''}</strong>
         <small>${escapeHtml(roleLabel(row.role))}</small>
       </span>
-      ${row.hand ? `<span class="zrd-person__hand" title="Hand raised">${icon('hand', 16)}</span>` : ''}
+      ${hand}
+      ${controls}
     </li>`;
 }
 
 function participantsPanel(state) {
   const rows = Array.isArray(state.rosterRows) ? state.rosterRows : [];
+  const isHost = state.role === 'host';
   const list = rows.length
-    ? `<ul class="zrd-people">${rows.map(participantRowMarkup).join('')}</ul>`
+    ? `<ul class="zrd-people">${rows.map((row) => participantRowMarkup(row, { hostActions: isHost })).join('')}</ul>`
     : `<p class="zrd-empty">Waiting for the other person to join.</p>`;
-  const hostActions = state.role === 'host'
+  const hostRow = isHost
     ? `<div class="zrd-row">
         <button type="button" class="zrd-ghost" data-dock-action="mute-all">Mute all</button>
         <button type="button" class="zrd-ghost" data-dock-action="lower-hands">Lower all hands</button>
       </div>`
     : '';
-  return `${list}${hostActions}`;
+  return `${list}${hostRow}`;
 }
 
 function chatPanel(state) {
@@ -396,9 +423,47 @@ function settingsPanel(state) {
     <p class="zrd-note">The meeting itself uses the microphone and camera Zoom opened with. Change them here if your device offers more than one.</p>`;
 }
 
+/**
+ * Share holds both halves of the conversation: the tutor's own screen, the
+ * request to the child, and the way to stop the child's share. A learner only
+ * ever sees the state of the request they answered.
+ */
+function sharePanel(state) {
+  const copy = shareRequestCopy(state.shareRequest, { childName: state.childName, tutorName: state.tutorName });
+  const sharing = childIsSharing(state.shareRequest);
+  if (state.role !== 'host') {
+    return sharing
+      ? `<p class="zrd-note">${escapeHtml(copy.sharingBody)}</p>
+         <button type="button" class="zrd-ghost" data-dock-action="stop-share">${escapeHtml(copy.stopped)}</button>`
+      : `<p class="zrd-note">Screen sharing opens when your tutor asks for it.</p>`;
+  }
+  const status = sharing
+    ? `<p class="zrd-note" role="status">${escapeHtml(copy.sharingNotice)}</p>`
+    : (state.shareRequest?.status === 'asked'
+      ? `<p class="zrd-note" role="status">${escapeHtml(copy.waiting)}</p>`
+      : `<p class="zrd-note" role="status">Only ${escapeHtml(state.childName || 'the child')} can start their share, and only after you ask.</p>`);
+  return `
+    <div class="zrd-share">
+      <button type="button" class="zrd-share__option" data-dock-action="press" data-dock-id="share">
+        <span class="zrd-share__glyph">${icon('share', 22)}</span>
+        <span class="zrd-share__text"><strong>${escapeHtml(copy.shareSelf)}</strong><small>Show your slides or the lesson page.</small></span>
+      </button>
+      <button type="button" class="zrd-share__option" data-dock-action="request-share">
+        <span class="zrd-share__glyph">${icon('users', 22)}</span>
+        <span class="zrd-share__text"><strong>${escapeHtml(copy.request)}</strong><small>They see a card and choose Allow or Decline.</small></span>
+      </button>
+      ${sharing ? `<button type="button" class="zrd-share__option zrd-share__option--stop" data-dock-action="stop-child-share">
+        <span class="zrd-share__glyph">${icon('close', 22)}</span>
+        <span class="zrd-share__text"><strong>${escapeHtml(copy.stopChild)}</strong><small>Ends their share straight away.</small></span>
+      </button>` : ''}
+    </div>
+    ${status}`;
+}
+
 const PANEL_BODIES = {
   participants: participantsPanel,
   chat: chatPanel,
+  share: sharePanel,
   hostTools: hostToolsPanel,
   info: infoPanel,
   settings: settingsPanel,
@@ -416,6 +481,54 @@ export function panelMarkup(state = {}) {
       </header>
       <div class="zrd-panel__body">${body(state)}</div>
     </section>`;
+}
+
+/**
+ * The card the child answers. It is a dialog because the room waits on it, and
+ * it never appears for the tutor or the safeguarding observer.
+ */
+export function shareRequestMarkup(state = {}) {
+  if (state.role !== 'learner') return '';
+  if (state.shareRequest?.status !== 'asked') return '';
+  const copy = shareRequestCopy(state.shareRequest, { tutorName: state.tutorName });
+  return `
+    <div class="zrsr" data-share-request="true">
+      <section class="zrsr__card" role="dialog" aria-modal="true" aria-labelledby="zrsrTitle">
+        <p class="zrsr__eyebrow">Screen share request</p>
+        <h2 class="zrsr__title" id="zrsrTitle">${escapeHtml(copy.askTitle)}</h2>
+        <p class="zrsr__body">${escapeHtml(copy.askBody)}</p>
+        <div class="zrsr__actions">
+          <button type="button" class="zrsr__btn zrsr__btn--primary" data-dock-action="allow-share">${escapeHtml(copy.allow)}</button>
+          <button type="button" class="zrsr__btn" data-dock-action="decline-share">${escapeHtml(copy.decline)}</button>
+        </div>
+      </section>
+    </div>`;
+}
+
+/**
+ * The recording light. Both people see it, because a lesson that is being
+ * recorded must say so on the screen the child is looking at.
+ */
+export function recordingMarkup(state = {}) {
+  if (state.recording !== true) return '';
+  return `
+    <p class="zrd-rec" role="status">
+      <span class="zrd-rec__dot" aria-hidden="true"></span>
+      Recording
+    </p>`;
+}
+
+/** A strip the tutor keeps while the child's screen is on the stage. */
+export function childShareMarkup(state = {}) {
+  if (state.role !== 'host') return '';
+  if (!childIsSharing(state.shareRequest)) return '';
+  const copy = shareRequestCopy(state.shareRequest, { childName: state.childName });
+  return `
+    <div class="zrd-share-strip" role="status">
+      <span class="zrd-share-strip__dot" aria-hidden="true"></span>
+      <span>${escapeHtml(copy.sharingNotice)}</span>
+      <button type="button" class="zrd-ghost zrd-ghost--tiny" data-dock-action="stop-child-share">${escapeHtml(copy.stopChild)}</button>
+    </div>`;
 }
 
 export function toastMarkup(state = {}) {
@@ -437,6 +550,9 @@ export function dockMarkup(state = {}) {
       ${floatersMarkup(state)}
       ${toastMarkup(state)}
       ${dockTopMarkup(state)}
+      ${recordingMarkup(state)}
+      ${childShareMarkup(state)}
+      ${shareRequestMarkup(state)}
       ${reactionRailMarkup(state)}
       ${panelMarkup(state)}
       ${sheetOpen ? '<div class="zrd-scrim" data-dock-action="close" aria-hidden="true"></div>' : ''}

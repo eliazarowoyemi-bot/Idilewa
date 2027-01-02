@@ -59,10 +59,12 @@ export const DOCK_CONTROLS = Object.freeze([
   { id: 'audio', label: 'Audio', mobile: 'Mute', kind: 'audio', roles: ['host', 'learner'] },
   { id: 'video', label: 'Video', mobile: 'Stop video', kind: 'video', roles: ['host', 'learner'] },
   { id: 'breakout', label: 'Breakout rooms', kind: 'explain', roles: ['host'] },
-  { id: 'participants', label: 'Participants', kind: 'participants', roles: EVERYONE },
+  { id: 'participants', label: 'Participants', kind: 'participants', roles: ['host', 'observer'] },
   { id: 'chat', label: 'Chat', mobile: 'Chat', kind: 'chat', roles: EVERYONE },
-  { id: 'react', label: 'React', kind: 'react', roles: EVERYONE },
-  { id: 'share', label: 'Share', kind: 'share', roles: ['host', 'learner'] },
+  { id: 'react', label: 'React', kind: 'react', roles: ['host', 'observer'] },
+  // A child only ever gets Share after the tutor has asked for it, so the slot is
+  // gated rather than removed: the request turns the same button on.
+  { id: 'share', label: 'Share', kind: 'share', roles: ['host', 'learner'], gate: 'shareRequest' },
   { id: 'hostTools', label: 'Host tools', kind: 'hostTools', roles: ['host'] },
   { id: 'record', label: 'Record', kind: 'record', roles: ['host'] },
   { id: 'more', label: 'More', mobile: 'More', kind: 'more', roles: EVERYONE },
@@ -73,14 +75,23 @@ export function dockControl(id) {
   return DOCK_CONTROLS.find((control) => control.id === id) || null;
 }
 
-export function dockControls({ isHost = false, observer = false } = {}) {
+/**
+ * `shareRequested` is the tutor's request. A learner's Share slot exists only
+ * while that request is open, so there is no path to a child share the tutor did
+ * not ask for.
+ */
+export function dockControls({ isHost = false, observer = false, shareRequested = false } = {}) {
   const role = roomRole({ isHost, observer });
-  return DOCK_CONTROLS.filter((control) => control.roles.includes(role));
+  return DOCK_CONTROLS.filter((control) => {
+    if (!control.roles.includes(role)) return false;
+    if (control.gate === 'shareRequest' && role === 'learner') return shareRequested === true;
+    return true;
+  });
 }
 
 /** The phone bar: the five controls a thumb can reach, as in the reference room. */
-export function mobileControls({ isHost = false, observer = false } = {}) {
-  return dockControls({ isHost, observer }).filter((control) => control.mobile);
+export function mobileControls({ isHost = false, observer = false, shareRequested = false } = {}) {
+  return dockControls({ isHost, observer, shareRequested }).filter((control) => control.mobile);
 }
 
 /**
@@ -116,24 +127,53 @@ export function dockControlLabel(control, state = {}, { compact = false } = {}) 
  */
 export const MORE_ITEMS = Object.freeze([
   { id: 'raiseHand', label: 'Raise hand', kind: 'hand', roles: ['host', 'learner'] },
-  { id: 'participants', label: 'Participants', kind: 'participants', roles: EVERYONE },
-  { id: 'share', label: 'Start share', kind: 'share', roles: ['host', 'learner'] },
+  { id: 'participants', label: 'Participants', kind: 'participants', roles: ['host', 'observer'] },
+  { id: 'share', label: 'Start share', kind: 'share', roles: ['host'] },
+  { id: 'requestShare', label: 'Request child to share screen', kind: 'requestShare', roles: ['host'] },
   { id: 'record', label: 'Record', kind: 'record', roles: ['host'] },
-  { id: 'captions', label: 'Show captions', kind: 'explain', roles: EVERYONE },
-  { id: 'notes', label: 'My notes', kind: 'explain', roles: ['host', 'learner'] },
-  { id: 'whiteboard', label: 'Whiteboards', kind: 'explain', roles: ['host', 'learner'] },
+  { id: 'captions', label: 'Show captions', kind: 'captions', roles: ['host', 'observer'] },
+  { id: 'notes', label: 'My notes', kind: 'explain', roles: ['host'] },
+  { id: 'whiteboard', label: 'Whiteboards', kind: 'explain', roles: ['host'] },
   { id: 'polls', label: 'Polls and quizzes', kind: 'explain', roles: ['host'] },
   { id: 'docs', label: 'Docs', kind: 'explain', roles: ['host'] },
-  { id: 'apps', label: 'Apps', kind: 'explain', roles: ['host', 'learner'] },
+  { id: 'apps', label: 'Apps', kind: 'explain', roles: ['host'] },
   { id: 'livestream', label: 'Livestream', kind: 'explain', roles: ['host'] },
-  { id: 'audioOut', label: 'Disconnect audio', kind: 'explain', roles: ['host', 'learner'] },
+  { id: 'audioOut', label: 'Disconnect audio', kind: 'explain', roles: ['host'] },
+  { id: 'customise', label: 'Pin or remove toolbar buttons', kind: 'customise', roles: ['host'] },
+  { id: 'reset', label: 'Reset the toolbar', kind: 'reset', roles: ['host'] },
   { id: 'info', label: 'Meeting info', kind: 'info', roles: EVERYONE },
-  { id: 'settings', label: 'Settings', kind: 'settings', roles: ['host', 'learner'] },
+  { id: 'settings', label: 'Settings', kind: 'settings', roles: ['host'] },
 ]);
 
 export function moreItems({ isHost = false, observer = false } = {}) {
   const role = roomRole({ isHost, observer });
   return MORE_ITEMS.filter((item) => item.roles.includes(role));
+}
+
+/**
+ * The tutor's top bar. `zoomPro` is the deployment's own reading of the Zoom
+ * account (cloud recording is a paid capability), so the upgrade offer only
+ * appears when the account cannot record and therefore genuinely lacks it.
+ */
+export const TOP_ACTIONS = Object.freeze([
+  { id: 'aiNotes', label: 'AI Notes', kind: 'explain', roles: ['host'] },
+  { id: 'info', label: 'Meeting info', kind: 'info', roles: EVERYONE },
+  { id: 'upgrade', label: 'Upgrade to Zoom Pro', kind: 'explain', roles: ['host'], when: 'noZoomPro' },
+]);
+
+export function topActions({ isHost = false, observer = false, zoomPro = false } = {}) {
+  const role = roomRole({ isHost, observer });
+  return TOP_ACTIONS.filter((action) => {
+    if (!action.roles.includes(role)) return false;
+    if (action.when === 'noZoomPro') return zoomPro !== true;
+    return true;
+  });
+}
+
+/** The name a child carries in the room: their own name, then the platform. */
+export function childRoomLabel(name) {
+  const clean = cleanName(name);
+  return clean ? `${clean} · Idilewa Technologies` : 'Learner · Idilewa Technologies';
 }
 
 /** The nine participant permissions the host owns, as in the reference panel. */
@@ -228,6 +268,8 @@ const CONTROL_PERMISSION = Object.freeze({
  */
 export function controlAllowed({ id, role = 'learner', permissions = DEFAULT_PERMISSIONS } = {}) {
   if (role !== 'learner') return true;
+  // A lesson is recorded by the tutor or not at all, whatever a permission says.
+  if (id === 'record') return false;
   const key = CONTROL_PERMISSION[id];
   if (!key) return true;
   return normalisePermissions(permissions)[key] !== false;
@@ -269,6 +311,15 @@ const NOTICES = Object.freeze({
   fullscreen: 'This browser does not offer full screen here.',
   chatOffline: 'The chat could not connect. Your words stay on this device.',
   native: 'This room could not reach that Zoom control. Reload the lesson room and try again.',
+  aiNotes: 'AI Notes writes the lesson summary on the lesson page, beside the recording. The room itself does not take notes.',
+  upgrade: 'This lesson room runs on the Idilewa account, so there is nothing for you to upgrade here.',
+  customise: 'The toolbar is laid out for a lesson: the same buttons in the same place every time, so nothing moves under a thumb. Pinning is done from the tutor console.',
+  reset: 'The toolbar is already the standard lesson layout, so there is nothing to reset.',
+  captions: 'Live captions come from Zoom live transcription, which this room does not run. Your tutor can type the key words in the chat.',
+  shareBlocked: 'The tutor\u2019s Zoom settings do not allow sharing from this room yet. Ask them to turn on "Allow participants to share" and try again.',
+  requestShare: 'Ask the child to share their screen. They see a card and nothing starts until they allow it.',
+  shareStopped: 'Screen sharing stopped.',
+  removed: 'Your tutor ended your part of this lesson. Your work is saved on your dashboard.',
 });
 
 export function noticeFor(id) {
@@ -279,7 +330,46 @@ export function noticeFor(id) {
 /* The realtime room channel                                           */
 /* ------------------------------------------------------------------ */
 
-export const ROOM_EVENT_KINDS = Object.freeze(['chat', 'reaction', 'hand', 'permissions', 'mute-all', 'lower-hands']);
+export const ROOM_EVENT_KINDS = Object.freeze([
+  'chat',
+  'reaction',
+  'hand',
+  'permissions',
+  'mute-all',
+  'lower-hands',
+  // The screen-share conversation between the tutor and the child.
+  'share-request',
+  'share-response',
+  'share-stop',
+  // One child, one command: the tutor's hand on that learner's own controls.
+  'mute-child',
+  'video-child',
+  'remove-child',
+  'end-all',
+]);
+
+/**
+ * The events only the tutor may start. A child that sends one is ignored by the
+ * room, and `POST /api/zoom/control` refuses the call outright, because the
+ * stream the room trusts is the one the server wrote.
+ */
+export const HOST_CONTROL_KINDS = Object.freeze([
+  'permissions',
+  'mute-all',
+  'lower-hands',
+  'share-request',
+  'share-stop',
+  'mute-child',
+  'video-child',
+  'remove-child',
+  'end-all',
+]);
+
+const HOST_KIND_SET = new Set(HOST_CONTROL_KINDS);
+
+export function isHostControlKind(kind) {
+  return HOST_KIND_SET.has(String(kind || ''));
+}
 
 const KIND_SET = new Set(ROOM_EVENT_KINDS);
 
@@ -323,6 +413,13 @@ function normaliseEvent(kind, payload = {}) {
     return { kind, from, permissions: normalisePermissions(payload.permissions), at };
   }
   if (kind === 'lower-hands') return { kind, from, at };
+  if (kind === 'share-request') return { kind, from, target: cleanName(payload.target), at };
+  if (kind === 'share-response') {
+    return { kind, from, allowed: payload.allowed === true, sharing: payload.sharing === true, at };
+  }
+  if (kind === 'mute-child') return { kind, from, muted: payload.muted !== false, at };
+  if (kind === 'video-child') return { kind, from, videoOn: payload.videoOn !== false, at };
+  if (kind === 'share-stop' || kind === 'remove-child' || kind === 'end-all') return { kind, from, at };
   return { kind, from, muted: payload.muted !== false, at };
 }
 

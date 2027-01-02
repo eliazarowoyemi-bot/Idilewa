@@ -1142,3 +1142,335 @@ body[data-zoom-dock-fallback="on"] #zmmtg-root [class*="footer-button"] {
 body[data-zoom-dock-fallback="on"] .zrd__bar {
   bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
+
+/* ------------------------------------------- the tutor's top-row actions */
+
+/*
+ * AI Notes, Meeting info and the upgrade offer sit beside the display controls.
+ * Only a tutor ever gets this row; the child's corner keeps the three round
+ * display buttons and nothing else.
+ */
+.zrd__top-actions {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 2147483001;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: min(62vw, 520px);
+}
+
+.zrd__pill {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--zrd-line);
+  border-radius: 999px;
+  background: var(--zrd-bar);
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  transition: background 150ms var(--zrd-ease), transform 150ms var(--zrd-ease);
+}
+
+.zrd__pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.zrd__pill:active {
+  transform: scale(0.98);
+}
+
+/* --------------------------------------------------------- the share panel */
+
+.zrd-share {
+  display: grid;
+  gap: 10px;
+}
+
+.zrd-share__option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 16px;
+  border: 1px solid var(--zrd-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--zrd-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms var(--zrd-ease), transform 150ms var(--zrd-ease);
+}
+
+.zrd-share__option:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zrd-share__option:active {
+  transform: scale(0.99);
+}
+
+.zrd-share__option--stop {
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.zrd-share__glyph {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 14px;
+  background: rgba(47, 133, 90, 0.22);
+  color: #d1fae5;
+}
+
+.zrd-share__option--stop .zrd-share__glyph {
+  background: rgba(248, 113, 113, 0.18);
+  color: #fecaca;
+}
+
+.zrd-share__text {
+  display: grid;
+  gap: 2px;
+}
+
+.zrd-share__text strong {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.zrd-share__text small {
+  color: var(--zrd-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* The tutor's strip while the child's screen is on the stage. */
+.zrd-share-strip {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483001;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--zrd-line);
+  border-radius: 999px;
+  background: var(--zrd-bar);
+  color: var(--zrd-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  backdrop-filter: blur(14px);
+}
+
+.zrd-share-strip__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.22);
+}
+
+.zrd-ghost--tiny {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.75rem;
+}
+
+/* The tutor's per-child row inside the participants panel. */
+.zrd-person__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* ---------------------------------------- the child's screen-share card */
+
+/*
+ * The one moment the room asks a child a question. It is a real dialog, centred,
+ * with two large buttons, and nothing else on the page can be pressed while it
+ * is up: no share starts until the child chooses Allow.
+ */
+.zrsr {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483050;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(6, 12, 22, 0.72);
+  backdrop-filter: blur(6px);
+  animation: zrsr-fade 220ms var(--zrd-ease) both;
+}
+
+.zrsr__card {
+  width: min(440px, 100%);
+  padding: 26px 24px 24px;
+  border: 1px solid var(--zrd-line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #101a2c 0%, #0b1220 100%);
+  color: var(--zrd-ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  text-align: left;
+  animation: zrsr-rise 260ms var(--zrd-ease) both;
+}
+
+.zrsr__eyebrow {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #a7f3d0;
+}
+
+.zrsr__title {
+  margin: 0 0 10px;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.zrsr__body {
+  margin: 0 0 20px;
+  color: var(--zrd-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.zrsr__actions {
+  display: grid;
+  gap: 10px;
+}
+
+.zrsr__btn {
+  min-height: 52px;
+  padding: 0 20px;
+  border: 1px solid var(--zrd-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--zrd-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 150ms var(--zrd-ease), background 150ms var(--zrd-ease);
+}
+
+.zrsr__btn--primary {
+  border-color: transparent;
+  background: #2f855a;
+  color: #f0fdf4;
+}
+
+.zrsr__btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.zrsr__btn--primary:hover {
+  background: #276749;
+}
+
+.zrsr__btn:active {
+  transform: scale(0.98);
+}
+
+@keyframes zrsr-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes zrsr-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zrsr,
+  .zrsr__card {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .zrd__top-actions {
+    top: 10px;
+    left: 10px;
+    gap: 6px;
+    max-width: 58vw;
+  }
+
+  .zrd__pill {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+  }
+
+  .zrd-share-strip {
+    top: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 28px);
+  }
+
+  .zrsr__card {
+    padding: 22px 20px 20px;
+  }
+
+  .zrsr__btn {
+    min-height: 54px;
+  }
+}
+
+/* The recording light, shown to the tutor and to the child alike. */
+.zrd-rec {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(127, 29, 29, 0.86);
+  color: #fee2e2;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(10px);
+}
+
+.zrd-rec__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #f87171;
+  animation: zrd-rec-pulse 2.4s var(--zrd-ease) infinite;
+}
+
+@keyframes zrd-rec-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zrd-rec__dot {
+    animation: none;
+  }
+}

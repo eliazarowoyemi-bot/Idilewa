@@ -197,3 +197,52 @@ test('a shared screen covers the room so it cannot show itself', async () => {
   // must come back while a source is being chosen.
   assert.match(dock, /body\[data-zoom-dock="on"\]\[data-zoom-share="open"\] #zmmtg-root \[class\*="footer-button"\]\s*\{\s*opacity: 1/, 'the share menu is visible');
 });
+
+test('a tutor command is checked by the server before a child hears it', async () => {
+  const module = await readFile(new URL('../src/zoomMeetingRoom.js', import.meta.url), 'utf8');
+  assert.match(module, /import \{ sendHostControl \} from '\.\/zoomControlClient\.js'/, 'host actions go through the guarded client');
+  assert.match(module, /if \(dock\.role !== 'host'\) return false;/, 'a child cannot send a host action at all');
+  assert.match(module, /result\.reason === 'not-host'/, 'a refused call is reported, never retried as if it worked');
+  assert.match(module, /channel\?\.send\(kind, payload\) !== false/, 'the room channel is only the fallback');
+
+  // Every host-only kind is gated on the tutor's name before it can move a button.
+  for (const kind of ['permissions', 'mute-all', 'share-request', 'share-stop', 'mute-child', 'video-child', 'remove-child', 'end-all']) {
+    assert.ok(
+      module.includes(`event.kind === '${kind}'`) && module.includes('fromTutor(event)'),
+      `${kind} is checked against the tutor`,
+    );
+  }
+  assert.match(module, /if \(!fromTutor\(event\)\) return;/, 'the gate returns before any state changes');
+});
+
+test('the share request runs the six steps of the lesson flow', async () => {
+  const module = await readFile(new URL('../src/zoomMeetingRoom.js', import.meta.url), 'utf8');
+  // 1. The tutor asks.
+  assert.match(module, /void sendControl\('share-request', \{ target: dock\.childName \}\)/, 'the tutor asks for the child screen');
+  // 3. Allow is synchronous, because the capture picker needs the click.
+  const allow = module.slice(module.indexOf('function allowShareRequest()'), module.indexOf('function declineShareRequest()'));
+  assert.match(allow, /openShareSheet\(\)/, 'allowing opens the picker in the same gesture');
+  assert.equal(/await /.test(allow), false, 'nothing waits between the tap and the picker');
+  // 4. A decline is reported.
+  assert.match(module, /channel\?\.send\('share-response', \{ allowed: false \}\)/);
+  // 5. The tutor can stop it, and the child applies the stop.
+  assert.match(module, /void sendControl\('share-stop', \{\}\)/, 'the tutor stops the child share');
+  assert.match(module, /if \(dock\.sharing\) stopSharing\(\);/, 'the child stops the capture when told');
+  // 6. The child reports start and stop so the tutor sees the truth.
+  assert.match(module, /channel\?\.send\('share-response', \{ allowed: true, sharing: true \}\)/, 'a started share is announced');
+  assert.match(module, /channel\?\.send\('share-response', \{ allowed: true, sharing: false \}\)/, 'a stopped share is announced');
+});
+
+test('the child is branded and the end card closes the lesson', async () => {
+  const module = await readFile(new URL('../src/zoomMeetingRoom.js', import.meta.url), 'utf8');
+  assert.match(module, /dock\.role === 'learner' \? childRoomLabel\(roomUser\)/, 'a child joins as their name and the platform');
+  assert.match(module, /Class ended — great job!/, 'the peak-end card names the ending');
+  assert.match(module, /function renderEnded\(\{ reason = 'left' \} = \{\}\)/, 'one ending, three reasons');
+  assert.match(module, /reason === 'removed' \? 'Your part of this lesson is finished'/, 'a removed child is told plainly');
+  assert.match(module, /function endForAll\(\)[\s\S]{0,200}sendControl\('end-all'/, 'a tutor end closes the room for everyone');
+  assert.match(module, /case 'end':\s*if \(dock\.role === 'host'\) \{\s*endForAll\(\);/, 'a child leaving leaves only themselves');
+
+  const css = await readFile(new URL('../styles/zoomRoom.css', import.meta.url), 'utf8');
+  assert.match(css, /\.zoom-end \{[\s\S]*?border-radius: 24px/, 'the end card is a finished surface');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.zoom-end \{\s*animation: none;/, 'the celebration respects a reduced-motion setting');
+});

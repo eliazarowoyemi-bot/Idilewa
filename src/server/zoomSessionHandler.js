@@ -82,11 +82,19 @@ export function resolveLessonAccess({
   return 'denied';
 }
 
-/** The participants list label: the child reads it, so it is a name and nothing else. */
-export function zoomUserName({ access, observer, label, profileName, learnerName }) {
+/**
+ * The participants list label. A child joins as their own name followed by the
+ * platform, so a tutor looking at a tile always knows which lesson room they are
+ * in; an adult learner is left with their own name.
+ */
+export const CHILD_ROOM_SUFFIX = ' · Idilewa Technologies';
+
+export function zoomUserName({ access, observer, label, profileName, learnerName, child = false }) {
   if (observer) return displayName(label, 'Safeguarding team');
   if (access === 'host') return displayName(profileName, 'Tutor');
-  return displayName(profileName, displayName(learnerName, 'Learner'));
+  const name = displayName(profileName, displayName(learnerName, 'Learner'));
+  if (!child) return name;
+  return `${name.slice(0, 60 - CHILD_ROOM_SUFFIX.length)}${CHILD_ROOM_SUFFIX}`;
 }
 
 /**
@@ -119,6 +127,7 @@ export function buildZoomSession({ meeting, access, observer = false, label = ''
       label,
       profileName: profile?.name,
       learnerName: meeting?.learner_name,
+      child: profile?.role === 'child',
     }),
     userEmail: typeof profile?.email === 'string' ? profile.email : '',
     role,
