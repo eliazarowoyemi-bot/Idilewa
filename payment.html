@@ -158,6 +158,10 @@
           </p>
           <div class="status" id="payStatus" role="status" aria-live="polite"></div>
           <button class="btn verify-payment-btn" type="button" id="verifyPaymentBtn" hidden>Check Payment Status</button>
+          <button class="ph-trigger" type="button" id="paymentHistoryBtn" data-ph-open hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>View payment history</span>
+          </button>
         </section>
       </div>
     </div>
@@ -171,6 +175,24 @@
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Back To Plan
     </a>
+    <dialog class="ph-dialog" id="paymentHistoryDialog" aria-labelledby="paymentHistoryTitle">
+      <div class="ph-dialog__panel">
+        <header class="ph-dialog__head">
+          <div>
+            <p class="ph-dialog__eyebrow">Your payments</p>
+            <h2 class="ph-dialog__title" id="paymentHistoryTitle">Payment history</h2>
+          </div>
+          <button class="ph-dialog__close" type="button" data-ph-close aria-label="Close payment history">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </header>
+        <div class="ph-dialog__body" id="paymentHistoryBody" aria-live="polite"></div>
+        <footer class="ph-dialog__foot">
+          <a class="ph-btn ph-btn--primary" href="/parents.html#/parent-dashboard">Open family dashboard</a>
+          <button class="ph-btn" type="button" data-ph-close>Close</button>
+        </footer>
+      </div>
+    </dialog>
   </main>
 <script type="module" src="/src/motion.js"></script></body>
 </html>

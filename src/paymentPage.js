@@ -1,4 +1,5 @@
 import { CURRENCIES, formatMoney, getCurrency, getPlanQuote } from './billingCatalog.js';
+import { dateLabel, initPaymentHistory } from './paymentHistory.js';
 import { isStripeCheckoutConfigured, loadPaymentConfig, mountStripeCheckout, preloadStripe } from './stripeCheckout.js';
 
 const initialParams = new URLSearchParams(window.location.search);
@@ -64,6 +65,13 @@ function loadSupabase() {
   supabaseModulePromise ||= import('./supabaseClient.js');
   return supabaseModulePromise;
 }
+
+async function sessionToken() {
+  const { getSessionAccessToken } = await loadSupabase();
+  return getSessionAccessToken();
+}
+
+const paymentHistory = initPaymentHistory({ getToken: sessionToken });
 
 function currentUser() {
   try {
@@ -465,6 +473,19 @@ async function settleAfterConfirm(sessionId) {
   return 'pending';
 }
 
+/** The receipt a parent just earned, drawn without asking the network for it. */
+function paidReceiptFallback() {
+  if (!quote) return null;
+  return {
+    status: 'Paid',
+    tone: 'paid',
+    amount: formatMoney(quote.chargeAmountMinorUnits, quote.chargeCurrency),
+    plan: quote.planName,
+    period: quote.billingPeriod === 'yearly' ? 'Yearly' : 'Monthly',
+    date: dateLabel(new Date().toISOString()),
+  };
+}
+
 async function verifyReturn(sessionId) {
   showStatus('Verifying your payment with Stripe…');
   const { getSessionAccessToken } = await loadSupabase();
@@ -496,8 +517,17 @@ async function verifyReturn(sessionId) {
     const link = document.createElement('a');
     link.href = '/parents.html#/parent-dashboard';
     link.textContent = 'Open Family Dashboard';
-    status.append(document.createTextNode(' '), link);
+    // A payment that has just been taken is answered with the receipt and the
+    // history, not with a line of text the parent has to trust.
+    const historyLink = document.createElement('button');
+    historyLink.type = 'button';
+    historyLink.className = 'ph-inline';
+    historyLink.dataset.phOpen = '';
+    historyLink.textContent = 'View payment history';
+    status.append(document.createTextNode(' '), link, document.createTextNode(' · '), historyLink);
     applyPaymentMethod();
+    paymentHistory.setAvailable(true);
+    void paymentHistory.open({ highlightNewest: true, fallback: paidReceiptFallback() });
     return 'paid';
   }
 
@@ -631,6 +661,7 @@ async function initialize() {
   showStatus('');
   parentReady = false;
   signedInUser = null;
+  paymentHistory.setAvailable(false);
   checkoutComplete = false;
   checkoutCreated = false;
   stripeMounted = false;
@@ -686,6 +717,7 @@ async function initialize() {
     if (isParent) void preloadStripe();
     parentReady = isParent;
     headerAuthLinks.hidden = isParent;
+    paymentHistory.setAvailable(isParent);
 
     checkoutLoading.hidden = true;
     checkoutContent.hidden = false;

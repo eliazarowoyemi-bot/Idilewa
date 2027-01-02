@@ -1938,3 +1938,213 @@ h1 { margin: 12px 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; lette
   .tier-ambient { transition: none; }
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Payment history                                                     */
+/* The receipt a parent reads after paying. It is a native dialog so the  */
+/* page behind it stays exactly where it was, and every state (loading,   */
+/* failed, empty, list) is drawn by src/paymentHistory.js.                */
+/* ------------------------------------------------------------------ */
+
+.ph-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--gd);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.ph-trigger:hover { background: var(--mint); border-color: rgba(15, 23, 42, 0.16); }
+.ph-trigger svg { width: 18px; height: 18px; flex: none; }
+.ph-trigger[hidden] { display: none; }
+
+/* The status line offers the same dialog after a payment, where a second pill
+   would fight with the message it sits in. */
+.ph-inline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gd);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ph-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+.ph-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
+
+.ph-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 48px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 24px 60px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+
+.ph-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ph-dialog__eyebrow {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.ph-dialog__title { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+.ph-dialog__close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ph-dialog__close:hover { background: var(--mint); }
+.ph-dialog__close svg { width: 18px; height: 18px; }
+
+.ph-dialog__body {
+  flex: 1 1 auto;
+  min-height: 96px;
+  padding: 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ph-dialog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid var(--line);
+  background: #FAFAF9;
+}
+
+.ph-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+}
+.ph-btn:hover { background: var(--mint); text-decoration: none; }
+.ph-btn--primary { border-color: transparent; background: var(--g); color: #fff; }
+.ph-btn--primary:hover { background: var(--gd); }
+
+.ph-receipt {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #F3F4F6;
+}
+.ph-receipt[data-tone="paid"] { background: #EAF3EE; border-color: rgba(27, 67, 50, 0.16); }
+.ph-receipt[data-tone="failed"] { background: #FFF2EC; border-color: rgba(119, 55, 31, 0.18); }
+.ph-receipt__eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--gd);
+}
+.ph-receipt__amount {
+  margin: 4px 0 2px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gd);
+}
+.ph-receipt__detail { margin: 0; font-size: 13px; color: var(--muted); }
+
+.ph-total {
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.ph-total strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.ph-list { margin: 0; padding: 0; list-style: none; }
+.ph-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 12px 4px;
+  border-top: 1px solid var(--line);
+}
+.ph-row[aria-current="true"] { background: #F3F4F6; border-radius: 12px; padding: 12px; }
+.ph-row__plan { font-weight: 800; font-size: 14px; overflow-wrap: anywhere; }
+.ph-row__amount {
+  font-weight: 800;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.ph-row__meta { grid-column: 1; font-size: 12px; color: var(--muted); }
+.ph-row__status {
+  grid-column: 2;
+  justify-self: end;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.ph-row__status[data-tone="paid"] { background: #DCEBE2; color: var(--gd); }
+.ph-row__status[data-tone="failed"] { background: #FBE3D8; color: #77371f; }
+
+.ph-note { margin: 0; font-size: 14px; color: var(--muted); }
+.ph-note p { margin: 0 0 12px; }
+.ph-note--error { color: #77371f; }
+
+@media (max-width: 520px) {
+  .ph-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 24px); }
+  .ph-dialog__panel { max-height: calc(100dvh - 24px); }
+  .ph-dialog__head, .ph-dialog__body, .ph-dialog__foot { padding-left: 16px; padding-right: 16px; }
+  .ph-dialog__foot .ph-btn { flex: 1 1 auto; }
+}
