@@ -5,7 +5,6 @@ const routeViews = {
   course: 'learning',
   languages: 'academy',
   lesson: 'learning',
-  'heritage-library': 'heritageLab',
   oral_genre: 'heritageLab',
   oriki: 'heritageLab',
   owe: 'heritageLab',
@@ -43,7 +42,6 @@ const nativeAppPages = new Set([
   'learner-portal',
   'login',
   'parents',
-  'heritage-library',
   'oral_genre',
   'oriki',
   'owe',
@@ -63,6 +61,7 @@ const nativeAppPages = new Set([
 export const standalonePages = new Set([
   'courses',
   'family-tasks',
+  'heritage-library',
   'journey',
   'lesson-recordings',
   'lesson-room',

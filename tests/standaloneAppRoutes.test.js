@@ -154,7 +154,6 @@ test('native entry pages retain their app and return home or voice links to cano
     'tutor-signup.html',
     'tutor-workspace.html',
     'faq.html',
-    'heritage-library.html',
     'login.html',
     'parents.html',
     'oral_genre.html',

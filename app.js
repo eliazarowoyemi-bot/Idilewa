@@ -108,14 +108,6 @@ import {
   getVoiceGradePath,
   VOICE_GRADE_PATHS
 } from './src/voiceGradeCurriculum.js';
-import {
-  handleHeritageAction,
-  handleHeritageFieldChange,
-  handleHeritageFieldInput,
-  renderHeritageLibrary,
-  updateHeritageCatalogue
-} from './src/heritageLibrary.js';
-import './src/heritageLibrary.css';
 import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
 /* Idilewa app shell — dependency-free client-side router and renderers. */
@@ -663,6 +655,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     closeTutorMenu();
     if (route === 'pricing') {
       window.location.assign('/pricing.html');
+      return;
+    }
+    if (route === 'heritage-library') {
+      window.location.assign('/heritage-library');
       return;
     }
     if (route === 'login') route = params.mode === 'signup' ? 'parent-signup' : 'parent-login';
@@ -7887,7 +7883,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       case 'languages': return renderLanguages();
       case 'course': return renderCourse(params);
       case 'lesson': return renderLesson(params);
-      case 'heritage-library': return renderHeritageLibrary();
       case 'oral_genre': return renderOralGenre();
       case 'oriki': return renderOriki();
       case 'owe': return renderOwe();
@@ -8416,9 +8411,9 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     // A route change rebuilds the parent drawer, so its scroll lock must not outlive it.
     document.body.classList.remove('parent-drawer-open');
     const location = parseLocation();
-    // Plans and checkout are standalone pages; the app shell must not draw its own.
-    if (location.page === 'pricing' || location.page === 'payment') {
-      window.location.replace(location.page === 'payment' ? '/payment.html' : '/pricing.html');
+    // Plans, checkout and the Heritage Library are standalone pages; the app shell must not draw its own.
+    if (location.page === 'pricing' || location.page === 'payment' || location.page === 'heritage-library') {
+      window.location.replace(location.page === 'payment' ? '/payment.html' : location.page === 'heritage-library' ? '/heritage-library' : '/pricing.html');
       return;
     }
     if (location.removedRoute) {
@@ -9102,25 +9097,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
   async function handleAction(action, el) {
     const lang = el.dataset.lang;
     if (action.startsWith('aichat-')) { handleAiConversationAction(action, el); return; }
-    if (action.startsWith('heritage-')) {
-      if (handleHeritageAction(action, el)) {
-        if (action === 'heritage-select-age') {
-          // A journey opens on its own screen, so it gets its own URL.
-          navigate('heritage-library', { journey: el.dataset.age });
-          // navigate() sets the hash, so the hashchange listener paints the journey on the next task.
-          setTimeout(() => document.getElementById('heritage-learning-title')?.focus({ preventScroll: true }), 0);
-          return;
-        }
-        render();
-        requestAnimationFrame(() => {
-          const target = action === 'heritage-step'
-            ? document.querySelector('[data-action="heritage-step"][aria-current="step"]')
-            : document.getElementById('heritage-learning-title');
-          target?.focus({ preventScroll: true });
-        });
-      }
-      return;
-    }
     switch (action) {
       case 'child-refresh-dashboard':
         void loadChildrenZoomMeetings(true);
@@ -10241,11 +10217,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
       if (file) void saveParentProfileAvatar(file, el);
       return;
     }
-    if (handleHeritageFieldChange(el)) return;
-    if (el.matches('[data-heritage-filter]')) {
-      updateHeritageCatalogue();
-      return;
-    }
     if (el.matches('[data-parent-dashboard-filter]')) {
       const filter = el.dataset.parentDashboardFilter;
       const learners = familyChildren().filter(childHasLearning);
@@ -10358,11 +10329,6 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   document.addEventListener('input', (event) => {
     const target = event.target;
-    if (handleHeritageFieldInput(target)) return;
-    if (target.matches('[data-heritage-filter="query"]')) {
-      updateHeritageCatalogue();
-      return;
-    }
     if (target.id === 'voice-translation-input') {
       const count = document.getElementById('voice-translation-character-count');
       if (count) count.textContent = String(target.value.length);

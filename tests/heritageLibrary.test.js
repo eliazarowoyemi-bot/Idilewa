@@ -4,125 +4,191 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+
 import {
-  filterHeritageRecords,
-  getHeritageCollectionCounts,
-  renderHeritageLibrary,
-} from '../src/heritageLibrary.js';
-import { HERITAGE_LIBRARY_DATA } from '../src/heritageLibraryData.js';
+  AGE_GROUPS,
+  BOOKS,
+  HERITAGE_VERSION,
+  LANGUAGES,
+  ageBookCounts,
+  ageCountLabel,
+  bookMetaLabel,
+  catalogueLabel,
+  filterHeritageBooks,
+  findBook,
+  heritageTotals,
+  languageCodeFor,
+  languageLabelFor,
+  readingFor,
+  statsLine,
+} from '../src/heritageLibraryCatalog.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
 
-const heritageSource = await readFile(new URL('../src/heritageLibrary.js', import.meta.url), 'utf8');
-const heritageCssSource = await readFile(new URL('../src/heritageLibrary.css', import.meta.url), 'utf8');
+const html = await read('heritage-library.html');
+const css = await read('styles/heritage-library.css');
+const pageSource = await read('src/heritageLibraryPage.js');
+const appSource = await read('app.js');
 
-const records = [
-  { id: 'YO-01', title: 'Ìjàpá àti Àwọn Ẹyẹ', category: 'Folktales', language: 'Yorùbá', story: 'A tortoise learns gratitude.' },
-  { id: 'ED17-1', title: 'The Weaver and the Rain Cloud', category: 'Folktales', language: 'Yorùbá', age: '6–8', body: 'A young weaver asks for help.' },
-  { id: 'IG-01', title: 'Mbe na Enyi', category: 'History', language: 'Igbo', story: 'A community remembers its past.' },
-];
-
-test('heritage welcome stage no longer shows the requested editorial notice', () => {
-  assert.doesNotMatch(
-    heritageSource,
-    /Ìdíléwa · Original educational fiction · Unverified translations are clearly labelled · This sample is not a rights-cleared production library\./,
-  );
-  assert.doesNotMatch(
-    heritageSource,
-    /This is original educational fiction, not a reproduced traditional folktale\. Stories for ages 9–16\+ are shorter than planned publication manuscripts; Yorùbá drafts remain pending independent linguistic review\./,
-  );
-  assert.match(heritageSource, /Explore an original story about integrity and kindness/);
-  assert.doesNotMatch(
-    heritageSource,
-    /Reading rankings are coming soon\. No estimated or demonstration read counts are shown\./,
-  );
-});
-
-test('heritage filters combine search, category, language, and assigned age without mutating records', () => {
-  const result = filterHeritageRecords(records, {
-    query: 'WEAVER',
-    category: 'Folktales',
-    language: 'Yorùbá',
-    age: '6–8',
-  });
-
-  assert.deepEqual(result.map((record) => record.id), ['ED17-1']);
-  assert.equal(records.length, 3);
-});
-
-test('heritage age filtering excludes catalogue entries without editorial age assignment', () => {
-  const result = filterHeritageRecords(records, { age: '6–8' });
-
-  assert.deepEqual(result.map((record) => record.id), ['ED17-1']);
-});
-
-test('heritage age cards use landscape media at every responsive size', () => {
-  assert.match(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?aspect-ratio:\s*2\s*\/\s*1;/);
-  assert.match(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?block-size:\s*auto;/);
-  assert.match(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?object-fit:\s*cover;/);
-  assert.match(heritageCssSource, /@media \(max-width: 640px\)[\s\S]*?\.heritage-age-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,/);
-  assert.match(heritageCssSource, /@media \(max-width: 430px\)[\s\S]*?\.heritage-age-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-  assert.doesNotMatch(heritageCssSource, /\.heritage-age-card img\s*\{[\s\S]*?aspect-ratio:\s*1\.48/);
-});
-
-test('heritage catalogue images fill their card frames without empty bands', () => {
-  for (const selector of ['.heritage-collection-card img', '.heritage-entry-card > img']) {
-    const block = heritageCssSource.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[\\s\\S]*?\\}`))[0];
-    assert.match(block, /block-size:\s*auto;/);
-    assert.match(block, /object-fit:\s*cover;/);
-  }
-});
-
-test('collection counts use the records actually available', () => {
-  assert.deepEqual(getHeritageCollectionCounts(records, ['Folktales', 'History', 'Poetry']), {
-    Folktales: 2,
-    History: 1,
-    Poetry: 0,
-  });
-});
-
-test('every age card shows a photo of its own', () => {
-  const stories = HERITAGE_LIBRARY_DATA.ageStories;
-  const sources = stories.map((story) => story.src);
-  assert.equal(new Set(sources).size, sources.length, 'two age cards share one photo');
-  for (const story of stories) {
-    const file = path.join(root, 'public', story.src.replace(/^\//, ''));
-    assert.ok(existsSync(file), `${story.age} points at a missing file: ${story.src}`);
-    assert.ok(story.alt && story.alt.length > 10, `${story.age} needs alt text describing its photo`);
-    assert.match(story.src, /-800_/, `${story.age} should use the 800px variant in a card`);
-    assert.equal(story.width, 800, `${story.age} width must match the 800px file`);
-    assert.equal(story.height, 450, `${story.age} height must match the 800px file`);
-  }
-});
-
-function renderWithHash(hash) {
-  globalThis.window = { location: { hash }, localStorage: { getItem: () => null, setItem: () => {} } };
-  globalThis.requestAnimationFrame = () => {};
-  try {
-    return renderHeritageLibrary();
-  } finally {
-    delete globalThis.window;
-    delete globalThis.requestAnimationFrame;
-  }
+function assetExists(url) {
+  return existsSync(path.join(root, 'public', url.replace(/^\//, '')));
 }
 
-test('a journey link opens that journey as its own screen', () => {
-  const html = renderWithHash(`#/heritage-library?journey=${encodeURIComponent('6–8')}`);
-  assert.match(html, /heritage-learning-panel/, 'the journey must render');
-  assert.match(html, /The Colourful Kite/, 'the journey must be the one the URL asked for');
-  assert.doesNotMatch(html, /heritage-age-grid/, 'the age cards belong to the library index');
-  assert.match(html, /href="#\/heritage-library"[^>]*>← All age journeys/, 'the journey must lead back to the index');
+test('the V22.0 catalogue matches the attached summary numbers', () => {
+  assert.equal(HERITAGE_VERSION, 'V22.0');
+  assert.deepEqual(heritageTotals(), { books: 21, chapters: 164, passages: 512 });
+  assert.equal(statsLine(), 'V22.0 · 21 Books · 164 Chapters · 512 Passages');
+  assert.equal(catalogueLabel(BOOKS.length), '21 · Catalogue');
 });
 
-test('the library index links to journeys instead of embedding one', () => {
-  const html = renderWithHash('#/heritage-library');
-  assert.match(html, /heritage-age-grid/, 'the index shows the age cards');
-  assert.match(html, /data-action="heritage-select-age"/, 'a card opens a journey');
-  assert.doesNotMatch(html, /heritage-learning-panel/, 'the index must not embed a journey below the cards');
+test('the five age groups carry the attached names and book counts', () => {
+  assert.deepEqual(AGE_GROUPS.map((group) => group.age), ['3–5', '6–8', '9–12', '13–15', '16+']);
+  assert.deepEqual(AGE_GROUPS.map((group) => group.name), [
+    'Little Explorers',
+    'Young Adventurers',
+    'Curious Champions',
+    'Heritage Explorers',
+    'Heritage Ambassadors',
+  ]);
+  assert.deepEqual(ageBookCounts(), { '3–5': 5, '6–8': 4, '9–12': 4, '13–15': 4, '16+': 4 });
+  assert.equal(ageCountLabel(5), '5 / 5 · Available to read');
+  assert.equal(ageCountLabel(4), '4 / 4 · Available to read');
 });
 
-test('an unknown journey age falls back to the library index', () => {
-  const html = renderWithHash(`#/heritage-library?journey=${encodeURIComponent('99–100')}`);
-  assert.match(html, /heritage-age-grid/);
-  assert.doesNotMatch(html, /heritage-learning-panel/);
+test('every book is complete, unique and points at real, high-quality artwork', () => {
+  const ids = new Set();
+  const labels = new Set(LANGUAGES.map((language) => language.label));
+  for (const book of BOOKS) {
+    assert.ok(AGE_GROUPS.some((group) => group.age === book.age), `${book.id} uses a known age group`);
+    assert.ok(!ids.has(book.id), `${book.id} is unique`);
+    ids.add(book.id);
+    assert.ok(book.title.trim().length > 2);
+    assert.ok(Number.isInteger(book.chapters) && book.chapters > 0);
+    assert.ok(Number.isInteger(book.passages) && book.passages > 0);
+    assert.ok(book.category.trim().length > 2);
+    assert.ok(book.languages.length > 0, `${book.id} lists its languages`);
+    for (const language of book.languages) assert.ok(labels.has(language), `${book.id} language ${language}`);
+    assert.ok(book.story.en.length > 0, `${book.id} has an English passage`);
+    for (const [heading, body] of book.story.en) {
+      assert.ok(heading.trim().length > 2 && body.trim().length > 30, `${book.id} passage is real copy`);
+    }
+    assert.ok(book.image.alt.length > 10, `${book.id} needs alt text`);
+    assert.ok(assetExists(book.image.src), `${book.id} image missing: ${book.image.src}`);
+    assert.match(book.image.src, /\/assets\/aistudio\/v5-.*-800_|v5-scene-.*-480_/, `${book.id} uses a card-sized image`);
+    for (const candidate of book.image.srcset.split(', ')) {
+      const url = candidate.split(' ')[0];
+      assert.ok(assetExists(url), `${book.id} srcset file missing: ${url}`);
+    }
+  }
+});
+
+test('age group cards each use their own artwork file', () => {
+  const sources = AGE_GROUPS.map((group) => group.image.src);
+  assert.equal(new Set(sources).size, sources.length, 'two age cards share one photo');
+  for (const group of AGE_GROUPS) {
+    assert.ok(assetExists(group.image.src), `${group.label} image missing: ${group.image.src}`);
+    assert.ok(group.image.alt.length > 10, `${group.label} needs alt text`);
+    for (const candidate of group.image.srcset.split(', ')) {
+      const url = candidate.split(' ')[0];
+      assert.ok(assetExists(url), `${group.label} srcset file missing: ${url}`);
+    }
+  }
+});
+
+test('filters combine age and reader language and fall back safely', () => {
+  assert.equal(filterHeritageBooks(BOOKS, { age: '3–5' }).length, 5);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '16+' }).length, 4);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'en' }).length, 21);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'yo' }).length, 21);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'ig' }).length, 13);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'ha' }).length, 10);
+  assert.equal(filterHeritageBooks(BOOKS, { language: 'sw' }).length, 9);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '3–5', language: 'ig' }).length, 3);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '6–8', language: 'sw' }).length, 0);
+  assert.equal(filterHeritageBooks(BOOKS, { age: '99–100' }).length, 21);
+  assert.equal(filterHeritageBooks(BOOKS, {}).length, BOOKS.length);
+});
+
+test('reader language resolves by code, name and fallback', () => {
+  assert.equal(languageCodeFor('en'), 'en');
+  assert.equal(languageCodeFor('Yorùbá'), 'yo');
+  assert.equal(languageCodeFor('yoruba'), 'yo');
+  assert.equal(languageCodeFor('Kiswahili'), 'sw');
+  assert.equal(languageCodeFor('fr'), 'en');
+  assert.equal(languageLabelFor('ig'), 'Igbo');
+  assert.equal(languageLabelFor('Hausa'), 'Hausa');
+  assert.equal(readingFor(findBook('ade-and-the-fallen-books'), 'yo').label, 'Yorùbá');
+  assert.equal(readingFor(findBook('ade-and-the-fallen-books'), 'yo').passages.length, 2);
+  assert.equal(readingFor(findBook('ade-and-the-fallen-books'), 'ig').label, 'English');
+  assert.equal(readingFor(findBook('the-festival-that-nearly-failed'), 'yo').label, 'English');
+  assert.equal(bookMetaLabel(findBook('ade-and-the-fallen-books')), '4 Chapters · Character, Morals & Wisdom');
+});
+
+test('the page ships the V22.0 layout, reader dialog and no old library markup', () => {
+  assert.match(html, /<title>Heritage Library \| Ìdíléwa<\/title>/);
+  assert.match(html, /<link rel="stylesheet" href="\/design-system\.css">/);
+  assert.match(html, /<link rel="stylesheet" href="\/styles\/heritage-library\.css">/);
+  assert.match(html, /<script type="module" src="\/src\/heritageLibraryPage\.js"><\/script>/);
+  assert.doesNotMatch(html, /styles\.css|dashboardSkin\.css|app\.js/);
+  assert.match(html, /<h2 id="age-groups-title">Choose your age group<\/h2>/);
+  assert.match(html, /Find stories made for your learning stage\./);
+  assert.match(html, /<h2 id="reading-adventure-title">Choose a reading adventure<\/h2>/);
+  assert.match(html, /Heritage, character, science, technology and future skills\./);
+  assert.match(html, /Only show books available in my language/);
+  assert.match(html, /v5-m-heritage-800_c52efde9\.webp/);
+  assert.match(html, /alt="An elder reading a story book to a young girl on a bench"/);
+  assert.match(html, /fetchpriority="high"/);
+  for (const id of ['age-grid', 'book-grid', 'reader', 'reader-body', 'library-stats', 'library-catalogue-link', 'library-status', 'library-empty', 'my-language']) {
+    assert.match(html, new RegExp(`id="${id}"`), `${id} is present`);
+  }
+  assert.doesNotMatch(html, /Heritage &amp; Stories Library|Most Read Stories|300-concept|Editorial status|age journey/i);
+  assert.equal(/text-transform:\s*(uppercase|lowercase)/i.test(html), false);
+  assert.equal(/text-transform:\s*(uppercase|lowercase)/i.test(css), false);
+});
+
+test('the stylesheet keeps the attached palette, breakpoints and reduced motion', () => {
+  assert.match(css, /--lib-bg: #f6fbf8/);
+  assert.match(css, /--lib-ink: #143b2b/);
+  assert.match(css, /--lib-rose: #a61e5c/);
+  assert.match(css, /--lib-sky: #0e6ba8/);
+  assert.match(css, /--lib-violet: #6b3fb5/);
+  assert.match(css, /--lib-amber: #966109/);
+  assert.match(css, /\.lib-age-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /@media \(min-width: 760px\)/);
+  assert.match(css, /@media \(min-width: 1040px\)/);
+  assert.match(css, /@media \(max-width: 380px\)/);
+  assert.match(css, /\.lib-book-grid\s*\{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /prefers-reduced-motion/);
+});
+
+test('the page renders age cards, favourites and the reader from the catalogue', () => {
+  assert.match(pageSource, /from '\.\/heritageLibraryCatalog\.js'/);
+  assert.match(pageSource, /dataset\.action = 'heritage-age'/);
+  assert.match(pageSource, /dataset\.action = 'heritage-favourite'/);
+  assert.match(pageSource, /dataset\.action = 'heritage-read'/);
+  assert.match(pageSource, /loading = 'lazy'/);
+  assert.match(pageSource, /dialog\.showModal\(\)/);
+  assert.match(pageSource, /idilewa-site-language/);
+  assert.match(pageSource, /idilewa-heritage-favourites/);
+});
+
+test('the page builds as a standalone route and the old library is gone', async () => {
+  const config = await read('vite.config.js');
+  assert.match(config, /'heritage-library'/);
+
+  const { standalonePages } = await import('../src/standaloneAppRoutes.js');
+  assert.equal(standalonePages.has('heritage-library'), true);
+
+  for (const removed of ['src/heritageLibrary.js', 'src/heritageLibrary.css', 'src/heritageLibraryData.js']) {
+    assert.equal(existsSync(path.join(root, removed)), false, `${removed} was removed`);
+  }
+  assert.equal(existsSync(path.join(root, 'public/assets/heritage-library')), false, 'old library images were removed');
+  assert.doesNotMatch(appSource, /from '\.\/src\/heritageLibrary\.js'|renderHeritageLibrary|updateHeritageCatalogue|handleHeritageAction/);
+  assert.match(appSource, /if \(route === 'heritage-library'\) \{\s*window\.location\.assign\('\/heritage-library'\)/);
+
+  const nav = await read('src/siteNav.js');
+  const footer = await read('src/siteFooterMarkup.js');
+  assert.match(nav, /'\/heritage-library'/);
+  assert.match(footer, /'\/heritage-library'/);
 });
