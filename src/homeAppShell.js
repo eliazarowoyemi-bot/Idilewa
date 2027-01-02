@@ -614,6 +614,7 @@ function buildMoreView() {
       ${sfxButtonMarkup()}
     </div>
     <div class="p1-more-grid">
+      <a class="p1-more-card" href="/courses"><span class="p1-more-card__art">${v5Img('discover', { decorative: true, sizes: '320px' })}</span><strong>Courses</strong><span>Explore programmes</span></a>
       <button type="button" class="p1-more-card" data-app-goto="progress"><span class="p1-more-card__art">${v5Img('learner', { decorative: true, sizes: '320px' })}</span><strong>My Progress</strong><span>XP, streaks &amp; saved words</span></button>
       <a class="p1-more-card" href="/tutor-signup"><span class="p1-more-card__art">${v5Img('tutorMarket', { decorative: true, sizes: '320px' })}</span><strong>Tutor</strong><span>Teach with Ìdíléwa</span></a>
       <a class="p1-more-card" href="/ai-conversation"><span class="p1-more-card__art">${v5Img('conversation', { decorative: true, sizes: '320px' })}</span><strong>AI conversation</strong><span>Speak and chat with your AI guide</span></a>

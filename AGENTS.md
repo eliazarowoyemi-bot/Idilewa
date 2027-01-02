@@ -232,6 +232,17 @@ Three exceptions keep their own form: the Ìdíléwa wordmark stays as drawn, pr
 
 `welcome.html` and `profile.html` are retired. The splash sends visitors to `/journey`, and `/welcome` and `/welcome.html` permanently redirect there. The old learner profile redirects to `/learner-portal.html`; all learner workspace links point at the live portal.
 
+## The Courses Page
+
+`courses.html` (`/courses`) is the discovery catalogue: a hero that says what the academy teaches, then one filter card, subject chips and a section per subject. It is a standalone page, so it is listed in `standalonePages` and in the native-page list in `tests/standaloneAppRoutes.test.js`, and it loads `design-system.css` plus the shared layers, never `styles.css`.
+
+- `src/coursesCatalog.js` owns the data and the filtering: `COURSE_SUBJECTS`, `COURSE_FORMATS`, `COURSE_AUDIENCES`, `COURSES`, `filterCourses`, `groupCourses` and `courseCountLabel`. A page must not keep a parallel programme list.
+- `src/coursesPage.js` renders from the query string (`q`, `subject`, `format`, `audience`) and writes the filters back with `replaceState`, so a tutor can send one link. An unknown subject, format or audience falls back to everything rather than an empty page.
+- Search folds diacritics, so a parent who types `yoruba` still finds `Global Yorùbá Kids Academy`.
+- The app's More grid carries the entry point (`src/homeAppShell.js`, a `p1-more-card` linking to `/courses`); `journey.html` links it from its footer. Nothing else advertises the catalogue, so adding a surface means adding a link.
+- The pay-off is a programme card per course, not a marketing tile: sage art panel with the subject glyph, the format badge, the title, one sentence and a "View programme" link that goes to the real destination.
+- `tests/coursesPage.test.js` holds the catalogue shape, the filters, the page wiring, the token palette and both entry points.
+
 ## The Pricing Page
 
 `/pricing` is the V2 plan page (`pricing.html`, `src/pricingPlans.css`, `src/pricingPage.js`), shipped 2026-12-16. Prices come from `src/billingCatalog.js` — Free £0.00, Premium Learner £9.99/month, Family Plus £12.99/month — and every currency is a converted GBP price. The old `$0 / $49 / $29` page with tier tabs is gone; nothing else in the repo carries plan prices.
