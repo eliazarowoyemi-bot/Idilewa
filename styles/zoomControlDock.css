@@ -1110,6 +1110,24 @@ body[data-zoom-dock="on"] #zmmtg-root [class*="footer-button"] {
 }
 
 /*
+ * Zoom's share control is a dropdown and its menu is drawn inside the footer
+ * above, so a tutor who pressed Share saw an invisible menu and no share ever
+ * started. While a source is being chosen the footer comes back and the dock
+ * lifts clear of it, the same shape as the fallback below.
+ */
+body[data-zoom-dock="on"][data-zoom-share="open"] #zmmtg-root .footer,
+body[data-zoom-dock="on"][data-zoom-share="open"] #zmmtg-root [class*="meeting-footer"],
+body[data-zoom-dock="on"][data-zoom-share="open"] #zmmtg-root [class*="footer-container"],
+body[data-zoom-dock="on"][data-zoom-share="open"] #zmmtg-root [class*="footer-button"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body[data-zoom-dock="on"][data-zoom-share="open"] .zrd__bar {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/*
  * The safety valve: when a Zoom build renames its footer and the dock cannot
  * press a native control, the footer comes back and the dock lifts clear of it.
  */

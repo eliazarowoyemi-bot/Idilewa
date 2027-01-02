@@ -101,6 +101,15 @@ export function zoomInitOptions({ session, leaveUrl, observer = false } = {}) {
     videoDrag: !observer,
     isLockBottom: true,
     leaveOnPageUnload: true,
+    // The tutor presents whole documents, so the capture is asked for the
+    // monitor by name. Zoom captures window-only when the meeting's owner turned
+    // desktop sharing off (`controls.monitorTypeSurfaces: 'exclude'`,
+    // `displaySurface: 'window'`) unless a sharingType is set, and a window that
+    // holds the lesson loops the room into itself. Named, the SDK asks for the
+    // screen and that branch is skipped.
+    sharingType: 'monitor',
+    screenShare: true,
+    isSupportSharing: true,
     // The room must not present a second "join from your phone" step: Zoom dials
     // out from the host's account, which the school does not use.
     enableWaitingRoomPreview: false,
@@ -157,4 +166,48 @@ export function joinErrorMessage(error) {
 /** Where the lesson room sends someone who has just left it. */
 export function leavingUrl(roomId) {
   return `/lesson-room?room=${encodeURIComponent(roomId)}&left=1`;
+}
+
+/**
+ * The footer controls the dock presses, kept beside the SDK it targets.
+ *
+ * Zoom 6.x renders share as a dropdown (`sharing-entry-button-container`, whose
+ * trigger is `footer-button__button`), not as `.footer-button-share`. The old
+ * selector matched nothing, so pressing Share opened no menu at all and the
+ * tutor could not start a share from Idilewa's own toolbar.
+ */
+export const NATIVE_CONTROLS = {
+  video: [
+    '#zmmtg-root .footer-button-video',
+    '#zmmtg-root .footer-button__video-container button',
+    '#zmmtg-root [class*="footer-button"][class*="video"]',
+    '#zmmtg-root button[aria-label*="video" i]',
+  ],
+  share: [
+    '#zmmtg-root #sharing-entry-button-container-dropdown',
+    '#zmmtg-root [feature-type="share"] button',
+    '#zmmtg-root [feature-type="share"] [role="button"]',
+    '#zmmtg-root [class*="sharing-entry"] [class*="footer-button__button"]',
+    '#zmmtg-root button[aria-label*="share" i]',
+    '#zmmtg-root button[aria-label*="screen" i]',
+  ],
+  record: [
+    '#zmmtg-root .footer-button-record',
+    '#zmmtg-root [class*="footer-button"][class*="record"]',
+    '#zmmtg-root button[aria-label*="record" i]',
+  ],
+};
+
+export function nativeControlSelectors(kind) {
+  return NATIVE_CONTROLS[kind] ? [...NATIVE_CONTROLS[kind]] : [];
+}
+
+/**
+ * An icon inside a control is not the control. Clicking one told the dock a
+ * share had started when nothing had opened, so only a real trigger is pressed.
+ */
+export function pressableControl(element) {
+  if (!element || typeof element.matches !== 'function') return false;
+  if (element.matches('button, [role="button"], [id$="dropdown"]')) return true;
+  return typeof element.className === 'string' && element.className.includes('footer-button__button');
 }

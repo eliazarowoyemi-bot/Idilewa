@@ -8,11 +8,18 @@ import {
   readRoomQuery,
   roomBadges,
   roomCapabilities,
+  nativeControlSelectors,
+  pressableControl,
   sessionEndpoint,
   zoomAssetUrls,
   zoomInitOptions,
   zoomJoinOptions,
 } from './zoomRoom.js';
+import {
+  shareCoverCopy,
+  stopDisplayStream,
+  watchDisplayCapture,
+} from './zoomScreenShare.js';
 import {
   DEFAULT_PERMISSIONS,
   REACTION_LIFETIME_MS,
@@ -40,6 +47,8 @@ const DOCK_ID = 'id-zoom-dock';
 const SDK_SCRIPT_ID = 'id-zoom-sdk-script';
 const SDK_STYLE_ID = 'id-zoom-sdk-style';
 const TOAST_MS = 4600;
+const SHARE_COVER_ID = 'id-zoom-share-cover';
+const SHARE_SHEET_MS = 20000;
 
 const state = {
   room: null,
@@ -79,6 +88,12 @@ const dock = {
 
 let channel = null;
 let toastTimer = 0;
+
+/**
+ * The screen this page is capturing, plus the watch that reports it. The SDK
+ * never tells the page a share started, so the capture is watched directly.
+ */
+const share = { stream: null, release: null, sheetTimer: 0 };
 
 function root() {
   return document.getElementById(ROOT_ID);
@@ -336,6 +351,8 @@ function mountDock() {
   node.className = 'zrd';
   document.body.append(node);
   renderDock();
+  mountShareCover();
+  watchShare();
   // Only now is the room's own toolbar on screen, so Zoom's footer can step back.
   document.body.dataset.zoomDock = 'on';
   bindDockEvents();
@@ -432,27 +449,9 @@ function setMuted(muted) {
 
 /**
  * Zoom keeps video, share and record behind its own footer buttons. The dock
- * presses the same control, so there is exactly one implementation of each.
+ * presses the same control, so there is exactly one implementation of each and
+ * the selectors live beside the SDK build they target.
  */
-const NATIVE_TARGETS = {
-  video: [
-    '#zmmtg-root .footer-button-video',
-    '#zmmtg-root .footer-button__video-container button',
-    '#zmmtg-root [class*="footer-button"][class*="video"]',
-    '#zmmtg-root button[aria-label*="video" i]',
-  ],
-  share: [
-    '#zmmtg-root .footer-button-share',
-    '#zmmtg-root .footer-button__share-container button',
-    '#zmmtg-root [class*="footer-button"][class*="share"]',
-    '#zmmtg-root button[aria-label*="share" i]',
-  ],
-  record: [
-    '#zmmtg-root .footer-button-record',
-    '#zmmtg-root [class*="footer-button"][class*="record"]',
-    '#zmmtg-root button[aria-label*="record" i]',
-  ],
-};
 
 /**
  * A new SDK build may rename its footer classes. If no selector answers, Zoom's
@@ -466,19 +465,130 @@ function restoreZoomFooter() {
 }
 
 function pressNative(kind) {
-  for (const selector of NATIVE_TARGETS[kind] || []) {
-    const element = document.querySelector(selector);
-    if (element instanceof HTMLElement) {
-      try {
-        element.click();
-        return true;
-      } catch {
-        /* try the next selector */
+  const selectors = nativeControlSelectors(kind);
+  // A real trigger first. An icon is only a fallback, because a click on it
+  // bubbles to the button that owns it, and that is how video and record were
+  // reached before the share control changed shape.
+  for (const strict of [true, false]) {
+    for (const selector of selectors) {
+      for (const element of document.querySelectorAll(selector)) {
+        if (!(element instanceof HTMLElement)) continue;
+        if (strict && !pressableControl(element)) continue;
+        try {
+          element.click();
+          return true;
+        } catch {
+          /* try the next selector */
+        }
       }
     }
   }
   restoreZoomFooter();
   return false;
+}
+
+/* ------------------------------------------------------------------ */
+/* Screen sharing                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Zoom's share control is a dropdown and its menu is painted inside the footer
+ * the dock hides, so the footer returns until the tutor has picked a source.
+ * Without it the menu opened invisibly and no share ever started.
+ */
+function openShareSheet() {
+  document.body.dataset.zoomShare = 'open';
+  if (!pressNative('share')) {
+    delete document.body.dataset.zoomShare;
+    return;
+  }
+  showToast('Choose Screen in Zoom\u2019s menu to share your whole screen.');
+  window.clearTimeout(share.sheetTimer);
+  share.sheetTimer = window.setTimeout(closeShareSheet, SHARE_SHEET_MS);
+}
+
+function closeShareSheet() {
+  window.clearTimeout(share.sheetTimer);
+  delete document.body.dataset.zoomShare;
+}
+
+/**
+ * A shared screen that holds the room shows the room inside itself, and that
+ * copy shows it again. The stage is covered while a capture is live, which is
+ * the browser's version of Zoom minimising itself.
+ */
+function setShareCover(on) {
+  if (on) {
+    document.body.dataset.zoomSharing = 'on';
+  } else {
+    delete document.body.dataset.zoomSharing;
+  }
+  dock.sharing = Boolean(on);
+  renderDock();
+  if (!on) return;
+  // The cover is the only thing on screen, so it takes the reading order; the
+  // dock below it stays reachable and nothing is trapped.
+  const card = document.querySelector(`#${SHARE_COVER_ID} .zrs__card`);
+  if (card instanceof HTMLElement) card.focus({ preventScroll: true });
+}
+
+function stopSharing() {
+  const stream = share.stream;
+  share.stream = null;
+  stopDisplayStream(stream);
+  setShareCover(false);
+}
+
+function watchShare() {
+  if (share.release) return;
+  share.release = watchDisplayCapture(navigator.mediaDevices, {
+    onStart: (stream) => {
+      share.stream = stream;
+      closeShareSheet();
+      setShareCover(true);
+      showToast('You are sharing your whole screen.');
+    },
+    onEnd: () => {
+      share.stream = null;
+      setShareCover(false);
+      showToast('Screen sharing stopped.');
+    },
+    // The picker was cancelled, so the footer steps back out of the way.
+    onCancel: () => closeShareSheet(),
+  });
+}
+
+function mountShareCover() {
+  if (document.getElementById(SHARE_COVER_ID)) return;
+  const copy = shareCoverCopy();
+  const node = document.createElement('section');
+  node.id = SHARE_COVER_ID;
+  node.className = 'zrs';
+  node.setAttribute('role', 'dialog');
+  node.setAttribute('aria-label', copy.title);
+  node.innerHTML = `
+    <div class="zrs__card" tabindex="-1">
+      <p class="zrs__eyebrow">${escapeHtml(copy.eyebrow)}</p>
+      <h2 class="zrs__title">${escapeHtml(copy.title)}</h2>
+      <p class="zrs__body">${escapeHtml(copy.body)}</p>
+      <div class="zrs__actions">
+        <button type="button" class="zrs__btn zrs__btn--primary" data-share-action="stop">${escapeHtml(copy.stop)}</button>
+        <button type="button" class="zrs__btn" data-share-action="show">${escapeHtml(copy.show)}</button>
+      </div>
+      <p class="zrs__hint">${escapeHtml(copy.hint)}</p>
+    </div>
+  `;
+  node.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-share-action]') : null;
+    if (!button) return;
+    event.preventDefault();
+    if (button.dataset.shareAction === 'stop') {
+      stopSharing();
+      return;
+    }
+    if (button.dataset.shareAction === 'show') document.body.dataset.zoomSharing = 'dismissed';
+  });
+  document.body.append(node);
 }
 
 function canUse(id) {
@@ -505,13 +615,12 @@ function pressControl(id) {
       renderDock();
       return;
     case 'share':
-      if (!pressNative('share')) {
-        showToast(noticeFor('share'));
+      dock.panel = '';
+      if (dock.sharing) {
+        stopSharing();
         return;
       }
-      dock.sharing = !dock.sharing;
-      dock.panel = '';
-      renderDock();
+      openShareSheet();
       return;
     case 'record':
       if (!state.session?.autoRecord) {
@@ -705,6 +814,8 @@ function leaveRoom() {
   renderDock();
   channel?.close();
   channel = null;
+  // A capture left running would keep Chrome's share bar alive on the next page.
+  stopSharing();
   try {
     window.ZoomMtg?.leaveMeeting?.({ success: () => {} });
   } catch {
@@ -923,6 +1034,8 @@ export async function mountZoomRoom({ room = '', root: container } = {}) {
   });
   window.addEventListener('pagehide', () => {
     channel?.close();
+    share.release?.();
+    stopDisplayStream(share.stream);
     try { window.ZoomMtg?.leaveMeeting?.({ success: () => {} }); } catch (_) { /* the page is closing */ }
   });
   await boot({ room, watch });
