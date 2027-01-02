@@ -443,6 +443,28 @@ function selectPaymentMethod(method) {
   void startCheckout();
 }
 
+/**
+ * A card that has just been confirmed can take a second or two to appear on the
+ * session, and the subscription is attached a beat after the money moves. So the
+ * page looks again instead of telling a parent who has paid that nothing happened.
+ */
+const CONFIRM_RETRY_DELAYS_MS = [0, 1_500, 3_000, 5_000];
+
+async function settleAfterConfirm(sessionId) {
+  let lastError;
+  for (const delay of CONFIRM_RETRY_DELAYS_MS) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    try {
+      const status = await verifyReturn(sessionId);
+      if (status !== 'pending') return status;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (lastError) throw lastError;
+  return 'pending';
+}
+
 async function verifyReturn(sessionId) {
   showStatus('Verifying your payment with Stripe…');
   const { getSessionAccessToken } = await loadSupabase();
@@ -559,7 +581,7 @@ async function startCheckout() {
       sessionId: session.sessionId,
       method: requestedMethod,
       amount: formatMoney(quote.chargeAmountMinorUnits, quote.chargeCurrency),
-      onComplete: () => verifyReturn(session.sessionId),
+      onComplete: () => settleAfterConfirm(session.sessionId),
       onError: (message) => showStatus(message, 'error', 'verify'),
       // An expired or already-used Stripe session cannot be revived, so the
       // page mints a fresh one instead of leaving a dead form on screen.

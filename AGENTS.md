@@ -268,6 +268,9 @@ Plans and checkout exist only as standalone pages. The app shell redirects `#/pr
 ## Stripe Checkout
 
 - The live Stripe account has Managed Payments enabled by default. Stripe rejects `allowed_payment_method_types` with an invalid-request error while that mode is on, so `buildStripeCheckoutSessionParams` sets `managed_payments: { enabled: false }` on every Checkout Session. Keep that flag with the payment-method filter; without it the card form cannot start and every checkout attempt returns 502.
+- **`return_url` belongs to the session, never to `confirm()`.** The server sets it in `buildStripeCheckoutSessionParams`; the browser calls `checkout.confirm({ redirect: 'if_required' })` with no `returnUrl`. Stripe throws "You cannot provide `returnUrl` to confirm() when `return_url` was already provided when creating the Checkout Session", and that throw stopped every card at the Pay button with the money never moving. One return URL, in one place. `tests/stripeCheckoutResilience.test.js` fails if `returnUrl` reappears in `src/stripeCheckout.js`.
+- **A charged card is never reported as a failure.** Stripe attaches the subscription a beat after the money moves, so `persistCompletedSession` answers `pending` — not an error — when the session is not yet `complete`, is not settled, or has no subscription linked yet. `sessionIsSettled()` treats `paid` and `no_payment_required` as settled. Every owner, plan, amount and currency mismatch is still refused outright. The webhook answers non-2xx while the subscription is missing so Stripe delivers the event again, and the browser looks four times over ten seconds (`settleAfterConfirm`) before it says a word about failure.
+- Fulfilment stays on the server. The page never activates a plan: `/api/payments/verify` and the `checkout.session.completed` webhook both go through `persistCompletedSession`, so closing the tab after paying still activates the subscription.
 
 ## Family Task Delivery
 

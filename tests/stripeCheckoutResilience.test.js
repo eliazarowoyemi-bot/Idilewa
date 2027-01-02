@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { buildStripeCheckoutSessionParams } from '../src/server/billing.js';
+import { buildStripeCheckoutSessionParams, persistCompletedSession } from '../src/server/billing.js';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -96,4 +96,157 @@ test('the checkout session lets the element decide when an address is needed', (
   assert.deepEqual(params.managed_payments, { enabled: false });
   assert.equal(params.mode, 'subscription');
   assert.equal(params.line_items[0].price_data.unit_amount, 999);
+});
+
+test('the confirm call never sends a return URL the session already carries', async () => {
+  const source = await read('src/stripeCheckout.js');
+  // Stripe throws "You cannot provide returnUrl to confirm() when return_url was
+  // already provided when creating the Checkout Session", which is what stopped
+  // every card at the Pay button with the money never moving.
+  assert.doesNotMatch(source, /returnUrl/);
+  assert.match(source, /checkout\.confirm\(\{ redirect: 'if_required' \}\)/);
+
+  const params = buildStripeCheckoutSessionParams({
+    attempt: { id: 'attempt-1', parent_user_id: 'parent-1', admin: {} },
+    quote: {
+      planId: 'premium',
+      planName: 'Premium Learner',
+      billingPeriod: 'monthly',
+      currency: 'GBP',
+      chargeCurrency: 'GBP',
+      amountMinorUnits: 999,
+      chargeAmountMinorUnits: 999,
+    },
+    origin: 'https://idilewa.com',
+    stripeCustomerId: 'cus_test123',
+    expiresAt: Math.floor(Date.now() / 1000) + 2400,
+    paymentMethod: 'card',
+  });
+  // The session is the one place the return URL lives, so confirm() must not
+  // repeat it and the redirect still lands on the payment page.
+  assert.equal(
+    params.return_url,
+    'https://idilewa.com/payment.html?plan=premium&billing=monthly&currency=GBP&checkout=success&session_id={CHECKOUT_SESSION_ID}',
+  );
+});
+
+test('a charged card is looked for again instead of being reported as a failure', async () => {
+  const page = await read('src/paymentPage.js');
+  assert.match(page, /CONFIRM_RETRY_DELAYS_MS = \[0, 1_500, 3_000, 5_000\]/);
+  assert.match(page, /onComplete: \(\) => settleAfterConfirm\(session\.sessionId\)/);
+  assert.match(page, /if \(status !== 'pending'\) return status;/);
+
+  const billing = await read('src/server/billing.js');
+  assert.match(billing, /export function sessionIsSettled\(session\)/);
+  assert.match(billing, /if \(session\.status !== 'complete' \|\| !sessionIsSettled\(session\)\)/);
+  assert.match(billing, /if \(!subscriptionId\) \{/);
+});
+
+test('the webhook retries while Stripe has not attached the subscription', async () => {
+  const billing = await read('src/server/billing.js');
+  const block = billing.slice(
+    billing.indexOf("event.type === 'checkout.session.completed'"),
+    billing.indexOf("event.type === 'checkout.session.async_payment_failed'"),
+  );
+  // A non-2xx answer is what makes Stripe deliver the event again, and that retry
+  // is what activates the plan when the buyer has already closed the tab.
+  assert.match(block, /sessionIsSettled\(session\) && !result\.subscriptionId/);
+  assert.match(block, /throw new GuardianConsentError\(503/);
+
+  // The event is only recorded after it has been processed, so a thrown error
+  // leaves the delivery open for Stripe to send again.
+  const handler = billing.slice(billing.indexOf('export async function webhookHandler'));
+  assert.ok(handler.indexOf('await processStripeEvent(admin, stripe, event);')
+    < handler.indexOf('await storeWebhookEvent(admin, event);'));
+});
+
+const ATTEMPT = {
+  id: '5c1f9d1e-8c2a-4d1e-9a1e-0f1f8b6b1a11',
+  parent_user_id: 'parent-1',
+  plan: 'premium',
+  billing_period: 'monthly',
+  amount_minor_units: 999,
+  currency: 'gbp',
+  status: 'pending',
+  stripe_checkout_session_id: 'cs_test_checkout',
+  receipt_status: null,
+};
+
+function fulfilledSession(overrides = {}) {
+  return {
+    id: ATTEMPT.stripe_checkout_session_id,
+    mode: 'subscription',
+    status: 'complete',
+    payment_status: 'paid',
+    currency: 'gbp',
+    amount_total: ATTEMPT.amount_minor_units,
+    metadata: {
+      payment_attempt_id: ATTEMPT.id,
+      parent_user_id: ATTEMPT.parent_user_id,
+      plan_id: ATTEMPT.plan,
+      billing_period: ATTEMPT.billing_period,
+      amount_minor_units: String(ATTEMPT.amount_minor_units),
+    },
+    subscription: null,
+    ...overrides,
+  };
+}
+
+/** A Supabase-shaped stand-in that records every write and answers null for the
+ *  zoom_sessions lookup, which is the shape persistCompletedSession expects. */
+function fakeAdmin() {
+  const writes = [];
+  const terminal = (table, payload) => ({
+    eq: () => terminal(table, payload),
+    in: () => terminal(table, payload),
+    then: (resolve, reject) => {
+      writes.push({ table, payload });
+      return Promise.resolve({ error: null }).then(resolve, reject);
+    },
+  });
+  return {
+    writes,
+    admin: {
+      from(table) {
+        const result = { data: table === 'payments' ? ATTEMPT : null, error: null };
+        const query = {
+          eq: () => query,
+          in: () => query,
+          maybeSingle: async () => result,
+        };
+        return {
+          select: () => query,
+          update: (payload) => terminal(table, payload),
+        };
+      },
+    },
+  };
+}
+
+test('a paid session with no subscription yet is saved as pending, never as failed', async () => {
+  const { admin, writes } = fakeAdmin();
+  const result = await persistCompletedSession(admin, {}, fulfilledSession());
+
+  assert.equal(result.status, 'pending');
+  const paymentWrite = writes.find((write) => write.table === 'payments');
+  assert.equal(paymentWrite.payload.status, 'pending');
+  // Nothing may be written that claims a subscription Stripe has not issued.
+  assert.equal('stripe_subscription_id' in paymentWrite.payload, false);
+  assert.equal(writes.some((write) => write.payload.status === 'succeeded'), false);
+});
+
+test('a session Stripe has not closed yet waits instead of scaring the buyer', async () => {
+  const { admin, writes } = fakeAdmin();
+  const result = await persistCompletedSession(admin, {}, fulfilledSession({ status: 'open', payment_status: 'unpaid' }));
+
+  assert.equal(result.status, 'pending');
+  assert.equal(writes.find((write) => write.table === 'payments').payload.status, 'pending');
+});
+
+test('an amount that does not match the order is still refused outright', async () => {
+  const { admin } = fakeAdmin();
+  await assert.rejects(
+    () => persistCompletedSession(admin, {}, fulfilledSession({ amount_total: 1 })),
+    /has not confirmed the expected payment/,
+  );
 });
