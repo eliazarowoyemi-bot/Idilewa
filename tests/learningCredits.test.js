@@ -253,6 +253,17 @@ test('a failed status refresh cannot wipe a balance that already arrived', async
   assert.match(source, /if \(!status\?\.applies && latestStatus\) return;/);
 });
 
+test('a page can host the meter in its own header', async () => {
+  const source = await readFile(new URL('../src/creditsExperience.js', import.meta.url), 'utf8');
+  assert.match(source, /\[data-credits-meter-host\]/);
+  assert.match(source, /if \(meter\.parentElement !== host\) host\.append\(meter\)/);
+  assert.match(source, /id-meter-inline/);
+  assert.match(source, /!meter\.isConnected/,
+    'a meter whose header was replaced must come home to the body');
+  assert.match(source, /addEventListener\('hashchange'/);
+  assert.match(source, /export function syncCreditsMeterPlacement\(\)/);
+});
+
 test('the meter clears the tab bar on mobile', async () => {
   const source = await readFile(new URL('../src/creditsExperience.js', import.meta.url), 'utf8');
   assert.match(source, /id-meter-above-tabs/);

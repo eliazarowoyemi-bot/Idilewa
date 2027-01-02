@@ -138,6 +138,8 @@ test('AI Conversation uses language configuration for translation and speech set
 test('AI chat animation respects reduced motion preferences', () => {
   const reducedMotion = stylesSource.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g) || [];
   assert.ok(reducedMotion.some((block) => /aichat/.test(block)), 'AI chat animations should be disabled for reduced motion');
+});
+
 test('the AI conversation page reflows into a rail and thread workspace on wide screens', () => {
   const tablet = stylesSource.match(/@media \(min-width: 620px\) \{[\s\S]*?\n\}/)?.[0] || '';
   const desktop = stylesSource.match(/@media \(min-width: 1024px\) \{[\s\S]*?\n\}/)?.[0] || '';
@@ -174,4 +176,15 @@ test('the AI conversation page reflows into a rail and thread workspace on wide 
   assert.match(stylesSource, /\.aichat-composer \{ grid-template-columns: 48px minmax\(0, 1fr\) 48px; gap: 8px; padding-inline: 12px; \}/);
 });
 
+test('the credit meter rides in the page header, not over the composer', () => {
+  assert.match(appSource, /<span class="aichat-credits" data-credits-meter-host><\/span>/);
+  assert.match(appSource, /import \{ syncCreditsMeterPlacement \} from '\.\/src\/creditsExperience\.js';/);
+  assert.match(appSource, /function initializeAiConversation\(\) \{\s*aiChatPageActive = true;\s*syncCreditsMeterPlacement\(\);/);
+  assert.match(stylesSource, /\.aichat-credits:empty \{ display: none; \}/);
+});
+
+test('the floating help bubble stays off the conversation screen', () => {
+  assert.match(stylesSource, /body\[data-page="ai-conversation"\] #idilewa-support-assistant \.id-support-launcher/);
+  assert.match(appSource, /case 'aichat-help':/);
+  assert.match(appSource, /#idilewa-support-assistant \.id-support-launcher/);
 });

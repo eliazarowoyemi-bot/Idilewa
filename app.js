@@ -15,7 +15,7 @@ const landingFeatureAiUrl = V5_ASSETS.conversation.sm;
 const landingFeatureHeritageUrl = V5_ASSETS.heritage.sm;
 const landingJourneyLearnersUrl = V5_ASSETS.academy.full;
 import './src/convexClient.js';
-import './src/creditsExperience.js';
+import { syncCreditsMeterPlacement } from './src/creditsExperience.js';
 import {
   init3DCodeRobotGlyphs,
   init3DAuthCanvas,
@@ -4642,7 +4642,11 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
     }).join('');
     const messages = aiConversation.messages
       .map((message) => (message.role === 'guide' ? renderAiChatGuideMessage(message) : renderAiChatUserMessage(message)))
-      .join('') || `<p class="aichat-empty-state" lang="${esc(language.speechRecognitionLocale)}">${esc(language.conversationInstructions)}</p>`;
+      .join('') || `<div class="aichat-empty-state" lang="${esc(language.speechRecognitionLocale)}">
+        <span class="aichat-empty-badge" aria-hidden="true">${icon('sparkles', 22)}</span>
+        <p class="aichat-empty-title">${esc(language.conversationInstructions)}</p>
+        <p class="aichat-empty-hint">Type a message, or use the mic to speak.</p>
+      </div>`;
     return `<div class="aichat-page" lang="${esc(language.speechRecognitionLocale)}" data-language-id="${esc(language.id)}" data-translation-target="${esc(language.translationTarget)}" data-speech-recognition-locale="${esc(language.speechRecognitionLocale)}" data-text-to-speech-locale="${esc(language.textToSpeechLocale)}">
       <div class="aichat-canvas" aria-hidden="true"></div>
       <header class="aichat-header">
@@ -4650,6 +4654,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         <h1 class="aichat-title" lang="${esc(language.speechRecognitionLocale)}">${esc(language.title)}</h1>
         <nav class="aichat-tabs aichat-tabs-desktop" aria-label="Idilewa desktop navigation">${tabs}</nav>
         <div class="aichat-settings-wrap">
+          <span class="aichat-credits" data-credits-meter-host></span>
           <button type="button" class="aichat-iconbtn aichat-iconbtn-mint" data-action="aichat-settings" aria-expanded="false" aria-controls="aichat-settings" aria-label="Conversation settings">${icon('settings', 21)}</button>
           <div class="aichat-popover aichat-settings-panel" id="aichat-settings" hidden>
             <p class="aichat-popover-title">Conversation settings</p>
@@ -4657,6 +4662,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
             <div class="aichat-audience-control"><label for="aichat-level">Learning level</label><select id="aichat-level" name="level">${['Elementary', 'Intermediate', 'Advanced'].map((value) => `<option value="${value}"${value === aiConversation.level ? ' selected' : ''}>${value}</option>`).join('')}</select></div>
             <div class="aichat-switch-row"><span>Show translation</span><button type="button" class="aichat-switch" role="switch" aria-checked="${aiConversation.showTranslation}" aria-label="Show translation" data-action="aichat-toggle-translation"></button></div>
             <div class="aichat-switch-row"><span>Auto-play replies</span><button type="button" class="aichat-switch" role="switch" aria-checked="${aiConversation.autoSpeak}" aria-label="Auto-play replies" data-action="aichat-toggle-autospeak"></button></div>
+            <button type="button" class="aichat-popover-link" data-action="aichat-help">${icon('message', 16)}<span>Get help from our team</span></button>
           </div>
         </div>
       </header>
@@ -4717,6 +4723,7 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
 
   function initializeAiConversation() {
     aiChatPageActive = true;
+    syncCreditsMeterPlacement();
     document.querySelectorAll('.aichat-guide-photo').forEach((image) => {
       image.addEventListener('error', () => {
         image.hidden = true;
@@ -5206,6 +5213,10 @@ import { mountIdilewaIntroMotion } from './src/introMotion.js';
         break;
       case 'aichat-focus-input':
         document.querySelector('.aichat-input')?.focus();
+        break;
+      case 'aichat-help':
+        closeAiChatPopovers();
+        document.querySelector('#idilewa-support-assistant .id-support-launcher')?.click();
         break;
       case 'aichat-retry': {
         const input = document.querySelector('.aichat-input');

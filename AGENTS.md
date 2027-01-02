@@ -511,3 +511,14 @@ Stacked pull requests cannot be squash-merged one after another: the first squas
 - The page opens with the shared catalogue header and an `<h1>` on the hero photograph (`lib-hero-copy`: "Stories that carry our heritage forward."). Before that it had no header and no `h1`, which is why it did not look like the rest of the site. Below 760px the copy sits under the picture instead of on it.
 - The age row is `repeat(auto-fit, minmax(150px, 1fr))`, so all five cards are the same width; the old `lib-age--wide` rule that stretched Ages 16+ across the row is gone. Titles reserve two lines so the counts and buttons line up.
 - `tests/heritageLibrary.test.js` holds the V22.0 totals, age counts, filters, reader language rules, image checks, breakpoints and the removal of the old page.
+
+## The AI Conversation Page
+
+`ai-conversation.html` (`/ai-conversation`) is a full-screen chat surface, not a scrolling page. Its styles live in the `AI Conversation` block of `styles.css` (around line 12300); there is no separate stylesheet.
+
+- The canvas is off-white (`#FAFAF9`) with white glass panels over a faint forest-and-clay radial wash. The old green page (`#e8f7ee`) and the dotted green guide card are gone; do not bring a colour back onto the page background — the guide's photograph carries it.
+- One breakpoint set does the work: a single column below 620px, a centred 960px card from 620px, and the two-column rail + thread workspace from 1024px (`grid-template-areas`). The page is `height: 100svh` and its own scroll containers (`.aichat-scroll`, `.aichat-thread` on desktop) own overflow, so the document never scrolls.
+- `body[data-page="ai-conversation"]` hides the shared footer by class (`#about-footer`, `footer.idilewa-site-footer`) as well as `.site-footer`; without it the marketing footer rendered under a 100svh app and the whole page scrolled.
+- The learning-credit pill renders inside the header (`[data-credits-meter-host]` → `.aichat-credits`) because `src/creditsExperience.js` only lifts a floating pill above `.app-tabbar`, and this page has its own tab bar. `syncCreditsMeterPlacement()` moves it after every render; the floating fallback still applies on every other page.
+- The floating help bubble is hidden here (`.id-support-launcher`), because it landed on the composer or the newest message. Support opens from the settings panel (`data-action="aichat-help"` clicks the launcher), so the assistant is one tap from the header.
+- `tests/aiConversation.test.js` reads the first `body[data-page="ai-conversation"]` block, so it must keep `min-height: 100svh` and must not set `overflow: hidden`. The same file holds the routes, guide card, thread, composer and tab assertions.

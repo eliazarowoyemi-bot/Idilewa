@@ -30,13 +30,21 @@ const CSS = `
    instead of covering Stories and More. The lift is measured in JS because the
    bar is hidden in focus mode, in the game centre and on wide screens. */
 #id-credits-meter.id-meter-above-tabs{bottom:calc(16px + var(--id-meter-lift,0px))}
+/* A page with its own bottom bar and composer can host the meter in its header
+   instead, where it overlaps nothing at all. */
+#id-credits-meter.id-meter-inline{position:static;right:auto;bottom:auto;padding:0 13px 0 6px;gap:8px;
+  background:rgba(255,255,255,.92);border-color:rgba(15,23,42,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(15,23,42,.05)}
+#id-credits-meter.id-meter-inline .id-meter-ring{width:26px;height:26px}
+#id-credits-meter.id-meter-inline .id-meter-value{font-size:13px}
+#id-credits-meter.id-meter-inline .id-meter-label{font-size:9px;letter-spacing:.01em}
 #id-credits-meter .id-meter-ring{width:34px;height:34px;transform:rotate(-90deg)}
 #id-credits-meter .id-meter-ring circle{fill:none;stroke-width:5;stroke-linecap:round}
 #id-credits-meter .id-meter-track{stroke:#E7EDE9}
 #id-credits-meter .id-meter-fill{stroke:#1b4332;transition:stroke-dashoffset 420ms cubic-bezier(.22,1,.36,1)}
 #id-credits-meter .id-meter-text{display:flex;flex-direction:column;gap:2px;line-height:1}
 #id-credits-meter .id-meter-value{font-size:15px;letter-spacing:-.02em}
-#id-credits-meter .id-meter-label{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#475569}
+#id-credits-meter .id-meter-label{font-size:10px;font-weight:600;letter-spacing:.01em;color:#475569}
 #id-credits-meter.id-meter-low .id-meter-fill{stroke:#b08968}
 #id-credits-meter.id-meter-low .id-meter-label{color:#8a5f3d}
 .id-credits-backdrop{position:fixed;inset:0;z-index:2150;display:grid;place-items:center;padding:20px;
@@ -149,9 +157,33 @@ function onHeritageSurface() {
   return HERITAGE_ROUTES.has(path);
 }
 
-/** Keeps the meter clear of the tab bar, which owns the bottom edge on mobile. */
+/** A page can offer a header slot instead of the fixed bottom-right corner. */
+function meterHost() {
+  if (typeof document === 'undefined') return null;
+  return document.querySelector('[data-credits-meter-host]');
+}
+
+/**
+ * Keeps the meter clear of whatever owns the bottom edge: a page that offers a
+ * header slot takes the meter there, otherwise the fixed pill rides above the
+ * tab bar so it never covers a tab.
+ */
 function syncMeterLift() {
   if (!meter) return;
+  const host = meterHost();
+  if (host) {
+    if (meter.parentElement !== host) host.append(meter);
+    meter.classList.add('id-meter-inline');
+    meter.classList.remove('id-meter-above-tabs');
+    meter.style.setProperty('--id-meter-lift', '0px');
+    return;
+  }
+  // A route change can delete the header that hosted the meter, so a detached
+  // meter comes home to the body instead of vanishing.
+  if (meter.classList.contains('id-meter-inline') || !meter.isConnected) {
+    meter.classList.remove('id-meter-inline');
+    document.body.append(meter);
+  }
   const bar = document.querySelector('.app-tabbar');
   const shown = bar && getComputedStyle(bar).display !== 'none';
   const height = shown ? Math.round(bar.getBoundingClientRect().height) : 0;
@@ -172,6 +204,10 @@ function watchTabBar() {
   tabBarWatched = true;
   window.addEventListener('resize', syncMeterLift);
   window.addEventListener('orientationchange', syncMeterLift);
+  // Re-place the meter after the next page has painted its own header.
+  const replaceAfterRoute = () => window.requestAnimationFrame(syncMeterLift);
+  window.addEventListener('hashchange', replaceAfterRoute);
+  window.addEventListener('popstate', replaceAfterRoute);
 
   const attach = () => {
     const bar = document.querySelector('.app-tabbar');
@@ -216,7 +252,7 @@ function renderMeter(status) {
       + '<circle class="id-meter-track" cx="20" cy="20" r="16"></circle>'
       + '<circle class="id-meter-fill" cx="20" cy="20" r="16"></circle></svg>'
       + '<span class="id-meter-text"><span class="id-meter-value"></span>'
-      + '<span class="id-meter-label">credits left</span></span>';
+      + '<span class="id-meter-label">Credits left</span></span>';
     // Read the balance when it is opened, not when the meter was built.
     meter.addEventListener('click', openCreditsPanel);
     document.body.append(meter);
@@ -468,3 +504,8 @@ if (typeof window !== 'undefined') {
 }
 
 export { closePaywall, openPaywall };
+
+/** Called after a page paints a header slot, so the meter can move into it. */
+export function syncCreditsMeterPlacement() {
+  syncMeterLift();
+}
