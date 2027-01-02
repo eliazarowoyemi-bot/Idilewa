@@ -81,6 +81,7 @@ export function shareRequestCopy(state = {}, { tutorName = 'Your tutor', childNa
     sharingBody: 'Your tutor can see your screen now. Press Stop sharing at any time.',
     waiting: `Waiting for ${learner} to allow screen sharing.`,
     declinedNotice: `${learner} declined to share their screen.`,
+    deviceNotice: `${learner}'s device cannot share a screen. A phone or tablet can watch your screen but cannot start its own.`,
     sharingNotice: `${learner} is sharing their screen.`,
     stoppedNotice: `${learner} stopped sharing their screen.`,
     shareSelf: 'Share my screen',

@@ -101,13 +101,11 @@ export function zoomInitOptions({ session, leaveUrl, observer = false } = {}) {
     videoDrag: !observer,
     isLockBottom: true,
     leaveOnPageUnload: true,
-    // The tutor presents whole documents, so the capture is asked for the
-    // monitor by name. Zoom captures window-only when the meeting's owner turned
-    // desktop sharing off (`controls.monitorTypeSurfaces: 'exclude'`,
-    // `displaySurface: 'window'`) unless a sharingType is set, and a window that
-    // holds the lesson loops the room into itself. Named, the SDK asks for the
-    // screen and that branch is skipped.
-    sharingType: 'monitor',
+    // Every capture surface stays available: a tutor presenting a document wants
+    // one window, a tutor drawing wants the whole screen, and both must work.
+    // Pinning `sharingType` to the monitor narrowed the picker and did not stop
+    // the room from being captured, so the loop is closed on this page instead —
+    // the stage is covered before the picker opens (src/zoomScreenShare.js).
     screenShare: true,
     isSupportSharing: true,
     // The room must not present a second "join from your phone" step: Zoom dials
@@ -191,12 +189,64 @@ export const NATIVE_CONTROLS = {
     '#zmmtg-root button[aria-label*="share" i]',
     '#zmmtg-root button[aria-label*="screen" i]',
   ],
+  // While a share runs Zoom paints its own way out, over the stage and in the
+  // footer. These exist only during a share, which also makes them the signal
+  // that a capture the page never saw has started.
+  shareStop: [
+    '#zmmtg-root button[aria-label*="stop share" i]',
+    '#zmmtg-root button[aria-label*="stop sharing" i]',
+    '#zmmtg-root [class*="sharing-stop"] button',
+    '#zmmtg-root [class*="stop-share"] button',
+  ],
   record: [
     '#zmmtg-root .footer-button-record',
     '#zmmtg-root [class*="footer-button"][class*="record"]',
     '#zmmtg-root button[aria-label*="record" i]',
   ],
 };
+
+/**
+ * Can the embedded Zoom meeting run in this browser at all?
+ *
+ * The Meeting SDK's Client View is the mobile-friendly view, so a phone is not
+ * refused for being a phone. What it cannot do is *send* a screen share: iOS and
+ * Android expose no display capture to a browser, which is why the share request
+ * checks `canShareScreen` before it asks a child for anything.
+ *
+ * Two environments are refused outright, because the SDK fails inside them
+ * without a useful error:
+ * - an in-app browser (a WebView: WhatsApp, Instagram, Facebook, a bank app),
+ *   which usually blocks the SDK's scripts and sometimes the camera;
+ * - a browser without WebRTC, where no camera, microphone or meeting can work.
+ * Both are handed to the built-in browser room, which uses `getUserMedia`.
+ */
+export function zoomRoomSupported({ userAgent = '', hasWebRTC = true, isWebView = false } = {}) {
+  const ua = String(userAgent);
+  const webView = Boolean(isWebView) || /; wv\)|WebView|FBAN|FBAV|Instagram|Line\/|Twitter|Snapchat|MicroMessenger/i.test(ua);
+  if (webView) {
+    return {
+      supported: false,
+      reason: 'webview',
+      message: 'This link opened inside another app, which cannot run the meeting. Open idilewa.com in Chrome or Safari.',
+    };
+  }
+  if (!hasWebRTC) {
+    return {
+      supported: false,
+      reason: 'no-webrtc',
+      message: 'This browser cannot use a camera or microphone. Try Chrome, Edge, Firefox or Safari.',
+    };
+  }
+  return { supported: true, reason: '', message: '' };
+}
+
+/** `?mode=browser` opens the built-in room, `?mode=zoom` insists on the meeting. */
+export function roomMode(search = '') {
+  const mode = (new URLSearchParams(search || '').get('mode') || '').toLowerCase();
+  if (mode === 'browser') return 'browser';
+  if (mode === 'zoom') return 'zoom';
+  return '';
+}
 
 export function nativeControlSelectors(kind) {
   return NATIVE_CONTROLS[kind] ? [...NATIVE_CONTROLS[kind]] : [];

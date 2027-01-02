@@ -262,8 +262,43 @@ body[data-zoom-room="joining"] #lesson-room-root {
   font-family: "Nunito", system-ui, sans-serif;
 }
 
-body[data-zoom-sharing="on"] #id-zoom-share-cover {
+/*
+ * `arming` is the press before the picker: the cover is already up, so whatever
+ * the tutor picks — whole screen, a desktop, one window — cannot capture the
+ * room. `active` is the running share. `dismissed` puts the room back and keeps
+ * a pill on screen, so the share can always be stopped from here.
+ */
+body[data-zoom-sharing="active"] #id-zoom-share-cover {
   display: grid;
+}
+
+#id-zoom-share-pill {
+  display: none;
+  position: fixed;
+  right: 16px;
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483000;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  background: #0f172a;
+  color: #ffffff;
+  font-family: "Nunito", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+body[data-zoom-sharing="dismissed"] #id-zoom-share-pill {
+  display: inline-flex;
+}
+
+#id-zoom-share-pill:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .zrs__card {

@@ -1,15 +1,21 @@
 /**
  * Screen sharing, which the Zoom Meeting SDK draws but never announces.
  *
- * Two rules live here, both learned from a live lesson:
+ * Three rules live here, all learned from a live lesson:
  *
- * - A shared screen that holds the room shows the room inside itself, and that
- *   copy shows the room again. The room therefore covers its own stage while a
- *   capture is live, which is the browser's version of Zoom minimising itself.
- * - The SDK captures whatever the meeting allows. A meeting whose owner turned
- *   desktop sharing off is captured window-only, which is how a tutor ended up
- *   sharing the lesson window instead of the whole screen. `sharingType` in
- *   `zoomInitOptions` asks for the monitor by name and skips that branch.
+ * - A shared surface that holds the room shows the room inside itself, and that
+ *   copy shows the room again. The room therefore covers its own stage *before*
+ *   the browser's picker opens, so the capture can never contain the room —
+ *   whatever the tutor picks: the whole screen, a desktop or one window.
+ * - Waiting for a capture event is not enough. The SDK renders the meeting in
+ *   its own frame and captures from there, so wrapping this page's
+ *   `getDisplayMedia` misses it: the cover never appeared and the tutor shared a
+ *   window showing the lesson inside itself. The guard is therefore armed by the
+ *   press, and the capture watch is a bonus that releases it early.
+ * - The SDK has two capture paths across its builds. Newer ones ask
+ *   `getDisplayMedia`; older ones ask `getUserMedia` with a `chromeMediaSource`
+ *   constraint. Both are watched, so a track that ends (Chrome's own "Stop
+ *   sharing" bar) releases the guard even when the SDK never said a word.
  *
  * The helpers stay free of the DOM so the capture watch can be tested.
  */
@@ -23,29 +29,38 @@ export function displayVideoTrack(stream) {
 }
 
 /**
- * Watch the display capture this page starts. The SDK calls `getDisplayMedia`
- * on the same object the room holds, so one wrapper is enough to know when a
- * share begins, when the tutor closes Chrome's own "Stop sharing" bar, and when
- * they cancel the picker.
+ * Does this `getUserMedia` constraint ask for a screen?
+ *
+ * Zoom's older capture path passes the legacy Chrome desktop source instead of
+ * calling `getDisplayMedia`, so the constraint, not the method, is the tell.
+ */
+export function isDisplayConstraints(constraints) {
+  const video = constraints && typeof constraints === 'object' ? constraints.video : null;
+  if (!video || typeof video !== 'object') return false;
+  const mandatory = video.mandatory && typeof video.mandatory === 'object' ? video.mandatory : {};
+  const source = String(video.chromeMediaSource || mandatory.chromeMediaSource || '').toLowerCase();
+  if (source === 'desktop' || source === 'screen') return true;
+  if (video.displaySurface) return true;
+  const mediaSource = String(video.mediaSource || mandatory.mediaSource || '').toLowerCase();
+  return mediaSource === 'screen' || mediaSource === 'window' || mediaSource === 'browser';
+}
+
+/**
+ * Watch every display capture this page starts, through either browser API.
+ * One wrapper per method is enough: the room only needs to know that a capture
+ * began, that it ended, and that the picker was cancelled.
  */
 export function watchDisplayCapture(mediaDevices, { onStart, onEnd, onCancel } = {}) {
   const noop = () => {};
-  if (!mediaDevices || typeof mediaDevices.getDisplayMedia !== 'function') return noop;
+  if (!mediaDevices) return noop;
   const existing = mediaDevices[HOOK_FLAG];
   if (existing?.restore) return existing.restore;
 
-  const original = mediaDevices.getDisplayMedia;
-  const capture = original.bind(mediaDevices);
+  const hooks = [];
   let current = null;
 
-  const wrapped = async (...args) => {
-    let stream;
-    try {
-      stream = await capture(...args);
-    } catch (error) {
-      if (typeof onCancel === 'function') onCancel(error);
-      throw error;
-    }
+  const watchStream = (stream, isDisplay) => {
+    if (!isDisplay) return stream;
     const track = displayVideoTrack(stream);
     if (!track) return stream;
     current = stream;
@@ -58,14 +73,42 @@ export function watchDisplayCapture(mediaDevices, { onStart, onEnd, onCancel } =
     return stream;
   };
 
+  const wrap = (name, isDisplayCall) => {
+    const original = mediaDevices[name];
+    if (typeof original !== 'function') return;
+    const capture = original.bind(mediaDevices);
+    const wrapped = async (...args) => {
+      let stream;
+      try {
+        stream = await capture(...args);
+      } catch (error) {
+        if (isDisplayCall(args[0]) && typeof onCancel === 'function') onCancel(error);
+        throw error;
+      }
+      return watchStream(stream, isDisplayCall(args[0]));
+    };
+    try {
+      mediaDevices[name] = wrapped;
+      hooks.push({ name, original, wrapped });
+    } catch {
+      /* a locked-down browser keeps its own object; the guard still covers the room */
+    }
+  };
+
+  wrap('getDisplayMedia', () => true);
+  wrap('getUserMedia', (constraints) => isDisplayConstraints(constraints));
+
+  if (!hooks.length) return noop;
+
   const restore = () => {
-    if (mediaDevices.getDisplayMedia === wrapped) mediaDevices.getDisplayMedia = original;
+    for (const hook of hooks) {
+      if (mediaDevices[hook.name] === hook.wrapped) mediaDevices[hook.name] = hook.original;
+    }
     if (mediaDevices[HOOK_FLAG]?.restore === restore) delete mediaDevices[HOOK_FLAG];
     current = null;
   };
 
   try {
-    mediaDevices.getDisplayMedia = wrapped;
     Object.defineProperty(mediaDevices, HOOK_FLAG, { value: { restore }, configurable: true });
   } catch {
     return noop;
@@ -88,7 +131,36 @@ export function stopDisplayStream(stream) {
   return true;
 }
 
-/** The words on the cover. It has to explain itself: it hides the lesson. */
+/**
+ * Can this device share a screen at all?
+ *
+ * A phone can watch a share but cannot start one: iOS and Android do not expose
+ * display capture to a browser. The share request therefore asks a child on a
+ * phone for nothing, instead of offering a button that cannot work.
+ */
+export function canShareScreen(mediaDevices, { maxTouchPoints = 0, userAgent = '' } = {}) {
+  const mobile = /android|iphone|ipad|ipod|mobile/i.test(String(userAgent)) || Number(maxTouchPoints) > 1;
+  if (mobile) {
+    return {
+      allowed: false,
+      reason: 'mobile',
+      message: 'Screen sharing needs a computer. A phone or tablet can watch a shared screen but cannot start one.',
+    };
+  }
+  if (!mediaDevices || typeof mediaDevices.getDisplayMedia !== 'function') {
+    return {
+      allowed: false,
+      reason: 'unsupported',
+      message: 'This browser cannot share a screen. Chrome, Edge, Firefox and Safari on a computer can.',
+    };
+  }
+  return { allowed: true, reason: '', message: '' };
+}
+
+/**
+ * The words on the cover. It has to explain itself: it hides the lesson, and a
+ * tutor who does not know why will think the room has broken.
+ */
 export function shareCoverCopy() {
   return {
     eyebrow: 'Sharing your screen',
@@ -96,6 +168,6 @@ export function shareCoverCopy() {
     body: 'The room is covered here while you present, so the shared screen cannot show the lesson back to itself. Everyone still sees your screen and hears you.',
     stop: 'Stop sharing',
     show: 'Show the room anyway',
-    hint: 'The room is hidden while you share. Stop sharing to bring it back.',
+    hint: 'Sharing slides or a document? Show the room to see the class while your share continues.',
   };
 }

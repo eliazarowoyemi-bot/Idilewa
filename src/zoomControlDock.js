@@ -141,6 +141,9 @@ export const MORE_ITEMS = Object.freeze([
   { id: 'audioOut', label: 'Disconnect audio', kind: 'explain', roles: ['host'] },
   { id: 'customise', label: 'Pin or remove toolbar buttons', kind: 'customise', roles: ['host'] },
   { id: 'reset', label: 'Reset the toolbar', kind: 'reset', roles: ['host'] },
+  // A child on a phone, or a browser the meeting cannot run in, sits in the
+  // built-in room instead. The tutor needs one tap to meet them there.
+  { id: 'browserRoom', label: 'Open the browser room', kind: 'browserRoom', roles: ['host'] },
   { id: 'info', label: 'Meeting info', kind: 'info', roles: EVERYONE },
   { id: 'settings', label: 'Settings', kind: 'settings', roles: ['host'] },
 ]);
